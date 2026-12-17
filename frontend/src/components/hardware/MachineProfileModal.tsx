@@ -55,19 +55,19 @@ export const MachineProfileModal: React.FC = () => {
           ...d.pen,
           mode: 'z',
           z_up_mm: 0,
-          z_down_mm: 2,
-          z_feed: 3000,
+          z_down_mm: 4.5,
+          z_feed: 2200,
           dwell_ms: 0,
-          down_delay_ms: 200,
-          up_delay_ms: 200,
+          down_delay_ms: 0,
+          up_delay_ms: 0,
         },
         origin: 'top_left',
         x_axis: 'right',
         y_axis: 'up',
         swap_xy: false,
-        feed_draw: 1500,
-        feed_travel: 3000,
-        jog_feed: 2500,
+        feed_draw: 2600,
+        feed_travel: 6000,
+        jog_feed: 4000,
         auto_zero_on_start: true,
       }));
     } else if (kind === 'corexy_servo') {
@@ -157,7 +157,7 @@ export const MachineProfileModal: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-xs btn-primary"
-                title="奎享式控制方案出厂值：步进Z 落笔Z2/抬笔Z0、落笔后与抬笔前各停 0.2s、左上原点向下为 -Y、开始时自动置零"
+                title="奎享式控制方案：步进Z 落笔Z4.5/抬笔Z0（Z速2200、无额外停顿避免 $1 释放弹回）、左上原点向下为 -Y、开始时自动置零"
                 onClick={() => applyTemplate('kx_compatible')}
               >
                 奎享兼容方案

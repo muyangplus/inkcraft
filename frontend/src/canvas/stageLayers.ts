@@ -118,7 +118,8 @@ export function renderPaperSheetAndGuidesLayer(
   // Software ruled guides when no visual page background covers them
   const drawingBgUnderlay = Boolean(scene.hasPageBackground && scene.showUnderlay && underlayImg);
   if (!drawingBgUnderlay && scene.showRuled && scene.activeRuled.style !== 'none') {
-    const pitch = Math.max(4, scene.activeRuled.pitch_mm || 9);
+    const pitch = Math.max(2, scene.activeRuled.pitch_mm || 9);
+    const colPitch = Math.max(2, scene.activeGridColPitchMm ?? pitch);
     ctx.save();
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
     ctx.lineWidth = 0.75 / s;
@@ -127,15 +128,41 @@ export function renderPaperSheetAndGuidesLayer(
     const x1 = pw - margins.right;
     const y0 = margins.top;
     const y1 = ph - margins.bottom;
-    for (let y = y0 + pitch; y <= y1 + 0.01; y += pitch) {
+    for (let y = y0 + pitch; y <= y1 + 0.05; y += pitch) {
       ctx.moveTo(x0, y);
       ctx.lineTo(x1, y);
     }
     if (scene.activeRuled.style === 'grid') {
-      for (let x = x0; x <= x1 + 0.01; x += pitch) {
+      for (let x = x0; x <= x1 + 0.05; x += colPitch) {
         ctx.moveTo(x, y0);
         ctx.lineTo(x, y1);
       }
+    }
+    ctx.stroke();
+    ctx.restore();
+  } else if (
+    !drawingBgUnderlay &&
+    scene.showRuled &&
+    scene.config.mode === 'reflow' &&
+    scene.autoLinesPerPage &&
+    scene.autoLinesPerPage >= 1
+  ) {
+    const x0 = margins.left;
+    const x1 = pw - margins.right;
+    const y0 = margins.top;
+    const y1 = ph - margins.bottom;
+    const areaH = Math.max(3, y1 - y0);
+    const pitch = areaH / scene.autoLinesPerPage;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(79, 70, 229, 0.14)';
+    ctx.lineWidth = 0.7 / s;
+    ctx.setLineDash([3 / s, 3 / s]);
+    ctx.beginPath();
+    for (let i = 1; i <= scene.autoLinesPerPage; i += 1) {
+      const y = y0 + i * pitch;
+      if (y > y1 + 0.05) break;
+      ctx.moveTo(x0, y);
+      ctx.lineTo(x1, y);
     }
     ctx.stroke();
     ctx.restore();

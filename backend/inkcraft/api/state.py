@@ -219,8 +219,13 @@ class AppContext:
         summaries: list[dict[str, Any]] = []
         optimized_pages: list[ComposedPage] = []
 
+        active_profile = (
+            self.machine.profile
+            if self.machine.machine_state.value != "DISCONNECTED"
+            else self.get_active_profile()
+        )
         for page in pages:
-            opt_page = optimize_page(page, config.optimize)
+            opt_page = optimize_page(page, config.optimize, profile=active_profile)
             optimized_pages.append(opt_page)
 
             idx = opt_page.page_index

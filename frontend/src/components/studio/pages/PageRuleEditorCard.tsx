@@ -1,24 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Trash2, Wand2 } from 'lucide-react';
 import { restClient } from '../../../api/restClient';
-import type {
-  BackgroundTemplate,
-  HwFontMeta,
-  MarginsMM,
-  PageRuleOverride,
-  RuledConfig,
+import {
+  resolveWritingAreaTypography,
+  type BackgroundTemplate,
+  type HwFontMeta,
+  type MarginsMM,
+  type PageRuleOverride,
+  type RuledConfig,
 } from '../../../api/types';
 import { useViewportStore } from '../../../stores/useViewportStore';
-import { NumericInput } from '../layout/NumericInput';
+import { PageRuleOverridesSection } from './PageRuleOverridesSection';
 
 export interface RuleEditorCardProps {
   badge: string;
   tone: 'a' | 'b' | 'neutral';
   rule: PageRuleOverride;
+  pageWidthMm?: number;
+  pageHeightMm?: number;
   globalMargins: MarginsMM;
   globalFontSize: number;
   globalLineSpacing: number;
   globalLineSpacingMm?: number | null;
+  globalLinesPerPage?: number | null;
+  globalCharsPerLine?: number | null;
+  globalAutoFontSize?: boolean;
   globalParagraphSpacingMm?: number;
   globalRuled: RuledConfig;
   backgrounds: BackgroundTemplate[];
@@ -34,10 +40,15 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
   badge,
   tone,
   rule,
+  pageWidthMm = 210,
+  pageHeightMm = 297,
   globalMargins,
   globalFontSize,
   globalLineSpacing,
   globalLineSpacingMm = null,
+  globalLinesPerPage = null,
+  globalCharsPerLine = null,
+  globalAutoFontSize = false,
   globalParagraphSpacingMm = 3.0,
   globalRuled,
   backgrounds,
@@ -56,6 +67,26 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
   }, [selectorKey]);
 
   const selectedBg = backgrounds.find((b) => b.background_id === rule.background_id) ?? null;
+  const effMargins = rule.margins_mm ?? globalMargins;
+  const ruleWritableW = Math.max(10, Number((pageWidthMm - effMargins.left - effMargins.right).toFixed(1)));
+  const ruleWritableH = Math.max(10, Number((pageHeightMm - effMargins.top - effMargins.bottom).toFixed(1)));
+  const effLpp = rule.lines_per_page ?? globalLinesPerPage;
+  const effCpl = rule.chars_per_line ?? globalCharsPerLine;
+  const effAutoFont = rule.auto_font_size ?? globalAutoFontSize;
+
+  const ruleResolved = resolveWritingAreaTypography({
+    areaW: ruleWritableW,
+    areaH: ruleWritableH,
+    fontSizeMm: rule.font_size_mm ?? globalFontSize,
+    lineSpacing: rule.line_spacing ?? globalLineSpacing,
+    lineSpacingMm: rule.line_spacing_mm ?? globalLineSpacingMm,
+    charSpacing: 0.05,
+    ruledStyle: (rule.ruled ?? globalRuled).style,
+    ruledPitchMm: (rule.ruled ?? globalRuled).pitch_mm,
+    linesPerPage: effLpp,
+    charsPerLine: effCpl,
+    autoFontSize: effAutoFont,
+  });
 
   const applyRecommendedMargins = () => {
     if (!selectedBg) return;
@@ -67,15 +98,22 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
         }
       : rule.ruled;
     onChange(
-      {
-        ...rule,
-        margins_mm: { ...selectedBg.recommended_margins_mm },
-        ruled: nextRuled,
-      },
+      { ...rule, margins_mm: { ...selectedBg.recommended_margins_mm }, ruled: nextRuled },
       true,
     );
     setExpanded(true);
   };
+
+  const hasOverrides = Boolean(
+    rule.margins_mm ||
+      rule.font_size_mm ||
+      rule.line_spacing ||
+      rule.line_spacing_mm ||
+      rule.lines_per_page !== null ||
+      rule.chars_per_line !== null ||
+      rule.paragraph_spacing_mm !== null ||
+      rule.ruled,
+  );
 
   return (
     <div className={`rule-card ${tone === 'a' ? 'tone-a' : tone === 'b' ? 'tone-b' : ''}`}>
@@ -213,17 +251,14 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
           onClick={() => setExpanded((v) => !v)}
         >
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            边距 / 字号 / 行段距 / 格线覆写
-            {(rule.margins_mm ||
-              rule.font_size_mm ||
-              rule.line_spacing ||
-              rule.line_spacing_mm ||
-              rule.paragraph_spacing_mm !== null ||
-              rule.ruled) && (
+            边距 / 行数 / 字号 / 格线覆写
+            {hasOverrides && (
               <strong style={{ color: 'var(--accent-primary)', marginLeft: 5 }}>
-                · {rule.margins_mm ? `上${rule.margins_mm.top}mm` : '已覆写'}
-                {rule.line_spacing_mm ? ` / 行${rule.line_spacing_mm}mm` : ''}
-                {rule.ruled && rule.ruled.style !== 'none' ? ` / 格${rule.ruled.pitch_mm}mm` : ''}
+                · {rule.margins_mm ? `${ruleWritableW.toFixed(0)}×${ruleWritableH.toFixed(0)}mm` : '已覆写'}
+                {rule.lines_per_page !== null ? ` / ${rule.lines_per_page}行` : ''}
+                {rule.chars_per_line !== null ? ` / ${rule.chars_per_line}字` : ''}
+                {rule.line_spacing_mm && rule.lines_per_page === null ? ` / 行${rule.line_spacing_mm}mm` : ''}
+                {rule.ruled && rule.ruled.style !== 'none' ? ` / 格${ruleResolved.ruled_pitch_mm.toFixed(1)}mm` : ''}
               </strong>
             )}
           </span>
@@ -232,204 +267,24 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
       )}
 
       {!isUniform && expanded && (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            paddingTop: 4,
-            borderTop: '1px solid var(--border-subtle)',
-          }}
-        >
-          <div className="row-between">
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>
-              独立四向边距 (mm)
-            </span>
-            <label className="row-gap" style={{ fontSize: 11, cursor: 'pointer', color: 'var(--text-muted)' }}>
-              <input
-                type="checkbox"
-                checked={rule.margins_mm !== null}
-                onChange={(e) =>
-                  onChange(
-                    {
-                      ...rule,
-                      margins_mm: e.target.checked ? { ...globalMargins } : null,
-                    },
-                    true,
-                  )
-                }
-              />
-              启用独立边距
-            </label>
-          </div>
-
-          {rule.margins_mm && (
-            <div className="grid-4">
-              {(['top', 'bottom', 'left', 'right'] as const).map((side) => {
-                const labels = { top: '上', bottom: '下', left: '左', right: '右' };
-                return (
-                  <div key={side} className="mini-field">
-                    <span>{labels[side]}</span>
-                    <NumericInput
-                      className="mono"
-                      min={0}
-                      max={150}
-                      decimals={1}
-                      value={rule.margins_mm![side]}
-                      onCommit={(val) => {
-                        if (val === null) return;
-                        onChange(
-                          {
-                            ...rule,
-                            margins_mm: { ...rule.margins_mm!, [side]: val },
-                          },
-                          true,
-                        );
-                      }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="grid-2">
-            <div className="mini-field">
-              <span>字号覆写 (默认 {globalFontSize.toFixed(1)})</span>
-              <NumericInput
-                className="mono"
-                allowEmpty
-                min={1.5}
-                max={40}
-                decimals={1}
-                placeholder="跟随全局"
-                value={rule.font_size_mm}
-                onCommit={(val) =>
-                  onChange({ ...rule, font_size_mm: val }, true)
-                }
-              />
-            </div>
-            <div className="mini-field">
-              <span>行距倍率覆写 ({globalLineSpacing.toFixed(2)})</span>
-              <NumericInput
-                className="mono"
-                allowEmpty
-                min={-2.0}
-                max={8.0}
-                decimals={2}
-                placeholder="跟随全局"
-                value={rule.line_spacing}
-                onCommit={(val) =>
-                  onChange({ ...rule, line_spacing: val }, true)
-                }
-              />
-            </div>
-          </div>
-
-          <div className="grid-2">
-            <div className="mini-field">
-              <span>
-                自由行间距 mm ({globalLineSpacingMm !== null ? globalLineSpacingMm.toFixed(2) : '自动'})
-              </span>
-              <NumericInput
-                className="mono"
-                allowEmpty
-                min={-20}
-                max={80}
-                decimals={2}
-                placeholder="跟随全局"
-                value={rule.line_spacing_mm}
-                onCommit={(val) =>
-                  onChange({ ...rule, line_spacing_mm: val }, true)
-                }
-              />
-            </div>
-            <div className="mini-field">
-              <span>段间距覆写 mm (默认 {globalParagraphSpacingMm.toFixed(2)})</span>
-              <NumericInput
-                className="mono"
-                allowEmpty
-                min={-20}
-                max={80}
-                decimals={2}
-                placeholder="跟随全局"
-                value={rule.paragraph_spacing_mm}
-                onCommit={(val) =>
-                  onChange({ ...rule, paragraph_spacing_mm: val }, true)
-                }
-              />
-            </div>
-          </div>
-
-          <div className="row-between">
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>
-              独立贴线格距
-            </span>
-            <label className="row-gap" style={{ fontSize: 11, cursor: 'pointer', color: 'var(--text-muted)' }}>
-              <input
-                type="checkbox"
-                checked={rule.ruled !== null}
-                onChange={(e) =>
-                  onChange(
-                    {
-                      ...rule,
-                      ruled: e.target.checked ? { ...globalRuled } : null,
-                    },
-                    true,
-                  )
-                }
-              />
-              启用独立格线
-            </label>
-          </div>
-
-          {rule.ruled && (
-            <div className="grid-2">
-              <div className="mini-field">
-                <span>格线模式</span>
-                <select
-                  value={rule.ruled.style}
-                  onChange={(e) =>
-                    onChange(
-                      {
-                        ...rule,
-                        ruled: {
-                          ...rule.ruled!,
-                          style: e.target.value as 'none' | 'lines' | 'grid',
-                        },
-                      },
-                      true,
-                    )
-                  }
-                >
-                  <option value="none">无格线</option>
-                  <option value="lines">横线贴线</option>
-                  <option value="grid">方格对齐</option>
-                </select>
-              </div>
-              <div className="mini-field">
-                <span>间距 (mm)</span>
-                <NumericInput
-                  className="mono"
-                  min={5}
-                  max={25}
-                  decimals={1}
-                  value={rule.ruled.pitch_mm}
-                  onCommit={(val) => {
-                    if (val === null) return;
-                    onChange(
-                      {
-                        ...rule,
-                        ruled: { ...rule.ruled!, pitch_mm: val },
-                      },
-                      true,
-                    );
-                  }}
-                />
-              </div>
-            </div>
-          )}
-        </div>
+        <PageRuleOverridesSection
+          rule={rule}
+          pageWidthMm={pageWidthMm}
+          pageHeightMm={pageHeightMm}
+          ruleWritableW={ruleWritableW}
+          ruleWritableH={ruleWritableH}
+          ruleResolved={ruleResolved}
+          globalMargins={globalMargins}
+          globalFontSize={globalFontSize}
+          globalLineSpacing={globalLineSpacing}
+          globalLineSpacingMm={globalLineSpacingMm}
+          globalLinesPerPage={globalLinesPerPage}
+          globalCharsPerLine={globalCharsPerLine}
+          globalAutoFontSize={globalAutoFontSize}
+          globalParagraphSpacingMm={globalParagraphSpacingMm}
+          globalRuled={globalRuled}
+          onChange={onChange}
+        />
       )}
     </div>
   );

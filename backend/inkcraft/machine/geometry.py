@@ -155,6 +155,14 @@ def machine_bounds(profile: MachineProfile) -> tuple[float, float, float, float]
     return (min(xs), min(ys), max(xs), max(ys))
 
 
+def distance_to_workspace(profile: MachineProfile, mx: float, my: float) -> float:
+    """Euclidean distance from ``(mx, my)`` to the reachable workspace rectangle (0 if inside)."""
+    x0, y0, x1, y1 = machine_bounds(profile)
+    dx = (x0 - mx) if mx < x0 else ((mx - x1) if mx > x1 else 0.0)
+    dy = (y0 - my) if my < y0 else ((my - y1) if my > y1 else 0.0)
+    return math.hypot(dx, dy)
+
+
 def check_machine_target(
     profile: MachineProfile, mx: float, my: float, *, tol_mm: float = 10.0
 ) -> str | None:

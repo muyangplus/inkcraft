@@ -129,7 +129,9 @@ export const ConnectionCard: React.FC = () => {
       <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
         {activeProfile.pen.mode === 'servo'
           ? `舵机 ${activeProfile.pen.servo_up}/${activeProfile.pen.servo_down} · 延时 ${activeProfile.pen.dwell_ms}ms`
-          : `步进 Z ${activeProfile.pen.z_up_mm}/${activeProfile.pen.z_down_mm}mm`}{' '}
+          : activeProfile.pen.mode === 'laser'
+            ? `激光 M3 S${activeProfile.pen.laser_power} / M5`
+            : `步进 Z ${activeProfile.pen.z_up_mm}/${activeProfile.pen.z_down_mm}mm`}{' '}
         · 幅面 {activeProfile.workspace_mm.x}×{activeProfile.workspace_mm.y}mm
       </div>
     </div>

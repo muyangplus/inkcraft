@@ -105,6 +105,10 @@ class TextConfig(BaseModel):
     char_scale_y: float = Field(default=1.0, ge=0.5, le=2.0)
     line_spacing: float = Field(default=1.5, ge=-2.0, le=8.0)
     line_spacing_mm: float | None = Field(default=None, ge=-20.0, le=80.0)
+    lines_per_page: int | None = Field(default=None, ge=1, le=120)
+    chars_per_line: int | None = Field(default=None, ge=1, le=200)
+    auto_font_size: bool = False
+    auto_font_ratio: float = Field(default=0.68, ge=0.35, le=0.98)
     char_spacing: float = Field(default=0.05, ge=-0.3, le=1.5)
     paragraph_spacing_mm: float = Field(default=3.0, ge=-20.0, le=80.0)
     first_line_indent_chars: float = Field(default=2.0, ge=0.0, le=8.0)
@@ -168,7 +172,7 @@ class OverlayConfig(BaseModel):
 
 
 class OptimizeConfig(BaseModel):
-    travel: Literal["greedy_2opt", "none"] = "greedy_2opt"
+    travel: Literal["min_time", "greedy_2opt", "none"] = "min_time"
     simplify_tol_mm: float = Field(default=0.08, ge=0.02, le=0.5)
     join_tol_mm: float = Field(default=0.15, ge=0.0, le=1.0)
 
@@ -192,6 +196,9 @@ class WritingRegion(BaseModel):
     font_size_mm: float | None = Field(default=None, ge=1.5, le=40.0)
     line_spacing: float | None = Field(default=None, ge=-2.0, le=8.0)
     line_spacing_mm: float | None = Field(default=None, ge=-20.0, le=80.0)
+    lines_per_page: int | None = Field(default=None, ge=1, le=120)
+    chars_per_line: int | None = Field(default=None, ge=1, le=200)
+    auto_font_size: bool | None = None
     paragraph_spacing_mm: float | None = Field(default=None, ge=-20.0, le=80.0)
     char_spacing: float | None = Field(default=None, ge=-0.3, le=1.5)
     align: Literal["left", "center", "right", "justify"] = "left"
@@ -212,6 +219,9 @@ class PageRuleOverride(BaseModel):
     font_size_mm: float | None = Field(default=None, ge=1.5, le=40.0)
     line_spacing: float | None = Field(default=None, ge=-2.0, le=8.0)
     line_spacing_mm: float | None = Field(default=None, ge=-20.0, le=80.0)
+    lines_per_page: int | None = Field(default=None, ge=1, le=120)
+    chars_per_line: int | None = Field(default=None, ge=1, le=200)
+    auto_font_size: bool | None = None
     paragraph_spacing_mm: float | None = Field(default=None, ge=-20.0, le=80.0)
     ruled: RuledConfig | None = None
 
@@ -545,6 +555,7 @@ class MoveToRequest(BaseModel):
     y: float = 0.0
     feed: float | None = Field(default=None, ge=60.0, le=20000.0)
     pen_up: bool = True
+    space: Literal["machine", "page"] = "machine"
 
 
 class MoveToStartRequest(BaseModel):

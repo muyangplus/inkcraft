@@ -106,15 +106,11 @@ class PySerialTransport(SerialTransport):
         self._ser = serial.Serial(
             port=self.port,
             baudrate=self.baud,
-            timeout=0.015,
+            timeout=0.004,
             write_timeout=0.5,
         )
-        # Wake up GRBL (Arduino/CH340 DTR reset settles briefly)
-        time.sleep(0.15)
-        try:
-            self._ser.reset_input_buffer()
-        except Exception:
-            pass
+        # Brief settle window for USB-serial bridges without flushing away fast boot banners.
+        time.sleep(0.05)
         self._thread = threading.Thread(
             target=self._io_loop, name=f"grbl-io-{self.port}", daemon=True
         )
@@ -192,9 +188,14 @@ class PySerialTransport(SerialTransport):
                     if self._on_log is not None:
                         self._on_log("tx", line)
 
-                # 3. Read incoming bytes
+                # 3. Read incoming bytes (avoid blocking when more TX is already queued)
                 waiting = getattr(ser, "in_waiting", 0)
-                chunk = ser.read(waiting if waiting > 0 else 1)
+                if waiting > 0:
+                    chunk = ser.read(waiting)
+                else:
+                    with self._lock:
+                        has_tx = bool(self._rt_queue or self._tx_queue)
+                    chunk = b"" if has_tx else ser.read(1)
                 if chunk:
                     rx_buf.extend(chunk)
                     while b"\n" in rx_buf:

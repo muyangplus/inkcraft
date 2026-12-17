@@ -14,6 +14,7 @@ from inkcraft.api.schemas import (
     MachineMacro,
     MachineProfile,
     MachineState,
+    OptimizeConfig,
     PenConfig,
     StrokeItem,
     Vec2,
@@ -22,8 +23,10 @@ from inkcraft.core.db import Database
 from inkcraft.core.events import EventBus
 from inkcraft.docparse.service import decode_text_bytes
 from inkcraft.gcode.compiler import compile_page_gcode, pen_down_commands, pen_up_commands, split_custom_gcode
+from inkcraft.gcode.optimizer import optimize_page
 from inkcraft.grbl.controller import MachineController
-from inkcraft.grbl.parser import parse_status_line
+from inkcraft.grbl.mock import MockGrblTransport
+from inkcraft.grbl.parser import parse_build_info, parse_grbl_line, parse_status_line
 from inkcraft.grbl.streamer import CharacterCountingStreamer
 from inkcraft.machine.geometry import (
     machine_bounds,
@@ -100,9 +103,9 @@ def test_kx_left_up_frame() -> None:
 def test_kx_builtin_profile_uses_factory_defaults() -> None:
     prof = _builtin("kx_grbl_stepper_z")
     assert prof.port == "auto"
-    assert (prof.pen.mode, prof.pen.z_up_mm, prof.pen.z_down_mm, prof.pen.z_feed) == ("z", 0.0, 2.0, 3000.0)
-    assert (prof.pen.down_delay_ms, prof.pen.up_delay_ms) == (200, 200)
-    assert (prof.feed_draw, prof.jog_feed) == (1500.0, 2500.0)
+    assert (prof.pen.mode, prof.pen.z_up_mm, prof.pen.z_down_mm, prof.pen.z_feed) == ("z", 0.0, 4.5, 2200.0)
+    assert (prof.pen.dwell_ms, prof.pen.down_delay_ms, prof.pen.up_delay_ms) == (0, 0, 0)
+    assert (prof.feed_draw, prof.feed_travel, prof.jog_feed) == (2600.0, 6000.0, 4000.0)
     assert prof.auto_zero_on_start and not prof.sleep_after_job
     assert prof.grbl_expected == {}
 
@@ -119,7 +122,7 @@ def test_laser_mode_and_custom_gcode() -> None:
     prof = _builtin("kx_grbl_laser").model_copy(update={"start_gcode": "M8;g4 p0.1", "end_gcode": "M9"})
     g = compile_page_gcode(_page(10.0, 10.0, 20.0, 30.0), prof)
     assert "M3 S1000" in g.lines and g.lines.count("M5") >= 2
-    assert "G0 X10 Y-10 F3000" in g.lines and "G1 X20 Y-30 F1500" in g.lines
+    assert "G0 X10 Y-10 F7500" in g.lines and "G1 X20 Y-30 F3600" in g.lines
     assert "M8" in g.lines and "G4 P0.1" in g.lines and "M9" in g.lines
     assert split_custom_gcode("M3 S0 (comment);\n\nG4 P1") == ["M3 S0", "G4 P1"]
     codes = [w["code"] for w in check_settings(prof, {32: 0.0})]
@@ -129,8 +132,68 @@ def test_laser_mode_and_custom_gcode() -> None:
 def test_stepper_where_plus_z_lowers_the_pen() -> None:
     prof = _builtin("kx_grbl_stepper_z")
     g = compile_page_gcode(_page(5.0, 5.0, 6.0, 6.0), prof)
-    assert g.lines.index("G1 Z2 F3000") > g.lines.index("G0 X5 Y-5 F3000")
+    assert g.lines.index("G1 Z4.5 F2200") > g.lines.index("G0 X5 Y-5 F6000")
     assert "G0 Z0" in g.lines
+
+
+def test_min_time_optimizer_minimizes_writing_time_and_pen_lifts() -> None:
+    prof = _builtin("kx_grbl_stepper_z")
+    # Two rows of text strokes + a 4-edge box split into 4 separate non-reversible strokes
+    strokes = [
+        # Row 1 left-to-right
+        StrokeItem(id=0, block_id="p0", kind="text", reversible=False, pts=[10.0, 10.0, 30.0, 10.0]),
+        StrokeItem(id=1, block_id="p0", kind="text", reversible=False, pts=[150.0, 10.0, 170.0, 10.0]),
+        # Row 2 left-to-right (huge 160mm carriage return if not reversed/reordered!)
+        StrokeItem(id=2, block_id="p0", kind="text", reversible=False, pts=[10.0, 20.0, 30.0, 20.0]),
+        StrokeItem(id=3, block_id="p0", kind="text", reversible=False, pts=[150.0, 20.0, 170.0, 20.0]),
+        # 4 touching box edges in scrambled order -> min_time should chain them into 1 continuous stroke!
+        StrokeItem(id=4, block_id="p1", kind="text", reversible=False, pts=[10.0, 30.0, 20.0, 30.0]),
+        StrokeItem(id=5, block_id="p1", kind="text", reversible=False, pts=[20.0, 40.0, 10.0, 40.0]),
+        StrokeItem(id=6, block_id="p1", kind="text", reversible=False, pts=[20.0, 30.0, 20.0, 40.0]),
+        StrokeItem(id=7, block_id="p1", kind="text", reversible=False, pts=[10.0, 40.0, 10.0, 30.0]),
+    ]
+    raw_page = ComposedPage(page_index=0, width_mm=210.0, height_mm=297.0, strokes=strokes)
+    opt_none = optimize_page(raw_page, OptimizeConfig(travel="none"), profile=prof)
+    opt_min = optimize_page(raw_page, OptimizeConfig(travel="min_time"), profile=prof)
+
+    assert OptimizeConfig().travel == "min_time"
+    # 4 touching box edges merge into 1 stroke -> 8 strokes become 5 strokes!
+    assert opt_min.stats.stroke_count < opt_none.stats.stroke_count
+    assert opt_min.stats.stroke_count == 5
+    # Eliminates the 160mm carriage return -> dramatically less travel & lower writing time
+    assert opt_min.stats.travel_mm < opt_none.stats.travel_mm * 0.65
+    assert opt_min.stats.est_s < opt_none.stats.est_s
+
+    # Compiler also fuses exact-touching consecutive strokes without redundant pen lifts
+    touching_page = ComposedPage(
+        page_index=0,
+        width_mm=210.0,
+        height_mm=297.0,
+        strokes=[
+            StrokeItem(id=0, kind="text", pts=[10.0, 10.0, 20.0, 10.0]),
+            StrokeItem(id=1, kind="text", pts=[20.0, 10.0, 20.0, 20.0]),
+        ],
+    )
+    comp = compile_page_gcode(touching_page, prof)
+    assert comp.lines.count("G1 Z4.5 F2200") == 1
+
+
+def test_step_idle_drop_warning_on_stepper_z() -> None:
+    slow_delay = _builtin("kx_grbl_stepper_z").model_copy(
+        update={"pen": _builtin("kx_grbl_stepper_z").pen.model_copy(update={"down_delay_ms": 200})}
+    )
+    codes_warn = [w["code"] for w in check_settings(slow_delay, {1: 25.0})]
+    assert "GRBL_STEP_IDLE_DROP" in codes_warn
+
+    zero_delay = _builtin("kx_grbl_stepper_z")
+    codes_info = [w["code"] for w in check_settings(zero_delay, {1: 25.0})]
+    assert "GRBL_STEP_IDLE_DROP" not in codes_info
+    assert "GRBL_STEP_IDLE_INFO" in codes_info
+
+    # $1=255 (always energized) produces no idle-drop warning
+    codes_locked = [w["code"] for w in check_settings(slow_delay, {1: 255.0})]
+    assert "GRBL_STEP_IDLE_DROP" not in codes_locked
+    assert "GRBL_STEP_IDLE_INFO" not in codes_locked
 
 
 # ---------------------------------------------------------------------------
@@ -267,6 +330,126 @@ def test_controller_legacy_jog_and_line_mode(tmp_path: Path) -> None:
         ctrl._query_status_sync(timeout=0.5)
         assert ctrl.get_status_snapshot()["wpos"]["y"] == pytest.approx(-4.0, abs=0.05)
         assert ctrl.streamer.max_lines == 1
+    finally:
+        ctrl.disconnect()
+
+
+def test_textual_errors_alarms_and_build_info_parsing() -> None:
+    e1 = parse_grbl_line("error: Setting disabled")
+    assert e1.kind == "error" and e1.code == 5
+    e2 = parse_grbl_line("error: Unsupported command")
+    assert e2.kind == "error" and e2.code == 20
+    e3 = parse_grbl_line("error: Invalid gcode ID:24")
+    assert e3.kind == "error" and e3.code == 24
+    e4 = parse_grbl_line("error: Some vendor custom error")
+    assert e4.kind == "error" and e4.code == 0 and "vendor custom error" in e4.message
+
+    a1 = parse_grbl_line("ALARM: Abort during cycle")
+    assert a1.kind == "alarm" and a1.code == 3
+    a2 = parse_grbl_line("ALARM: Hard limit")
+    assert a2.kind == "alarm" and a2.code == 1
+
+    ver, planner, rx_buf, opts = parse_build_info(
+        ["[VER:1.1f.20240527:]", "[OPT:VMHL,15,512]", "ok"]
+    )
+    assert (ver, planner, rx_buf, opts) == ("1.1f", 15, 512, "VMHL")
+
+    st = parse_status_line("<Idle|MPos:0.000,0.000,0.000|Bf:15,512|FS:0,0|Ov:100,100,100|A:S>")
+    assert st is not None and st.accessories == "S" and st.rx_avail == 512
+
+
+def test_kuixiang_vendor_firmware_quirks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Real Kuixiang GRBL 1.1f.20240527 quirks:
+    - no DTR boot welcome banner (version read from $I)
+    - $13=1 in $$ yet status & G92 report in millimetres (not inches)
+    - textual `error: Setting disabled` / `ALARM: Abort during cycle`
+    - $20=0, $22=0 (no limit switches -> free jog alignment + clear $H guard)
+    """
+    ctrl = MachineController(EventBus(), Database(tmp_path / "kx.db"), mock_speed_multiplier=50.0)
+    prof = _builtin("kx_grbl_stepper_z").model_copy(
+        update={
+            "grbl_expected": {
+                "$3": 2.0,
+                "$13": 1.0,
+                "$20": 0.0,
+                "$22": 0.0,
+                "$32": 1.0,
+                "$35": 1.0,
+                "$100": 80.0,
+                "$101": 160.0,
+                "$102": 180.0,
+            }
+        }
+    )
+
+    def _make_kx_mock(profile, speed_multiplier=10.0):
+        return MockGrblTransport(
+            profile=profile,
+            speed_multiplier=speed_multiplier,
+            ignore_report_inches=True,
+            textual_errors=True,
+            emit_welcome_on_open=False,
+        )
+
+    monkeypatch.setattr("inkcraft.grbl.controller.MockGrblTransport", _make_kx_mock)
+    ctrl.connect("MOCK", 115200, prof, mock=True)
+    try:
+        snap = ctrl.get_status_snapshot()
+        # Zero-motion G92 probe detects mm reporting despite $13=1
+        assert snap["report_inches"] is False
+        assert ctrl.report_inches is False
+        assert snap["grbl_version"] == "1.1h"
+
+        # 10mm jog stays 10.0mm (NOT 254.0mm!)
+        ctrl.jog(10.0, 5.0)
+        _wait_idle(ctrl)
+        ctrl._query_status_sync(timeout=0.5)
+        snap = ctrl.get_status_snapshot()
+        assert snap["wpos"]["x"] == pytest.approx(10.0, abs=0.05)
+        assert snap["wpos"]["y"] == pytest.approx(-5.0, abs=0.05)
+
+        # Free positioning jog left/up past 0 is allowed when $20=0, $22=0
+        ctrl.jog(-30.0, -25.0)
+        _wait_idle(ctrl)
+        ctrl._query_status_sync(timeout=0.5)
+        assert ctrl.get_status_snapshot()["wpos"]["x"] == pytest.approx(-20.0, abs=0.05)
+        assert ctrl.get_status_snapshot()["wpos"]["y"] == pytest.approx(20.0, abs=0.05)
+
+        # Pure Z jog works regardless of XY coordinates
+        ctrl.jog(0.0, 0.0, dz=1.5)
+        _wait_idle(ctrl)
+        ctrl._query_status_sync(timeout=0.5)
+        assert ctrl.get_status_snapshot()["wpos"]["z"] == pytest.approx(1.5, abs=0.05)
+
+        # $H fails fast with clear Chinese explanation when $22=0
+        with pytest.raises(ValueError, match="\\$22=0"):
+            ctrl.home()
+
+        # Textual error from firmware fails immediately instead of hanging until timeout
+        t0 = time.monotonic()
+        with pytest.raises(RuntimeError, match="error:5"):
+            ctrl.send_raw_command("$H")
+        assert time.monotonic() - t0 < 1.5
+
+        # move_to(..., space="page") maps page coords to negative Y on top_left + y_axis="up"
+        ctrl.zero(["X", "Y"])
+        res = ctrl.move_to(12.0, 15.0, space="page")
+        assert res["target"] == {"x": 12.0, "y": -15.0}
+        assert res["wpos"]["y"] == pytest.approx(-15.0, abs=0.1)
+
+        # E-stop while pen already up at Z=0 must not over-travel Z below 0
+        ctrl.set_pen("up")
+        ctrl.estop()
+        ctrl._query_status_sync(timeout=0.5)
+        assert ctrl.get_status_snapshot()["mpos"]["z"] == pytest.approx(0.0, abs=0.05)
+        ctrl.unlock()
+        assert ctrl.machine_state == MachineState.IDLE
+
+        # Updating active profile while idle immediately updates streamer mode/buffer
+        line_prof = prof.model_copy(update={"stream_mode": "line", "rx_buffer": 64})
+        assert ctrl.update_active_profile(line_prof) is True
+        assert ctrl.streamer.max_lines == 1
+        assert ctrl.streamer.rx_buffer == 64
     finally:
         ctrl.disconnect()
 

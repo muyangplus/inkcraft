@@ -1,75 +1,41 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, SlidersHorizontal } from 'lucide-react';
-import { resolvePageRuleForIndex } from '../../../api/types';
+import { SlidersHorizontal } from 'lucide-react';
+import { resolvePageRuleForIndex, resolveWritingAreaTypography } from '../../../api/types';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
+import { useMachineStore } from '../../../stores/useMachineStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
 import { NumericInput } from './NumericInput';
-
-const PAPER_SIZES: Record<'A4' | 'B5' | 'A5' | 'Letter', { w: number; h: number }> = {
-  A4: { w: 210, h: 297 },
-  B5: { w: 176, h: 250 },
-  A5: { w: 148, h: 210 },
-  Letter: { w: 215.9, h: 279.4 },
-};
+import {
+  applyOrientation,
+  applyPaperSizePreset,
+  applyWritingAreaHeight,
+  applyWritingAreaOrigin,
+  applyWritingAreaWidth,
+  centerWritingAreaInPaper,
+  fitPaperToWritingArea,
+  matchPageToWorkspace,
+  syncOrientation,
+} from './pageGeometryActions';
+import { PaperMarginSection } from './PaperMarginSection';
+import { UnderlayCalibrationSection } from './UnderlayCalibrationSection';
+import { WritingAreaGeometrySection } from './WritingAreaGeometrySection';
 
 export const PaperGeometryCard: React.FC = () => {
-  const [underlayAdvOpen, setUnderlayAdvOpen] = useState(false);
+  const [geomMode, setGeomMode] = useState<'area' | 'paper'>('area');
 
   const config = useDocumentLayoutStore((s) => s.config);
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
   const updateConfig = useDocumentLayoutStore((s) => s.updateConfig);
   const clearPageRuleOverrides = useDocumentLayoutStore((s) => s.clearPageRuleOverrides);
+  const profiles = useMachineStore((s) => s.profiles);
+  const activeProfileId = useMachineStore((s) => s.activeProfileId);
+  const activeProfile = profiles.find((p) => p.profile_id === activeProfileId) ?? profiles[0] ?? null;
   const appMode = useViewportStore((s) => s.appMode);
   const setLeftTab = useViewportStore((s) => s.setLeftTab);
 
   const activeRule = resolvePageRuleForIndex(config.page_rules, currentPageIndex);
   const isCustomStrategy = config.page_rules.strategy !== 'uniform';
   const hasMarginsOverride = Boolean(isCustomStrategy && activeRule?.margins_mm);
-
-  const hasUnderlayAdjust =
-    config.page.underlay_fit !== 'fill' ||
-    config.page.underlay_width_mm !== null ||
-    config.page.underlay_height_mm !== null ||
-    config.page.underlay_offset_x_mm !== 0 ||
-    config.page.underlay_offset_y_mm !== 0;
-
-  const handlePaperSize = (size: 'A4' | 'B5' | 'A5' | 'Letter' | 'custom') => {
-    updateConfig((prev) => {
-      if (size === 'custom') {
-        return { ...prev, preset_id: null, page: { ...prev.page, size } };
-      }
-      const dims = PAPER_SIZES[size];
-      const landscape = prev.page.orientation === 'landscape';
-      return {
-        ...prev,
-        preset_id: null,
-        page: {
-          ...prev.page,
-          size,
-          width_mm: landscape ? dims.h : dims.w,
-          height_mm: landscape ? dims.w : dims.h,
-          underlay_width_mm: prev.page.underlay_fit === 'custom' ? prev.page.underlay_width_mm : null,
-          underlay_height_mm: prev.page.underlay_fit === 'custom' ? prev.page.underlay_height_mm : null,
-        },
-      };
-    }, true);
-  };
-
-  const handleOrientation = (orientation: 'portrait' | 'landscape') => {
-    updateConfig((prev) => {
-      if (prev.page.orientation === orientation) return prev;
-      return {
-        ...prev,
-        preset_id: null,
-        page: {
-          ...prev.page,
-          orientation,
-          width_mm: prev.page.height_mm,
-          height_mm: prev.page.width_mm,
-        },
-      };
-    }, true);
-  };
 
   const writableW = Math.max(
     10,
@@ -79,13 +45,41 @@ export const PaperGeometryCard: React.FC = () => {
     10,
     Number((config.page.height_mm - config.page.margins_mm.top - config.page.margins_mm.bottom).toFixed(1)),
   );
+  const effLpp =
+    (isCustomStrategy && activeRule?.lines_per_page !== null && activeRule?.lines_per_page !== undefined
+      ? activeRule.lines_per_page
+      : config.text.lines_per_page) ?? null;
+
+  const resolvedPreview = resolveWritingAreaTypography({
+    areaW: writableW,
+    areaH: writableH,
+    fontSizeMm: config.text.font_size_mm,
+    lineSpacing: config.text.line_spacing,
+    lineSpacingMm: config.text.line_spacing_mm,
+    charSpacing: config.text.char_spacing,
+    charScaleX: config.text.char_scale_x,
+    charScaleY: config.text.char_scale_y,
+    ruledStyle: config.text.ruled.style,
+    ruledPitchMm: config.text.ruled.pitch_mm,
+    linesPerPage: effLpp,
+    charsPerLine: config.text.chars_per_line,
+    autoFontSize: config.text.auto_font_size,
+    autoFontRatio: config.text.auto_font_ratio,
+  });
+
+  const wsX = activeProfile?.workspace_mm.x ?? 210;
+  const wsY = activeProfile?.workspace_mm.y ?? 297;
+  const ruledLockedByLines = effLpp !== null && config.text.ruled.style !== 'none';
+
+  const patchPage = (fn: (page: typeof config.page) => typeof config.page, immediate = true) =>
+    updateConfig((p) => ({ ...p, preset_id: null, page: fn(p.page) }), immediate);
 
   return (
     <div className="section-card">
       <div className="section-head">
         <span className="section-head-title">
           <SlidersHorizontal size={13} style={{ color: 'var(--accent-primary)' }} />
-          纸张规格与书写边距 (mm)
+          书写区域与纸张规格 (mm)
         </span>
         {(config.page.size !== 'A4' ||
           Math.abs(config.page.width_mm - 210) > 0.2 ||
@@ -94,25 +88,19 @@ export const PaperGeometryCard: React.FC = () => {
             type="button"
             className="btn btn-xs"
             onClick={() =>
-              updateConfig(
-                (p) => ({
-                  ...p,
-                  preset_id: null,
-                  page: {
-                    ...p.page,
-                    size: 'A4',
-                    width_mm: 210,
-                    height_mm: 297,
-                    orientation: 'portrait',
-                    underlay_fit: 'fill',
-                    underlay_width_mm: null,
-                    underlay_height_mm: null,
-                    underlay_offset_x_mm: 0,
-                    underlay_offset_y_mm: 0,
-                  },
-                }),
-                true,
-              )
+              patchPage((pg) => ({
+                ...pg,
+                size: 'A4',
+                width_mm: 210,
+                height_mm: 297,
+                orientation: 'portrait',
+                margins_mm: { top: 22, right: 20, bottom: 22, left: 20 },
+                underlay_fit: 'fill',
+                underlay_width_mm: null,
+                underlay_height_mm: null,
+                underlay_offset_x_mm: 0,
+                underlay_offset_y_mm: 0,
+              }))
             }
             title="恢复空白标准 A4 (210×297 mm)"
           >
@@ -121,156 +109,62 @@ export const PaperGeometryCard: React.FC = () => {
         )}
       </div>
 
-      <div className="grid-2">
-        <div className="mini-field">
-          <span>纸张规格（同步画布与底稿）</span>
-          <select
-            value={config.page.size}
-            onChange={(e) =>
-              handlePaperSize(e.target.value as 'A4' | 'B5' | 'A5' | 'Letter' | 'custom')
-            }
-          >
-            <option value="A4">空白标准 A4 (210×297)</option>
-            {appMode === 'demo' && (
-              <>
-                <option value="B5">B5 (176×250)</option>
-                <option value="A5">A5 (148×210)</option>
-                <option value="Letter">Letter (216×279)</option>
-              </>
-            )}
-            <option value="custom">自定义纸张尺寸</option>
-          </select>
-        </div>
-        <div className="mini-field">
-          <span>纸张方向</span>
-          <select
-            value={config.page.orientation}
-            onChange={(e) => handleOrientation(e.target.value as 'portrait' | 'landscape')}
-          >
-            <option value="portrait">纵向 Portrait</option>
-            <option value="landscape">横向 Landscape</option>
-          </select>
-        </div>
+      <div className="grid-2" style={{ gap: 5 }}>
+        <button
+          type="button"
+          className={`btn btn-xs ${geomMode === 'area' ? 'btn-primary' : ''}`}
+          onClick={() => setGeomMode('area')}
+        >
+          按书写区域直设
+        </button>
+        <button
+          type="button"
+          className={`btn btn-xs ${geomMode === 'paper' ? 'btn-primary' : ''}`}
+          onClick={() => setGeomMode('paper')}
+        >
+          按纸张与边距
+        </button>
       </div>
 
-      <div className="grid-2">
-        <div className="mini-field">
-          <span>纸张宽 (mm)</span>
-          <NumericInput
-            className="mono"
-            min={20}
-            max={1000}
-            decimals={1}
-            value={config.page.width_mm}
-            onCommit={(val) => {
-              if (val === null) return;
-              updateConfig((p) => ({
-                ...p,
-                preset_id: null,
-                page: { ...p.page, size: 'custom', width_mm: val },
-              }));
-            }}
-          />
-        </div>
-        <div className="mini-field">
-          <span>纸张高 (mm)</span>
-          <NumericInput
-            className="mono"
-            min={20}
-            max={1000}
-            decimals={1}
-            value={config.page.height_mm}
-            onCommit={(val) => {
-              if (val === null) return;
-              updateConfig((p) => ({
-                ...p,
-                preset_id: null,
-                page: { ...p.page, size: 'custom', height_mm: val },
-              }));
-            }}
-          />
-        </div>
-      </div>
-
-      <div className="grid-4">
-        {(['top', 'bottom', 'left', 'right'] as const).map((side) => {
-          const labels = { top: '上边距', bottom: '下边距', left: '左边距', right: '右边距' };
-          return (
-            <div key={side} className="mini-field">
-              <span>{labels[side]}</span>
-              <NumericInput
-                className="mono"
-                min={0}
-                max={300}
-                decimals={1}
-                value={config.page.margins_mm[side]}
-                onCommit={(val) => {
-                  if (val === null) return;
-                  updateConfig((p) => ({
-                    ...p,
-                    preset_id: null,
-                    page: {
-                      ...p.page,
-                      margins_mm: { ...p.page.margins_mm, [side]: val },
-                    },
-                  }));
-                }}
-              />
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid-2">
-        <div className="mini-field">
-          <span>书写区宽 (mm)</span>
-          <NumericInput
-            className="mono"
-            min={10}
-            max={config.page.width_mm}
-            decimals={1}
-            value={writableW}
-            onCommit={(val) => {
-              if (val === null) return;
-              updateConfig((p) => ({
-                ...p,
-                preset_id: null,
-                page: {
-                  ...p.page,
-                  margins_mm: {
-                    ...p.page.margins_mm,
-                    right: Math.max(0, Number((p.page.width_mm - p.page.margins_mm.left - val).toFixed(1))),
-                  },
-                },
-              }));
-            }}
-          />
-        </div>
-        <div className="mini-field">
-          <span>书写区高 (mm)</span>
-          <NumericInput
-            className="mono"
-            min={10}
-            max={config.page.height_mm}
-            decimals={1}
-            value={writableH}
-            onCommit={(val) => {
-              if (val === null) return;
-              updateConfig((p) => ({
-                ...p,
-                preset_id: null,
-                page: {
-                  ...p.page,
-                  margins_mm: {
-                    ...p.page.margins_mm,
-                    bottom: Math.max(0, Number((p.page.height_mm - p.page.margins_mm.top - val).toFixed(1))),
-                  },
-                },
-              }));
-            }}
-          />
-        </div>
-      </div>
+      {geomMode === 'area' ? (
+        <WritingAreaGeometrySection
+          page={config.page}
+          writableW={writableW}
+          writableH={writableH}
+          wsX={wsX}
+          wsY={wsY}
+          onCommitWidth={(val) => val !== null && patchPage((pg) => applyWritingAreaWidth(pg, val))}
+          onCommitHeight={(val) => val !== null && patchPage((pg) => applyWritingAreaHeight(pg, val))}
+          onCommitOriginX={(val) => val !== null && patchPage((pg) => applyWritingAreaOrigin(pg, 'x', val))}
+          onCommitOriginY={(val) => val !== null && patchPage((pg) => applyWritingAreaOrigin(pg, 'y', val))}
+          onFitPaperToArea={() => patchPage(fitPaperToWritingArea)}
+          onCenterArea={() => patchPage(centerWritingAreaInPaper)}
+          onMatchWorkspace={() => patchPage((pg) => matchPageToWorkspace(pg, wsX, wsY))}
+        />
+      ) : (
+        <PaperMarginSection
+          page={config.page}
+          appMode={appMode}
+          writableW={writableW}
+          writableH={writableH}
+          onPaperSize={(size) => patchPage((pg) => applyPaperSizePreset(pg, size))}
+          onOrientation={(ori) => patchPage((pg) => applyOrientation(pg, ori))}
+          onCommitPageDim={(dim, val) => {
+            if (val === null) return;
+            patchPage((pg) => {
+              const nw = dim === 'width_mm' ? val : pg.width_mm;
+              const nh = dim === 'height_mm' ? val : pg.height_mm;
+              return { ...pg, size: 'custom', [dim]: val, orientation: syncOrientation(nw, nh) };
+            }, false);
+          }}
+          onCommitMargin={(side, val) => {
+            if (val === null) return;
+            patchPage((pg) => ({ ...pg, margins_mm: { ...pg.margins_mm, [side]: val } }), false);
+          }}
+          onCommitAreaWidth={(val) => val !== null && patchPage((pg) => applyWritingAreaWidth(pg, val))}
+          onCommitAreaHeight={(val) => val !== null && patchPage((pg) => applyWritingAreaHeight(pg, val))}
+        />
+      )}
 
       {hasMarginsOverride && (
         <div className="sync-hint-banner">
@@ -297,10 +191,7 @@ export const PaperGeometryCard: React.FC = () => {
                   preset_id: null,
                   text: {
                     ...p.text,
-                    ruled: {
-                      ...p.text.ruled,
-                      style: e.target.value as 'none' | 'lines' | 'grid',
-                    },
+                    ruled: { ...p.text.ruled, style: e.target.value as 'none' | 'lines' | 'grid' },
                   },
                 }),
                 true,
@@ -313,22 +204,24 @@ export const PaperGeometryCard: React.FC = () => {
           </select>
         </div>
         <div className="mini-field">
-          <span>格线间距 (mm)</span>
+          <span>
+            {ruledLockedByLines
+              ? `格线间距 (自动 ${resolvedPreview.ruled_pitch_mm.toFixed(2)} mm)`
+              : '格线间距 (mm)'}
+          </span>
           <NumericInput
             className="mono"
             min={5}
             max={25}
             decimals={1}
-            value={config.text.ruled.pitch_mm}
+            disabled={ruledLockedByLines}
+            value={ruledLockedByLines ? Number(resolvedPreview.ruled_pitch_mm.toFixed(2)) : config.text.ruled.pitch_mm}
             onCommit={(val) => {
               if (val === null) return;
               updateConfig((p) => ({
                 ...p,
                 preset_id: null,
-                text: {
-                  ...p.text,
-                  ruled: { ...p.text.ruled, pitch_mm: val },
-                },
+                text: { ...p.text, ruled: { ...p.text.ruled, pitch_mm: val } },
               }));
             }}
           />
@@ -356,155 +249,10 @@ export const PaperGeometryCard: React.FC = () => {
         </label>
       </div>
 
-      <button
-        type="button"
-        className="collapsible-toggle"
-        onClick={() => setUnderlayAdvOpen((v) => !v)}
-      >
-        <span className="row-gap" style={{ gap: 5 }}>
-          <span>底稿物理偏移校准（高级）</span>
-          {hasUnderlayAdjust && (
-            <strong style={{ color: 'var(--accent-primary)' }}>· 已调整</strong>
-          )}
-        </span>
-        {underlayAdvOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-      </button>
-
-      {underlayAdvOpen && (
-        <div
-          style={{
-            padding: '8px',
-            borderRadius: 8,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-subtle)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 7,
-          }}
-        >
-          <div className="row-between" style={{ gap: 6 }}>
-            <div className="mini-field" style={{ flex: 1 }}>
-              <span>底稿适应纸面方式</span>
-              <select
-                value={config.page.underlay_fit}
-                onChange={(e) => {
-                  const fit = e.target.value as 'fill' | 'contain' | 'custom';
-                  updateConfig((p) => ({
-                    ...p,
-                    page: {
-                      ...p.page,
-                      underlay_fit: fit,
-                      underlay_width_mm: fit === 'custom' ? p.page.underlay_width_mm ?? p.page.width_mm : null,
-                      underlay_height_mm: fit === 'custom' ? p.page.underlay_height_mm ?? p.page.height_mm : null,
-                    },
-                  }));
-                }}
-              >
-                <option value="fill">铺满纸面（默认，严格同步）</option>
-                <option value="contain">等比居中适应</option>
-                <option value="custom">自定义物理宽高</option>
-              </select>
-            </div>
-            {hasUnderlayAdjust && (
-              <button
-                type="button"
-                className="btn btn-xs"
-                style={{ alignSelf: 'flex-end' }}
-                onClick={() =>
-                  updateConfig((p) => ({
-                    ...p,
-                    page: {
-                      ...p.page,
-                      underlay_fit: 'fill',
-                      underlay_width_mm: null,
-                      underlay_height_mm: null,
-                      underlay_offset_x_mm: 0,
-                      underlay_offset_y_mm: 0,
-                    },
-                  }))
-                }
-              >
-                恢复铺满
-              </button>
-            )}
-          </div>
-
-          <div className={config.page.underlay_fit === 'custom' ? 'grid-4' : 'grid-2'}>
-            {config.page.underlay_fit === 'custom' && (
-              <>
-                <div className="mini-field">
-                  <span>底稿宽 (mm)</span>
-                  <NumericInput
-                    className="mono"
-                    allowEmpty
-                    min={20}
-                    max={1000}
-                    decimals={1}
-                    placeholder={`${Math.round(config.page.width_mm)}`}
-                    value={config.page.underlay_width_mm}
-                    onCommit={(val) =>
-                      updateConfig((p) => ({
-                        ...p,
-                        page: { ...p.page, underlay_width_mm: val },
-                      }))
-                    }
-                  />
-                </div>
-                <div className="mini-field">
-                  <span>底稿高 (mm)</span>
-                  <NumericInput
-                    className="mono"
-                    allowEmpty
-                    min={20}
-                    max={1000}
-                    decimals={1}
-                    placeholder={`${Math.round(config.page.height_mm)}`}
-                    value={config.page.underlay_height_mm}
-                    onCommit={(val) =>
-                      updateConfig((p) => ({
-                        ...p,
-                        page: { ...p.page, underlay_height_mm: val },
-                      }))
-                    }
-                  />
-                </div>
-              </>
-            )}
-            <div className="mini-field">
-              <span>底稿 X 偏移 (mm)</span>
-              <NumericInput
-                className="mono"
-                min={-200}
-                max={200}
-                decimals={1}
-                value={config.page.underlay_offset_x_mm}
-                onCommit={(val) =>
-                  updateConfig((p) => ({
-                    ...p,
-                    page: { ...p.page, underlay_offset_x_mm: val ?? 0 },
-                  }))
-                }
-              />
-            </div>
-            <div className="mini-field">
-              <span>底稿 Y 偏移 (mm)</span>
-              <NumericInput
-                className="mono"
-                min={-200}
-                max={200}
-                decimals={1}
-                value={config.page.underlay_offset_y_mm}
-                onCommit={(val) =>
-                  updateConfig((p) => ({
-                    ...p,
-                    page: { ...p.page, underlay_offset_y_mm: val ?? 0 },
-                  }))
-                }
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <UnderlayCalibrationSection
+        page={config.page}
+        onPatchPage={(patch) => updateConfig((p) => ({ ...p, page: { ...p.page, ...patch } }))}
+      />
 
       <button
         type="button"

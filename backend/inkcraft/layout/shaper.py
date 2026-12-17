@@ -770,8 +770,10 @@ def generate_ruled_strokes(
     *,
     rng: np.random.Generator,
     hand_jitter_mm: float = 0.14,
+    pitch_override_mm: float | None = None,
+    col_pitch_mm: float | None = None,
 ) -> list[EmittedStroke]:
-    """Generate optional hand-drawn ruled horizontal lines or square writing grid."""
+    """Generate optional hand-drawn ruled horizontal lines or writing grid."""
     if not ruled.draw or ruled.style == "none":
         return []
 
@@ -779,11 +781,12 @@ def generate_ruled_strokes(
     x1 = page_w - margins.right
     y0 = margins.top
     y1 = page_h - margins.bottom
-    pitch = max(5.0, float(ruled.pitch_mm))
+    pitch = max(2.0, float(pitch_override_mm if pitch_override_mm is not None else ruled.pitch_mm))
+    c_pitch = max(2.0, float(col_pitch_mm if col_pitch_mm is not None else pitch))
 
     strokes: list[EmittedStroke] = []
     y = y0 + pitch
-    while y <= y1 + 1e-3:
+    while y <= y1 + 0.05:
         raw = np.array([[x0, y], [x1, y]], dtype=np.float64)
         pts = hand_draw_polyline(raw, hand_jitter_mm, rng, overshoot_mm=0.2, resample_step_mm=2.5)
         strokes.append(EmittedStroke(pts=pts, kind="rule", block_id="page-rule", reversible=True))
@@ -803,10 +806,10 @@ def generate_ruled_strokes(
         bottom_y = y - pitch
         if bottom_y > y0:
             x = x0
-            while x <= x1 + 1e-3:
+            while x <= x1 + 0.05:
                 raw = np.array([[x, y0], [x, bottom_y]], dtype=np.float64)
                 pts = hand_draw_polyline(raw, hand_jitter_mm, rng, overshoot_mm=0.2, resample_step_mm=2.5)
                 strokes.append(EmittedStroke(pts=pts, kind="rule", block_id="page-rule", reversible=True))
-                x += pitch
+                x += c_pitch
 
     return strokes

@@ -18,6 +18,7 @@ export const DroTelemetryCard: React.FC = () => {
   const wyRef = useRef<HTMLSpanElement>(null);
   const mxRef = useRef<HTMLSpanElement>(null);
   const myRef = useRef<HTMLSpanElement>(null);
+  const wzRef = useRef<HTMLSpanElement>(null);
   const feedRef = useRef<HTMLSpanElement>(null);
   const plannerBarRef = useRef<HTMLDivElement>(null);
   const plannerTxtRef = useRef<HTMLSpanElement>(null);
@@ -30,6 +31,7 @@ export const DroTelemetryCard: React.FC = () => {
       if (wyRef.current) wyRef.current.textContent = padCoord(st.wpos.y);
       if (mxRef.current) mxRef.current.textContent = `MPos ${padCoord(st.mpos.x)}`;
       if (myRef.current) myRef.current.textContent = `MPos ${padCoord(st.mpos.y)}`;
+      if (wzRef.current) wzRef.current.textContent = `Z ${st.wpos.z.toFixed(2)} mm`;
       if (feedRef.current) feedRef.current.textContent = `${Math.round(st.feed)} mm/min`;
 
       const plannerPct = Math.max(0, Math.min(100, (st.buf.planner / 15) * 100));
@@ -40,7 +42,8 @@ export const DroTelemetryCard: React.FC = () => {
       }
       if (plannerTxtRef.current) plannerTxtRef.current.textContent = `${st.buf.planner}/15`;
 
-      const rxPct = Math.max(0, Math.min(100, (st.buf.rx / 128) * 100));
+      const rxMax = st.buf.rx > 128 ? 512 : 128;
+      const rxPct = Math.max(0, Math.min(100, (st.buf.rx / rxMax) * 100));
       if (rxBarRef.current) {
         rxBarRef.current.style.width = `${rxPct}%`;
         rxBarRef.current.style.background =
@@ -89,7 +92,7 @@ export const DroTelemetryCard: React.FC = () => {
       </div>
 
       <div className="row-between mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-        <span>当前进给 Feed</span>
+        <span ref={wzRef}>Z 0.00 mm</span>
         <span ref={feedRef} style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
           0 mm/min
         </span>

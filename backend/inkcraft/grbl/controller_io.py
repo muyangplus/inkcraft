@@ -317,13 +317,20 @@ class _ControllerIOMixin:
         if parsed.kind == "alarm":
             code = parsed.code or 0
             msg = parsed.message
+            suppressed = (
+                self._estop_event.is_set()
+                or self._pause_event.is_set()
+                or self._abort_event.is_set()
+            )
             with self._rx_cond:
                 self._alarm_code = code
                 self._grbl_state = "Alarm"
-                if self._machine_state != MachineState.ESTOPPED:
+                if not suppressed and self._machine_state != MachineState.ESTOPPED:
                     self._machine_state = MachineState.ALARM
                 job = self._job
                 self._rx_cond.notify_all()
+            if suppressed:
+                return
             self._bus.publish(
                 "alarm",
                 {"code": code, "message": f"GRBL 报警 ALARM:{code} — {msg}", "severity": "critical"},
@@ -377,57 +384,87 @@ class _ControllerIOMixin:
 
     def _apply_status(self, st: GrblStatus) -> None:
         state_changed = False
-        k = self._report_scale
-        if k != 1.0:
-            st = replace(
-                st,
-                mpos=self._scaled(st.mpos, k),
-                wpos=self._scaled(st.wpos, k),
-                wco=self._scaled(st.wco, k),
-                feed=st.feed * k,
-            )
+        raw_mpos = st.mpos
+        raw_wpos = st.wpos
+        raw_wco = st.wco
         with self._rx_cond:
-            self._grbl_state = st.state
-            self._feed = st.feed
-            self._spindle = st.spindle
-            if st.wco is not None:
-                self._wco = Vec3(x=st.wco[0], y=st.wco[1], z=st.wco[2])
-            if st.mpos is not None:
-                self._mpos = Vec3(x=st.mpos[0], y=st.mpos[1], z=st.mpos[2])
-                if st.wpos is None:
-                    self._wpos = Vec3(
-                        x=st.mpos[0] - self._wco.x,
-                        y=st.mpos[1] - self._wco.y,
-                        z=st.mpos[2] - self._wco.z,
+            if raw_wco is not None:
+                self._raw_wco = Vec3(x=raw_wco[0], y=raw_wco[1], z=raw_wco[2])
+            if raw_mpos is not None:
+                self._raw_mpos = Vec3(x=raw_mpos[0], y=raw_mpos[1], z=raw_mpos[2])
+                if raw_wpos is None:
+                    self._raw_wpos = Vec3(
+                        x=raw_mpos[0] - self._raw_wco.x,
+                        y=raw_mpos[1] - self._raw_wco.y,
+                        z=raw_mpos[2] - self._raw_wco.z,
                     )
-            if st.wpos is not None:
-                self._wpos = Vec3(x=st.wpos[0], y=st.wpos[1], z=st.wpos[2])
-                if st.mpos is None:
-                    self._mpos = Vec3(
-                        x=st.wpos[0] + self._wco.x,
-                        y=st.wpos[1] + self._wco.y,
-                        z=st.wpos[2] + self._wco.z,
+            if raw_wpos is not None:
+                self._raw_wpos = Vec3(x=raw_wpos[0], y=raw_wpos[1], z=raw_wpos[2])
+                if raw_mpos is None:
+                    self._raw_mpos = Vec3(
+                        x=raw_wpos[0] + self._raw_wco.x,
+                        y=raw_wpos[1] + self._raw_wco.y,
+                        z=raw_wpos[2] + self._raw_wco.z,
                     )
-            if st.planner_avail is not None:
-                self._buf_planner = st.planner_avail
-            if st.rx_avail is not None:
-                self._buf_rx = st.rx_avail
 
-            if self._profile.pen.mode != "z":
-                self._pen_state = "down" if st.spindle > 0.5 else "up"
+            k = self._report_scale
+            scaled = (
+                replace(
+                    st,
+                    mpos=self._scaled(raw_mpos, k),
+                    wpos=self._scaled(raw_wpos, k),
+                    wco=self._scaled(raw_wco, k),
+                    feed=st.feed * k,
+                )
+                if k != 1.0
+                else st
+            )
+            self._grbl_state = scaled.state
+            self._feed = scaled.feed
+            self._spindle = scaled.spindle
+            if scaled.wco is not None:
+                self._wco = Vec3(x=scaled.wco[0], y=scaled.wco[1], z=scaled.wco[2])
+            if scaled.mpos is not None:
+                self._mpos = Vec3(x=scaled.mpos[0], y=scaled.mpos[1], z=scaled.mpos[2])
+                if scaled.wpos is None:
+                    self._wpos = Vec3(
+                        x=scaled.mpos[0] - self._wco.x,
+                        y=scaled.mpos[1] - self._wco.y,
+                        z=scaled.mpos[2] - self._wco.z,
+                    )
+            if scaled.wpos is not None:
+                self._wpos = Vec3(x=scaled.wpos[0], y=scaled.wpos[1], z=scaled.wpos[2])
+                if scaled.mpos is None:
+                    self._mpos = Vec3(
+                        x=scaled.wpos[0] + self._wco.x,
+                        y=scaled.wpos[1] + self._wco.y,
+                        z=scaled.wpos[2] + self._wco.z,
+                    )
+            if scaled.planner_avail is not None:
+                self._buf_planner = scaled.planner_avail
+            if scaled.rx_avail is not None:
+                self._buf_rx = scaled.rx_avail
+
+            if self._profile.pen.mode == "servo":
+                self._pen_state = (
+                    "down" if (scaled.spindle > 0.5 or "S" in scaled.accessories) else "up"
+                )
+            elif self._profile.pen.mode == "laser":
+                self._pen_state = "down" if scaled.spindle > 0.5 else "up"
             else:
-                z = self._mpos.z if st.wpos is None else self._wpos.z
+                z = self._mpos.z if scaled.wpos is None else self._wpos.z
                 d_up = abs(z - self._profile.pen.z_up_mm)
                 d_down = abs(z - self._profile.pen.z_down_mm)
                 self._pen_state = "up" if d_up <= d_down else "down"
 
-            if self._machine_state == MachineState.JOGGING and st.state == "Idle":
+            if self._machine_state == MachineState.JOGGING and scaled.state == "Idle":
                 self._machine_state = MachineState.IDLE
                 state_changed = True
             elif (
-                st.state == "Alarm"
+                scaled.state == "Alarm"
                 and not self._abort_event.is_set()
                 and not self._pause_event.is_set()
+                and not self._estop_event.is_set()
                 and self._machine_state
                 not in (
                     MachineState.ALARM,

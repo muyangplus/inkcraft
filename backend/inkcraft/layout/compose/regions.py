@@ -11,6 +11,8 @@ from inkcraft.layout.compose.rules import (
     SelectorGetter,
     compute_effective_line_pitch_mm,
     diff_counts,
+    estimate_cjk_advance_ratio,
+    resolve_writing_area_typography,
 )
 from inkcraft.layout.perturb import scope_rng
 from inkcraft.layout.shaper import (
@@ -83,6 +85,30 @@ def compose_field_region(
     ry = float(region.y_mm)
     rw = max(4.0, float(region.width_mm))
     rh = max(3.0, float(region.height_mm))
+
+    if region.lines_per_page is not None or region.chars_per_line is not None:
+        resolved_reg = resolve_writing_area_typography(
+            area_w_mm=rw,
+            area_h_mm=rh,
+            font_size_mm=base_font,
+            line_spacing=lspace,
+            line_spacing_mm=lspace_mm,
+            char_spacing=cspace,
+            char_scale_x=char_sx,
+            char_scale_y=char_sy,
+            lines_per_page=region.lines_per_page,
+            chars_per_line=region.chars_per_line,
+            auto_font_size=(
+                bool(region.auto_font_size)
+                if region.auto_font_size is not None
+                else True
+            ),
+            auto_font_ratio=float(config.text.auto_font_ratio),
+            cjk_advance_ratio=estimate_cjk_advance_ratio(selector, units_per_em),
+        )
+        base_font = resolved_reg.font_size_mm
+        lspace_mm = resolved_reg.line_spacing_mm
+        cspace = resolved_reg.char_spacing
 
     lines_raw = txt.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     inlines: list[DocInline] = []
