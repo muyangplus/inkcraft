@@ -52,6 +52,8 @@ export interface StageSceneSnapshot {
   hasPageBackground: boolean;
   activeMargins: MarginsMM;
   activeRuled: RuledConfig;
+  activeGridColPitchMm?: number | null;
+  autoLinesPerPage?: number | null;
   showTravel: boolean;
   showBbox: boolean;
   showUnderlay: boolean;

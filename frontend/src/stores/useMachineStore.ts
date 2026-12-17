@@ -126,7 +126,7 @@ export interface MachineStoreState {
   cancelJog: () => Promise<void>;
   zeroXY: () => Promise<void>;
   gotoZero: () => Promise<void>;
-  moveTo: (x: number, y: number, feed?: number) => Promise<void>;
+  moveTo: (x: number, y: number, feed?: number, space?: 'machine' | 'page') => Promise<void>;
   moveToStart: (layoutId: string, pageIndex: number) => Promise<void>;
   home: () => Promise<void>;
   sendRawCommand: (command: string) => Promise<string[]>;
@@ -470,10 +470,10 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     }
   },
 
-  moveTo: async (x, y, feed) => {
+  moveTo: async (x, y, feed, space = 'machine') => {
     set({ busyAction: 'moveTo' });
     try {
-      const res = await restClient.moveToMachine(x, y, feed, true);
+      const res = await restClient.moveToMachine(x, y, feed, true, space);
       set({ pen: 'up' });
       useViewportStore
         .getState()

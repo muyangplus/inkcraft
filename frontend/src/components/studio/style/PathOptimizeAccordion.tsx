@@ -46,15 +46,16 @@ export const PathOptimizeAccordion: React.FC = () => {
                     ...p,
                     optimize: {
                       ...p.optimize,
-                      travel: e.target.value as 'greedy_2opt' | 'none',
+                      travel: e.target.value as 'min_time' | 'greedy_2opt' | 'none',
                     },
                   }),
                   true,
                 )
               }
             >
-              <option value="greedy_2opt">Greedy + 2-Opt 减空移（推荐）</option>
-              <option value="none">关闭空移重排（按书写顺序）</option>
+              <option value="min_time">最低书写时间（推荐，全局重排 + 减抬笔）</option>
+              <option value="greedy_2opt">保留文字笔顺（仅优化图表/表格空移）</option>
+              <option value="none">关闭空移重排（按原始顺序）</option>
             </select>
           </div>
 

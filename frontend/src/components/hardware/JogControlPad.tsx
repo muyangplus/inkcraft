@@ -368,7 +368,12 @@ export const JogControlPad: React.FC = () => {
               disabled={!canMove || busyAction === 'moveTo'}
               title={`抬笔移至档案换笔泊位 (${profile.pen_change_pos_mm.x}, ${profile.pen_change_pos_mm.y})`}
               onClick={() =>
-                void moveTo(profile.pen_change_pos_mm.x, profile.pen_change_pos_mm.y)
+                void moveTo(
+                  profile.pen_change_pos_mm.x,
+                  profile.pen_change_pos_mm.y,
+                  undefined,
+                  'page',
+                )
               }
             >
               <Crosshair size={11} /> 换笔泊位

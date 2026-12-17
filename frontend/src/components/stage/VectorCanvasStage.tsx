@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { restClient } from '../../api/restClient';
-import { resolvePageRuleForIndex } from '../../api/types';
+import { resolvePageRuleForIndex, resolveWritingAreaTypography } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -218,9 +218,37 @@ export const VectorCanvasStage: React.FC = () => {
     );
 
     const activeMargins = resolvedRule?.margins_mm ?? config.page.margins_mm;
-    const activeRuled = resolvedRule?.ruled ?? config.text.ruled;
+    const rawRuled = resolvedRule?.ruled ?? config.text.ruled;
     const pageW = activePagePaths?.widthMm || config.page.width_mm || 210;
     const pageH = activePagePaths?.heightMm || config.page.height_mm || 297;
+    const effLinesPerPage =
+      resolvedRule?.lines_per_page !== null && resolvedRule?.lines_per_page !== undefined
+        ? resolvedRule.lines_per_page
+        : config.text.lines_per_page;
+    const effCharsPerLine =
+      resolvedRule?.chars_per_line !== null && resolvedRule?.chars_per_line !== undefined
+        ? resolvedRule.chars_per_line
+        : config.text.chars_per_line;
+    const stageResolved = resolveWritingAreaTypography({
+      areaW: Math.max(10, pageW - activeMargins.left - activeMargins.right),
+      areaH: Math.max(10, pageH - activeMargins.top - activeMargins.bottom),
+      fontSizeMm: resolvedRule?.font_size_mm ?? config.text.font_size_mm,
+      lineSpacing: resolvedRule?.line_spacing ?? config.text.line_spacing,
+      lineSpacingMm: resolvedRule?.line_spacing_mm ?? config.text.line_spacing_mm,
+      charSpacing: config.text.char_spacing,
+      charScaleX: config.text.char_scale_x,
+      charScaleY: config.text.char_scale_y,
+      ruledStyle: rawRuled.style,
+      ruledPitchMm: rawRuled.pitch_mm,
+      linesPerPage: effLinesPerPage,
+      charsPerLine: effCharsPerLine,
+      autoFontSize: resolvedRule?.auto_font_size ?? config.text.auto_font_size,
+      autoFontRatio: config.text.auto_font_ratio,
+    });
+    const activeRuled =
+      rawRuled.style !== 'none' && effLinesPerPage !== null
+        ? { ...rawRuled, pitch_mm: stageResolved.ruled_pitch_mm }
+        : rawRuled;
     const ox = config.page.underlay_offset_x_mm || 0;
     const oy = config.page.underlay_offset_y_mm || 0;
 
@@ -264,6 +292,8 @@ export const VectorCanvasStage: React.FC = () => {
       hasPageBackground,
       activeMargins,
       activeRuled,
+      activeGridColPitchMm: stageResolved.grid_col_pitch_mm,
+      autoLinesPerPage: effLinesPerPage,
       showTravel,
       showBbox,
       showUnderlay,

@@ -36,12 +36,18 @@ class MockGrblTransport(SerialTransport):
         *,
         speed_multiplier: float = 10.0,
         planner_capacity: int = 15,
+        ignore_report_inches: bool = False,
+        textual_errors: bool = False,
+        emit_welcome_on_open: bool = True,
     ) -> None:
         super().__init__()
         self.profile = profile or MachineProfile()
         self.speed_multiplier = max(0.5, float(speed_multiplier))
         self.planner_capacity = max(4, int(planner_capacity))
         self.rx_buffer_size = int(self.profile.rx_buffer)
+        self.ignore_report_inches = bool(ignore_report_inches)
+        self.textual_errors = bool(textual_errors)
+        self.emit_welcome_on_open = bool(emit_welcome_on_open)
 
         self._lock = threading.RLock()
         self._stop = threading.Event()
@@ -106,7 +112,8 @@ class MockGrblTransport(SerialTransport):
             target=self._sim_loop, name="mock-grbl-sim", daemon=True
         )
         self._thread.start()
-        self._emit("Grbl 1.1h ['$' for help] (MockGRBL)")
+        if self.emit_welcome_on_open:
+            self._emit("Grbl 1.1h ['$' for help] (MockGRBL)")
 
     def close(self) -> None:
         self._stop.set()
@@ -251,7 +258,8 @@ class MockGrblTransport(SerialTransport):
 
     def _format_status(self) -> str:
         with self._lock:
-            k = (1.0 / 25.4) if int(self.settings.get(13, 0)) == 1 else 1.0
+            use_inches = int(self.settings.get(13, 0)) == 1 and not self.ignore_report_inches
+            k = (1.0 / 25.4) if use_inches else 1.0
             mx, my, mz = (v * k for v in self._mpos)
             wcx, wcy, wcz = (v * k for v in self._wco)
             planner_avail = max(0, self.planner_capacity - len(self._planner) - (1 if self._active else 0))
@@ -284,6 +292,9 @@ class MockGrblTransport(SerialTransport):
                 if upper == "$H":
                     self._rx_queue.popleft()
                     self._rx_bytes = max(0, self._rx_bytes - nbytes)
+                    if int(self.settings.get(22, 1)) == 0:
+                        responses.append("error: Setting disabled" if self.textual_errors else "error:5")
+                        continue
                     init_z = float(self.profile.pen.z_up_mm) if self.profile.pen.mode == "z" else 0.0
                     self._mpos = [0.0, 0.0, init_z]
                     self._planned_mpos = list(self._mpos)
@@ -291,6 +302,14 @@ class MockGrblTransport(SerialTransport):
                     self._spindle = 0.0
                     self._current_feed = 0.0
                     self._grbl_state = "Idle"
+                    responses.append("ok")
+                    continue
+
+                if upper == "$I":
+                    self._rx_queue.popleft()
+                    self._rx_bytes = max(0, self._rx_bytes - nbytes)
+                    responses.append("[VER:1.1h.mock:]")
+                    responses.append(f"[OPT:V,{self.planner_capacity},{self.rx_buffer_size}]")
                     responses.append("ok")
                     continue
 
@@ -427,6 +446,13 @@ class MockGrblTransport(SerialTransport):
                 self._grbl_state = "Run"
             return "ok"
 
+        # Handle G92.1 reset work coordinate offset
+        if "G92.1" in cmd:
+            self._planner.append(_PlannerBlock(kind="g92", g92_axes={}))
+            if self._grbl_state == "Idle":
+                self._grbl_state = "Run"
+            return "ok"
+
         # Handle G92 coordinate offset
         if 92 in g_codes:
             axes: dict[int, float] = {}
@@ -527,6 +553,8 @@ class MockGrblTransport(SerialTransport):
                     if blk.g92_axes:
                         for ax, target_w in blk.g92_axes.items():
                             self._wco[ax] = self._mpos[ax] - target_w
+                    elif blk.g92_axes == {}:
+                        self._wco = [0.0, 0.0, 0.0]
                     self._active = None
                     continue
 

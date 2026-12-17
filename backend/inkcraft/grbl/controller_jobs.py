@@ -88,7 +88,18 @@ class _ControllerJobsMixin:
             )
             if prof.auto_zero_on_start:
                 # 自动设置原点: the pen's current position becomes the work origin.
-                self._send_sync_lines(["G92 X0 Y0"], timeout=2.0)
+                try:
+                    self._send_sync_lines(["G92 X0 Y0"], timeout=2.0)
+                    self._query_status_sync(timeout=0.3)
+                except Exception:
+                    with self._state_lock:
+                        self._machine_state = MachineState.IDLE
+                        self._job_state = JobState.FAILED
+                        self._job = None
+                    if self._db is not None:
+                        self._db.update_job(job_id, state=JobState.FAILED.value, error_message="G92 auto-zero failed")
+                    self._publish_status()
+                    raise
             self._publish_status()
             self._launch_job_stream_thread(start_line=0)
             return {"job_id": job_id, "job_state": JobState.STREAMING.value}

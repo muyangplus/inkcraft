@@ -54,6 +54,9 @@ export interface PageRuleOverride {
   font_size_mm: number | null;
   line_spacing: number | null;
   line_spacing_mm: number | null;
+  lines_per_page: number | null;
+  chars_per_line: number | null;
+  auto_font_size: boolean | null;
   paragraph_spacing_mm: number | null;
   ruled: RuledConfig | null;
 }
@@ -129,6 +132,10 @@ export interface LayoutConfig {
     char_scale_y: number;
     line_spacing: number;
     line_spacing_mm: number | null;
+    lines_per_page: number | null;
+    chars_per_line: number | null;
+    auto_font_size: boolean;
+    auto_font_ratio: number;
     char_spacing: number;
     paragraph_spacing_mm: number;
     first_line_indent_chars: number;
@@ -181,7 +188,7 @@ export interface LayoutConfig {
     blocks: Record<string, OverlayBlockOverride>;
   };
   optimize: {
-    travel: 'greedy_2opt' | 'none';
+    travel: 'min_time' | 'greedy_2opt' | 'none';
     simplify_tol_mm: number;
     join_tol_mm: number;
   };
@@ -209,6 +216,9 @@ export interface WritingRegion {
   font_size_mm: number | null;
   line_spacing: number | null;
   line_spacing_mm: number | null;
+  lines_per_page: number | null;
+  chars_per_line: number | null;
+  auto_font_size: boolean | null;
   paragraph_spacing_mm: number | null;
   char_spacing: number | null;
   align: 'left' | 'center' | 'right' | 'justify';

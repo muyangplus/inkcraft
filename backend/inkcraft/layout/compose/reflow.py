@@ -2,25 +2,32 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-import math
-import re
-
 from inkcraft.api.schemas import (
     ComposedPage,
     LayoutConfig,
     MarginsMM,
-    MissingGlyphBox,
     PageRuleOverride,
     PlacedBlockBox,
     RuledConfig,
-    TableConfig,
     WritingRegion,
 )
-from inkcraft.docparse.docir import ChartData, DocIR, TableData
+from inkcraft.docparse.docir import ChartData, DocIR
 from inkcraft.docparse.inline_math import is_symbol_def_block
 from inkcraft.layout.chart_renderer import render_chart
 from inkcraft.layout.compose.finalize import finalize_page
+from inkcraft.layout.compose.reflow_helpers import (
+    ReflowPageBuf,
+    collect_remaining_atoms,
+    compute_inline_figure_size,
+    compute_line_need_height,
+    compute_ruled_line_slot,
+    estimate_text_lines_end_y,
+    is_figure_caption_for_neighbor,
+    is_table_caption_for_next,
+    resolve_table_geometry,
+    resolve_wrap_band_for_obstacles,
+    skip_float_vertical_for_obstacles,
+)
 from inkcraft.layout.compose.regions import compose_field_region
 from inkcraft.layout.compose.rules import (
     SKIP_IN_REFLOW,
@@ -31,17 +38,18 @@ from inkcraft.layout.compose.rules import (
     compute_effective_line_pitch_mm,
     count_missing_chars,
     diff_counts,
+    estimate_cjk_advance_ratio,
     matches_page_scope,
     max_explicit_region_page,
     merge_counts,
     resolve_page_rule,
     resolve_page_size,
+    resolve_writing_area_typography,
 )
 from inkcraft.layout.math_typesetter import translate_math_strokes, typeset_math
 from inkcraft.layout.perturb import scope_rng
 from inkcraft.layout.shaper import (
     EmittedStroke,
-    ShapedAtom,
     ShapedLine,
     break_atoms_into_lines,
     emit_shaped_line,
@@ -50,126 +58,13 @@ from inkcraft.layout.shaper import (
 )
 from inkcraft.layout.table_renderer import measure_table_height, render_table
 
-
-_TABLE_CAPTION_TEXT_RE = re.compile(
-    r"^(?:附?表\s*\d+|表\s*[一二三四五六七八九十\d]|Table\s*\d+)",
-    re.IGNORECASE,
-)
-_FIGURE_CAPTION_TEXT_RE = re.compile(
-    r"^(?:附?图\s*\d+|图\s*[一二三四五六七八九十\d]|Fig(?:ure)?\.?\s*\d+)",
-    re.IGNORECASE,
-)
-
-
-def _is_table_caption_for_next(blk, next_blk) -> bool:
-    """Return True when `blk` is a table title/caption directly preceding a table block."""
-    if blk is None or next_blk is None or next_blk.type != "table" or next_blk.table is None:
-        return False
-    if blk.type not in {"caption", "paragraph", "heading"} or not getattr(blk, "inlines", None):
-        return False
-    txt = blk.plain_text().strip()
-    if not txt or len(txt) > 85:
-        return False
-    if blk.type == "caption" and not _FIGURE_CAPTION_TEXT_RE.match(txt):
-        return True
-    if _TABLE_CAPTION_TEXT_RE.match(txt):
-        return True
-    return (
-        "\n" not in txt
-        and len(txt) <= 36
-        and not any(p in txt for p in "。！？；")
-        and (txt.endswith("表") or txt.endswith(("表：", "表:")))
-    )
-
-
-def _is_figure_caption_for_neighbor(blk, neighbor_blk) -> bool:
-    """Return True when `blk` is a figure/chart caption directly adjacent to a figure/chart block."""
-    if blk is None or neighbor_blk is None or neighbor_blk.type not in {"chart", "figure"}:
-        return False
-    if not (neighbor_blk.chart is not None or neighbor_blk.image_path):
-        return False
-    if blk.type not in {"caption", "paragraph", "heading"} or not getattr(blk, "inlines", None):
-        return False
-    txt = blk.plain_text().strip()
-    if not txt or len(txt) > 85:
-        return False
-    if blk.type == "caption" and not _TABLE_CAPTION_TEXT_RE.match(txt):
-        return True
-    if _FIGURE_CAPTION_TEXT_RE.match(txt):
-        return True
-    return (
-        "\n" not in txt
-        and len(txt) <= 36
-        and not any(p in txt for p in "。！？；")
-        and (txt.endswith("图") or txt.endswith(("图：", "图:")))
-    )
-
-
-def _compute_inline_figure_size(blk, content_w: float, body_h: float) -> tuple[float, float]:
-    """Return `(draw_w, draw_h)` in mm for an inline chart/figure block."""
-    src_aspect = 0.65
-    if getattr(blk, "image_width_mm", None) and getattr(blk, "image_height_mm", None):
-        src_aspect = max(0.15, float(blk.image_height_mm) / max(1.0, float(blk.image_width_mm)))
-    elif blk.bbox_mm and (blk.bbox_mm[2] - blk.bbox_mm[0]) > 5.0:
-        src_aspect = max(0.15, (blk.bbox_mm[3] - blk.bbox_mm[1]) / (blk.bbox_mm[2] - blk.bbox_mm[0]))
-
-    if getattr(blk, "image_width_mm", None):
-        draw_w = max(18.0, min(content_w, float(blk.image_width_mm)))
-    else:
-        draw_w = min(content_w, content_w * 0.88)
-    if getattr(blk, "image_height_mm", None):
-        draw_h = max(14.0, min(max(20.0, body_h), float(blk.image_height_mm)))
-    else:
-        draw_h = max(36.0, min(92.0, draw_w * src_aspect))
-    return draw_w, draw_h
-
-
-@dataclass
-class _ReflowPageBuf:
-    page_index: int
-    strokes: list[EmittedStroke] = field(default_factory=list)
-    placed_blocks: list[PlacedBlockBox] = field(default_factory=list)
-    fallback_counts: dict[str, int] = field(default_factory=dict)
-    missing_glyphs: list[MissingGlyphBox] = field(default_factory=list)
-    applied_rule_label: str = ""
-    background_id: str | None = None
-    background_opacity: float = 0.72
-    writer_id: str | None = None
-
-
-def _collect_remaining_atoms(remaining_lines: list[ShapedLine]) -> list[ShapedAtom]:
-    """Flatten remaining lines back into atoms, preserving line breaks for mid-block reflow."""
-    atoms: list[ShapedAtom] = []
-    for idx, ln in enumerate(remaining_lines):
-        if idx > 0 and atoms:
-            if remaining_lines[idx - 1].is_last_line:
-                atoms.append(ShapedAtom(kind="break"))
-            elif not (atoms[-1].is_cjk and ln.atoms and ln.atoms[0].is_cjk):
-                atoms.append(ShapedAtom(kind="space", text=" "))
-        atoms.extend(ln.atoms)
-    return atoms
-
-
-def _resolve_table_geometry(
-    table: TableData,
-    tcfg: TableConfig,
-    x0: float,
-    content_w: float,
-) -> tuple[float, float]:
-    """Compute horizontal offset `tx0` and effective width `eff_w` honoring per-table or global style."""
-    eff_style = table.border_style if table.border_style is not None else tcfg.border_style
-    ratio = table.width_ratio if table.width_ratio is not None else tcfg.width_ratio
-    if eff_style == "compact" and table.width_ratio is None and abs(float(tcfg.width_ratio) - 1.0) < 1e-4:
-        ratio = 0.80
-    eff_w = max(36.0, min(content_w, content_w * max(0.4, min(1.0, float(ratio)))))
-    align = table.align or tcfg.align or "center"
-    if align == "left":
-        tx0 = x0
-    elif align == "right":
-        tx0 = x0 + max(0.0, content_w - eff_w)
-    else:
-        tx0 = x0 + max(0.0, 0.5 * (content_w - eff_w))
-    return tx0, eff_w
+# Backward-compatible aliases for internal callers
+_is_table_caption_for_next = is_table_caption_for_next
+_is_figure_caption_for_neighbor = is_figure_caption_for_neighbor
+_compute_inline_figure_size = compute_inline_figure_size
+_ReflowPageBuf = ReflowPageBuf
+_collect_remaining_atoms = collect_remaining_atoms
+_resolve_table_geometry = resolve_table_geometry
 
 
 def compose_reflow(
@@ -203,8 +98,9 @@ def compose_reflow(
     char_sy: float = float(config.text.char_scale_y)
     ruled: RuledConfig = config.text.ruled
     ruled_active: bool = ruled.style in {"lines", "grid"}
-    grid_pitch: float | None = float(ruled.pitch_mm) if ruled.style == "grid" else None
-    ruled_p = float(ruled.pitch_mm) if ruled_active else 0.0
+    ruled_pitch: float = float(ruled.pitch_mm)
+    grid_pitch: float | None = ruled_pitch if ruled.style == "grid" else None
+    ruled_p = ruled_pitch if ruled_active else 0.0
     base_pitch: float = compute_effective_line_pitch_mm(
         base_font, line_spacing, line_spacing_mm, char_sy, ruled_pitch_mm=ruled_p
     )
@@ -213,7 +109,7 @@ def compose_reflow(
     line_counter = 0
 
     def _compute_pitch(font_mm: float) -> float:
-        rp = float(ruled.pitch_mm) if ruled_active else 0.0
+        rp = ruled_pitch if ruled_active else 0.0
         return compute_effective_line_pitch_mm(
             font_mm, line_spacing, line_spacing_mm, char_sy, ruled_pitch_mm=rp
         )
@@ -225,17 +121,24 @@ def compose_reflow(
 
     def _apply_frame(pbuf: _ReflowPageBuf, idx: int) -> None:
         nonlocal frame_idx, x0, content_w, y_top, y_bottom, para_gap
-        nonlocal base_font, line_spacing, line_spacing_mm, char_spacing, ruled, ruled_active, grid_pitch, base_pitch
+        nonlocal base_font, line_spacing, line_spacing_mm, char_spacing, ruled, ruled_active, ruled_pitch, grid_pitch, base_pitch
         nonlocal selector, units_per_em, baseline_u, active_wid, cursor_y
 
         frame_idx = idx
         fr = body_frames[idx] if idx < len(body_frames) else None
+        page_lpp = active_rule.lines_per_page if active_rule.lines_per_page is not None else config.text.lines_per_page
+        page_cpl = active_rule.chars_per_line if active_rule.chars_per_line is not None else config.text.chars_per_line
+        page_auto_font = (
+            bool(active_rule.auto_font_size)
+            if active_rule.auto_font_size is not None
+            else bool(config.text.auto_font_size)
+        )
         if fr is None:
             x0 = float(margins.left)
             content_w = max(25.0, page_w - float(margins.left) - float(margins.right))
             y_top = float(margins.top)
             y_bottom = max(y_top + 25.0, page_h - float(margins.bottom))
-            base_font = (
+            raw_font = (
                 float(active_rule.font_size_mm)
                 if active_rule.font_size_mm is not None
                 else float(config.text.font_size_mm)
@@ -245,7 +148,7 @@ def compose_reflow(
                 if active_rule.line_spacing is not None
                 else float(config.text.line_spacing)
             )
-            line_spacing_mm = (
+            raw_lspace_mm = (
                 float(active_rule.line_spacing_mm)
                 if active_rule.line_spacing_mm is not None
                 else (float(config.text.line_spacing_mm) if config.text.line_spacing_mm is not None else None)
@@ -255,14 +158,18 @@ def compose_reflow(
                 if active_rule.paragraph_spacing_mm is not None
                 else float(config.text.paragraph_spacing_mm)
             )
-            char_spacing = float(config.text.char_spacing)
+            raw_cspace = float(config.text.char_spacing)
             selector, units_per_em, baseline_u, active_wid = get_selector(active_rule.writer_id)
+            eff_lpp = page_lpp
+            eff_cpl = page_cpl
+            eff_auto_font = page_auto_font
+            lpp_ref_h = y_bottom - y_top
         else:
             x0 = float(fr.x_mm)
             content_w = max(12.0, float(fr.width_mm))
             y_top = float(fr.y_mm)
             y_bottom = max(y_top + 8.0, float(fr.y_mm) + float(fr.height_mm))
-            base_font = float(
+            raw_font = float(
                 fr.font_size_mm
                 or active_rule.font_size_mm
                 or config.text.font_size_mm
@@ -273,13 +180,13 @@ def compose_reflow(
                 else (active_rule.line_spacing if active_rule.line_spacing is not None else config.text.line_spacing)
             )
             if fr.line_spacing_mm is not None:
-                line_spacing_mm = float(fr.line_spacing_mm)
+                raw_lspace_mm = float(fr.line_spacing_mm)
             elif active_rule.line_spacing_mm is not None:
-                line_spacing_mm = float(active_rule.line_spacing_mm)
+                raw_lspace_mm = float(active_rule.line_spacing_mm)
             elif config.text.line_spacing_mm is not None:
-                line_spacing_mm = float(config.text.line_spacing_mm)
+                raw_lspace_mm = float(config.text.line_spacing_mm)
             else:
-                line_spacing_mm = None
+                raw_lspace_mm = None
             para_gap = float(
                 fr.paragraph_spacing_mm
                 if fr.paragraph_spacing_mm is not None
@@ -289,7 +196,7 @@ def compose_reflow(
                     else config.text.paragraph_spacing_mm
                 )
             )
-            char_spacing = float(
+            raw_cspace = float(
                 fr.char_spacing
                 if fr.char_spacing is not None
                 else config.text.char_spacing
@@ -297,20 +204,53 @@ def compose_reflow(
             selector, units_per_em, baseline_u, active_wid = get_selector(
                 fr.writer_id or active_rule.writer_id
             )
+            if fr.lines_per_page is not None:
+                eff_lpp = fr.lines_per_page
+                lpp_ref_h = y_bottom - y_top
+            else:
+                eff_lpp = page_lpp
+                lpp_ref_h = sum(max(8.0, float(b.height_mm)) for b in body_frames if b is not None) or (y_bottom - y_top)
+            eff_cpl = fr.chars_per_line if fr.chars_per_line is not None else page_cpl
+            eff_auto_font = bool(fr.auto_font_size) if fr.auto_font_size is not None else page_auto_font
 
+        cjk_adv = estimate_cjk_advance_ratio(selector, units_per_em)
+        resolved = resolve_writing_area_typography(
+            area_w_mm=content_w,
+            area_h_mm=max(8.0, y_bottom - y_top),
+            font_size_mm=raw_font,
+            line_spacing=line_spacing,
+            line_spacing_mm=raw_lspace_mm,
+            char_spacing=raw_cspace,
+            char_scale_x=char_sx,
+            char_scale_y=char_sy,
+            ruled_style=ruled.style,
+            ruled_pitch_mm=float(ruled.pitch_mm),
+            lines_per_page=eff_lpp,
+            chars_per_line=eff_cpl,
+            auto_font_size=eff_auto_font,
+            auto_font_ratio=float(config.text.auto_font_ratio),
+            cjk_advance_ratio=cjk_adv,
+            lpp_reference_h_mm=lpp_ref_h,
+        )
+        base_font = resolved.font_size_mm
+        line_spacing_mm = resolved.line_spacing_mm
+        char_spacing = resolved.char_spacing
+        ruled_pitch = resolved.ruled_pitch_mm
+        grid_pitch = resolved.grid_col_pitch_mm
         base_pitch = _compute_pitch(base_font)
         pbuf.writer_id = active_wid
         cursor_y = y_top
 
     def _activate_page_rule(pbuf: _ReflowPageBuf) -> None:
-        nonlocal margins, active_rule, body_frames, ruled, ruled_active, grid_pitch
+        nonlocal margins, active_rule, body_frames, ruled, ruled_active, ruled_pitch, grid_pitch
 
         rule = resolve_page_rule(pbuf.page_index, config)
         active_rule = rule
         margins = rule.margins_mm if rule.margins_mm is not None else config.page.margins_mm
         ruled = rule.ruled if rule.ruled is not None else config.text.ruled
         ruled_active = ruled.style in {"lines", "grid"}
-        grid_pitch = float(ruled.pitch_mm) if ruled.style == "grid" else None
+        ruled_pitch = float(ruled.pitch_mm)
+        grid_pitch = ruled_pitch if ruled.style == "grid" else None
 
         matching_body = sorted(
             [
@@ -326,11 +266,21 @@ def compose_reflow(
         pbuf.background_id = rule.background_id
         pbuf.background_opacity = float(rule.background_opacity)
 
+        _apply_frame(pbuf, 0)
+
         if ruled.draw and ruled.style != "none":
             r_rng = scope_rng(config.perturb.seed, "ruled", pbuf.page_index)
-            pbuf.strokes.extend(generate_ruled_strokes(page_w, page_h, margins, ruled, rng=r_rng))
-
-        _apply_frame(pbuf, 0)
+            pbuf.strokes.extend(
+                generate_ruled_strokes(
+                    page_w,
+                    page_h,
+                    margins,
+                    ruled,
+                    rng=r_rng,
+                    pitch_override_mm=ruled_pitch,
+                    col_pitch_mm=grid_pitch,
+                )
+            )
 
     _activate_page_rule(cur_page)
 
@@ -397,51 +347,12 @@ def compose_reflow(
             flow_blocks.append(blk)
 
     def _resolve_wrap_band(pidx: int, line_x0: float, band_w: float, y0: float, y1: float) -> tuple[float, float, float | None]:
-        """Return `(eff_x0, eff_w, blocked_jump_y)` after checking floating image obstacles on `pidx`."""
-        obs_list = float_images_by_page.get(pidx, [])
-        if not obs_list:
-            return line_x0, band_w, None
-        x_end = line_x0 + band_w
-        eff_x0 = line_x0
-        eff_x1 = x_end
-        max_jump_y: float | None = None
-        for ob in obs_list:
-            fx0, fy0, fx1, fy1 = [float(v) for v in ob.float_box_mm]
-            if y1 <= fy0 - 1.2 or y0 >= fy1 + 1.2:
-                continue
-            pad_x0 = max(line_x0, fx0 - 2.5)
-            pad_x1 = min(x_end, fx1 + 2.5)
-            if pad_x1 <= pad_x0:
-                continue
-            left_span = pad_x0 - eff_x0
-            right_span = eff_x1 - pad_x1
-            if left_span >= right_span and left_span >= 18.0:
-                eff_x1 = pad_x0
-            elif right_span > left_span and right_span >= 18.0:
-                eff_x0 = pad_x1
-            else:
-                max_jump_y = max(max_jump_y or 0.0, fy1 + 1.5)
-        if max_jump_y is not None:
-            return line_x0, band_w, max_jump_y
-        return eff_x0, max(16.0, eff_x1 - eff_x0), None
+        return resolve_wrap_band_for_obstacles(
+            float_images_by_page.get(pidx, []), line_x0, band_w, y0, y1
+        )
 
     def _skip_float_vertical(pidx: int, y0: float, req_h: float) -> float:
-        """Advance block top `y0` past any floating image overlapping `[y0, y0 + req_h]`."""
-        obs_list = float_images_by_page.get(pidx, [])
-        if not obs_list:
-            return y0
-        cur_y = y0
-        for _ in range(len(obs_list) + 1):
-            bumped = False
-            for ob in obs_list:
-                _, fy0, _, fy1 = [float(v) for v in ob.float_box_mm]
-                if not (cur_y + req_h <= fy0 - 1.5 or cur_y >= fy1 + 1.5):
-                    if fy1 + 2.0 > cur_y:
-                        cur_y = fy1 + 2.0
-                        bumped = True
-            if not bumped:
-                break
-        return cur_y
+        return skip_float_vertical_for_obstacles(float_images_by_page.get(pidx, []), y0, req_h)
 
     def _estimate_text_lines_end_y(
         lines_list: list[ShapedLine],
@@ -452,41 +363,18 @@ def compose_reflow(
         *,
         include_after_gap: bool,
     ) -> float:
-        """Simulate Y progression across shaped text lines without mutating page state."""
-        sim_y = start_y
-        f_gap = float(config.formula.line_spacing_mm)
-        for ln in lines_list:
-            has_inline_math = any(a.kind == "math" for a in ln.atoms)
-            if has_inline_math:
-                math_h = max(blk_font * 0.80, ln.ascent_mm + ln.descent_mm + f_gap)
-                need_h = (
-                    max(blk_pitch + min(0.0, f_gap * 0.5), math_h)
-                    if f_gap < 0
-                    else max(blk_pitch, math_h)
-                )
-            else:
-                need_h = blk_pitch
-            if ruled_active and ruled.pitch_mm > 0:
-                eff_need = (
-                    need_h
-                    if not (has_inline_math and f_gap <= 0)
-                    else min(need_h, float(ruled.pitch_mm) * 1.0)
-                )
-                slots = max(1, int(math.ceil(eff_need / float(ruled.pitch_mm))))
-                step_h = slots * float(ruled.pitch_mm)
-                rel = sim_y - y_top
-                slot_idx = int(math.ceil((rel - 0.1) / float(ruled.pitch_mm)))
-                slot_top = y_top + slot_idx * float(ruled.pitch_mm)
-                sim_y = slot_top + step_h
-            else:
-                sim_y = sim_y + need_h
-        if include_after_gap:
-            if ruled_active and ruled.pitch_mm > 0:
-                slots_gap = max(0, round(after_gap / float(ruled.pitch_mm)))
-                sim_y += slots_gap * float(ruled.pitch_mm)
-            else:
-                sim_y = max(y_top, sim_y + after_gap)
-        return sim_y
+        return estimate_text_lines_end_y(
+            lines_list,
+            blk_font,
+            blk_pitch,
+            start_y,
+            y_top,
+            after_gap,
+            f_gap=float(config.formula.line_spacing_mm),
+            ruled_active=ruled_active,
+            ruled_pitch=ruled_pitch,
+            include_after_gap=include_after_gap,
+        )
 
     def _estimate_next_text_block_end_y(
         target_blk,
@@ -941,12 +829,7 @@ def compose_reflow(
 
         while l_idx < len(lines):
             ln = lines[l_idx]
-            has_inline_math = any(a.kind == "math" for a in ln.atoms)
-            if has_inline_math:
-                math_h = max(blk_font * 0.80, ln.ascent_mm + ln.descent_mm + f_gap)
-                need_h = max(blk_pitch + min(0.0, f_gap * 0.5), math_h) if f_gap < 0 else max(blk_pitch, math_h)
-            else:
-                need_h = blk_pitch
+            has_inline_math, need_h = compute_line_need_height(ln, blk_font, blk_pitch, f_gap)
 
             eff_x0, wrap_w, jump_y = _resolve_wrap_band(
                 cur_page.page_index,
@@ -962,17 +845,14 @@ def compose_reflow(
                     continue
 
             broke_to_new_page = False
-            if ruled_active and ruled.pitch_mm > 0:
-                eff_need = need_h if not (has_inline_math and f_gap <= 0) else min(need_h, float(ruled.pitch_mm) * 1.0)
-                slots = max(1, int(math.ceil(eff_need / float(ruled.pitch_mm))))
-                step_h = slots * float(ruled.pitch_mm)
-                rel = cursor_y - y_top
-                slot_idx = int(math.ceil((rel - 0.1) / float(ruled.pitch_mm)))
-                slot_top = y_top + slot_idx * float(ruled.pitch_mm)
-                if slot_top + step_h > y_bottom and cursor_y > y_top + 1.0:
+            if ruled_active and ruled_pitch > 0:
+                slot_top, step_h = compute_ruled_line_slot(
+                    cursor_y, y_top, need_h, ruled_pitch, has_inline_math=has_inline_math, f_gap=f_gap
+                )
+                if slot_top + step_h > y_bottom + 0.05 and cursor_y > y_top + 1.0:
                     broke_to_new_page = True
             else:
-                if cursor_y + need_h > y_bottom and cursor_y > y_top + 1.0:
+                if cursor_y + need_h > y_bottom + 0.05 and cursor_y > y_top + 1.0:
                     broke_to_new_page = True
 
             if broke_to_new_page:
@@ -1005,12 +885,7 @@ def compose_reflow(
                     if not lines:
                         break
                     ln = lines[0]
-                    has_inline_math = any(a.kind == "math" for a in ln.atoms)
-                    if has_inline_math:
-                        math_h = max(blk_font * 0.80, ln.ascent_mm + ln.descent_mm + f_gap)
-                        need_h = max(blk_pitch + min(0.0, f_gap * 0.5), math_h) if f_gap < 0 else max(blk_pitch, math_h)
-                    else:
-                        need_h = blk_pitch
+                    has_inline_math, need_h = compute_line_need_height(ln, blk_font, blk_pitch, f_gap)
             elif abs(wrap_w - current_break_w) > 1.5:
                 rem_atoms = _collect_remaining_atoms(lines[l_idx:])
                 lines = break_atoms_into_lines(
@@ -1024,21 +899,13 @@ def compose_reflow(
                 if not lines:
                     break
                 ln = lines[0]
-                has_inline_math = any(a.kind == "math" for a in ln.atoms)
-                if has_inline_math:
-                    math_h = max(blk_font * 0.80, ln.ascent_mm + ln.descent_mm + f_gap)
-                    need_h = max(blk_pitch + min(0.0, f_gap * 0.5), math_h) if f_gap < 0 else max(blk_pitch, math_h)
-                else:
-                    need_h = blk_pitch
+                has_inline_math, need_h = compute_line_need_height(ln, blk_font, blk_pitch, f_gap)
 
-            if ruled_active and ruled.pitch_mm > 0:
-                eff_need = need_h if not (has_inline_math and f_gap <= 0) else min(need_h, float(ruled.pitch_mm) * 1.0)
-                slots = max(1, int(math.ceil(eff_need / float(ruled.pitch_mm))))
-                step_h = slots * float(ruled.pitch_mm)
-                rel = cursor_y - y_top
-                slot_idx = int(math.ceil((rel - 0.1) / float(ruled.pitch_mm)))
-                slot_top = y_top + slot_idx * float(ruled.pitch_mm)
-                baseline_y = slot_top + step_h - 0.15 * float(ruled.pitch_mm)
+            if ruled_active and ruled_pitch > 0:
+                slot_top, step_h = compute_ruled_line_slot(
+                    cursor_y, y_top, need_h, ruled_pitch, has_inline_math=has_inline_math, f_gap=f_gap
+                )
+                baseline_y = slot_top + step_h - 0.15 * ruled_pitch
                 line_top_y = slot_top
                 next_y = slot_top + step_h
             else:
@@ -1098,9 +965,9 @@ def compose_reflow(
             l_idx += 1
 
         _flush_text_box()
-        if ruled_active and ruled.pitch_mm > 0:
-            slots_gap = max(0, round(after_gap / float(ruled.pitch_mm)))
-            cursor_y += slots_gap * float(ruled.pitch_mm)
+        if ruled_active and ruled_pitch > 0:
+            slots_gap = max(0, round(after_gap / ruled_pitch))
+            cursor_y += slots_gap * ruled_pitch
         else:
             cursor_y = max(y_top, cursor_y + after_gap)
 

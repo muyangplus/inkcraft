@@ -72,6 +72,9 @@ export function createDefaultPageRuleOverride(label = ''): PageRuleOverride {
     font_size_mm: null,
     line_spacing: null,
     line_spacing_mm: null,
+    lines_per_page: null,
+    chars_per_line: null,
+    auto_font_size: null,
     paragraph_spacing_mm: null,
     ruled: null,
   };
@@ -110,6 +113,10 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
     char_scale_y: 1.0,
     line_spacing: 1.5,
     line_spacing_mm: null,
+    lines_per_page: null,
+    chars_per_line: null,
+    auto_font_size: false,
+    auto_font_ratio: 0.68,
     char_spacing: 0.05,
     paragraph_spacing_mm: 3.0,
     first_line_indent_chars: 2.0,
@@ -156,7 +163,7 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
     underlay_opacity: 0.35,
     blocks: {},
   },
-  optimize: { travel: 'greedy_2opt', simplify_tol_mm: 0.08, join_tol_mm: 0.15 },
+  optimize: { travel: 'min_time', simplify_tol_mm: 0.08, join_tol_mm: 0.15 },
   fallback: { policy: 'blank' },
   page_rules: createDefaultPageRules(),
   regions: [],
@@ -182,6 +189,9 @@ export function normalizeWritingRegion(
     font_size_mm: typeof raw?.font_size_mm === 'number' ? raw.font_size_mm : null,
     line_spacing: typeof raw?.line_spacing === 'number' ? raw.line_spacing : null,
     line_spacing_mm: typeof raw?.line_spacing_mm === 'number' ? raw.line_spacing_mm : null,
+    lines_per_page: typeof raw?.lines_per_page === 'number' ? Math.max(1, Math.round(raw.lines_per_page)) : null,
+    chars_per_line: typeof raw?.chars_per_line === 'number' ? Math.max(1, Math.round(raw.chars_per_line)) : null,
+    auto_font_size: typeof raw?.auto_font_size === 'boolean' ? raw.auto_font_size : null,
     paragraph_spacing_mm: typeof raw?.paragraph_spacing_mm === 'number' ? raw.paragraph_spacing_mm : null,
     char_spacing: typeof raw?.char_spacing === 'number' ? raw.char_spacing : null,
     align: raw?.align ?? 'left',
@@ -212,6 +222,9 @@ function normalizeRuleOverride(
     font_size_mm: typeof raw.font_size_mm === 'number' ? raw.font_size_mm : null,
     line_spacing: typeof raw.line_spacing === 'number' ? raw.line_spacing : null,
     line_spacing_mm: typeof raw.line_spacing_mm === 'number' ? raw.line_spacing_mm : null,
+    lines_per_page: typeof raw.lines_per_page === 'number' ? Math.max(1, Math.round(raw.lines_per_page)) : null,
+    chars_per_line: typeof raw.chars_per_line === 'number' ? Math.max(1, Math.round(raw.chars_per_line)) : null,
+    auto_font_size: typeof raw.auto_font_size === 'boolean' ? raw.auto_font_size : null,
     paragraph_spacing_mm: typeof raw.paragraph_spacing_mm === 'number' ? raw.paragraph_spacing_mm : null,
     ruled: raw.ruled ? { ...raw.ruled } : null,
   };
@@ -257,6 +270,19 @@ export function normalizeLayoutConfig(raw?: Partial<LayoutConfig> | null): Layou
       char_scale_y: typeof raw.text?.char_scale_y === 'number' ? raw.text.char_scale_y : 1.0,
       line_spacing_mm:
         typeof raw.text?.line_spacing_mm === 'number' ? raw.text.line_spacing_mm : null,
+      lines_per_page:
+        typeof raw.text?.lines_per_page === 'number'
+          ? Math.max(1, Math.round(raw.text.lines_per_page))
+          : null,
+      chars_per_line:
+        typeof raw.text?.chars_per_line === 'number'
+          ? Math.max(1, Math.round(raw.text.chars_per_line))
+          : null,
+      auto_font_size: Boolean(raw.text?.auto_font_size),
+      auto_font_ratio:
+        typeof raw.text?.auto_font_ratio === 'number'
+          ? Math.max(0.35, Math.min(0.98, raw.text.auto_font_ratio))
+          : 0.68,
       ruled: { ...base.text.ruled, ...raw.text?.ruled },
     },
     perturb: { ...base.perturb, ...raw.perturb },
@@ -381,3 +407,5 @@ export function resolvePageRuleForIndex(
       return rules.uniform;
   }
 }
+
+export { resolveWritingAreaTypography, type ResolvedAreaTypography } from './areaTypography';

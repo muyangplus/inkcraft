@@ -109,6 +109,8 @@ async def jog_machine(body: JogRequest, request: Request) -> dict[str, Any]:
         return await asyncio.to_thread(ctx.machine.jog, body.dx, body.dy, body.feed, body.dz)
     except ValueError as exc:
         raise ApiError(422, "SOFT_LIMIT", str(exc)) from exc
+    except RuntimeError as exc:
+        raise ApiError(422, "GRBL_REJECTED", str(exc)) from exc
 
 
 @router.post("/machine/jog/cancel")
@@ -154,6 +156,7 @@ async def move_to_machine(body: MoveToRequest, request: Request) -> dict[str, An
             body.y,
             feed=body.feed,
             pen_up=body.pen_up,
+            space=body.space,
         )
     except ValueError as exc:
         raise ApiError(422, "SOFT_LIMIT", str(exc)) from exc
@@ -181,7 +184,12 @@ async def move_to_start_machine(
 @router.post("/machine/home")
 async def home_machine(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
-    return await asyncio.to_thread(ctx.machine.home)
+    try:
+        return await asyncio.to_thread(ctx.machine.home)
+    except MachineStateError:
+        raise
+    except (ValueError, RuntimeError) as exc:
+        raise ApiError(422, "HOME_FAILED", str(exc)) from exc
 
 
 @router.post("/machine/raw")
@@ -237,7 +245,7 @@ async def get_grbl_settings(request: Request) -> dict[str, Any]:
             {"key": f"${k}", "value": v, "name": GRBL_SETTING_NAMES.get(k, "")}
             for k, v in sorted(settings.items())
         ],
-        "report_inches": int(settings.get(13, 0)) == 1,
+        "report_inches": ctx.machine.report_inches,
         "grbl_version": ctx.machine.grbl_version,
         "warnings": check_settings(profile, settings),
     }

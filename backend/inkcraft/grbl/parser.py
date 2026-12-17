@@ -66,6 +66,88 @@ def decode_alarm(code: int) -> str:
     return GRBL_ALARM_CODES.get(code, f"未知 GRBL 报警 (ALARM:{code})")
 
 
+_TEXT_ERROR_HINTS: tuple[tuple[str, int], ...] = (
+    ("expected command letter", 1),
+    ("bad number format", 2),
+    ("invalid statement", 3),
+    ("value < 0", 4),
+    ("negative value", 4),
+    ("setting disabled", 5),
+    ("value < 3", 6),
+    ("step pulse", 6),
+    ("eeprom read fail", 7),
+    ("not idle", 8),
+    ("g-code lock", 9),
+    ("gcode lock", 9),
+    ("alarm lock", 9),
+    ("homing not enabled", 10),
+    ("line overflow", 11),
+    ("max characters", 11),
+    ("max step rate", 12),
+    ("check door", 13),
+    ("line length exceeded", 14),
+    ("rx overflow", 14),
+    ("travel exceeded", 15),
+    ("jog target", 15),
+    ("invalid jog", 16),
+    ("laser mode", 17),
+    ("unsupported command", 20),
+    ("modal group violation", 21),
+    ("undefined feed rate", 22),
+    ("axis command conflict", 24),
+    ("word repeated", 25),
+    ("no axis words", 26),
+    ("invalid line number", 27),
+    ("value word missing", 28),
+    ("unsupported coordinate", 29),
+    ("invalid target", 33),
+    ("arc radius", 34),
+)
+
+_TEXT_ALARM_HINTS: tuple[tuple[str, int], ...] = (
+    ("hard limit", 1),
+    ("soft limit", 2),
+    ("abort during cycle", 3),
+    ("reset while in motion", 3),
+    ("did not contact", 5),
+    ("probe fail", 4),
+    ("pull off", 8),
+    ("homing fail", 9),
+)
+
+_GCODE_ID_RE = re.compile(r"invalid\s+g-?code\s+id\s*:\s*(\d+)", re.IGNORECASE)
+
+
+def decode_error_text(body: str) -> tuple[int, str]:
+    """Decode either a numeric GRBL 1.1 error code or a textual GRBL 0.9 / vendor message."""
+    text = body.strip()
+    if text.isdigit():
+        code = int(text)
+        return code, decode_error(code)
+    m_gid = _GCODE_ID_RE.search(text)
+    if m_gid:
+        code = int(m_gid.group(1))
+        return code, decode_error(code)
+    lower = text.lower()
+    for needle, code in _TEXT_ERROR_HINTS:
+        if needle in lower:
+            return code, decode_error(code)
+    return 0, text
+
+
+def decode_alarm_text(body: str) -> tuple[int, str]:
+    """Decode either a numeric GRBL 1.1 alarm code or a textual GRBL 0.9 / vendor alarm."""
+    text = body.strip()
+    if text.isdigit():
+        code = int(text)
+        return code, decode_alarm(code)
+    lower = text.lower()
+    for needle, code in _TEXT_ALARM_HINTS:
+        if needle in lower:
+            return code, decode_alarm(code)
+    return 0, text
+
+
 @dataclass(frozen=True, slots=True)
 class GrblStatus:
     state: str
@@ -76,6 +158,7 @@ class GrblStatus:
     spindle: float = 0.0
     planner_avail: int | None = None
     rx_avail: int | None = None
+    accessories: str = ""
 
 
 ResponseKind = Literal[
@@ -92,12 +175,36 @@ class ParsedResponse:
     status: GrblStatus | None = None
 
 
-_ERROR_RE = re.compile(r"^error:(\d+)$", re.IGNORECASE)
-_ALARM_RE = re.compile(r"^ALARM:(\d+)$", re.IGNORECASE)
+_ERROR_RE = re.compile(r"^error:\s*(.+)$", re.IGNORECASE)
+_ALARM_RE = re.compile(r"^ALARM:\s*(.+)$", re.IGNORECASE)
 _WELCOME_RE = re.compile(r"^Grbl\s+([0-9]+\.[0-9]+[a-z]?)", re.IGNORECASE)
 _MSG_RE = re.compile(r"^\[MSG:(.*)\]$")
 _SETTING_RE = re.compile(r"^\$(\d+)=(.+)$")
 _LEGACY_SPLIT_RE = re.compile(r",(?=[A-Za-z]+:)")
+_VER_RE = re.compile(r"^\[VER:\s*([0-9]+\.[0-9]+[a-z]?)", re.IGNORECASE)
+_OPT_RE = re.compile(r"^\[OPT:\s*([^,\]]+)(?:,(\d+))?(?:,(\d+))?\]$", re.IGNORECASE)
+
+
+def parse_build_info(lines: list[str]) -> tuple[str, int | None, int | None, str]:
+    """Parse ``$I`` response lines into ``(version, planner_blocks, rx_buffer, options)``."""
+    version = ""
+    planner: int | None = None
+    rx_buf: int | None = None
+    options = ""
+    for raw in lines:
+        s = raw.strip()
+        m_ver = _VER_RE.match(s)
+        if m_ver and not version:
+            version = m_ver.group(1)
+            continue
+        m_opt = _OPT_RE.match(s)
+        if m_opt:
+            options = m_opt.group(1).strip()
+            if m_opt.group(2):
+                planner = int(m_opt.group(2))
+            if m_opt.group(3):
+                rx_buf = int(m_opt.group(3))
+    return version, planner, rx_buf, options
 
 
 def _legacy_fields(body: str) -> list[str]:
@@ -143,6 +250,7 @@ def parse_status_line(line: str) -> GrblStatus | None:
     spindle = 0.0
     planner_avail: int | None = None
     rx_avail: int | None = None
+    accessories = ""
 
     for fld in fields[1:]:
         if ":" not in fld:
@@ -175,6 +283,8 @@ def parse_status_line(line: str) -> GrblStatus | None:
                     rx_avail = int(parts[1])
             except ValueError:
                 pass
+        elif key == "A":
+            accessories = val.strip()
 
     return GrblStatus(
         state=state,
@@ -185,11 +295,12 @@ def parse_status_line(line: str) -> GrblStatus | None:
         spindle=spindle,
         planner_avail=planner_avail,
         rx_avail=rx_avail,
+        accessories=accessories,
     )
 
 
 def parse_grbl_line(line: str) -> ParsedResponse:
-    """Classify and decode any single line received from GRBL 1.1."""
+    """Classify and decode any single line received from GRBL 1.1 / 0.9 / vendor builds."""
     raw = line.strip()
     if not raw:
         return ParsedResponse(kind="other", raw=raw)
@@ -204,17 +315,13 @@ def parse_grbl_line(line: str) -> ParsedResponse:
 
     m = _ERROR_RE.match(raw)
     if m:
-        code = int(m.group(1))
-        return ParsedResponse(
-            kind="error", raw=raw, code=code, message=decode_error(code)
-        )
+        code, message = decode_error_text(m.group(1))
+        return ParsedResponse(kind="error", raw=raw, code=code, message=message)
 
     m = _ALARM_RE.match(raw)
     if m:
-        code = int(m.group(1))
-        return ParsedResponse(
-            kind="alarm", raw=raw, code=code, message=decode_alarm(code)
-        )
+        code, message = decode_alarm_text(m.group(1))
+        return ParsedResponse(kind="alarm", raw=raw, code=code, message=message)
 
     if _WELCOME_RE.match(raw):
         return ParsedResponse(kind="welcome", raw=raw, message=raw)

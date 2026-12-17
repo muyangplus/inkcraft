@@ -5,6 +5,12 @@ from __future__ import annotations
 from typing import Callable
 
 from inkcraft.api.schemas import LayoutConfig, MissingGlyphBox, PageRuleOverride, WritingRegion
+from inkcraft.layout.compose.area_typography import (
+    ResolvedAreaTypography,
+    compute_effective_line_pitch_mm,
+    estimate_cjk_advance_ratio,
+    resolve_writing_area_typography,
+)
 from inkcraft.layout.math_box import MathLayout
 from inkcraft.layout.math_typesetter import translate_math_missing
 from inkcraft.writers.selector import MixedVariantSelector, VariantSelector
@@ -274,27 +280,24 @@ def count_missing_chars(items: list[MissingGlyphBox]) -> dict[str, int]:
     return counts
 
 
-def compute_effective_line_pitch_mm(
-    font_mm: float,
-    line_spacing: float,
-    line_spacing_mm: float | None,
-    char_sy: float,
-    ruled_pitch_mm: float = 0.0,
-) -> float:
-    """Compute effective line-to-line vertical pitch supporting arbitrary decimals and negatives.
-
-    Positive values act directly as multiplier (`>0`) or fixed mm (`>0`).
-    Non-positive values act as tightening offsets (`font*char_sy + offset_mm` or `font*(1+ratio)*char_sy`).
-    Clamped at `0.8 mm` to prevent backwards motion or infinite page-break loops.
-    """
-    eff_sy = max(0.3, float(char_sy))
-    if line_spacing_mm is not None:
-        val = float(line_spacing_mm)
-        raw = val if val > 0.0 else (float(font_mm) * eff_sy + val)
-    else:
-        ratio = float(line_spacing)
-        raw = (float(font_mm) * ratio * eff_sy) if ratio > 0.0 else (float(font_mm) * (1.0 + ratio) * eff_sy)
-    eff = max(0.8, raw)
-    if ruled_pitch_mm > 0.0:
-        eff = max(eff, float(ruled_pitch_mm))
-    return eff
+__all__ = [
+    "ComposeProgressCB",
+    "ResolvedAreaTypography",
+    "SKIP_IN_REFLOW",
+    "SelectorEntry",
+    "SelectorGetter",
+    "WriterResolver",
+    "append_math_missing_boxes",
+    "build_block_box_label",
+    "compute_effective_line_pitch_mm",
+    "count_missing_chars",
+    "diff_counts",
+    "estimate_cjk_advance_ratio",
+    "make_selector_pool",
+    "matches_page_scope",
+    "max_explicit_region_page",
+    "merge_counts",
+    "resolve_page_rule",
+    "resolve_page_size",
+    "resolve_writing_area_typography",
+]

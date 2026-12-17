@@ -6,7 +6,12 @@ from dataclasses import dataclass, field
 import math
 
 from inkcraft.api.schemas import ComposedPage, MachineProfile
-from inkcraft.gcode.optimizer import WorkspaceBoundsError, check_bounds
+from inkcraft.gcode.optimizer import (
+    WorkspaceBoundsError,
+    check_bounds,
+    stroke_draw_time_s,
+    trapezoidal_time_s,
+)
 from inkcraft.machine.geometry import make_frame, frame_page_to_machine, page_to_machine
 
 
@@ -110,15 +115,26 @@ def split_custom_gcode(text: str) -> list[str]:
     return out
 
 
-def _segment_time_s(dist_mm: float, feed_mm_min: float, accel_mm_s2: float = 500.0) -> float:
+def _segment_time_s(dist_mm: float, feed_mm_min: float, accel_mm_s2: float = 1500.0) -> float:
     """Trapezoidal velocity profile duration estimate for a linear segment."""
-    if dist_mm <= 0.0:
-        return 0.0
-    v_max = max(1.0, feed_mm_min / 60.0)
-    d_accel = (v_max * v_max) / accel_mm_s2
-    if dist_mm >= d_accel:
-        return (dist_mm / v_max) + (v_max / accel_mm_s2)
-    return 2.0 * math.sqrt(dist_mm / accel_mm_s2)
+    return trapezoidal_time_s(dist_mm, feed_mm_min, accel_mm_s2)
+
+
+def _fuse_touching_strokes(
+    strokes: list[list[float]], *, tol_mm: float = 0.02
+) -> list[list[float]]:
+    """Merge consecutive strokes whose endpoints coincide within ``tol_mm`` to avoid redundant pen lifts."""
+    fused: list[list[float]] = []
+    for pts in strokes:
+        if len(pts) < 4:
+            continue
+        if fused:
+            prev = fused[-1]
+            if math.hypot(pts[0] - prev[-2], pts[1] - prev[-1]) <= tol_mm:
+                fused[-1] = prev + list(pts[2:])
+                continue
+        fused.append(list(pts))
+    return fused
 
 
 def compile_page_gcode(
@@ -145,10 +161,10 @@ def compile_page_gcode(
         lines.append(cmd)
         line_to_stroke.append(stroke_idx)
 
-    # Preamble
+    # Preamble (pen is already lifted at start; no pre-lift dwell needed)
     for cmd in ("G21", "G90", "G17", "G94"):
         emit(cmd, -1)
-    for cmd in pen_up_commands(profile):
+    for cmd in pen_up_commands(profile, include_dwell=False):
         emit(cmd, -1)
     for cmd in split_custom_gcode(profile.start_gcode):
         emit(cmd, -1)
@@ -156,46 +172,48 @@ def compile_page_gcode(
     frame = make_frame(profile, page.width_mm, page.height_mm)
     draw_mm = 0.0
     travel_mm = 0.0
-    est_s = profile.pen.dwell_ms / 1000.0
+    est_s = 0.0
     cur_x, cur_y = 0.0, 0.0
 
     feed_travel_int = int(round(max(100.0, profile.feed_travel)))
     feed_draw_int = int(round(max(100.0, profile.feed_draw)))
     down_s, up_s = pen_timing_s(profile)
+    z_down_t = 0.0
+    z_up_t = 0.0
+    if profile.pen.mode == "z":
+        z_dist = abs(profile.pen.z_up_mm - profile.pen.z_down_mm)
+        z_down_t = _segment_time_s(z_dist, profile.pen.z_feed, accel_mm_s2=4000.0)
+        z_up_t = _segment_time_s(z_dist, max(profile.pen.z_feed, 6000.0), accel_mm_s2=4000.0)
 
-    for idx, stroke in enumerate(page.strokes):
-        pts = stroke.pts
-        if len(pts) < 4:
-            continue
+    fused_strokes = _fuse_touching_strokes([s.pts for s in page.strokes], tol_mm=0.02)
 
+    for idx, pts in enumerate(fused_strokes):
         x0, y0 = frame_page_to_machine(frame, pts[0], pts[1])
         stroke_to_line[idx] = len(lines)
         stroke_start_xy[idx] = (round(x0, 3), round(y0, 3))
 
-        # Rapid travel to stroke start (always explicit X/Y/F for clean checkpoint resume)
-        emit(f"G0 X{_fmt_coord(x0)} Y{_fmt_coord(y0)} F{feed_travel_int}", idx)
+        # Rapid travel to stroke start (skip only if already at exact point)
         td = math.hypot(x0 - cur_x, y0 - cur_y)
-        travel_mm += td
-        est_s += _segment_time_s(td, profile.feed_travel)
-        cur_x, cur_y = x0, y0
+        if td >= 1e-4 or idx == 0:
+            emit(f"G0 X{_fmt_coord(x0)} Y{_fmt_coord(y0)} F{feed_travel_int}", idx)
+            travel_mm += td
+            est_s += _segment_time_s(td, profile.feed_travel)
+            cur_x, cur_y = x0, y0
 
         # Pen down
         for cmd in pen_down_commands(profile):
             emit(cmd, idx)
-        est_s += down_s
-        if profile.pen.mode == "z":
-            z_dist = abs(profile.pen.z_up_mm - profile.pen.z_down_mm)
-            est_s += _segment_time_s(z_dist, profile.pen.z_feed)
+        est_s += down_s + z_down_t
 
         # Draw segments with modal omission
+        mapped_pts: list[float] = [x0, y0]
         first_seg = True
         for p in range(2, len(pts), 2):
             nx, ny = frame_page_to_machine(frame, pts[p], pts[p + 1])
             seg_d = math.hypot(nx - cur_x, ny - cur_y)
             if seg_d < 1e-5:
                 continue
-            draw_mm += seg_d
-            est_s += _segment_time_s(seg_d, profile.feed_draw)
+            mapped_pts.extend((nx, ny))
 
             sx = _fmt_coord(nx)
             sy = _fmt_coord(ny)
@@ -212,27 +230,33 @@ def compile_page_gcode(
                     emit(" ".join(parts), idx)
             cur_x, cur_y = nx, ny
 
+        s_draw, s_time = stroke_draw_time_s(mapped_pts, profile.feed_draw, accel_mm_s2=1500.0)
+        draw_mm += s_draw
+        est_s += s_time
+
         # Pen up
         for cmd in pen_up_commands(profile):
             emit(cmd, idx)
-        est_s += up_s
-        if profile.pen.mode == "z":
-            z_dist = abs(profile.pen.z_up_mm - profile.pen.z_down_mm)
-            est_s += _segment_time_s(z_dist, profile.pen.z_feed)
+        est_s += up_s + z_up_t
 
-    # Epilogue: ensure pen up & park at paper_change_pos_mm
-    for cmd in pen_up_commands(profile):
-        emit(cmd, -1)
-    for cmd in split_custom_gcode(profile.end_gcode):
-        emit(cmd, -1)
+    # Epilogue: run end_gcode (re-lift if custom end_gcode or empty page) & park
+    end_cmds = split_custom_gcode(profile.end_gcode)
+    if end_cmds:
+        for cmd in end_cmds:
+            emit(cmd, -1)
+        for cmd in pen_up_commands(profile, include_dwell=False):
+            emit(cmd, -1)
+    elif not fused_strokes:
+        for cmd in pen_up_commands(profile, include_dwell=False):
+            emit(cmd, -1)
+
     park_x, park_y = frame_page_to_machine(
         frame, profile.paper_change_pos_mm.x, profile.paper_change_pos_mm.y
     )
     emit(f"G0 X{_fmt_coord(park_x)} Y{_fmt_coord(park_y)} F{feed_travel_int}", -1)
-    emit("G4 P0.1", -1)
     td = math.hypot(park_x - cur_x, park_y - cur_y)
     travel_mm += td
-    est_s += _segment_time_s(td, profile.feed_travel) + 0.1
+    est_s += _segment_time_s(td, profile.feed_travel)
 
     return CompiledGcode(
         lines=lines,

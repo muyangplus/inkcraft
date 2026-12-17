@@ -543,10 +543,11 @@ export const restClient = {
     y: number,
     feed?: number,
     penUp = true,
+    space: 'machine' | 'page' = 'machine',
   ): Promise<{ wpos: Vec3; target: { x: number; y: number } }> {
     return requestJson('/machine/move-to', {
       method: 'POST',
-      body: JSON.stringify({ x, y, feed: feed ?? null, pen_up: penUp }),
+      body: JSON.stringify({ x, y, feed: feed ?? null, pen_up: penUp, space }),
     });
   },
 
