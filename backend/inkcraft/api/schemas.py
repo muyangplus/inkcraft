@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, WithJsonSchema
 
 
 class ContractModel(BaseModel):
@@ -113,6 +113,8 @@ class RuledConfig(ContractModel):
 
 
 class TextConfig(ContractModel):
+    # Vertical text runs top to bottom in columns from right to left (reflow mode only).
+    writing_direction: Literal["horizontal", "vertical"] = "horizontal"
     font_size_mm: float = Field(default=6.0, ge=1.5, le=40.0)
     char_scale_x: float = Field(default=1.0, ge=0.5, le=2.0)
     char_scale_y: float = Field(default=1.0, ge=0.5, le=2.0)
@@ -549,6 +551,34 @@ class UpdateSettings(ContractModel):
     proxy_url: str = Field(default="", max_length=200)
     # Open the release notes once after an update
     show_notes: bool = True
+
+
+class AiSettingsRequest(ContractModel):
+    """Which language model writes, and where it is reached."""
+
+    protocol: Literal["openai", "anthropic"]
+    base_url: str = Field(min_length=1, max_length=300)
+    model: str = Field(min_length=1, max_length=200)
+    # Includes the reasoning of models that think first
+    max_output_tokens: int = Field(ge=256, le=65536)
+    # Only sent to store a new key; leave it out to keep the stored one
+    api_key: SecretStr | None = Field(default=None, max_length=1000, json_schema_extra={"writeOnly": True})
+
+
+class AiConsentRequest(ContractModel):
+    accepted: bool
+    # The address shown to the user; refused if it is no longer the one in the settings
+    request_url: str = Field(max_length=400)
+
+
+class AiGenerateRequest(ContractModel):
+    action: Literal["draft", "rewrite", "polish", "expand", "shorten", "continue", "proofread", "custom"]
+    # The part of the manuscript to work on; empty for a draft
+    text: str = Field(default="", max_length=200_000)
+    instruction: str = Field(default="", max_length=20_000)
+    # What the user sees next to the button; refused if the settings have changed since
+    request_url: str = Field(max_length=400)
+    model: str = Field(max_length=200)
 
 
 # ---------------------------------------------------------------------------

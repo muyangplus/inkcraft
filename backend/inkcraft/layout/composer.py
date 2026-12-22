@@ -21,6 +21,7 @@ from inkcraft.layout.compose.rules import (
     resolve_page_rule,
     resolve_page_size as _resolve_page_size,
 )
+from inkcraft.layout.compose.vertical import compose_vertical as _compose_vertical
 from hwfont_sdk.reader import HwFontReader
 
 
@@ -39,6 +40,8 @@ def compose_document(
 
     if config.mode == "overlay":
         pages = _compose_overlay(doc, get_selector, config, progress_cb)
+    elif config.text.writing_direction == "vertical":
+        pages = _compose_vertical(doc, get_selector, config, progress_cb)
     else:
         pages = _compose_reflow(doc, get_selector, config, progress_cb)
 

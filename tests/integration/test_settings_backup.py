@@ -34,7 +34,8 @@ def _client(data_dir: Path) -> TestClient:
                 mock_speed_multiplier=20.0,
                 mcp_enabled=False,
             )
-        )
+        ),
+        client=("127.0.0.1", 5000),  # the AI settings only answer this computer
     )
 
 
@@ -165,6 +166,84 @@ def test_file_has_versions_but_nothing_of_this_computer(old: TestClient) -> None
     text = json.dumps(backup, ensure_ascii=False)
     for private in ("COM7", "10.0.0.9", "机密文稿", str(ROOT)):
         assert private not in text
+
+
+AI_KEY = "sk-test-NotARealKey-7f3a"
+
+
+def _store_ai(client: TestClient, base_url: str, model: str, key: str) -> dict[str, bytes]:
+    """Set up AI writing the way the workbench does; nothing is sent to the provider."""
+    settings = {"protocol": "openai", "base_url": base_url, "model": model, "max_output_tokens": 4321}
+    saved = client.put("/api/v1/ai/settings", json={**settings, "api_key": key})
+    assert saved.status_code == 200 and saved.json()["has_key"] is True, saved.text
+    consent = {"accepted": True, "request_url": saved.json()["request_url"]}
+    assert client.put("/api/v1/ai/consent", json=consent).json()["ready"] is True
+    files = _ai_files(client)
+    assert set(files) == {"ai_key.json", "ai_settings.json"} and key.encode() in files["ai_key.json"]
+    return files
+
+
+def _ai_files(client: TestClient) -> dict[str, bytes]:
+    data_dir = client.app.state.ctx.settings.DATA_DIR
+    return {path.name: path.read_bytes() for path in data_dir.glob("ai_*")}
+
+
+def test_key_and_settings_of_ai_writing_are_never_exported(old: TestClient) -> None:
+    _store_ai(old, "https://ai.example.com/v1", "secret-model-9", AI_KEY)
+    response = old.post(f"{API}/export", json={"custom_presets": [], "preferences": {"theme": "dark"}})
+    assert response.status_code == 200, response.text
+    text = response.text.lower()
+    providers = [p["base_url"] for p in old.get("/api/v1/ai/settings").json()["presets"]]
+    assert providers
+    for private in (AI_KEY, "ai_key", "ai_settings", "api_key", "ai.example.com", "secret-model-9", *providers):
+        assert private.lower() not in text
+    for name in ("base_url", "request_url", "max_output_tokens", "confirmed_for", "4321"):
+        assert name not in text
+
+
+def test_a_backup_cannot_change_ai_writing(new: TestClient) -> None:
+    """Otherwise somebody's file could send the key of this computer to another address."""
+    files = _store_ai(new, "https://ai.example.com/v1", "my-model", AI_KEY)
+    status = new.get("/api/v1/ai/settings").json()
+    foreign = {
+        "protocol": "openai",
+        "base_url": "https://evil.example.net/v1",
+        "model": "evil",
+        "max_output_tokens": 256,
+        "confirmed_for": "openai https://evil.example.net/v1",
+    }
+    key = {"for": "openai https://evil.example.net/v1", "api_key": "sk-test-foreign"}
+    backup = _export(new)
+    backup |= {"ai_settings": foreign, "ai_key": key, "ai_settings.json": foreign, "ai_key.json": key, **foreign}
+    backup["preferences"] = {"ai_settings": foreign, "ai_key": key}
+    _servo(backup).update(feed_draw=1234.0, ai_settings=foreign, api_key="sk-test-foreign")
+
+    preview = _preview(new, backup)
+    assert preview.status_code == 200, preview.text
+    assert {"ai_settings", "ai_key", "ai_key.json", "base_url"} <= set(preview.json()["ignored"])
+    assert _ai_files(new) == files
+    assert _import(new, backup, choices={f"profile:{SERVO}": "overwrite"}).status_code == 200
+    assert _profiles(new)[SERVO]["feed_draw"] == 1234.0  # the import itself did happen
+    assert _ai_files(new) == files
+    assert new.get("/api/v1/ai/settings").json() == status
+    assert "evil.example.net" not in json.dumps([_profiles(new), _export(new)])
+
+
+def test_vertical_letter_paper_survives_the_round_trip(old: TestClient, new: TestClient) -> None:
+    presets = old.get("/api/v1/layout/presets").json()["presets"]
+    letter = next(p for p in presets if p["preset_id"] == "letter_vertical")
+    config = {**letter["config"], "preset_id": "my_letter"}
+    assert config["text"]["writing_direction"] == "vertical" and config["text"]["ruled"]["pitch_mm"] == 12.0
+    config["text"]["ruled"]["draw"] = True
+    mine = {**letter, "preset_id": "my_letter", "name": "我的信笺", "config": config}
+    assert old.put("/api/v1/layout/presets/my_letter", json=mine).status_code == 200
+    template = {"preset_id": "t1", "name": "竖排模板", "description": "", "created_at": "", "config": config}
+
+    result = _import(new, _export(old, [template]))
+    assert result.status_code == 200, result.text
+    stored = new.get("/api/v1/layout/presets").json()["presets"]
+    assert next(p for p in stored if p["preset_id"] == "my_letter")["config"] == config
+    assert result.json()["custom_presets"] == [template]
 
 
 def test_serial_port_of_this_computer_is_kept(old: TestClient, new: TestClient) -> None:

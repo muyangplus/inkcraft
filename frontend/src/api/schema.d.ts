@@ -1079,7 +1079,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Jobs
+         * @description Everything written so far, newest first.
+         */
+        get: operations["list_jobs_api_v1_jobs_get"];
         put?: never;
         /** Create Job */
         post: operations["create_job_api_v1_jobs_post"];
@@ -1125,6 +1129,26 @@ export interface paths {
          *     The sheet must not have moved and the operator must have re-zeroed on its corner.
          */
         post: operations["recover_job_api_v1_jobs__job_id__recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Job Rewrite
+         * @description What to load into the workbench to write a past job again. Starts nothing.
+         */
+        get: operations["get_job_rewrite_api_v1_jobs__job_id__rewrite_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1451,6 +1475,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ai Settings */
+        get: operations["get_ai_settings_api_v1_ai_settings_get"];
+        /**
+         * Put Ai Settings
+         * @description Changing the protocol or the address deletes the stored key and asks for consent again.
+         */
+        put: operations["put_ai_settings_api_v1_ai_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Ai Key */
+        delete: operations["delete_ai_key_api_v1_ai_key_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Ai Consent
+         * @description Record or withdraw the user's agreement to send text to the provider.
+         */
+        put: operations["put_ai_consent_api_v1_ai_consent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Text
+         * @description Write or revise text. Nothing is stored; closing the connection cancels the request upstream.
+         */
+        post: operations["generate_text_api_v1_ai_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1463,6 +1565,119 @@ export interface components {
         /** ActiveWriterResponse */
         ActiveWriterResponse: {
             writer: components["schemas"]["HwFontMeta"] | null;
+        };
+        /** AiConsentRequest */
+        AiConsentRequest: {
+            /** Accepted */
+            accepted: boolean;
+            /** Request Url */
+            request_url: string;
+        };
+        /** AiGenerateRequest */
+        AiGenerateRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "draft" | "rewrite" | "polish" | "expand" | "shorten" | "continue" | "proofread" | "custom";
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /**
+             * Instruction
+             * @default
+             */
+            instruction?: string;
+            /** Request Url */
+            request_url: string;
+            /** Model */
+            model: string;
+        };
+        /** AiPreset */
+        AiPreset: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "openai" | "anthropic";
+            /** Base Url */
+            base_url: string;
+        };
+        /**
+         * AiSettingsRequest
+         * @description Which language model writes, and where it is reached.
+         */
+        AiSettingsRequest: {
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "openai" | "anthropic";
+            /** Base Url */
+            base_url: string;
+            /** Model */
+            model: string;
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /** Api Key */
+            api_key?: string | null;
+        };
+        /**
+         * AiSettingsResponse
+         * @description The key itself, or a part of it, is never returned.
+         */
+        AiSettingsResponse: {
+            /** Protocol */
+            protocol: ("openai" | "anthropic") | null;
+            /** Base Url */
+            base_url: string;
+            /** Model */
+            model: string;
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /** Request Url */
+            request_url: string | null;
+            /** Is Local */
+            is_local: boolean;
+            /** Has Key */
+            has_key: boolean;
+            /** Key Required */
+            key_required: boolean;
+            /** Key Is Private */
+            key_is_private: boolean | null;
+            /** Confirmed */
+            confirmed: boolean;
+            /** Ready */
+            ready: boolean;
+            /** Presets */
+            presets: components["schemas"]["AiPreset"][];
+        };
+        /**
+         * AiStreamEvent
+         * @description One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one.
+         */
+        AiStreamEvent: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "thinking" | "delta" | "done" | "error";
+            /** Text */
+            text?: string | null;
+            /** Reason */
+            reason?: ("complete" | "truncated" | "filtered") | null;
+            /** Code */
+            code?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Detail */
+            detail?: string | null;
         };
         /** ApiErrorBody */
         ApiErrorBody: {
@@ -2827,6 +3042,51 @@ export interface components {
             progress: components["schemas"]["JobProgressData"] | null;
         };
         /**
+         * JobHistoryItem
+         * @description One past or running job. Fields that older versions did not record are null.
+         */
+        JobHistoryItem: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "completed" | "aborted" | "failed" | "interrupted";
+            /** End Reason */
+            end_reason: string | null;
+            /** Document Name */
+            document_name: string | null;
+            /** Writer Name */
+            writer_name: string | null;
+            /** Page Indices */
+            page_indices: number[];
+            /** Layout Page Count */
+            layout_page_count: number | null;
+            /** Pages Done */
+            pages_done: number;
+            stopped_at: components["schemas"]["JobStopPoint"] | null;
+            /** Started At */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Duration S */
+            duration_s: number | null;
+            /** Recovered From */
+            recovered_from: string | null;
+            /** Continued By */
+            continued_by: string | null;
+            /** Rewrite Blocker */
+            rewrite_blocker: string | null;
+        };
+        /** JobHistoryResponse */
+        JobHistoryResponse: {
+            /** Jobs */
+            jobs: components["schemas"]["JobHistoryItem"][];
+            /** Total */
+            total: number;
+        };
+        /**
          * JobProgressData
          * @description Also the payload of the WebSocket ``job.progress`` message.
          */
@@ -2862,6 +3122,21 @@ export interface components {
             /** Travel Mm */
             travel_mm: number;
         };
+        /** JobRewriteResponse */
+        JobRewriteResponse: {
+            /** Job Id */
+            job_id: string;
+            /** Layout Id */
+            layout_id: string;
+            /** Doc Id */
+            doc_id: string | null;
+            /** Document Name */
+            document_name: string | null;
+            /** Page Indices */
+            page_indices: number[];
+            /** Source Changed */
+            source_changed: boolean;
+        };
         /** JobStartedResponse */
         JobStartedResponse: {
             /** Job Id */
@@ -2876,6 +3151,18 @@ export interface components {
         /** JobStateResponse */
         JobStateResponse: {
             job_state: components["schemas"]["JobState"];
+        };
+        /**
+         * JobStopPoint
+         * @description Where the pen stopped, 0-based.
+         */
+        JobStopPoint: {
+            /** Page Index */
+            page_index: number;
+            /** Stroke Index */
+            stroke_index: number;
+            /** Stroke Total */
+            stroke_total: number | null;
         };
         /** JogRequest */
         JogRequest: {
@@ -4784,6 +5071,12 @@ export interface components {
         /** TextConfig */
         "TextConfig-Input": {
             /**
+             * Writing Direction
+             * @default horizontal
+             * @enum {string}
+             */
+            writing_direction?: "horizontal" | "vertical";
+            /**
              * Font Size Mm
              * @default 6
              */
@@ -4844,6 +5137,12 @@ export interface components {
         };
         /** TextConfig */
         "TextConfig-Output": {
+            /**
+             * Writing Direction
+             * @default horizontal
+             * @enum {string}
+             */
+            writing_direction: "horizontal" | "vertical";
             /**
              * Font Size Mm
              * @default 6
@@ -7687,6 +7986,38 @@ export interface operations {
             };
         };
     };
+    list_jobs_api_v1_jobs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobHistoryResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     create_job_api_v1_jobs_post: {
         parameters: {
             query?: never;
@@ -7771,6 +8102,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobStartedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_job_rewrite_api_v1_jobs__job_id__rewrite_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRewriteResponse"];
                 };
             };
             /** @description Request rejected */
@@ -8333,6 +8695,163 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupImportResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_ai_settings_api_v1_ai_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_ai_settings_api_v1_ai_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_ai_key_api_v1_ai_key_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_ai_consent_api_v1_ai_consent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    generate_text_api_v1_ai_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description JSON lines (application/x-ndjson), one object per line */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStreamEvent"];
                 };
             };
             /** @description Request rejected */

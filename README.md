@@ -25,11 +25,13 @@
 - **文档解析与两种排版模式**
   - 支持导入 `.docx`、`.pdf`、`.txt` / `.md`（自动识别 UTF-8 / UTF-16 / GBK），包括正文、LaTeX 数学公式、表格与柱 / 折 / 饼 / 散点数据图表。
   - **智能重排（Reflow）**：重新排版书写，支持中文禁则、横线 / 方格对齐、孤寡行控制、自动分页。
+  - **竖排与信笺**：可切换为从上到下、从右到左的竖排，标点按竖排位置书写；内置竖排信笺（界栏）与横排信笺（横线）预设，格线默认只在预览中显示，也可由写字机画出。
   - **原稿套打（Overlay）**：叠加原 PDF 的半透明底图，按原位置书写（面向 PDF，DOCX 请先另存为 PDF）；支持整页平移 / 旋转 / 缩放校准与块级 `nudge_mm` 微调，适合打印好的表格或作业纸。
   - **公式与图表单线化**：内置 LaTeX 子集单线盒模型（分式、根号、积分、矩阵、上下标），图表转为手绘单线并以不同剖面线（Hatching）填充。
 - **浏览器工作台与写字机安全控制**
   - 分页矢量预览（`Float32Array` 零拷贝路径流）、空移路径显示、书写顺序预演、**外框试跑（Frame Check）**。
   - 按纸面方向点动（`$J=`）、工作坐标置零（`G92 X0 Y0`）、**暂停 → 换笔 → 原位续写**、多页换纸提示、**带抬笔的急停（E-Stop）**、断点续写。
+  - **书写历史**：记录每次书写的时间、用时与完成情况，可一键载入当时的内容和设置重写；对零点和开始书写仍由人操作。
   - 默认按最短书写时间排列笔画，书写时不遵循笔顺；需要保留文字笔顺时，在「精调」的路径优化中选择「保留文字笔顺」。
   - 内置 **MockGrbl 仿真器**：无需写字机即可完整联调与自动化测试，在「设置 → GRBL 仿真模式」中开启。
 - **写字机控制方案（兼容奎享雕刻式 GRBL 写字机）**，详见 [docs/machine_control.md](docs/machine_control.md)
@@ -39,6 +41,7 @@
 - **检查更新与自动更新**：显示新版本的更新内容；Windows 便携包可自动下载并在下次启动时安装，GitHub 连接不畅时自动改用镜像源
 - **设置备份与恢复**：把机台档案、版式预设、个人模板、外观与配色导出为一个文件，换电脑后预览确认再导入
 - **接入 AI 助手（MCP）**：Claude、Cursor 等 AI 助手可以建文稿、排版、预览并送到工作台，由你核对后开始书写，详见 [docs/mcp.md](docs/mcp.md)
+- **AI 写作**：接入你自己的模型服务（OpenAI 兼容或 Anthropic 接口），在工作台里起草、改写和校对文稿；默认关闭，详见 [docs/ai_writing.md](docs/ai_writing.md)
 - **笔迹字库构建器（本机或 Google Colab）**
   - 从书写者的 A4 手写扫描件完成矫正、格线滤除、笔顺恢复、笔迹训练、多异形生成与质检，导出 `.hwfont`。本机构建只需 CPU，扫描件不离开本机，完成后自动加入书写者列表。
 
@@ -70,7 +73,7 @@ flowchart LR
 ```text
 inkcraft/
 ├── packages/hwfont_sdk/     # 后端与 Colab 共享的 .hwfont 编解码与校验 SDK
-├── backend/inkcraft/        # FastAPI 后端：api / core / docparse / layout / writers / gcode / grbl / machine / mcp_server
+├── backend/inkcraft/        # FastAPI 后端：api / core / docparse / layout / writers / gcode / grbl / machine / mcp_server / ai_writing
 ├── frontend/                # React 18 + TypeScript + Vite + Zustand + Canvas 2D 工作台
 ├── colab_builder/           # 笔迹字库构建器：采集表、扫描切字、笔顺恢复、笔迹训练、质检导出
 │   ├── hwbuilder/           # 构建流程与命令行（python -m hwbuilder）
@@ -79,7 +82,7 @@ inkcraft/
 ├── fonts/                   # 内置演示笔迹字库
 ├── scripts/                 # OpenAPI 导出、演示笔迹字库生成、MinerU 显存压测、Windows 打包
 ├── windows/                 # Windows 一键安装 / 启动脚本
-├── docs/                    # 文档索引与术语 (README.md)、架构、功能梳理、写字机控制、AI 接入
+├── docs/                    # 文档索引与术语 (README.md)、架构、功能梳理、写字机控制、AI 接入、AI 写作
 └── tests/                   # 单元测试、确定性回归与 MockGrbl 集成测试
 ```
 
@@ -191,7 +194,7 @@ python -m inkcraft
 
 | 备份包含 | 备份不含 |
 | --- | --- |
-| 机台档案（含自定义起止代码与宏）、当前使用的机台、版式预设、个人模板、外观与配色 | 文稿、笔迹字库、作业记录、底稿图片、串口号、更新设置、窗口与面板状态、`.env` 与 `config/` |
+| 机台档案（含自定义起止代码与宏）、当前使用的机台、版式预设、个人模板、外观与配色 | 文稿、笔迹字库、作业记录、底稿图片、串口号、更新设置、AI 写作的密钥与设置、窗口与面板状态、`.env` 与 `config/` |
 
 导入的机台参数会影响真机动作，书写前请核对参数并先做一次外框试跑。书写、暂停或写字机动作期间不能导入。
 文稿和笔迹字库不在备份里，请另行保存：关闭程序后复制 `data/` 与 `fonts/` 目录。
@@ -203,6 +206,8 @@ python -m inkcraft
 | `Esc` | 写字机运动中：**急停**；其他情况：关闭弹窗或取消当前工具 |
 | `Shift+Space` | 暂停 / 续写 |
 | `Alt+1` / `Alt+2` / `Alt+3` | 切换到画布 / 分屏 / 文稿 |
+| `Alt+4` | 打开或关闭书写历史 |
+| `Alt+A` | 打开或关闭 AI 写作 |
 | `?` | 打开或关闭快捷键说明 |
 | `0` / `1`、`+` / `-` | 适应窗口 / 100% 比例、放大 / 缩小 |
 | `[` / `]` | 上一页 / 下一页 |
@@ -387,6 +392,7 @@ cd frontend && npm run typecheck && npm run build
 - 功能梳理：[docs/FEATURES.md](docs/FEATURES.md)
 - 写字机连接与控制（含奎享雕刻兼容）：[docs/machine_control.md](docs/machine_control.md)
 - 接入 AI 助手：[docs/mcp.md](docs/mcp.md)
+- AI 写作：[docs/ai_writing.md](docs/ai_writing.md)
 - Windows 安装：[windows/README_WINDOWS.md](windows/README_WINDOWS.md)
 - 更新日志：[CHANGELOG.md](CHANGELOG.md)
 

@@ -3,8 +3,9 @@
 This module only decides; it writes nothing. ``plan_import`` compares a file with what is stored
 now, and both the preview and the import use it, so what is shown is what happens.
 
-Never part of a backup: documents, writers, jobs, uploaded backgrounds, serial ports, folders, and
-the update settings (another repository or proxy must not be switched on by opening a file).
+Never part of a backup: documents, writers, jobs, uploaded backgrounds, serial ports, folders, the
+update settings (another repository or proxy must not be switched on by opening a file), and the key
+and settings of AI writing (a file must neither carry the key away nor point it at another address).
 """
 
 from __future__ import annotations

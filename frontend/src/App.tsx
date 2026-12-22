@@ -16,11 +16,13 @@ import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
   BackupImportModal,
+  AiSettingsModal,
   DocumentEditorPane,
   DocumentImportModal,
   FontBuilderModal,
   FormulaEditorModal,
   GlyphInspectorModal,
+  HistoryModal,
   MachineProfileModal,
   QuickTextModal,
   UpdateModal,
@@ -181,7 +183,9 @@ export const App: React.FC = () => {
       <AboutSettingsModal />
       <BackupImportModal />
       <UpdateModal />
+      <AiSettingsModal />
       <ShortcutsModal />
+      <HistoryModal />
       <DocumentImportModal />
       <GlyphInspectorModal />
       <FontBuilderModal />

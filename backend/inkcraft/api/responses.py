@@ -552,6 +552,56 @@ class CurrentJobResponse(BaseModel):
     recoverable: RecoverableJob | None
 
 
+class JobStopPoint(BaseModel):
+    """Where the pen stopped, 0-based."""
+
+    page_index: int
+    stroke_index: int
+    # Unknown when the job ended before its first progress report.
+    stroke_total: int | None
+
+
+class JobHistoryItem(BaseModel):
+    """One past or running job. Fields that older versions did not record are null."""
+
+    job_id: str
+    # "interrupted": the program or the computer went down while writing
+    status: Literal["active", "completed", "aborted", "failed", "interrupted"]
+    end_reason: str | None
+    document_name: str | None
+    writer_name: str | None
+    page_indices: list[int]
+    # Pages of the whole layout, of which `page_indices` were to be written
+    layout_page_count: int | None
+    pages_done: int
+    stopped_at: JobStopPoint | None
+    started_at: str
+    ended_at: str | None
+    # From start to end, pauses and paper changes included
+    duration_s: int | None
+    # The interrupted job this one continued, and the job that continued this one
+    recovered_from: str | None
+    continued_by: str | None
+    # Why it cannot be written again; null when it can
+    rewrite_blocker: str | None
+
+
+class JobHistoryResponse(BaseModel):
+    jobs: list[JobHistoryItem]
+    total: int
+
+
+class JobRewriteResponse(BaseModel):
+    job_id: str
+    layout_id: str
+    # Null when only writing regions were written, without a document
+    doc_id: str | None
+    document_name: str | None
+    page_indices: list[int]
+    # The document, writer, or program changed since: composing again would give another result
+    source_changed: bool
+
+
 class JobStartedResponse(BaseModel):
     job_id: str
     job_state: JobState
@@ -697,3 +747,50 @@ class BackupImportResponse(BaseModel):
     skipped: int
     # The whole new list, for the browser to store
     custom_presets: list[dict[str, Any]]
+
+
+# ---------------------------------------------------------------------------
+# Writing with a language model
+# ---------------------------------------------------------------------------
+
+class AiPreset(BaseModel):
+    id: str
+    label: str
+    protocol: Literal["openai", "anthropic"]
+    base_url: str
+
+
+class AiSettingsResponse(BaseModel):
+    """The key itself, or a part of it, is never returned."""
+
+    # None until a provider was chosen
+    protocol: Literal["openai", "anthropic"] | None
+    base_url: str
+    model: str
+    max_output_tokens: int
+    # The exact address that text is sent to
+    request_url: str | None
+    is_local: bool
+    has_key: bool
+    key_required: bool
+    # Whether the file mode keeps other accounts of this computer out; false on Windows, None without a key
+    key_is_private: bool | None
+    # The user agreed to sending text to this address
+    confirmed: bool
+    ready: bool
+    presets: list[AiPreset]
+
+
+class AiStreamEvent(BaseModel):
+    """One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one."""
+
+    type: Literal["thinking", "delta", "done", "error"]
+    # delta
+    text: str | None = None
+    # done; truncated: a length limit was reached; filtered: the provider broke off
+    reason: Literal["complete", "truncated", "filtered"] | None = None
+    # error
+    code: str | None = None
+    message: str | None = None
+    # The provider's own words, without anything that looks like a key
+    detail: str | None = None

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bot, Cpu, FlaskConical, Info, Radio, X } from 'lucide-react';
+import { Bot, Cpu, FlaskConical, Info, PenLine, Radio, X } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import type { HealthResponse } from '../../api/types';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -219,6 +219,21 @@ export const AboutSettingsModal: React.FC = () => {
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="about-switch-card">
+            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flex: 1 }}>
+              <PenLine size={16} style={{ color: 'var(--text-muted)', marginTop: 2, flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>AI 写作</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
+                  用你自己的模型服务起草、改写和校对文稿。默认关闭，填好服务商和密钥并确认后才会发送内容。
+                </div>
+              </div>
+            </div>
+            <button type="button" className="btn btn-sm" onClick={() => openModal('ai-settings')}>
+              AI 写作设置
+            </button>
           </div>
 
           <AppearanceCard />
