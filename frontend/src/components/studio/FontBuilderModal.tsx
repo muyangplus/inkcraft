@@ -82,6 +82,7 @@ export const FontBuilderModal: React.FC = () => {
   const [engineSelected, setEngineSelected] = useState<string | null>(null);
   const [buildResult, setBuildResult] = useState<{
     writer_id?: string;
+    writer?: { writer_name?: string };
     glyph_count?: number;
     variant_count?: number;
     engine_used?: string;
@@ -768,7 +769,8 @@ export const FontBuilderModal: React.FC = () => {
                   }}
                 >
                   <span className="row-gap" style={{ color: 'var(--state-ready)', fontWeight: 600 }}>
-                    <CheckCircle2 size={14} /> 构建成功并已热加载！
+                    <CheckCircle2 size={14} /> 构建成功
+                    {buildResult.writer?.writer_name ? `，已保存为「${buildResult.writer.writer_name}」` : ''}
                   </span>
                   <span className="mono" style={{ fontSize: 12 }}>
                     {buildResult.glyph_count ?? 0} 字 · {buildResult.variant_count ?? 0} 变体 ·{' '}
