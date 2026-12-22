@@ -517,6 +517,22 @@ class JobProgressData(BaseModel):
     travel_mm: float
 
 
+class JobPen(BaseModel):
+    """A pen of a multi-colour layout; ``index`` is its place in ``LayoutConfig.ink.pens``."""
+
+    index: int
+    pen_id: str
+    name: str
+    color: str
+
+
+class JobPenRun(BaseModel):
+    """``pen`` draws the strokes from ``first_stroke`` up to the next run."""
+
+    first_stroke: int
+    pen: JobPen
+
+
 class JobDetail(BaseModel):
     job_id: str
     layout_id: str
@@ -526,6 +542,10 @@ class JobDetail(BaseModel):
     # The sheet to load next, while the job waits for paper.
     next_page_index: int | None = None
     progress: JobProgressData | None
+    # Multi-colour jobs: the pen in use or, while halted, the one needed to go on.
+    pen: JobPen | None = None
+    # Whether that is a different pen from the one in the holder.
+    pen_change: bool = False
 
 
 class RecoverableJob(BaseModel):
@@ -540,6 +560,9 @@ class RecoverableJob(BaseModel):
     stroke_total: int
     remaining_pages: list[int]
     interrupted_at: str
+    # Multi-colour jobs: the pen the breakpoint needs, and those of the whole page.
+    pen: JobPen | None = None
+    pen_runs: list[JobPenRun] = Field(default_factory=list)
 
 
 class CurrentJobResponse(BaseModel):
