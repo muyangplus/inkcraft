@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WandSparkles, X } from 'lucide-react';
 import { restClient } from '../../../api/restClient';
 import type { AutofillOptions, SupplementOverview } from '../../../api/types';
@@ -32,6 +32,14 @@ export const AutofillModal: React.FC = () => {
 
   useEffect(() => setPreviewId(null), [writerId]);
 
+  // The server drops a preview once it is in the font, so do not ask for it when opened again
+  const added = useRef(false);
+  useEffect(() => {
+    if (isOpen || !added.current) return;
+    added.current = false;
+    setPreviewId(null);
+  }, [isOpen]);
+
   const refresh = useCallback(async () => {
     if (!writerId) return;
     try {
@@ -49,6 +57,11 @@ export const AutofillModal: React.FC = () => {
   useEffect(() => {
     if (isOpen) void refresh();
   }, [isOpen, writers, refresh]);
+
+  const showPreview = (id: string) => {
+    added.current = false;
+    setPreviewId(id);
+  };
 
   if (!isOpen) return null;
 
@@ -101,9 +114,18 @@ export const AutofillModal: React.FC = () => {
           )}
 
           {ready && writerId && (
-            <ChooseCard writerId={writerId} options={ready} onReady={refresh} onPreview={setPreviewId} />
+            <ChooseCard writerId={writerId} options={ready} onReady={refresh} onPreview={showPreview} />
           )}
-          {previewId && <PreviewCard key={previewId} previewId={previewId} onAdded={refresh} />}
+          {previewId && (
+            <PreviewCard
+              key={previewId}
+              previewId={previewId}
+              onAdded={() => {
+                added.current = true;
+                return refresh();
+              }}
+            />
+          )}
           <RestoreCard merges={merges} onRestored={refresh} />
         </div>
       </div>
