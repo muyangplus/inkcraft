@@ -393,6 +393,15 @@
   display: none;
 }
 
+@container stage (max-width: 460px) {
+  .page-filmstrip {
+    max-width: calc(100% - 28px);
+  }
+  .page-filmstrip ~ .stage-hud-bottom {
+    display: none;
+  }
+}
+
 .stage-hud-bottom.is-split {
   display: none;
 }
