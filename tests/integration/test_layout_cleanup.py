@@ -190,8 +190,8 @@ def test_layout_that_could_not_be_made_again_stays(client: TestClient) -> None:
     _sql(client, "UPDATE layouts SET config_json = '{\"mode\": \"unknown\"}' WHERE layout_id = 'ly_config'")
     # Something a later version stores with the layout and this version knows nothing about.
     kept.append(_put(client, "ly_later", 100))
-    _sql(client, "ALTER TABLE layouts ADD COLUMN batch_json TEXT")
-    _sql(client, "UPDATE layouts SET batch_json = '{}' WHERE layout_id = 'ly_later'")
+    _sql(client, "ALTER TABLE layouts ADD COLUMN later_json TEXT")
+    _sql(client, "UPDATE layouts SET later_json = '{}' WHERE layout_id = 'ly_later'")
     kept.append(_put(client, "ly_copybook", 100, doc_id="__copybook__"))
     regions_only = _put(client, "ly_regions", 100, doc_id="__regions_only__")
     _fill(client)
@@ -199,6 +199,16 @@ def test_layout_that_could_not_be_made_again_stays(client: TestClient) -> None:
     assert _clean(client)["cleaned"] == 1
     assert all(folder.exists() for folder in kept)
     assert not regions_only.exists()
+
+
+def test_layout_filled_in_from_a_name_list_stays(client: TestClient) -> None:
+    """The document and settings give only the empty form; the list is stored with the layout alone."""
+    batch, plain = _put(client, "ly_batch", 100), _put(client, "ly_plain", 100)
+    _fill(client)
+    _sql(client, "UPDATE layouts SET batch_json = '{}' WHERE layout_id = 'ly_batch'")
+    assert _clean(client)["cleaned"] == 1
+    assert (batch / "meta.json").is_file()
+    assert not plain.exists()
 
 
 def test_only_the_last_breakpoint_of_each_job_is_kept(client: TestClient) -> None:

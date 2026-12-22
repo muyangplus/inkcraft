@@ -46,6 +46,7 @@ export const JobRecoveryCard: React.FC = () => {
           ? `第 ${pageNo} 页还没有开始写。`
           : `停在第 ${pageNo} 页第 ${job.stroke_index + 1} / ${job.stroke_total} 笔。`}
       </div>
+      {job.record_title && <div>{job.record_title}</div>}
       <ol>
         <li>
           {machineState === 'DISCONNECTED'

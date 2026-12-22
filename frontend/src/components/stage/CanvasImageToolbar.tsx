@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlignCenter, AlignLeft, AlignRight, Layers, Move, Sparkles, X } from 'lucide-react';
 import type { DocBlockPatch, ImageRenderMode } from '../../api/types';
-import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { NumericInput } from '../studio/layout/NumericInput';
 
@@ -21,6 +21,7 @@ export const CanvasImageToolbar: React.FC = () => {
   const blocks = useDocumentLayoutStore((s) => s.blocks);
   const layout = useDocumentLayoutStore((s) => s.layout);
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
+  const templatePage = useDocumentLayoutStore(selectTemplatePageIndex);
   const config = useDocumentLayoutStore((s) => s.config);
   const patchDocumentBlock = useDocumentLayoutStore((s) => s.patchDocumentBlock);
   const applyGlobalImageStyle = useDocumentLayoutStore((s) => s.applyGlobalImageStyle);
@@ -125,7 +126,7 @@ export const CanvasImageToolbar: React.FC = () => {
                 box ?? [30, 40, Number((30 + curW).toFixed(1)), Number((40 + curH).toFixed(1))];
               void patchDocumentBlock(blk.block_id, {
                 placement: 'float',
-                page_index: currentPageIndex,
+                page_index: templatePage,
                 float_box_mm: fb,
               });
             }}

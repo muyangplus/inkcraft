@@ -590,6 +590,50 @@ class StorageSettings(ContractModel):
     auto_clean_layouts: bool
 
 
+class BatchRecordInput(ContractModel):
+    """One sheet (or set of sheets) to fill in: a row of the name list."""
+
+    # Row number in the spreadsheet, to point at when something is wrong
+    row: int = Field(ge=1)
+    label: str = Field(max_length=2000)
+    # Text by region_id
+    texts: dict[str, str]
+
+
+class CreateBatchLayoutRequest(ContractModel):
+    doc_id: str | None = None
+    writer_id: str | None = None
+    config: LayoutConfig = Field(default_factory=LayoutConfig)
+    source_name: str = Field(min_length=1, max_length=300)
+    # Column name by region_id
+    columns: dict[str, str] = Field(min_length=1)
+    records: list[BatchRecordInput] = Field(min_length=1, max_length=500)
+
+
+class BatchIssue(ContractModel):
+    region_id: str
+    column: str
+    kind: Literal["empty", "missing_glyph", "overflow", "shrunk"]
+    message: str
+
+
+class BatchRecord(BatchRecordInput):
+    # Pages of the layout that hold this record; null when there is nothing to write
+    first_page: int | None
+    page_count: int
+    issues: list[BatchIssue]
+
+
+class BatchInfo(ContractModel):
+    """How the pages of a layout made from a name list belong to its rows."""
+
+    source_name: str
+    columns: dict[str, str]
+    records: list[BatchRecord]
+    # For each page of the layout, the page of the template it fills in
+    template_pages: list[int]
+
+
 class UpdateSettings(ContractModel):
     """Where new versions come from and what happens when there is one."""
 

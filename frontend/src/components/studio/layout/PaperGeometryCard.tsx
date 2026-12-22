@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { isVerticalText, resolveDirectedTypography, resolvePageRuleForIndex } from '../../../api/types';
-import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
+import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../../stores/useMachineStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
 import { NumericInput } from './NumericInput';
@@ -24,7 +24,7 @@ export const PaperGeometryCard: React.FC = () => {
   const [geomMode, setGeomMode] = useState<'area' | 'paper'>('area');
 
   const config = useDocumentLayoutStore((s) => s.config);
-  const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
+  const currentPageIndex = useDocumentLayoutStore(selectTemplatePageIndex);
   const updateConfig = useDocumentLayoutStore((s) => s.updateConfig);
   const clearPageRuleOverrides = useDocumentLayoutStore((s) => s.clearPageRuleOverrides);
   const profiles = useMachineStore((s) => s.profiles);

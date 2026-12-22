@@ -17,6 +17,8 @@ from typing import Any, TypeVar
 from hwfont_sdk.reader import HwFontReader
 from inkcraft.ai_writing.service import AiWritingService
 from inkcraft.api.schemas import (
+    BatchInfo,
+    BatchRecordInput,
     ComposedPage,
     LayoutConfig,
     MachineProfile,
@@ -322,6 +324,20 @@ class AppContext:
             extra_writer_shas=extra_writer_shas or None,
         )
 
+    @staticmethod
+    def batch_cache_key(
+        template_key: str, source_name: str, columns: dict[str, str], records: list[BatchRecordInput]
+    ) -> str:
+        """Cache key of filling the layout with ``template_key`` in from a name list."""
+        payload = [
+            template_key,
+            source_name,
+            columns,
+            [record.model_dump(include={"row", "label", "texts"}) for record in records],
+        ]
+        raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
     def save_layout_pages(
         self,
         *,
@@ -331,6 +347,7 @@ class AppContext:
         cache_key: str,
         config: LayoutConfig,
         pages: list[ComposedPage],
+        batch: BatchInfo | None = None,
     ) -> dict[str, Any]:
         ldir = self.layout_dir(layout_id)
         pdir = ldir / "pages"
@@ -368,6 +385,7 @@ class AppContext:
             config_dict=config_dict,
             page_count=len(summaries),
             summary_pages=summaries,
+            batch=batch.model_dump(mode="json") if batch is not None else None,
         )
         return {
             "layout_id": layout_id,

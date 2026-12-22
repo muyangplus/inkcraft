@@ -3,6 +3,7 @@ import {
   DEFAULT_LAYOUT_CONFIG,
   normalizeLayoutConfig,
   normalizeWritingRegion,
+  templatePageIndex,
   type CustomUserPreset,
   type LayoutConfig,
   type PageRuleOverride,
@@ -392,7 +393,7 @@ export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> =
       {
         region_id: `reg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
         order: existing.length,
-        page_scope: String(get().currentPageIndex + 1),
+        page_scope: String(templatePageIndex(get().layout, get().currentPageIndex) + 1),
         ...partial,
       },
       existing.length,

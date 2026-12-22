@@ -1,5 +1,5 @@
 import { restClient } from '../../api/restClient';
-import type { PlacedBlockBox } from '../../api/types';
+import { templatePageIndex, type PlacedBlockBox } from '../../api/types';
 import { decodeF32Paths, type DecodedPagePaths } from '../../canvas/f32PathDecoder';
 import { remakeCleanedLayout } from '../cleanedLayout';
 import { useViewportStore } from '../useViewportStore';
@@ -8,6 +8,7 @@ import {
   cancelPendingCompose,
   currentComposeSeq,
   nextComposeSeq,
+  waitForLayoutTask,
   type ComposeSlice,
   type DocLayoutSliceCreator,
 } from './storeTypes';
@@ -42,30 +43,16 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
     try {
       const created = await restClient.createLayout(doc ? doc.doc_id : null, writerId, cfg);
       if (created.task_id) {
-        let composeDone = false;
-        for (let i = 0; i < 500; i++) {
-          if (mySeq !== currentComposeSeq()) return;
-          const t = await restClient.getTask(created.task_id);
-          if (mySeq !== currentComposeSeq()) return;
-          if (t.state === 'done') {
-            composeDone = true;
-            break;
-          }
-          if (t.state === 'failed') {
-            throw new Error(t.error || t.message || '排版失败');
-          }
-          await new Promise((r) => setTimeout(r, 120));
-        }
-        if (!composeDone) {
-          throw new Error('排版计算超时，请稍后重试');
-        }
+        await waitForLayoutTask(created.task_id, () => mySeq === currentComposeSeq());
       }
       if (mySeq !== currentComposeSeq()) return;
 
       const detail = await restClient.getLayout(created.layout_id);
       if (mySeq !== currentComposeSeq()) return;
 
-      const nextPageIdx = Math.min(get().currentPageIndex, Math.max(0, detail.page_count - 1));
+      // Coming from a filled-in name list, stay on the page of the template that was shown.
+      const shownPage = templatePageIndex(get().layout, get().currentPageIndex);
+      const nextPageIdx = Math.min(shownPage, Math.max(0, detail.page_count - 1));
       set({ layout: detail, currentPageIndex: nextPageIdx });
       await get().ensurePagePaths(detail.layout_id, nextPageIdx);
     } catch (err) {
