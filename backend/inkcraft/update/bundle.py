@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import time
 from typing import IO, Any
 import zipfile
 
@@ -161,6 +162,19 @@ def running_marker(root: Path) -> Iterator[None]:
         _try_lock(fh)
         yield
     path.unlink(missing_ok=True)
+
+
+@contextmanager
+def install_lock(root: Path, on_wait: Callable[[], None]) -> Iterator[None]:
+    """Let one launcher at a time replace files; the others wait here until it is done."""
+    folder = staging_dir(root)
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "install.lock").open("wb") as fh:
+        if not _try_lock(fh):
+            on_wait()
+            while not _try_lock(fh):
+                time.sleep(0.3)
+        yield
 
 
 def server_is_running(root: Path) -> bool:

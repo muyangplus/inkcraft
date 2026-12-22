@@ -6,6 +6,7 @@ from collections.abc import Iterator
 import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import zipfile
 
 from fastapi.testclient import TestClient
@@ -200,7 +201,7 @@ def test_slow_source_is_given_up_for_the_next(
     assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
 
 
-@pytest.mark.parametrize("change", ["removed", "replaced"])
+@pytest.mark.parametrize("change", ["removed", "replaced", "without package", "replaced, newer exists"])
 def test_withdrawn_release_is_not_installed(
     client: TestClient, root: Path, github: FakeGitHub, change: str
 ) -> None:
@@ -209,8 +210,12 @@ def test_withdrawn_release_is_not_installed(
     assert client.post("/api/v1/updates/check").json()["ready_version"] == "9.1.0"
     if change == "removed":
         github.releases = [r for r in github.releases if r["tag_name"] != "v9.1.0"]
+    elif change == "without package":
+        github.releases[2]["assets"] = []
     else:
         github.releases[2]["assets"][0]["digest"] = "sha256:" + "0" * 64  # type: ignore[index]
+        if "newer" in change:
+            github.releases.append({"tag_name": "v9.1.1", "assets": []})
     assert client.post("/api/v1/updates/check").json()["ready_version"] is None
     assert _pending(root) is None
 
@@ -294,3 +299,38 @@ def test_source_checkout_only_gets_notified(tmp_path: Path, github: FakeGitHub) 
         assert status["install_blocked"] == "source"
         assert status["latest_version"] == "9.1.0"
         assert c.post("/api/v1/updates/download").status_code == 409
+
+
+def test_failed_automatic_download_is_repeated_after_the_retry_interval(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    updates = client.app.state.ctx.updates  # type: ignore[attr-defined]
+    now = [0.0]
+    monkeypatch.setattr(service, "time", SimpleNamespace(monotonic=lambda: now[0]))
+
+    class Clock:
+        """Stands in for the stop event: every wait passes at once, until the time is over."""
+
+        def __init__(self, hours: float) -> None:
+            self.end = hours * 3600
+
+        def wait(self, delay: float) -> bool:
+            now[0] += delay
+            return now[0] > self.end
+
+        def is_set(self) -> bool:
+            return False
+
+        def set(self) -> None:
+            """Called when the server stops."""
+
+    del github.served[DOWNLOAD]
+    updates._stop = Clock(hours=1)
+    updates._run()
+    assert updates.status()["error"]
+    github.served[DOWNLOAD] = github.package
+    updates._stop = Clock(hours=8)
+    before = now[0]
+    updates._run()
+    assert before < 2 * 3600
+    assert updates.status()["ready_version"] == "9.1.0"
