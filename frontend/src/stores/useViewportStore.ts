@@ -46,7 +46,9 @@ export type ActiveModal =
   | null
   | 'about'
   | 'update'
+  | 'ai-settings'
   | 'shortcuts'
+  | 'history'
   | 'glyph-inspector'
   | 'machine-profile'
   | 'paper-change'
@@ -232,6 +234,9 @@ export interface ViewportState extends PaletteChoice {
   isPlayingPreview: boolean;
   playbackSpeed: 1 | 4 | 16;
 
+  /** Whether "start" writes only the page on screen or continues to the last one. */
+  writeScope: 'page' | 'all';
+
   // Drawers & Modals
   serialDrawerOpen: boolean;
   activeModal: ActiveModal;
@@ -296,6 +301,8 @@ export interface ViewportState extends PaletteChoice {
   setIsPlayingPreview: (playing: boolean) => void;
   setPlaybackSpeed: (speed: 1 | 4 | 16) => void;
 
+  setWriteScope: (scope: 'page' | 'all') => void;
+
   setSerialDrawerOpen: (open: boolean) => void;
   openModal: (modal: ActiveModal) => void;
   openGlyphInspector: (char?: string) => void;
@@ -354,6 +361,8 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   playbackProgress: 1,
   isPlayingPreview: false,
   playbackSpeed: 4,
+
+  writeScope: 'all',
 
   serialDrawerOpen: false,
   activeModal: null,
@@ -494,6 +503,8 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
     set({ playbackProgress: Math.max(0, Math.min(1, playbackProgress)) }),
   setIsPlayingPreview: (isPlayingPreview) => set({ isPlayingPreview }),
   setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
+
+  setWriteScope: (writeScope) => set({ writeScope }),
 
   setSerialDrawerOpen: (serialDrawerOpen) => set({ serialDrawerOpen }),
   openModal: (activeModal) => set({ activeModal }),

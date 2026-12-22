@@ -244,6 +244,7 @@ class MachineController(
                     else None
                 ),
                 "progress": dict(job.last_progress) if job.last_progress else None,
+                **self._pen_payload(job),
             }
 
     def _page_pos_snapshot(self) -> dict[str, float]:

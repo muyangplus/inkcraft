@@ -33,6 +33,21 @@ class ActiveJobContext:
     last_checkpoint_stroke: int = -1
     last_checkpoint_at: float = 0.0
     last_progress: dict[str, Any] = field(default_factory=dict)
+    pens: list[dict[str, Any]] = field(default_factory=list)  # empty: written with a single pen
+    loaded_pen: int | None = None  # what the operator last confirmed to have put in
+
+    def pen_at_breakpoint(self) -> int | None:
+        """Pen that draws the stroke the job continues with."""
+        run = self.current_compiled.run_at(self.resume_stroke_idx)
+        return run.pen if run is not None else self.loaded_pen
+
+    def pen_of_next_page(self) -> int | None:
+        """Pen that draws the first stroke after the coming paper change."""
+        pos = self.current_pos_in_list + 1
+        if pos >= len(self.page_indices):
+            return self.loaded_pen
+        run = self.compiled_pages[self.page_indices[pos]].run_at(0)
+        return run.pen if run is not None else self.loaded_pen
 
     @property
     def current_page_index(self) -> int:

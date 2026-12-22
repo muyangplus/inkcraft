@@ -21,6 +21,11 @@ export type MachineAttention = Schemas['MachineAttention'];
 export type JobDetail = Schemas['JobDetail'];
 /** An interrupted job that can be continued from its breakpoint. Indices are 0-based. */
 export type RecoverableJob = Schemas['RecoverableJob'];
+/** One entry of the writing history. Fields older versions did not record are null. */
+export type JobHistoryItem = Schemas['JobHistoryItem'];
+
+/** A pen of a multi-colour layout. */
+export type JobPen = Schemas['JobPen'];
 
 export interface WsEnvelope<T extends string = string, D = unknown> {
   v: 1;
@@ -67,6 +72,10 @@ export interface JobEventData {
   page_index: number;
   code?: number | string | null;
   message: string;
+  /** Multi-colour jobs: the pen in use or, while halted, the one needed to go on. */
+  pen?: JobPen | null;
+  /** Whether that is a different pen from the one in the holder. */
+  pen_change?: boolean;
 }
 
 export type TaskProgressData = TaskStatus;

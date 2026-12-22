@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FileInput, SquareDashedMousePointer, Type } from 'lucide-react';
 import { restClient } from '../../api/restClient';
-import { resolvePageRuleForIndex, resolveWritingAreaTypography } from '../../api/types';
+import { resolveDirectedTypography, resolvePageRuleForIndex } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
+import { layoutPens } from '../../utils/pens';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -237,7 +238,7 @@ export const VectorCanvasStage: React.FC = () => {
       resolvedRule?.chars_per_line !== null && resolvedRule?.chars_per_line !== undefined
         ? resolvedRule.chars_per_line
         : config.text.chars_per_line;
-    const stageResolved = resolveWritingAreaTypography({
+    const stageResolved = resolveDirectedTypography(config.text.writing_direction, {
       areaW: Math.max(10, pageW - activeMargins.left - activeMargins.right),
       areaH: Math.max(10, pageH - activeMargins.top - activeMargins.bottom),
       fontSizeMm: resolvedRule?.font_size_mm ?? config.text.font_size_mm,
@@ -285,6 +286,7 @@ export const VectorCanvasStage: React.FC = () => {
       }
     }
 
+    const pens = layoutPens(layout);
     engine.updateScene({
       theme,
       colors,
@@ -310,6 +312,7 @@ export const VectorCanvasStage: React.FC = () => {
       showRegions,
       showMissingGlyphs,
       inkColor,
+      penColors: pens.length > 0 ? pens.map((p) => p.color) : null,
       stageTool,
       selectedRegionId,
       selectedBlockId,

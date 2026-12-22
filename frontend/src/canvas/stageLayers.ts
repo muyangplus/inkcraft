@@ -1,14 +1,16 @@
-import type {
-  JobProgressData,
-  MachineState,
-  MachineStatusData,
-  MissingGlyphBox,
-  PlacedBlockBox,
-  WritingRegion,
+import {
+  isVerticalText,
+  type JobProgressData,
+  type MachineState,
+  type MachineStatusData,
+  type MissingGlyphBox,
+  type PlacedBlockBox,
+  type WritingRegion,
 } from '../api/types';
 import { withAlpha } from '../theme/color';
 import type { StageColors } from '../theme/palette';
 import type { DecodedPagePaths } from './f32PathDecoder';
+import { paintStrokes } from './penPaint';
 import { overlayLocalToWorld, type OverlayBlockBox } from './overlayHitTest';
 import { getRegionHandles } from './regionGeometry';
 import type {
@@ -19,6 +21,7 @@ import type {
   RegionDragState,
   StageSceneSnapshot,
 } from './stageTypes';
+import { verticalRuleSegments } from './verticalRules';
 
 /** Machine state colour, the same as --state-framing. No palette changes it. */
 const FRAMING_COLOR = '#0891B2';
@@ -122,6 +125,7 @@ export function renderPaperSheetAndGuidesLayer(
   }
 
   // Software ruled guides when no visual page background covers them
+  const isVertical = isVerticalText(scene.config);
   const drawingBgUnderlay = Boolean(scene.hasPageBackground && scene.showUnderlay && underlayImg);
   if (!drawingBgUnderlay && scene.showRuled && scene.activeRuled.style !== 'none') {
     const pitch = Math.max(2, scene.activeRuled.pitch_mm || 9);
@@ -134,11 +138,23 @@ export function renderPaperSheetAndGuidesLayer(
     const x1 = pw - margins.right;
     const y0 = margins.top;
     const y1 = ph - margins.bottom;
-    for (let y = y0 + pitch; y <= y1 + 0.05; y += pitch) {
+    if (isVertical) {
+      const segments = verticalRuleSegments(
+        { x0, y0, x1, y1 },
+        scene.activeRuled.style,
+        pitch,
+        scene.activeGridColPitchMm ?? null,
+      );
+      for (const [ax, ay, bx, by] of segments) {
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+      }
+    }
+    for (let y = y0 + pitch; !isVertical && y <= y1 + 0.05; y += pitch) {
       ctx.moveTo(x0, y);
       ctx.lineTo(x1, y);
     }
-    if (scene.activeRuled.style === 'grid') {
+    if (!isVertical && scene.activeRuled.style === 'grid') {
       for (let x = x0; x <= x1 + 0.05; x += colPitch) {
         ctx.moveTo(x, y0);
         ctx.lineTo(x, y1);
@@ -157,14 +173,20 @@ export function renderPaperSheetAndGuidesLayer(
     const x1 = pw - margins.right;
     const y0 = margins.top;
     const y1 = ph - margins.bottom;
-    const areaH = Math.max(3, y1 - y0);
-    const pitch = areaH / scene.autoLinesPerPage;
+    const pitch = Math.max(3, isVertical ? x1 - x0 : y1 - y0) / scene.autoLinesPerPage;
     ctx.save();
     ctx.strokeStyle = withAlpha(accent, 0.14);
     ctx.lineWidth = 0.7 / s;
     ctx.setLineDash([3 / s, 3 / s]);
     ctx.beginPath();
     for (let i = 1; i <= scene.autoLinesPerPage; i += 1) {
+      if (isVertical) {
+        const x = x1 - i * pitch;
+        if (x < x0 - 0.05) break;
+        ctx.moveTo(x, y0);
+        ctx.lineTo(x, y1);
+        continue;
+      }
       const y = y0 + i * pitch;
       if (y > y1 + 0.05) break;
       ctx.moveTo(x0, y);
@@ -268,20 +290,10 @@ export function renderProgressStrokesLayer(
 
       if (completedCount > 0) {
         ctx.save();
-        ctx.strokeStyle = scene.inkColor;
         ctx.lineWidth = Math.max(0.4, 0.85 / s);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.beginPath();
-        for (let si = 0; si < completedCount; si++) {
-          const start = strokeOffsets[si];
-          const end = strokeEnds[si];
-          ctx.moveTo(data[start * 3], data[start * 3 + 1]);
-          for (let vi = start + 1; vi <= end; vi++) {
-            ctx.lineTo(data[vi * 3], data[vi * 3 + 1]);
-          }
-        }
-        ctx.stroke();
+        paintStrokes(ctx, paths, completedCount, scene.inkColor, scene.penColors);
         ctx.restore();
       }
 

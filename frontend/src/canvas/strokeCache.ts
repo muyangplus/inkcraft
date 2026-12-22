@@ -1,6 +1,8 @@
 import type { DecodedPagePaths } from './f32PathDecoder';
+import { paintStrokes } from './penPaint';
 
 const MAX_CANVAS_DIM = 4096;
+const DIMMED_INK = 'rgba(71, 85, 105, 0.25)';
 
 /**
  * Offscreen raster cache for Layer 2 single-line ink strokes.
@@ -29,6 +31,7 @@ export class StrokeLayerCache {
     paths: DecodedPagePaths,
     scalePxPerMm: number,
     inkColor: string,
+    penColors: string[] | null,
     dimmed: boolean,
   ): HTMLCanvasElement {
     const bucket = scalePxPerMm < 2.2 ? 2.2 : scalePxPerMm < 4.5 ? 4.5 : 8.0;
@@ -43,7 +46,7 @@ export class StrokeLayerCache {
 
     const cw = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(paths.widthMm * cacheScale)));
     const ch = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(paths.heightMm * cacheScale)));
-    const key = `${this.getPathId(paths)}|${dpr}|${bucket}|${cw}x${ch}|${inkColor}|${dimmed ? 'dim' : 'full'}`;
+    const key = `${this.getPathId(paths)}|${dpr}|${bucket}|${cw}x${ch}|${penColors?.join() ?? inkColor}|${dimmed ? 'dim' : 'full'}`;
 
     if (this.cacheKey === key) return this.canvas;
     this.cacheKey = key;
@@ -57,30 +60,11 @@ export class StrokeLayerCache {
     ctx.clearRect(0, 0, cw, ch);
     ctx.save();
     ctx.scale(cacheScale, cacheScale);
-    ctx.strokeStyle = dimmed ? 'rgba(71, 85, 105, 0.25)' : inkColor;
     ctx.lineWidth = Math.max(0.36, 0.9 / bucket);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    const { data, vertexCount } = paths;
-    ctx.beginPath();
-    let hasOpen = false;
-    for (let i = 0; i < vertexCount; i++) {
-      const b = i * 3;
-      const x = data[b];
-      const y = data[b + 1];
-      const flag = data[b + 2];
-      if (flag === 0) {
-        ctx.moveTo(x, y);
-        hasOpen = true;
-      } else if (!hasOpen) {
-        ctx.moveTo(x, y);
-        hasOpen = true;
-      } else {
-        ctx.lineTo(x, y);
-      }
-    }
-    ctx.stroke();
+    paintStrokes(ctx, paths, paths.strokeCount, dimmed ? DIMMED_INK : inkColor, dimmed ? null : penColors);
     ctx.restore();
     return this.canvas;
   }

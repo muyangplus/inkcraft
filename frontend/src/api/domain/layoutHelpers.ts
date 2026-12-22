@@ -108,6 +108,7 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
     underlay_offset_y_mm: 0,
   },
   text: {
+    writing_direction: 'horizontal',
     font_size_mm: 6.0,
     char_scale_x: 1.0,
     char_scale_y: 1.0,
@@ -168,7 +169,27 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
   page_rules: createDefaultPageRules(),
   regions: [],
   writer_mix: [],
+  ink: {
+    enabled: false,
+    pens: [
+      { pen_id: 'black', name: '黑色', color: '#1A1A1A' },
+      { pen_id: 'red', name: '红色', color: '#C62828' },
+      { pen_id: 'blue', name: '蓝色', color: '#1D4ED8' },
+    ],
+    text_pen: '',
+    heading_pen: '',
+    formula_pen: '',
+    table_line_pen: '',
+    chart_pen: '',
+    caption_pen: '',
+    ruled_pen: '',
+  },
 };
+
+/** Vertical text applies to reflow only; overlay mode writes where the original document has its text. */
+export function isVerticalText(config: LayoutConfig): boolean {
+  return config.mode === 'reflow' && config.text.writing_direction === 'vertical';
+}
 
 export function normalizeWritingRegion(
   raw: Partial<WritingRegion> | undefined,
@@ -201,6 +222,7 @@ export function normalizeWritingRegion(
     writer_id: raw?.writer_id ?? null,
     neatness: typeof raw?.neatness === 'number' ? raw.neatness : null,
     enabled: raw?.enabled !== undefined ? Boolean(raw.enabled) : true,
+    pen_id: raw?.pen_id ?? null,
   };
 }
 
@@ -266,6 +288,7 @@ export function normalizeLayoutConfig(raw?: Partial<LayoutConfig> | null): Layou
     text: {
       ...base.text,
       ...raw.text,
+      writing_direction: raw.text?.writing_direction === 'vertical' ? 'vertical' : 'horizontal',
       char_scale_x: typeof raw.text?.char_scale_x === 'number' ? raw.text.char_scale_x : 1.0,
       char_scale_y: typeof raw.text?.char_scale_y === 'number' ? raw.text.char_scale_y : 1.0,
       line_spacing_mm:
@@ -336,6 +359,11 @@ export function normalizeLayoutConfig(raw?: Partial<LayoutConfig> | null): Layou
     regions: Array.isArray(raw.regions)
       ? raw.regions.map((r, i) => normalizeWritingRegion(r, i))
       : [],
+    ink: {
+      ...base.ink,
+      ...raw.ink,
+      pens: raw.ink?.pens?.length ? raw.ink.pens.map((p) => ({ ...p })) : base.ink.pens,
+    },
   };
 }
 
@@ -408,4 +436,4 @@ export function resolvePageRuleForIndex(
   }
 }
 
-export { resolveWritingAreaTypography, type ResolvedAreaTypography } from './areaTypography';
+export { resolveDirectedTypography, resolveWritingAreaTypography, type ResolvedAreaTypography } from './areaTypography';

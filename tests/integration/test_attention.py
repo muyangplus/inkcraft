@@ -16,9 +16,17 @@ from inkcraft.grbl.controller import MachineController
 PROFILE = MachineProfile(profile_id="servo")
 
 
-def _bars(count: int = 3, length: float = 1.0) -> CompiledGcode:
+PENS = [
+    {"index": 0, "pen_id": "k", "name": "黑色", "color": "#1A1A1A"},
+    {"index": 1, "pen_id": "r", "name": "红色", "color": "#C62828"},
+]
+
+
+def _bars(count: int = 3, length: float = 1.0, pens: tuple[int, ...] = (0,)) -> CompiledGcode:
+    """``count`` strokes with each of ``pens``, one pen after the other."""
     strokes = [
-        StrokeItem(id=i, kind="text", pts=[10.0 + i * 2, 10.0, 10.0 + i * 2, 10.0 + length]) for i in range(count)
+        StrokeItem(id=i, kind="text", pts=[10.0 + i * 2, 10.0, 10.0 + i * 2, 10.0 + length], pen=pens[i // count])
+        for i in range(count * len(pens))
     ]
     return compile_page_gcode(ComposedPage(page_index=0, width_mm=210, height_mm=297, strokes=strokes), PROFILE)
 
@@ -144,3 +152,35 @@ def test_pen_change_calls_until_resumed(ctrl: MachineController) -> None:
     assert (_attention(ctrl) or {})["kind"] == "pen"
     ctrl.resume_job("job")
     assert _attention(ctrl) is None
+
+
+def test_an_automatic_pen_change_names_the_pen_and_calls_once(
+    ctrl: MachineController, seen: list[tuple[str, str]]
+) -> None:
+    ctrl.start_job("job", "ly", {0: _bars(pens=(0, 1))}, [0], pens=PENS)
+    _wait(lambda: ctrl.machine_state == MachineState.PEN_CHANGE)
+    att = _attention(ctrl)
+    assert att is not None and (att["kind"], att["message"]) == ("pen", "请换上「红色」笔")
+    _wait(lambda: _kinds(seen) == ["pen"])
+    ctrl.resume_job("job")
+    assert (_attention(ctrl) or {}).get("id") != att["id"]
+    _wait(lambda: _kinds(seen) == ["pen", "done"])
+
+
+def test_paper_and_pen_due_together_are_one_call(ctrl: MachineController, seen: list[tuple[str, str]]) -> None:
+    ctrl.start_job("job", "ly", {0: _bars(pens=(0,)), 1: _bars(pens=(1,))}, [0, 1], pens=PENS)
+    _wait(lambda: ctrl.machine_state == MachineState.PAPER_CHANGE)
+    att = _attention(ctrl)
+    assert att is not None and att["kind"] == "paper"
+    assert att["message"] == "第 1 页已写完，请换上第 2 页的纸，并换上「红色」笔"
+    _wait(lambda: _kinds(seen) == ["paper"])
+    ctrl.paper_ready("job", 1)
+    _wait(lambda: _kinds(seen) == ["paper", "done"])
+
+
+def test_estop_at_an_automatic_pen_change_ends_the_call(ctrl: MachineController) -> None:
+    ctrl.start_job("job", "ly", {0: _bars(pens=(0, 1))}, [0], pens=PENS)
+    _wait(lambda: ctrl.machine_state == MachineState.PEN_CHANGE)
+    ctrl.estop()
+    time.sleep(0.3)
+    assert _attention(ctrl) is None and ctrl.machine_state == MachineState.ESTOPPED

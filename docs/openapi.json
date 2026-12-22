@@ -3173,14 +3173,14 @@
         "summary": "Create Job",
         "operationId": "create_job_api_v1_jobs_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateJobRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -3188,10 +3188,68 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStartedResponse",
-                  "additionalProperties": true,
                   "type": "object",
-                  "title": "Response Create Job Api V1 Jobs Post"
+                  "additionalProperties": true,
+                  "title": "Response Create Job Api V1 Jobs Post",
+                  "$ref": "#/components/schemas/JobStartedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "List Jobs",
+        "description": "Everything written so far, newest first.",
+        "operationId": "list_jobs_api_v1_jobs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Jobs Api V1 Jobs Get",
+                  "$ref": "#/components/schemas/JobHistoryResponse"
                 }
               }
             }
@@ -3283,6 +3341,52 @@
                   "additionalProperties": true,
                   "title": "Response Recover Job Api V1 Jobs  Job Id  Recover Post",
                   "$ref": "#/components/schemas/JobStartedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{job_id}/rewrite": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Get Job Rewrite",
+        "description": "What to load into the workbench to write a past job again. Starts nothing.",
+        "operationId": "get_job_rewrite_api_v1_jobs__job_id__rewrite_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Job Rewrite Api V1 Jobs  Job Id  Rewrite Get",
+                  "$ref": "#/components/schemas/JobRewriteResponse"
                 }
               }
             }
@@ -3940,6 +4044,204 @@
           }
         }
       }
+    },
+    "/api/v1/ai/settings": {
+      "get": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Get Ai Settings",
+        "operationId": "get_ai_settings_api_v1_ai_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Ai Settings Api V1 Ai Settings Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Put Ai Settings",
+        "description": "Changing the protocol or the address deletes the stored key and asks for consent again.",
+        "operationId": "put_ai_settings_api_v1_ai_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Put Ai Settings Api V1 Ai Settings Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/key": {
+      "delete": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Delete Ai Key",
+        "operationId": "delete_ai_key_api_v1_ai_key_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Delete Ai Key Api V1 Ai Key Delete"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/consent": {
+      "put": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Put Ai Consent",
+        "description": "Record or withdraw the user's agreement to send text to the provider.",
+        "operationId": "put_ai_consent_api_v1_ai_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Put Ai Consent Api V1 Ai Consent Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/generate": {
+      "post": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Generate Text",
+        "description": "Write or revise text. Nothing is stored; closing the connection cancels the request upstream.",
+        "operationId": "generate_text_api_v1_ai_generate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiGenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "JSON lines (application/x-ndjson), one object per line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStreamEvent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3975,6 +4277,335 @@
           "writer"
         ],
         "title": "ActiveWriterResponse"
+      },
+      "AiConsentRequest": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "request_url": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Request Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "request_url"
+        ],
+        "title": "AiConsentRequest"
+      },
+      "AiGenerateRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "rewrite",
+              "polish",
+              "expand",
+              "shorten",
+              "continue",
+              "proofread",
+              "custom"
+            ],
+            "title": "Action"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Text",
+            "default": ""
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Instruction",
+            "default": ""
+          },
+          "request_url": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Request Url"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "request_url",
+          "model"
+        ],
+        "title": "AiGenerateRequest"
+      },
+      "AiPreset": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic"
+            ],
+            "title": "Protocol"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "protocol",
+          "base_url"
+        ],
+        "title": "AiPreset"
+      },
+      "AiSettingsRequest": {
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic"
+            ],
+            "title": "Protocol"
+          },
+          "base_url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Base Url"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "max_output_tokens": {
+            "type": "integer",
+            "maximum": 65536.0,
+            "minimum": 256.0,
+            "title": "Max Output Tokens"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "protocol",
+          "base_url",
+          "model",
+          "max_output_tokens"
+        ],
+        "title": "AiSettingsRequest",
+        "description": "Which language model writes, and where it is reached."
+      },
+      "AiSettingsResponse": {
+        "properties": {
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "anthropic"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "max_output_tokens": {
+            "type": "integer",
+            "title": "Max Output Tokens"
+          },
+          "request_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Url"
+          },
+          "is_local": {
+            "type": "boolean",
+            "title": "Is Local"
+          },
+          "has_key": {
+            "type": "boolean",
+            "title": "Has Key"
+          },
+          "key_required": {
+            "type": "boolean",
+            "title": "Key Required"
+          },
+          "key_is_private": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Is Private"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/AiPreset"
+            },
+            "type": "array",
+            "title": "Presets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "protocol",
+          "base_url",
+          "model",
+          "max_output_tokens",
+          "request_url",
+          "is_local",
+          "has_key",
+          "key_required",
+          "key_is_private",
+          "confirmed",
+          "ready",
+          "presets"
+        ],
+        "title": "AiSettingsResponse",
+        "description": "The key itself, or a part of it, is never returned."
+      },
+      "AiStreamEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "thinking",
+              "delta",
+              "done",
+              "error"
+            ],
+            "title": "Type"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "complete",
+                  "truncated",
+                  "filtered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "AiStreamEvent",
+        "description": "One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one."
       },
       "ApiErrorBody": {
         "properties": {
@@ -6855,6 +7486,185 @@
         ],
         "title": "ImportPreviewPage"
       },
+      "InkConfig-Input": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "pens": {
+            "items": {
+              "$ref": "#/components/schemas/InkPen-Input"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Pens"
+          },
+          "text_pen": {
+            "type": "string",
+            "title": "Text Pen",
+            "default": ""
+          },
+          "heading_pen": {
+            "type": "string",
+            "title": "Heading Pen",
+            "default": ""
+          },
+          "formula_pen": {
+            "type": "string",
+            "title": "Formula Pen",
+            "default": ""
+          },
+          "table_line_pen": {
+            "type": "string",
+            "title": "Table Line Pen",
+            "default": ""
+          },
+          "chart_pen": {
+            "type": "string",
+            "title": "Chart Pen",
+            "default": ""
+          },
+          "caption_pen": {
+            "type": "string",
+            "title": "Caption Pen",
+            "default": ""
+          },
+          "ruled_pen": {
+            "type": "string",
+            "title": "Ruled Pen",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "InkConfig",
+        "description": "Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen."
+      },
+      "InkConfig-Output": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "pens": {
+            "items": {
+              "$ref": "#/components/schemas/InkPen-Output"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Pens"
+          },
+          "text_pen": {
+            "type": "string",
+            "title": "Text Pen",
+            "default": ""
+          },
+          "heading_pen": {
+            "type": "string",
+            "title": "Heading Pen",
+            "default": ""
+          },
+          "formula_pen": {
+            "type": "string",
+            "title": "Formula Pen",
+            "default": ""
+          },
+          "table_line_pen": {
+            "type": "string",
+            "title": "Table Line Pen",
+            "default": ""
+          },
+          "chart_pen": {
+            "type": "string",
+            "title": "Chart Pen",
+            "default": ""
+          },
+          "caption_pen": {
+            "type": "string",
+            "title": "Caption Pen",
+            "default": ""
+          },
+          "ruled_pen": {
+            "type": "string",
+            "title": "Ruled Pen",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "pens",
+          "text_pen",
+          "heading_pen",
+          "formula_pen",
+          "table_line_pen",
+          "chart_pen",
+          "caption_pen",
+          "ruled_pen"
+        ],
+        "title": "InkConfig",
+        "description": "Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen."
+      },
+      "InkPen-Input": {
+        "properties": {
+          "pen_id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Pen Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Name",
+            "default": ""
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "default": "#1A1A1A"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_id"
+        ],
+        "title": "InkPen"
+      },
+      "InkPen-Output": {
+        "properties": {
+          "pen_id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Pen Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Name",
+            "default": ""
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "default": "#1A1A1A"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_id",
+          "name",
+          "color"
+        ],
+        "title": "InkPen"
+      },
       "JobControlResponse": {
         "properties": {
           "job_state": {
@@ -6915,6 +7725,21 @@
                 "type": "null"
               }
             ]
+          },
+          "pen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobPen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pen_change": {
+            "type": "boolean",
+            "title": "Pen Change",
+            "default": false
           }
         },
         "type": "object",
@@ -6927,6 +7752,237 @@
           "progress"
         ],
         "title": "JobDetail"
+      },
+      "JobHistoryItem": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "aborted",
+              "failed",
+              "interrupted"
+            ],
+            "title": "Status"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "writer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Name"
+          },
+          "page_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Page Indices"
+          },
+          "layout_page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout Page Count"
+          },
+          "pages_done": {
+            "type": "integer",
+            "title": "Pages Done"
+          },
+          "stopped_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobStopPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "recovered_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovered From"
+          },
+          "continued_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continued By"
+          },
+          "rewrite_blocker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rewrite Blocker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "end_reason",
+          "document_name",
+          "writer_name",
+          "page_indices",
+          "layout_page_count",
+          "pages_done",
+          "stopped_at",
+          "started_at",
+          "ended_at",
+          "duration_s",
+          "recovered_from",
+          "continued_by",
+          "rewrite_blocker"
+        ],
+        "title": "JobHistoryItem",
+        "description": "One past or running job. Fields that older versions did not record are null."
+      },
+      "JobHistoryResponse": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobHistoryItem"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs",
+          "total"
+        ],
+        "title": "JobHistoryResponse"
+      },
+      "JobPen": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "pen_id": {
+            "type": "string",
+            "title": "Pen Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "pen_id",
+          "name",
+          "color"
+        ],
+        "title": "JobPen",
+        "description": "A pen of a multi-colour layout; ``index`` is its place in ``LayoutConfig.ink.pens``."
+      },
+      "JobPenRun": {
+        "properties": {
+          "first_stroke": {
+            "type": "integer",
+            "title": "First Stroke"
+          },
+          "pen": {
+            "$ref": "#/components/schemas/JobPen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_stroke",
+          "pen"
+        ],
+        "title": "JobPenRun",
+        "description": "``pen`` draws the strokes from ``first_stroke`` up to the next run."
       },
       "JobProgressData": {
         "properties": {
@@ -7015,6 +8071,61 @@
         "title": "JobProgressData",
         "description": "Also the payload of the WebSocket ``job.progress`` message."
       },
+      "JobRewriteResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "layout_id": {
+            "type": "string",
+            "title": "Layout Id"
+          },
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "page_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Page Indices"
+          },
+          "source_changed": {
+            "type": "boolean",
+            "title": "Source Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "layout_id",
+          "doc_id",
+          "document_name",
+          "page_indices",
+          "source_changed"
+        ],
+        "title": "JobRewriteResponse"
+      },
       "JobStartedResponse": {
         "properties": {
           "job_id": {
@@ -7058,6 +8169,37 @@
           "job_state"
         ],
         "title": "JobStateResponse"
+      },
+      "JobStopPoint": {
+        "properties": {
+          "page_index": {
+            "type": "integer",
+            "title": "Page Index"
+          },
+          "stroke_index": {
+            "type": "integer",
+            "title": "Stroke Index"
+          },
+          "stroke_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stroke Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_index",
+          "stroke_index",
+          "stroke_total"
+        ],
+        "title": "JobStopPoint",
+        "description": "Where the pen stopped, 0-based."
       },
       "JogRequest": {
         "properties": {
@@ -7168,6 +8310,9 @@
             },
             "type": "array",
             "title": "Writer Mix"
+          },
+          "ink": {
+            "$ref": "#/components/schemas/InkConfig-Input"
           }
         },
         "type": "object",
@@ -7238,6 +8383,9 @@
             },
             "type": "array",
             "title": "Writer Mix"
+          },
+          "ink": {
+            "$ref": "#/components/schemas/InkConfig-Output"
           }
         },
         "type": "object",
@@ -7255,7 +8403,8 @@
           "fallback",
           "page_rules",
           "regions",
-          "writer_mix"
+          "writer_mix",
+          "ink"
         ],
         "title": "LayoutConfig"
       },
@@ -7443,6 +8592,13 @@
             },
             "type": "array",
             "title": "Placed Blocks"
+          },
+          "pen_runs": {
+            "items": {
+              "$ref": "#/components/schemas/PagePenRun"
+            },
+            "type": "array",
+            "title": "Pen Runs"
           }
         },
         "type": "object",
@@ -7458,7 +8614,8 @@
           "background_id",
           "background_opacity",
           "writer_id",
-          "placed_blocks"
+          "placed_blocks",
+          "pen_runs"
         ],
         "title": "LayoutPageSummary"
       },
@@ -9174,6 +10331,25 @@
         ],
         "title": "PagePathsJson"
       },
+      "PagePenRun": {
+        "properties": {
+          "pen": {
+            "type": "integer",
+            "title": "Pen"
+          },
+          "strokes": {
+            "type": "integer",
+            "title": "Strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen",
+          "strokes"
+        ],
+        "title": "PagePenRun",
+        "description": "Consecutive strokes of a page drawn with one pen, in writing order."
+      },
       "PageRuleOverride-Input": {
         "properties": {
           "label": {
@@ -10517,6 +11693,23 @@
           "interrupted_at": {
             "type": "string",
             "title": "Interrupted At"
+          },
+          "pen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobPen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pen_runs": {
+            "items": {
+              "$ref": "#/components/schemas/JobPenRun"
+            },
+            "type": "array",
+            "title": "Pen Runs"
           }
         },
         "type": "object",
@@ -10810,6 +12003,11 @@
             },
             "type": "array",
             "title": "Pts"
+          },
+          "pen": {
+            "type": "integer",
+            "title": "Pen",
+            "default": 0
           }
         },
         "type": "object",
@@ -10818,7 +12016,8 @@
           "block_id",
           "kind",
           "reversible",
-          "pts"
+          "pts",
+          "pen"
         ],
         "title": "StrokeItem"
       },
@@ -11247,6 +12446,15 @@
       },
       "TextConfig-Input": {
         "properties": {
+          "writing_direction": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "title": "Writing Direction",
+            "default": "horizontal"
+          },
           "font_size_mm": {
             "type": "number",
             "maximum": 40.0,
@@ -11367,6 +12575,15 @@
       },
       "TextConfig-Output": {
         "properties": {
+          "writing_direction": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "title": "Writing Direction",
+            "default": "horizontal"
+          },
           "font_size_mm": {
             "type": "number",
             "maximum": 40.0,
@@ -11484,6 +12701,7 @@
         },
         "type": "object",
         "required": [
+          "writing_direction",
           "font_size_mm",
           "char_scale_x",
           "char_scale_y",
@@ -12317,6 +13535,17 @@
             "type": "boolean",
             "title": "Enabled",
             "default": true
+          },
+          "pen_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pen Id"
           }
         },
         "type": "object",
@@ -12554,6 +13783,17 @@
             "type": "boolean",
             "title": "Enabled",
             "default": true
+          },
+          "pen_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pen Id"
           }
         },
         "type": "object",
@@ -12583,7 +13823,8 @@
           "auto_fit",
           "writer_id",
           "neatness",
-          "enabled"
+          "enabled",
+          "pen_id"
         ],
         "title": "WritingRegion"
       },
