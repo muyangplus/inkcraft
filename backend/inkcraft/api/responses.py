@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from hwfont_sdk.schema import HwFontMeta, VariantSource
 from inkcraft.api.schemas import (
@@ -150,6 +150,7 @@ class FontBuilderCapabilities(BaseModel):
     torch_available: bool
     cv2_available: bool
     ocr_available: bool
+    stroke_data_ready: bool
     recommended_mode: FontBuilderModeId
     modes: list[FontBuilderModeInfo]
 
@@ -160,6 +161,11 @@ class GenerateSheetResponse(BaseModel):
     char_count: int
     pdf_url: str
     manifest_url: str
+
+
+class StrokeDataResponse(BaseModel):
+    ready: bool
+    task_id: str | None = Field(description="下载任务；数据已就绪时为 null")
 
 
 class FontBuildResponse(BaseModel):

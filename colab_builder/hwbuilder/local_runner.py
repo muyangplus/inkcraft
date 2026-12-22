@@ -5,7 +5,7 @@ Provides:
   - `preset_charset(preset, custom_chars)`: Quick / Standard / Custom collection charsets
   - `build_synthetic_scans(manifest, ...)`: Renders realistic synthetic filled scans for demo/testing
   - `run_local_font_build(...)`: End-to-end local pipeline (`segment` -> `skeleton_align` ->
-    `SDTTrainer` (GPU) or `LocalStyleTransferAugmentor` (CPU) -> `qc_export`) with stage callbacks
+    `WriterStyleModel` (CPU) or `SDTTrainer` (GPU, experimental) -> `qc_export`) with stage callbacks
   - `package_colab_bundle(...)`: Creates a self-contained `inkcraft_colab_bundle.zip` ready to
     upload to Google Drive / Colab with all 3 notebooks, `hwbuilder` + `hwfont_sdk`, config,
     manifest, and scan images.
@@ -14,17 +14,18 @@ Provides:
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 import hashlib
 import importlib.util
 import io
 import json
+import logging
 import math
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from typing import Any, Callable, Literal, Sequence
+from typing import Any, Callable, Literal, Mapping, Sequence
 import zipfile
 
 import numpy as np
@@ -45,6 +46,7 @@ from hwbuilder.ocr_check import is_ocr_available, load_glyph_recognizer
 from hwbuilder.qc_export import (
     QCConfig,
     VariantCandidate,
+    chamfer_distance,
     export_hwfont_detailed,
 )
 from hwbuilder.segment import (
@@ -60,6 +62,8 @@ from hwbuilder.sheet_gen import (
     SheetManifest,
     generate_collection_sheets,
 )
+from hwbuilder.stroke_data import is_stroke_data_ready, stroke_data_path
+from hwbuilder.style_model import StyleTrainingReport, WriterStyleModel
 from hwbuilder.skeleton_align import (
     VectorizeConfig,
     load_builtin_priors,
@@ -69,11 +73,13 @@ from hwbuilder.skeleton_align import (
 from hwfont_sdk import HwFontMeta, VerifyReport
 
 
+logger = logging.getLogger(__name__)
+
 BuildEngine = Literal["auto", "local_gpu", "local_cpu"]
 ResolvedEngine = Literal["local_gpu", "local_cpu"]
 BuilderModeId = Literal["local_gpu", "local_cpu", "colab_cloud"]
 SheetPreset = Literal["quick", "standard", "custom"]
-TargetPreset = Literal["quick", "standard", "scanned_only"]
+TargetPreset = Literal["quick", "standard", "full", "scanned_only"]
 OcrCheckMode = Literal["auto", "on", "off"]
 StageProgressCB = Callable[[str, float, str], None]
 
@@ -98,6 +104,19 @@ def preset_charset(preset: SheetPreset = "standard", custom_chars: str | None = 
     if preset == "quick":
         return "".join(dict.fromkeys(QUICK_CHARSET))
     return DEFAULT_CORE_CHARSET
+
+
+def gb2312_level1() -> list[str]:
+    """The 3755 everyday hanzi of GB2312 level 1, in code order."""
+    return [
+        bytes([hi, lo]).decode("gb2312")
+        for hi in range(0xB0, 0xD8)
+        for lo in range(0xA1, 0xFA if hi == 0xD7 else 0xFF)
+    ]
+
+
+def _is_hanzi(ch: str) -> bool:
+    return "\u4e00" <= ch <= "\u9fff"
 
 
 def _probe_nvidia_smi() -> tuple[str | None, int | None]:
@@ -126,7 +145,7 @@ def _probe_nvidia_smi() -> tuple[str | None, int | None]:
         return None, None
 
 
-def probe_capabilities() -> dict[str, Any]:
+def probe_capabilities(data_dir: str | Path | None = None) -> dict[str, Any]:
     """Detect local GPU/CUDA, PyTorch, and OpenCV availability for the font builder UI & CLI."""
     torch_available = is_torch_available()
     cv2_available = importlib.util.find_spec("cv2") is not None
@@ -159,14 +178,14 @@ def probe_capabilities() -> dict[str, Any]:
         recommended_mode = "local_cpu"
 
     if local_gpu_ready:
-        gpu_desc = f"检测到 {gpu_name or 'CUDA GPU'} ({vram_mb or 0} MB)，支持本机离线 SDT-LoRA 微调与高速生成。"
+        gpu_desc = f"检测到 {gpu_name or 'CUDA GPU'} ({vram_mb or 0} MB)，可额外尝试神经网络微调（实验性）。"
     elif gpu_name:
         gpu_desc = (
             f"检测到硬件 GPU ({gpu_name}, {vram_mb or 0} MB)，但当前 Python 环境未安装 PyTorch CUDA；"
-            "安装 torch 后即可启用本机 GPU 微调，当前可先使用本机 CPU 或 Colab 云端。"
+            "不影响本机训练：默认的笔迹训练只用 CPU。"
         )
     else:
-        gpu_desc = "未检测到可用的 CUDA GPU 与 PyTorch 环境，请使用本机 CPU 快速构建或 Colab 云端 GPU。"
+        gpu_desc = "未检测到可用的 CUDA GPU 与 PyTorch。不影响本机训练：默认的笔迹训练只用 CPU。"
 
     return {
         "cuda_available": cuda_available,
@@ -175,19 +194,20 @@ def probe_capabilities() -> dict[str, Any]:
         "torch_available": torch_available,
         "cv2_available": cv2_available,
         "ocr_available": is_ocr_available(),
+        "stroke_data_ready": is_stroke_data_ready(stroke_data_path(data_dir)),
         "recommended_mode": recommended_mode,
         "modes": [
             {
                 "id": "local_gpu",
                 "available": local_gpu_ready,
-                "label": "本机 GPU 离线微调 (SDT + LoRA)",
+                "label": "本机 GPU 神经网络微调（实验性）",
                 "description": gpu_desc,
             },
             {
                 "id": "local_cpu",
                 "available": True,
-                "label": "本机 CPU 离线快速构建",
-                "description": "纯离线运行（NumPy + Pillow），支持真实扫描切片、TPS 笔顺恢复与参数化风格多异形合成，无需 GPU。",
+                "label": "本机 CPU 训练",
+                "description": "从扫描件恢复笔顺，学习书写者的笔画习惯并套用到没写过的字。扫描件不离开本机，无需 GPU。",
             },
             {
                 "id": "colab_cloud",
@@ -218,12 +238,13 @@ def build_synthetic_scans(
     dpi: int = 180,
     seed: int = 2026,
     max_pages: int = 2,
+    priors: Mapping[str, Sequence[np.ndarray]] | None = None,
 ) -> list[Path]:
     """Render synthetic filled scan PNGs from a sheet PDF for zero-hardware quick testing."""
     if fitz is None:
         raise RuntimeError("PyMuPDF (`pymupdf`) is required to synthesize demo scans.")
     out_dir.mkdir(parents=True, exist_ok=True)
-    priors = load_builtin_priors()
+    priors = load_builtin_priors() if priors is None else priors
     rng = np.random.default_rng(seed)
 
     # Randomize a writer-specific slant & aspect per synthetic run so generated fonts look distinct
@@ -325,8 +346,41 @@ class LocalBuildResult:
     ocr_checked: bool = False
     ocr_rejected_variants: int = 0
     ocr_dropped_chars: list[str] = field(default_factory=list)
+    training: StyleTrainingReport = field(default_factory=lambda: StyleTrainingReport(glyph_count=0))
     review_html_path: Path | None = None
     diagnostics: dict[str, Any] = field(default_factory=dict)
+
+
+def _variation_strength(strokes: Sequence[np.ndarray]) -> float:
+    """Vary dense glyphs less: their strokes sit so close that the usual amount makes them collide."""
+    return 1.25 * min(1.0, math.sqrt(9.0 / max(1, len(strokes))))
+
+
+def _train_sdt_if_useful(
+    pairs: Sequence[tuple[Sequence[np.ndarray], Sequence[np.ndarray]]],
+    config: LocalBuildConfig,
+) -> SDTTrainer | None:
+    """Fine-tune the neural model and keep it only if it beats plain templates on unseen glyphs.
+
+    There are no pretrained weights, so with a few hundred samples it usually fails this test.
+    """
+    if len(pairs) < 8 or not is_torch_available():
+        return None
+    held_out = pairs[:: max(2, len(pairs) // 6)][:6]
+    held_ids = {id(p) for p in held_out}
+    train = [p for p in pairs if id(p) not in held_ids]
+    try:
+        trainer = SDTTrainer(SDTConfig(epochs=config.sdt_epochs, batch_size=min(16, len(train))))
+        trainer.fit(train, lora_only=True)
+        wins = 0
+        for template, written in held_out:
+            made = trainer.generate_variants(template, train[0][1], n_variants=1, seed=config.seed)
+            if made and chamfer_distance(made[0], written) < chamfer_distance(template, written):
+                wins += 1
+    except Exception:
+        logger.exception("SDT fine-tuning failed; using the writer style model instead")
+        return None
+    return trainer if wins * 2 > len(held_out) else None
 
 
 def run_local_font_build(
@@ -389,7 +443,11 @@ def _run_local_font_build_inner(
             raise RuntimeError("识字检查不可用：请安装 onnxruntime 与 rapidocr-onnxruntime，或关闭识字检查。")
 
     resolved_engine = resolve_engine(config.engine)
-    _emit("segment", 5.0, f"初始化本机构建引擎：{resolved_engine}")
+    _emit("segment", 5.0, "正在载入标准笔顺数据…")
+    priors = load_builtin_priors()
+    stroke_file = Path(config.makemeahanzi_path) if config.makemeahanzi_path else None
+    if stroke_file is not None and stroke_file.is_file():
+        priors.update(load_makemeahanzi_priors(stroke_file))
 
     # Load or synthesize manifest & scans
     active_manifest = manifest
@@ -423,6 +481,7 @@ def _run_local_font_build_inner(
                 dpi=180,
                 seed=config.seed,
                 max_pages=2,
+                priors=priors,
             )
     elif demo_synthetic and not active_scans:
         # Render synthetic scans for the provided manifest
@@ -451,6 +510,7 @@ def _run_local_font_build_inner(
             dpi=180,
             seed=config.seed,
             max_pages=min(2, len(active_manifest.pages)),
+            priors=priors,
         )
 
     if not active_scans:
@@ -486,13 +546,10 @@ def _run_local_font_build_inner(
 
     # 2. Skeletonize & align with template priors
     _emit("align", 32.0, f"正在恢复 {len(kept_crops)} 个字形的有向单线笔顺轨迹…")
-    priors = load_builtin_priors()
-    if config.makemeahanzi_path is not None and Path(config.makemeahanzi_path).is_file():
-        priors.update(load_makemeahanzi_priors(config.makemeahanzi_path))
-
     vec_cfg = VectorizeConfig()
     scanned_by_char: dict[str, list[tuple[list[np.ndarray], float]]] = defaultdict(list)
     method_counts: dict[str, int] = defaultdict(int)
+    training_pairs: list[tuple[list[np.ndarray], list[np.ndarray]]] = []
     for idx, crop in enumerate(kept_crops):
         if idx % 20 == 0:
             _emit(
@@ -504,9 +561,11 @@ def _run_local_font_build_inner(
         method_counts[res.method] += 1
         if res.strokes:
             scanned_by_char[crop.char].append((res.strokes, res.quality))
+            if res.method == "tps_template" and _is_hanzi(crop.char) and crop.char in priors:
+                training_pairs.append((priors[crop.char], res.strokes))
 
     # 3. Learn writer style & synthesize multi-variant trajectories
-    _emit("synthesize", 58.0, f"使用 {resolved_engine} 引擎学习笔迹风格并合成多异形…")
+    _emit("synthesize", 56.0, f"正在用 {len(training_pairs)} 个手写字训练笔迹模型…")
     augmentor = LocalStyleTransferAugmentor()
     style_profile = augmentor.fit(
         {ch: [v[0] for v in vs] for ch, vs in scanned_by_char.items()},
@@ -514,34 +573,40 @@ def _run_local_font_build_inner(
     )
     style_profile.save(wdir / "writer_style_profile.json")
 
+    style_model = WriterStyleModel(seed=config.seed)
+    training = style_model.fit(training_pairs)
+    # The trained model already carries slant and proportions, so only natural variation is added
+    variation = LocalStyleTransferAugmentor(
+        replace(style_profile, slant_deg=0.0, aspect_x=1.0, aspect_y=1.0, y_offset_u=0.0)
+    )
+
+    def _template_variants(ch: str, count: int, seed: int) -> list[list[np.ndarray]]:
+        """Variants of a character's standard strokes in the writer's style."""
+        styled = training.applied and _is_hanzi(ch)
+        base = style_model.apply(priors[ch]) if styled else priors[ch]
+        source = variation if styled else augmentor
+        return source.synthesize_variants(ch, base, n_variants=count, seed=seed, diversity_boost=_variation_strength(base))
+
     sdt_trainer: SDTTrainer | None = None
     actual_engine_used: ResolvedEngine = "local_cpu"
-    if resolved_engine == "local_gpu" and is_torch_available():
-        pairs = [
-            (priors[ch], vs[0][0])
-            for ch, vs in scanned_by_char.items()
-            if ch in priors and vs
-        ]
-        if len(pairs) >= 8:
-            try:
-                _emit("synthesize", 62.0, f"本机 GPU 启动 SDT-LoRA 少样本微调 ({len(pairs)} 配对字形)…")
-                sdt_cfg = SDTConfig(epochs=config.sdt_epochs, batch_size=min(16, len(pairs)))
-                sdt_trainer = SDTTrainer(sdt_cfg)
-                sdt_trainer.fit(pairs, lora_only=True)
-                actual_engine_used = "local_gpu"
-            except Exception:
-                sdt_trainer = None
-                actual_engine_used = "local_cpu"
+    if resolved_engine == "local_gpu":
+        _emit("synthesize", 60.0, "本机 GPU 正在尝试神经网络微调（实验性）…")
+        sdt_trainer = _train_sdt_if_useful(training_pairs, config)
+        if sdt_trainer is not None:
+            actual_engine_used = "local_gpu"
+        else:
+            _emit("synthesize", 63.0, "神经网络微调效果不如标准笔顺，已改用笔迹模型。")
 
     # Determine target characters to populate in the final .hwfont
     if config.target_preset == "scanned_only":
         target_chars = list(scanned_by_char.keys())
     elif config.target_preset == "quick":
         target_chars = list(dict.fromkeys(list(scanned_by_char.keys()) + list(preset_charset("quick"))))
+    elif config.target_preset == "full":
+        target_chars = list(dict.fromkeys([*scanned_by_char, *priors]))
     else:
-        target_chars = list(
-            dict.fromkeys(list(scanned_by_char.keys()) + list(priors.keys()))
-        )
+        common = [ch for ch in gb2312_level1() if ch in priors]
+        target_chars = list(dict.fromkeys([*scanned_by_char, *load_builtin_priors(), *common]))
 
     char_variants: dict[str, list[VariantCandidate]] = {}
     style_ref_strokes = (
@@ -554,7 +619,7 @@ def _run_local_font_build_inner(
         if idx % 30 == 0:
             _emit(
                 "synthesize",
-                64.0 + 18.0 * (idx / max(1, len(target_chars))),
+                64.0 + 14.0 * (idx / max(1, len(target_chars))),
                 f"合成同字异形 ({idx + 1}/{len(target_chars)})…",
             )
         cands: list[VariantCandidate] = []
@@ -574,14 +639,18 @@ def _run_local_font_build_inner(
                 for g in gen_sdt:
                     cands.append(VariantCandidate(strokes=g, source="generated", quality=0.90, weight=1.0))
             rem = max(0, config.variants_per_char - len(cands))
-            if rem > 0:
-                synths = augmentor.synthesize_variants(
+            if rem > 0 and not scanned_by_char.get(ch):
+                synths = _template_variants(ch, rem + 2, config.seed)
+            elif rem > 0:
+                # The writer's own strokes already have the style; vary them without restyling
+                synths = variation.synthesize_variants(
                     ch,
                     base,
                     n_variants=rem + 2,
                     seed=config.seed,
-                    diversity_boost=1.25,
+                    diversity_boost=_variation_strength(base),
                 )
+            if rem > 0:
                 for syn in synths:
                     cands.append(VariantCandidate(strokes=syn, source="generated", quality=0.92, weight=1.0))
 
@@ -590,21 +659,28 @@ def _run_local_font_build_inner(
 
     # 4. QC gate + verified .hwfont export
     ocr_label = "、识字检查" if recognizer is not None else ""
-    _emit("qc", 85.0, f"正在执行自动化质检门禁（点密度、外接框与异形多样性{ocr_label}）…")
+    _emit("qc", 78.0, f"正在执行自动化质检门禁（点密度、外接框与异形多样性{ocr_label}）…")
 
     def _resample(ch: str, missing: int, accepted: Sequence[VariantCandidate]) -> list[VariantCandidate]:
         # Never start again from the strokes that were just judged unreadable
-        base = priors.get(ch) or (accepted[0].strokes if accepted else None)
-        if not base:
+        if ch in priors:
+            synths = _template_variants(ch, missing + 2, config.seed + 1)
+        elif accepted:
+            base = accepted[0].strokes
+            synths = variation.synthesize_variants(
+                ch,
+                base,
+                n_variants=missing + 2,
+                seed=config.seed + 1,
+                diversity_boost=_variation_strength(base),
+            )
+        else:
             return []
-        synths = augmentor.synthesize_variants(
-            ch, base, n_variants=missing + 2, seed=config.seed + 1, diversity_boost=1.25
-        )
         return [VariantCandidate(strokes=s, source="generated", quality=0.92, weight=1.0) for s in synths]
 
     tags = [t.strip() for t in config.style_tags if t.strip()]
     if not tags:
-        tags = ["本机构建", "GPU-SDT" if actual_engine_used == "local_gpu" else "CPU风格迁移"]
+        tags = ["本机构建", "GPU微调" if actual_engine_used == "local_gpu" else "本机训练"]
 
     meta = HwFontMeta(
         writer_name=config.writer_name,
@@ -613,7 +689,11 @@ def _run_local_font_build_inner(
         version=config.version,
         style_tags=tags,
         builder=f"hwbuilder 1.0.0 ({actual_engine_used})",
-        model="sdt-lora-r8" if actual_engine_used == "local_gpu" else "local-style-transfer-v1",
+        model=(
+            "sdt-lora-r8"
+            if actual_engine_used == "local_gpu"
+            else "writer-style-v1" if training.applied else "local-style-transfer-v1"
+        ),
         license=f"Authorized personal handwriting font of {config.writer_name}",
     )
 
@@ -622,7 +702,13 @@ def _run_local_font_build_inner(
         embed_thumbnails=False,
         ocr_reject_on_miss=True,
         ocr_resample_target=config.variants_per_char,
+        max_variants_per_char=config.variants_per_char,
     )
+
+    def _qc_progress(done: int, total: int) -> None:
+        if done and done % 100 == 0:
+            _emit("qc", 78.0 + 14.0 * done / total, f"质检并写入字形 ({done}/{total})…")
+
     exp = export_hwfont_detailed(
         meta,
         char_variants,
@@ -631,6 +717,7 @@ def _run_local_font_build_inner(
         priors=priors,
         ocr_fn=recognizer,
         resample_fn=_resample,
+        progress_fn=_qc_progress,
     )
     if exp.ocr_dropped_chars and exp.total_chars == 0:
         out_path.unlink(missing_ok=True)
@@ -655,6 +742,7 @@ def _run_local_font_build_inner(
         ocr_checked=recognizer is not None,
         ocr_rejected_variants=exp.ocr_rejected_variants,
         ocr_dropped_chars=exp.ocr_dropped_chars,
+        training=training,
         review_html_path=None if auto_tmp else review_html_path,
         diagnostics={
             "segmentation": seg_diags,

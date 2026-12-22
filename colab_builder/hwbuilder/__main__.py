@@ -1,4 +1,4 @@
-"""Command-line interface for `hwbuilder` (`python -m hwbuilder capabilities|sheets|build`)."""
+"""Command-line interface for `hwbuilder` (`python -m hwbuilder capabilities|stroke-data|sheets|build`)."""
 
 from __future__ import annotations
 
@@ -14,11 +14,32 @@ from hwbuilder.local_runner import (
     run_local_font_build,
 )
 from hwbuilder.sheet_gen import SheetConfig, generate_collection_sheets
+from hwbuilder.stroke_data import (
+    download_stroke_data,
+    install_stroke_data,
+    is_stroke_data_ready,
+    stroke_data_path,
+)
 
 
 def _cmd_capabilities(_args: argparse.Namespace) -> int:
     caps = probe_capabilities()
     print(json.dumps(caps, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_stroke_data(args: argparse.Namespace) -> int:
+    dest = stroke_data_path()
+    try:
+        if args.from_file is not None:
+            install_stroke_data(args.from_file, dest)
+        elif not is_stroke_data_ready(dest):
+            print("正在下载标准笔顺数据（约 30 MB）…", file=sys.stderr)
+            download_stroke_data(dest)
+    except (RuntimeError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(json.dumps({"ok": True, "path": str(dest)}, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -63,7 +84,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         variants_per_char=args.variants,
         target_preset=args.preset,
         grid_color=args.grid_color,
-        makemeahanzi_path=args.makemeahanzi,
+        makemeahanzi_path=args.makemeahanzi or stroke_data_path(),
         ocr_check=args.ocr_check,
     )
 
@@ -93,6 +114,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
                 "ocr_checked": res.ocr_checked,
                 "ocr_rejected_variants": res.ocr_rejected_variants,
                 "ocr_dropped_chars": res.ocr_dropped_chars,
+                "training": res.training.to_dict(),
                 "content_sha256": res.verify_report.actual_sha256,
             },
             ensure_ascii=False,
@@ -111,6 +133,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p_cap = sub.add_parser("capabilities", help="Probe local CUDA GPU, PyTorch, and OpenCV status.")
     p_cap.set_defaults(func=_cmd_capabilities)
+
+    p_sd = sub.add_parser("stroke-data", help="Fetch standard stroke-order data for unwritten hanzi.")
+    p_sd.add_argument("--from-file", type=Path, default=None, help="Import a downloaded graphics.txt.")
+    p_sd.set_defaults(func=_cmd_stroke_data)
 
     p_sh = sub.add_parser("sheets", help="Generate printable A4 ArUco collection sheets + manifest.")
     p_sh.add_argument("--preset", choices=("quick", "standard", "custom"), default="standard")
@@ -133,9 +159,9 @@ def main(argv: list[str] | None = None) -> int:
     p_bld.add_argument("--demo-synthetic", action="store_true", help="Synthesize demo scans automatically.")
     p_bld.add_argument("--engine", choices=("auto", "local_gpu", "local_cpu"), default="auto")
     p_bld.add_argument("--variants", type=int, default=3, help="Target variants per character.")
-    p_bld.add_argument("--preset", choices=("quick", "standard", "scanned_only"), default="standard")
+    p_bld.add_argument("--preset", choices=("quick", "standard", "full", "scanned_only"), default="standard")
     p_bld.add_argument("--grid-color", choices=("cyan", "red"), default="cyan")
-    p_bld.add_argument("--makemeahanzi", type=Path, default=None, help="Optional graphics.txt priors path.")
+    p_bld.add_argument("--makemeahanzi", type=Path, default=None, help="graphics.txt path (default: the one saved by `stroke-data`).")
     p_bld.add_argument(
         "--ocr-check",
         choices=("auto", "on", "off"),

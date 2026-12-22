@@ -18,6 +18,7 @@ import type {
   FontBuilderCapabilities,
   FontBuilderEngine,
   FontTargetPreset,
+  FontTrainingReport,
   GenerateSheetResponse,
   SheetPreset,
   TaskProgressData,
@@ -54,6 +55,8 @@ export const FontBuilderModal: React.FC = () => {
   const [caps, setCaps] = useState<FontBuilderCapabilities | null>(null);
   const [capsLoading, setCapsLoading] = useState(false);
 
+  const [strokeDataPct, setStrokeDataPct] = useState<number | null>(null);
+
   // Step 1: Collection Sheet Generator
   const [sheetPreset, setSheetPreset] = useState<SheetPreset>('quick');
   const [gridColor, setGridColor] = useState<'cyan' | 'red'>('cyan');
@@ -67,7 +70,7 @@ export const FontBuilderModal: React.FC = () => {
   const [styleTags, setStyleTags] = useState('行楷, 自然');
   const [engine, setEngine] = useState<FontBuilderEngine>('auto');
   const [variantsPerChar, setVariantsPerChar] = useState(3);
-  const [targetPreset, setTargetPreset] = useState<FontTargetPreset>('quick');
+  const [targetPreset, setTargetPreset] = useState<FontTargetPreset>('standard');
   const [demoSynthetic, setDemoSynthetic] = useState(false);
   const [ocrCheck, setOcrCheck] = useState(true);
   const [scanFiles, setScanFiles] = useState<File[]>([]);
@@ -82,6 +85,7 @@ export const FontBuilderModal: React.FC = () => {
     glyph_count?: number;
     variant_count?: number;
     engine_used?: string;
+    training?: FontTrainingReport;
     ocr_checked?: boolean;
     ocr_rejected_variants?: number;
     ocr_dropped_chars?: string[];
@@ -158,6 +162,30 @@ export const FontBuilderModal: React.FC = () => {
     }
   };
 
+  const handleDownloadStrokeData = async () => {
+    setStrokeDataPct(0);
+    try {
+      const started = await restClient.downloadStrokeData();
+      if (started.task_id) {
+        for (;;) {
+          const status = await restClient.getTask(started.task_id);
+          if (status.state === 'done') break;
+          if (status.state === 'failed') {
+            throw new Error(status.error || status.message || '下载失败');
+          }
+          setStrokeDataPct(status.pct);
+          await new Promise((r) => setTimeout(r, 500));
+        }
+      }
+      setCaps((c) => (c ? { ...c, stroke_data_ready: true } : c));
+      pushToast('标准笔顺数据已就绪', 'success');
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : String(err), 'error');
+    } finally {
+      setStrokeDataPct(null);
+    }
+  };
+
   const handleStartLocalBuild = async () => {
     if (!demoSynthetic && scanFiles.length === 0) {
       pushToast('请先上传手写扫描图片，或勾选“合成样例扫描件快速体验”', 'warn');
@@ -204,8 +232,8 @@ export const FontBuilderModal: React.FC = () => {
       setEngineSelected(started.engine_selected);
 
       // Poll task status alongside WS task.progress until completion
-      let buildDone = false;
-      for (let i = 0; i < 600; i++) {
+      // (a full common-hanzi font takes several minutes on a CPU, so there is no time limit)
+      for (;;) {
         const status = await restClient.getTask(started.task_id);
         const prog: TaskProgressData = {
           task_id: status.task_id,
@@ -220,12 +248,12 @@ export const FontBuilderModal: React.FC = () => {
         setFontBuildTask(prog);
 
         if (status.state === 'done') {
-          buildDone = true;
           const resObj = (status.result ?? {}) as {
             writer_id?: string;
             glyph_count?: number;
             variant_count?: number;
             engine_used?: string;
+            training?: FontTrainingReport;
             ocr_checked?: boolean;
             ocr_rejected_variants?: number;
             ocr_dropped_chars?: string[];
@@ -243,9 +271,6 @@ export const FontBuilderModal: React.FC = () => {
           throw new Error(status.error || status.message || '本机笔迹构建失败');
         }
         await new Promise((r) => setTimeout(r, 400));
-      }
-      if (!buildDone) {
-        throw new Error('本机笔迹构建超时，请检查后台任务状态');
       }
     } catch (err) {
       pushToast(`本机构建失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
@@ -324,7 +349,7 @@ export const FontBuilderModal: React.FC = () => {
         <div className="modal-head">
           <div className="modal-title">
             <Sparkles size={15} style={{ color: 'var(--accent-primary)' }} />
-            构建新书写人笔迹 (.hwfont) · 本机离线 / Google Colab 云端双模式
+            构建新书写人笔迹 (.hwfont) · 本机训练 / Google Colab
           </div>
           <button
             className="btn btn-sm"
@@ -344,7 +369,7 @@ export const FontBuilderModal: React.FC = () => {
                 className={`seg-btn ${modeTab === 'local' ? 'active' : ''}`}
                 onClick={() => setModeTab('local')}
               >
-                <Cpu size={13} /> 本机离线构建 (Local GPU / CPU)
+                <Cpu size={13} /> 本机训练
               </button>
               <button
                 type="button"
@@ -374,7 +399,7 @@ export const FontBuilderModal: React.FC = () => {
                 <>
                   <span className="led warn" />
                   <Cpu size={12} />
-                  <span>本机 CPU 风格迁移模式 · 推荐 GPU / Colab 加速</span>
+                  <span>本机 CPU 训练可用</span>
                 </>
               )}
             </div>
@@ -469,7 +494,7 @@ export const FontBuilderModal: React.FC = () => {
           <div className="section-card">
             <div className="section-head">
               <span>
-                步骤 2 · 书写人信息与扫描件上传 ({modeTab === 'local' ? '本机推理' : '打包至 Colab'})
+                步骤 2 · 书写人信息与扫描件上传 ({modeTab === 'local' ? '本机训练' : '打包至 Colab'})
               </span>
               {modeTab === 'local' && (
                 <label
@@ -538,12 +563,12 @@ export const FontBuilderModal: React.FC = () => {
                     onChange={(e) => setEngine(e.target.value as FontBuilderEngine)}
                   >
                     <option value="auto">
-                      自动选择 ({localGpuAvailable ? '优先本地 GPU' : '本机 CPU'})
+                      自动选择
                     </option>
                     <option value="local_gpu" disabled={!localGpuAvailable}>
-                      本地 GPU (RTX CUDA + PyTorch){!localGpuAvailable ? ' [不可用]' : ''}
+                      GPU 神经网络微调（实验性）{!localGpuAvailable ? ' [不可用]' : ''}
                     </option>
-                    <option value="local_cpu">本地 CPU 参数化风格迁移 (免 GPU)</option>
+                    <option value="local_cpu">CPU 笔迹模型（推荐）</option>
                   </select>
                 </div>
                 <div>
@@ -554,9 +579,10 @@ export const FontBuilderModal: React.FC = () => {
                     value={targetPreset}
                     onChange={(e) => setTargetPreset(e.target.value as FontTargetPreset)}
                   >
-                    <option value="quick">常用扩展字表 (quick)</option>
-                    <option value="standard">全量标准字表 (standard)</option>
-                    <option value="scanned_only">仅导出扫描字符 (scanned_only)</option>
+                    <option value="quick">少量常用字（试用，约 1 分钟）</option>
+                    <option value="standard">常用汉字 3755 字（约 5 分钟）</option>
+                    <option value="full">全部汉字 9500 余字（约 15 分钟）</option>
+                    <option value="scanned_only">只要扫描到的字</option>
                   </select>
                 </div>
                 <div>
@@ -590,6 +616,31 @@ export const FontBuilderModal: React.FC = () => {
                     setVariantsPerChar(Math.max(1, Math.min(8, Number(e.target.value) || 3)))
                   }
                 />
+              </div>
+            )}
+
+            {modeTab === 'local' && caps && !caps.stroke_data_ready && (
+              <div className="row-between" style={{ fontSize: 12, gap: 10 }}>
+                <span style={{ color: 'var(--state-warn)' }}>
+                  还没有标准笔顺数据，没写过的汉字大多不会出现在字库里。
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ flexShrink: 0 }}
+                  disabled={strokeDataPct !== null || building}
+                  onClick={() => void handleDownloadStrokeData()}
+                >
+                  {strokeDataPct !== null ? (
+                    <>
+                      <Loader2 size={12} className="spin" /> 下载中 {Math.round(strokeDataPct)}%
+                    </>
+                  ) : (
+                    <>
+                      <Download size={12} /> 下载笔顺数据（30 MB）
+                    </>
+                  )}
+                </button>
               </div>
             )}
 
@@ -652,7 +703,7 @@ export const FontBuilderModal: React.FC = () => {
           {modeTab === 'local' ? (
             <div className="section-card">
               <div className="section-head">
-                <span>步骤 3 · 本机离线训练/合成并自动导入</span>
+                <span>步骤 3 · 本机训练并自动导入</span>
                 {engineSelected && (
                   <span className="mono" style={{ color: 'var(--accent-primary)' }}>
                     引擎: {engineSelected}
@@ -726,6 +777,16 @@ export const FontBuilderModal: React.FC = () => {
                 </div>
               )}
 
+              {buildResult?.training && (
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  {buildResult.training.applied
+                    ? `用 ${buildResult.training.glyph_count} 个手写字训练；在没参与训练的字上，笔画位置比标准字形更接近你的字，误差减少 ${buildResult.training.improvement_pct}%`
+                    : buildResult.training.glyph_count < 20
+                      ? `可用于训练的手写汉字只有 ${buildResult.training.glyph_count} 个（至少需要 20 个），没写过的字只套用了整体倾斜和比例`
+                      : '训练没有带来改善，没写过的字只套用了整体倾斜和比例'}
+                </div>
+              )}
+
               {buildResult?.ocr_checked && (
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>
                   识字检查拦下 {buildResult.ocr_rejected_variants ?? 0} 个字形
@@ -747,7 +808,7 @@ export const FontBuilderModal: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <Play size={14} /> 开始本机离线构建 .hwfont
+                    <Play size={14} /> 开始本机训练
                   </>
                 )}
               </button>

@@ -30,7 +30,7 @@ DOCX / PDF / TXT / MD ──(docparse)──▶ DocIR ─┼─(layout: 重排 /
 | GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、急停、中断后断点续写、MockGrbl 仿真 |
 | AI 接入 | `backend/inkcraft/mcp_server` | MCP 工具（`/mcp` 与 stdio 转接），通过 REST 接口排版并送到工作台；不能启动书写（见 [mcp.md](mcp.md)） |
 | 前端 | `frontend/src` | React + Zustand + Canvas 2D 工作台：导入、版式、预览、点动、作业控制 |
-| 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、SDT-LoRA 训练、质检导出 |
+| 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、本机笔迹训练、质检导出 |
 | Windows 打包 | `windows/`、`*.bat`、`scripts/package_windows_bundle.py` | 一键安装/启动、MinerU GPU 环境、便携包 |
 
 ## 3. 机器相关接口（`/api/v1/machine`）

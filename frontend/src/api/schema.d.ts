@@ -142,6 +142,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/font-builder/stroke-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download Standard Strokes */
+        post: operations["download_standard_strokes_api_v1_font_builder_stroke_data_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/font-builder/sheets": {
         parameters: {
             query?: never;
@@ -1411,7 +1428,7 @@ export interface components {
              * @default standard
              * @enum {string}
              */
-            target_preset?: "quick" | "standard" | "scanned_only";
+            target_preset?: "quick" | "standard" | "full" | "scanned_only";
             /**
              * Demo Synthetic
              * @default false
@@ -2059,6 +2076,8 @@ export interface components {
             cv2_available: boolean;
             /** Ocr Available */
             ocr_available: boolean;
+            /** Stroke Data Ready */
+            stroke_data_ready: boolean;
             /**
              * Recommended Mode
              * @enum {string}
@@ -4166,6 +4185,16 @@ export interface components {
             /** Active Writer Id */
             active_writer_id: string;
         };
+        /** StrokeDataResponse */
+        StrokeDataResponse: {
+            /** Ready */
+            ready: boolean;
+            /**
+             * Task Id
+             * @description 下载任务；数据已就绪时为 null
+             */
+            task_id: string | null;
+        };
         /** StrokeItem */
         StrokeItem: {
             /** Id */
@@ -5134,6 +5163,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FontBuilderCapabilities"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    download_standard_strokes_api_v1_font_builder_stroke_data_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrokeDataResponse"];
                 };
             };
             /** @description Request rejected */

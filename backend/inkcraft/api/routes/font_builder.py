@@ -2,6 +2,7 @@
 
 Endpoints (mounted under `/api/v1`):
   - `GET  /font-builder/capabilities`
+  - `POST /font-builder/stroke-data` (download standard stroke-order data in the background)
   - `POST /font-builder/sheets`
   - `GET  /font-builder/sheets/{sheet_id}/pdf`
   - `GET  /font-builder/sheets/{sheet_id}/manifest`
@@ -25,6 +26,7 @@ from inkcraft.api.responses import (
     FontBuildResponse,
     FontBuilderCapabilities,
     GenerateSheetResponse,
+    StrokeDataResponse,
 )
 from inkcraft.api.state import ApiError
 
@@ -89,7 +91,36 @@ async def get_font_builder_capabilities(request: Request) -> dict[str, Any]:
     _ensure_hwbuilder_importable(Path(settings.ROOT_DIR))
     from hwbuilder.local_runner import probe_capabilities
 
-    return probe_capabilities()
+    return probe_capabilities(settings.DATA_DIR)
+
+
+@router.post("/font-builder/stroke-data", responses={200: {"model": StrokeDataResponse}})
+async def download_standard_strokes(request: Request) -> dict[str, Any]:
+    _writers, tasks, settings = _get_services(request)
+    _ensure_hwbuilder_importable(Path(settings.ROOT_DIR))
+    from hwbuilder.stroke_data import download_stroke_data, is_stroke_data_ready, stroke_data_path
+
+    dest = stroke_data_path(settings.DATA_DIR)
+    if is_stroke_data_ready(dest):
+        return {"ready": True, "task_id": None}
+
+    def _run_task(_tid: str, report: Any) -> dict[str, Any]:
+        last_pct = -1
+
+        def _progress(done: int, total: int) -> None:
+            nonlocal last_pct
+            pct = int(100 * done / total)
+            if pct != last_pct:
+                last_pct = pct
+                report("download", min(99.0, float(pct)), "正在下载标准笔顺数据…", None, None)
+
+        download_stroke_data(dest, _progress)
+        return {"ready": True}
+
+    task_id = tasks.submit(
+        "font_import", _run_task, initial_stage="download", initial_message="正在下载标准笔顺数据…"
+    )
+    return {"ready": False, "task_id": task_id}
 
 
 @router.post("/font-builder/sheets", responses={200: {"model": GenerateSheetResponse}})
@@ -171,13 +202,14 @@ async def start_local_font_build(
     style_tags: str = Form(default=""),
     engine: Literal["auto", "local_gpu", "local_cpu"] = Form(default="auto"),
     variants_per_char: int = Form(default=3, ge=1, le=8),
-    target_preset: Literal["quick", "standard", "scanned_only"] = Form(default="standard"),
+    target_preset: Literal["quick", "standard", "full", "scanned_only"] = Form(default="standard"),
     demo_synthetic: bool = Form(default=False),
     ocr_check: Literal["auto", "on", "off"] = Form(default="auto"),
 ) -> dict[str, Any]:
     writers, tasks, settings = _get_services(request)
     _ensure_hwbuilder_importable(Path(settings.ROOT_DIR))
     from hwbuilder.local_runner import LocalBuildConfig, resolve_engine, run_local_font_build
+    from hwbuilder.stroke_data import is_stroke_data_ready, stroke_data_path
 
     name_clean = writer_name.strip()
     if not name_clean:
@@ -227,6 +259,7 @@ async def start_local_font_build(
     engine_selected = resolve_engine(engine)
     tags = _parse_style_tags(style_tags)
 
+    stroke_file = stroke_data_path(settings.DATA_DIR)
     build_cfg = LocalBuildConfig(
         writer_name=name_clean,
         writer_alias=writer_alias.strip(),
@@ -235,6 +268,7 @@ async def start_local_font_build(
         variants_per_char=variants_per_char,
         target_preset=target_preset,
         ocr_check=ocr_check,
+        makemeahanzi_path=stroke_file if is_stroke_data_ready(stroke_file) else None,
     )
 
     def _run_task(_tid: str, report: Any) -> dict[str, Any]:
@@ -261,6 +295,7 @@ async def start_local_font_build(
             "glyph_count": meta.glyph_count,
             "variant_count": meta.variant_count,
             "engine_used": res.engine_used,
+            "training": res.training.to_dict(),
             "ocr_checked": res.ocr_checked,
             "ocr_rejected_variants": res.ocr_rejected_variants,
             "ocr_dropped_chars": res.ocr_dropped_chars,

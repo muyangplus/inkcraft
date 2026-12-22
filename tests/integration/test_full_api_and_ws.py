@@ -8,6 +8,7 @@ import time
 import zipfile
 
 from fastapi.testclient import TestClient
+import pytest
 
 from inkcraft.api.app import create_app
 from inkcraft.config import Settings
@@ -47,7 +48,9 @@ def _wait_task(client: TestClient, task_id: str, timeout_s: float = 15.0) -> dic
     raise TimeoutError(f"Task {task_id} did not finish")
 
 
-def test_full_end_to_end_workbench_and_dual_font_builder(tmp_path: Path) -> None:
+def test_full_end_to_end_workbench_and_dual_font_builder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     app = create_app(_make_test_settings(tmp_path))
     with TestClient(app) as client:
         # 1. Health + Built Frontend SPA served at /
@@ -103,6 +106,15 @@ def test_full_end_to_end_workbench_and_dual_font_builder(tmp_path: Path) -> None
         cap_json = caps.json()
         mode_ids = {m["id"] for m in cap_json["modes"]}
         assert {"local_gpu", "local_cpu", "colab_cloud"}.issubset(mode_ids)
+
+        assert cap_json["stroke_data_ready"] is False
+
+        # An unreachable source fails with instructions instead of leaving a partial file behind
+        monkeypatch.setenv("INKCRAFT_STROKE_DATA_URL", (tmp_path / "missing.txt").as_uri())
+        fetch = client.post("/api/v1/font-builder/stroke-data").json()
+        assert fetch["ready"] is False
+        failed = _wait_task(client, fetch["task_id"])
+        assert failed["state"] == "failed" and "graphics.txt" in failed["error"]
 
         sheet = client.post("/api/v1/font-builder/sheets", json={"preset": "quick", "grid_color": "cyan"})
         assert sheet.status_code == 200
