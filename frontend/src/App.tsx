@@ -6,6 +6,7 @@ import { MachinePanel } from './components/hardware/MachinePanel';
 import { PaperChangeModal } from './components/hardware/PaperChangeModal';
 import { PenChangePopover } from './components/hardware/PenChangePopover';
 import { EstopRecoveryBanner } from './components/layout/EstopRecoveryBanner';
+import { HandoffBanner } from './components/layout/HandoffBanner';
 import { Inspector } from './components/layout/Inspector';
 import { NavRail } from './components/layout/NavRail';
 import { TopCommandBar } from './components/layout/TopCommandBar';
@@ -22,6 +23,7 @@ import {
 } from './components/lazyPanels';
 import { VectorCanvasStage } from './components/stage/VectorCanvasStage';
 import { useDocumentLayoutStore } from './stores/useDocumentLayoutStore';
+import { useHandoffStore } from './stores/useHandoffStore';
 import { useMachineStore } from './stores/useMachineStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
@@ -44,6 +46,7 @@ export const App: React.FC = () => {
           void useMachineStore.getState().fetchProfiles();
           // Events missed while offline (e.g. a paper change) are not replayed.
           void useMachineStore.getState().syncJob();
+          void useHandoffStore.getState().syncHandoff();
         }
         if (connected) {
           wasConnectedOnce = true;
@@ -78,6 +81,9 @@ export const App: React.FC = () => {
           void useDocumentLayoutStore.getState().composeNow(writerId);
         }
       },
+      onHandoff: (handoff) => {
+        useHandoffStore.getState().setHandoff(handoff);
+      },
       onAlarm: (alarm) => {
         useMachineStore.getState().handleAlarm(alarm);
       },
@@ -94,6 +100,7 @@ export const App: React.FC = () => {
       ]);
       await useDocumentLayoutStore.getState().bootstrap();
       await useMachineStore.getState().syncJob();
+      await useHandoffStore.getState().syncHandoff();
       prefetchLazyPanels();
     })();
 
@@ -119,7 +126,10 @@ export const App: React.FC = () => {
     <div className="app-shell">
       <NavRail />
       <TopCommandBar />
-      <EstopRecoveryBanner />
+      <div className="banner-area">
+        <EstopRecoveryBanner />
+        <HandoffBanner />
+      </div>
 
       <div className={`workspace view-${workspaceView}`}>
         {inspectorOpen && <Inspector />}

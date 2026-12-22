@@ -30,5 +30,6 @@ export type FallbackGlyphInfo = Schemas['FallbackGlyphInfo'];
 export type MissingGlyphBox = Schemas['MissingGlyphBox'];
 export type LayoutPageSummary = Schemas['LayoutPageSummary'];
 export type LayoutDetail = Schemas['LayoutDetail'];
+export type LayoutHandoff = Schemas['LayoutHandoff'];
 export type StrokeItem = Schemas['StrokeItem'];
 export type PagePathsJson = Schemas['PagePathsJson'];

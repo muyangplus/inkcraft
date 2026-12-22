@@ -93,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         default=float(os.environ.get("INKCRAFT_MOCK_SPEED", "10.0")),
         help="Mock GRBL speed multiplier (default: 10.0)",
     )
+    parser.add_argument("--no-mcp", action="store_true", help="Do not serve MCP tools for AI assistants at /mcp")
     parser.add_argument("--log-level", default="info", help="Uvicorn log level")
     args = parser.parse_args(argv)
 
@@ -112,6 +113,8 @@ def main(argv: list[str] | None = None) -> int:
         data_dir=args.data_dir,
         mock_speed_multiplier=args.mock_speed,
     )
+    if args.no_mcp:
+        settings.mcp_enabled = False
     app = create_app(settings)
 
     if args.open_browser:

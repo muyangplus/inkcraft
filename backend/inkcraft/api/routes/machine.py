@@ -17,6 +17,7 @@ from inkcraft.api.responses import (
     MachineProfileResponse,
     MachineProfilesResponse,
     MachineStateResponse,
+    MachineStatusResponse,
     MacroRunResponse,
     MoveToResponse,
     MoveToStartResponse,
@@ -49,6 +50,13 @@ router = APIRouter()
 async def list_machine_ports(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return {"ports": ctx.machine.list_ports()}
+
+
+@router.get("/machine/status", responses={200: {"model": MachineStatusResponse}})
+async def get_machine_status(request: Request) -> dict[str, Any]:
+    """One status snapshot, for clients that do not keep the telemetry WebSocket open."""
+    ctx: AppContext = request.app.state.ctx
+    return ctx.machine.get_status_snapshot()
 
 
 @router.get("/machine/profiles", responses={200: {"model": MachineProfilesResponse}})

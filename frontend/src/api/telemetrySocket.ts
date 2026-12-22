@@ -2,6 +2,7 @@ import type {
   AlarmEventData,
   JobEventData,
   JobProgressData,
+  LayoutHandoff,
   MachineStatusData,
   SerialLogData,
   TaskProgressData,
@@ -16,6 +17,7 @@ export interface TelemetryHandlers {
   onJobProgressDiscrete?: (progress: JobProgressData) => void;
   onTaskProgress?: (task: TaskProgressData) => void;
   onWriterChanged?: (writerId: string) => void;
+  onHandoff?: (handoff: LayoutHandoff | null) => void;
   onAlarm?: (alarm: AlarmEventData) => void;
 }
 
@@ -194,6 +196,10 @@ class TelemetrySocket {
         if (d.writer_id) {
           this.handlers.onWriterChanged?.(d.writer_id);
         }
+        break;
+      }
+      case 'layout.handoff': {
+        this.handlers.onHandoff?.((env.data as { handoff: LayoutHandoff | null }).handoff);
         break;
       }
       case 'alarm': {

@@ -28,6 +28,7 @@ DOCX / PDF / TXT / MD ──(docparse)──▶ DocIR ─┼─(layout: 重排 /
 | G-code | `backend/inkcraft/gcode` | RDP 简化 + 贪心/2-opt 空移优化、舵机/步进 Z/激光笔控、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
 | 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见 [machine_control.md](machine_control.md)） |
 | GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、急停、中断后断点续写、MockGrbl 仿真 |
+| AI 接入 | `backend/inkcraft/mcp_server` | MCP 工具（`/mcp` 与 stdio 转接），通过 REST 接口排版并送到工作台；不能启动书写（见 [mcp.md](mcp.md)） |
 | 前端 | `frontend/src` | React + Zustand + Canvas 2D 工作台：导入、版式、预览、点动、作业控制 |
 | 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、SDT-LoRA 训练、质检导出 |
 | Windows 打包 | `windows/`、`*.bat`、`scripts/package_windows_bundle.py` | 一键安装/启动、MinerU GPU 环境、便携包 |
@@ -37,6 +38,7 @@ DOCX / PDF / TXT / MD ──(docparse)──▶ DocIR ─┼─(layout: 重排 /
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/ports` | 列出串口，标注适配器类型与推荐端口（`recommended`） |
+| GET | `/status` | 当前状态快照（与 WebSocket 的 `machine.status` 相同） |
 | GET / PUT | `/profiles`、`/profiles/{id}` | 机台档案 |
 | POST | `/connect`、`/disconnect` | `port` 为 `auto` 时自动识别 CH340/CP210x/FTDI 等；连接后读取 `$$` |
 | GET / PUT | `/grbl-settings` | 读取固件 `$$`（含版本、英寸上报、告警）/ 写入 `$N=值` |
