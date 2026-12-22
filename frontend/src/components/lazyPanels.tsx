@@ -121,6 +121,11 @@ export const MachineProfileModal = lazyPanel(
   (s) => s.activeModal === 'machine-profile',
   closeModal,
 );
+export const CalibrationModal = lazyPanel(
+  () => import('./hardware/CalibrationModal').then((m) => m.CalibrationModal),
+  (s) => s.activeModal === 'calibration',
+  closeModal,
+);
 export const FormulaEditorModal = lazyPanel(
   () => import('./editor/FormulaEditorModal').then((m) => m.FormulaEditorModal),
   (s) => s.formulaEditorTarget !== null,

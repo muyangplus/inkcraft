@@ -4,7 +4,8 @@ import { useGlobalShortcuts } from '../../hooks/useGlobalShortcuts';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore, type WorkspaceView } from '../../stores/useViewportStore';
-import { MACHINE_STATE_LABEL, machineLedClass } from '../../utils/machineLabels';
+import { AlignmentBadge } from '../hardware/AlignmentCard';
+import { machineLedClass, machineStateLabel } from '../../utils/machineLabels';
 
 const VIEWS: Array<{ id: WorkspaceView; label: string; title: string }> = [
   { id: 'canvas', label: '画布', title: '只看手写画布 (Alt+1)' },
@@ -24,6 +25,8 @@ export const TopCommandBar: React.FC = () => {
   const composing = useDocumentLayoutStore((s) => s.composing);
 
   const machineState = useMachineStore((s) => s.machineState);
+  const framingKind = useMachineStore((s) => s.framingKind);
+  const stateLabel = machineStateLabel(machineState, framingKind);
   const grblState = useMachineStore((s) => s.grblState);
   const mock = useMachineStore((s) => s.mock);
   const wsConnected = useMachineStore((s) => s.wsConnected);
@@ -112,6 +115,8 @@ export const TopCommandBar: React.FC = () => {
           </span>
         )}
 
+        <AlignmentBadge />
+
         {appMode === 'demo' && (
           <button
             type="button"
@@ -140,11 +145,11 @@ export const TopCommandBar: React.FC = () => {
           aria-expanded={machinePanelOpen}
           aria-controls="machine-panel"
           onClick={() => setMachinePanelOpen(!machinePanelOpen)}
-          title={`${machinePanelOpen ? '收起' : '打开'}写字机面板 · ${MACHINE_STATE_LABEL[machineState]} (${machineState}) / GRBL: ${grblState}`}
+          title={`${machinePanelOpen ? '收起' : '打开'}写字机面板 · ${stateLabel} (${machineState}) / GRBL: ${grblState}`}
         >
           <span className={machineLedClass(machineState)} />
           <span className="machine-toggle-label">写字机</span>
-          <strong>{MACHINE_STATE_LABEL[machineState]}</strong>
+          <strong>{stateLabel}</strong>
           <PanelRight size={15} />
         </button>
 

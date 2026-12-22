@@ -350,6 +350,22 @@ button.mock-tag {
   color: var(--banner-danger-text);
 }
 
+.align-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* Red on yellow, like the physical switch. Nothing else in the UI uses this pair. */
 .btn-estop {
   /* Above .modal-backdrop: the machine can move while a dialog is open */
