@@ -51,10 +51,10 @@ export const DocumentSourceCard: React.FC = () => {
       <div className="section-head">
         <span className="section-head-title">
           <FileText size={13} style={{ color: 'var(--accent-primary)' }} />
-          文稿项目与来源
+          当前文稿
         </span>
-        <button className="btn btn-xs btn-primary" onClick={() => openModal('quick-text')}>
-          <FilePlus2 size={11} /> 速写文本
+        <button className="btn btn-xs" onClick={() => openModal('quick-text')}>
+          <FilePlus2 size={11} /> 输入文字
         </button>
       </div>
 
@@ -71,9 +71,9 @@ export const DocumentSourceCard: React.FC = () => {
             }
           }}
         >
-          <option value="">空白画布（仅用自定义区域或未选文稿）</option>
+          <option value="">空白画布</option>
           {userDocs.length > 0 && (
-            <optgroup label="我的实际文稿">
+            <optgroup label="我的文稿">
               {userDocs.map((d) => (
                 <option key={d.doc_id} value={d.doc_id}>
                   {d.source.filename} ({d.page_count}页 · {d.source.type.toUpperCase()})
@@ -133,7 +133,7 @@ export const DocumentSourceCard: React.FC = () => {
               if (e.key === 'Escape') setRenaming(false);
             }}
             placeholder="输入新的项目名称"
-            style={{ flex: 1, fontSize: 11.5, padding: '4px 7px' }}
+            style={{ flex: 1, fontSize: 12, padding: '4px 7px' }}
           />
           <button
             type="button"
@@ -198,7 +198,7 @@ export const DocumentSourceCard: React.FC = () => {
         <span>
           {importPreviewLoading
             ? '正在生成预解析预览…'
-            : '拖入或点击上传 .docx / .pdf / .md / .txt（支持区域裁切与多项目拆分）'}
+            : '拖入或点击导入 Word、PDF、Markdown、TXT'}
         </span>
         <input
           ref={fileRef}

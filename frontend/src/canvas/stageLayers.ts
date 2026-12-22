@@ -27,7 +27,7 @@ export function renderMatBackgroundLayer(
   s: number,
   theme: 'dark' | 'light',
 ): void {
-  ctx.fillStyle = theme === 'dark' ? '#0B0E14' : '#E8ECF2';
+  ctx.fillStyle = theme === 'dark' ? '#0F1B17' : '#D3DFD8';
   ctx.fillRect(0, 0, w, h);
 
   const grid10 = 10 * s;
@@ -38,7 +38,7 @@ export function renderMatBackgroundLayer(
   const startY = Math.floor(-panY / (10 * s)) * 10;
   const endY = Math.ceil((h - panY) / (10 * s)) * 10;
 
-  ctx.strokeStyle = theme === 'dark' ? '#131823' : '#DCE2EC';
+  ctx.strokeStyle = theme === 'dark' ? '#15251F' : '#C6D5CD';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let mm = startX; mm <= endX; mm += 10) {
@@ -53,7 +53,7 @@ export function renderMatBackgroundLayer(
   }
   ctx.stroke();
 
-  ctx.strokeStyle = theme === 'dark' ? '#1B2230' : '#CFD7E4';
+  ctx.strokeStyle = theme === 'dark' ? '#1E352C' : '#B2C6BC';
   ctx.beginPath();
   for (let mm = Math.floor(startX / 50) * 50; mm <= endX; mm += 50) {
     const x = Math.round(mm * s + panX) + 0.5;
@@ -78,7 +78,7 @@ export function renderPaperSheetAndGuidesLayer(
 ): void {
   // Archival paper sheet with elevation shadow
   ctx.save();
-  ctx.shadowColor = scene.theme === 'dark' ? 'rgba(0, 0, 0, 0.56)' : 'rgba(15, 23, 42, 0.14)';
+  ctx.shadowColor = scene.theme === 'dark' ? 'rgba(0, 0, 0, 0.56)' : 'rgba(16, 38, 30, 0.24)';
   ctx.shadowBlur = 32;
   ctx.shadowOffsetY = 10;
   ctx.fillStyle = scene.theme === 'dark' ? '#FAF8F2' : '#FFFEFA';
@@ -103,7 +103,7 @@ export function renderPaperSheetAndGuidesLayer(
   const margins = scene.activeMargins;
   if (scene.config.mode === 'reflow') {
     ctx.save();
-    ctx.strokeStyle = 'rgba(79, 70, 229, 0.22)';
+    ctx.strokeStyle = 'rgba(42, 85, 217, 0.22)';
     ctx.lineWidth = 1 / s;
     ctx.setLineDash([4 / s, 4 / s]);
     ctx.strokeRect(
@@ -154,7 +154,7 @@ export function renderPaperSheetAndGuidesLayer(
     const areaH = Math.max(3, y1 - y0);
     const pitch = areaH / scene.autoLinesPerPage;
     ctx.save();
-    ctx.strokeStyle = 'rgba(79, 70, 229, 0.14)';
+    ctx.strokeStyle = 'rgba(42, 85, 217, 0.14)';
     ctx.lineWidth = 0.7 / s;
     ctx.setLineDash([3 / s, 3 / s]);
     ctx.beginPath();
@@ -281,7 +281,7 @@ export function renderProgressStrokesLayer(
       const aStart = strokeOffsets[activeIdx];
       const aEnd = strokeEnds[activeIdx];
       ctx.save();
-      ctx.strokeStyle = '#4F46E5';
+      ctx.strokeStyle = '#2A55D9';
       ctx.lineWidth = Math.max(0.55, 1.35 / s);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -421,7 +421,7 @@ export function renderWritingRegionsLayer(
       ? 'rgba(148, 163, 184, 0.72)'
       : reg.role === 'body'
         ? '#0D9488'
-        : '#4F46E5';
+        : '#2A55D9';
     const fillCol = !reg.enabled
       ? 'rgba(148, 163, 184, 0.04)'
       : reg.role === 'body'
@@ -429,8 +429,8 @@ export function renderWritingRegionsLayer(
           ? 'rgba(13, 148, 136, 0.11)'
           : 'rgba(13, 148, 136, 0.05)'
         : isSel
-          ? 'rgba(79, 70, 229, 0.12)'
-          : 'rgba(79, 70, 229, 0.05)';
+          ? 'rgba(42, 85, 217, 0.12)'
+          : 'rgba(42, 85, 217, 0.05)';
 
     ctx.save();
     ctx.fillStyle = fillCol;
@@ -484,15 +484,15 @@ export function renderDrawDraftLayer(
   const dw = Math.abs(drawDraft.curX - drawDraft.startX);
   const dh = Math.abs(drawDraft.curY - drawDraft.startY);
   ctx.save();
-  ctx.fillStyle = 'rgba(79, 70, 229, 0.14)';
+  ctx.fillStyle = 'rgba(42, 85, 217, 0.14)';
   ctx.fillRect(x0, y0, dw, dh);
-  ctx.strokeStyle = '#4F46E5';
+  ctx.strokeStyle = '#2A55D9';
   ctx.lineWidth = 1.8 / s;
   ctx.setLineDash([5 / s, 3 / s]);
   ctx.strokeRect(x0, y0, dw, dh);
   ctx.setLineDash([]);
   ctx.font = `700 ${10.5 / s}px "JetBrains Mono", monospace`;
-  ctx.fillStyle = '#4F46E5';
+  ctx.fillStyle = '#2A55D9';
   ctx.fillText(`${dw.toFixed(1)} × ${dh.toFixed(1)} mm`, x0, Math.max(4, y0 - 4 / s));
   ctx.restore();
 }
@@ -524,7 +524,7 @@ export function renderPenCrosshairLayer(
       : machineState === 'ESTOPPED' || machineState === 'ALARM'
         ? '#E11D48'
         : penPos.down
-          ? '#4F46E5'
+          ? '#2A55D9'
           : '#10B981';
 
   ctx.strokeStyle = color;
@@ -538,7 +538,7 @@ export function renderPenCrosshairLayer(
 
   ctx.beginPath();
   ctx.arc(penPos.x, penPos.y, r, 0, Math.PI * 2);
-  ctx.fillStyle = penPos.down ? 'rgba(79, 70, 229, 0.22)' : 'rgba(16, 185, 129, 0.14)';
+  ctx.fillStyle = penPos.down ? 'rgba(42, 85, 217, 0.22)' : 'rgba(16, 185, 129, 0.14)';
   ctx.fill();
   ctx.stroke();
 
@@ -571,8 +571,8 @@ export function renderPlacedObjectsLayer(
       const bw = Math.max(4, x1 - x0);
       const bh = Math.max(3, y1 - y0);
       ctx.save();
-      ctx.fillStyle = isSelected ? 'rgba(79, 70, 229, 0.08)' : 'rgba(79, 70, 229, 0.035)';
-      ctx.strokeStyle = isSelected ? '#4F46E5' : 'rgba(79, 70, 229, 0.55)';
+      ctx.fillStyle = isSelected ? 'rgba(42, 85, 217, 0.08)' : 'rgba(42, 85, 217, 0.035)';
+      ctx.strokeStyle = isSelected ? '#2A55D9' : 'rgba(42, 85, 217, 0.55)';
       ctx.lineWidth = (isSelected ? 1.65 : 1.0) / s;
       ctx.setLineDash(isSelected ? [] : [4 / s, 2.8 / s]);
       ctx.fillRect(x0 - 1.2, y0 - 1, bw + 2.4, bh + 2);
@@ -581,7 +581,7 @@ export function renderPlacedObjectsLayer(
       if (isSelected) {
         const tag = box.label || box.block_type;
         ctx.font = `700 ${9.5 / s}px sans-serif`;
-        ctx.fillStyle = '#4F46E5';
+        ctx.fillStyle = '#2A55D9';
         ctx.textBaseline = 'bottom';
         ctx.fillText(tag.slice(0, 24), x0, Math.max(4, y0 - 2.2 / s));
       }

@@ -117,7 +117,7 @@ export const PageStrategySection: React.FC<PageStrategySectionProps> = ({
       <div className="section-head">
         <span className="section-head-title" style={{ whiteSpace: 'nowrap' }}>
           <Layers size={13} style={{ color: 'var(--accent-primary)' }} />
-          分页组合规则
+          分页规则
         </span>
         {appMode === 'demo' && (
           <button

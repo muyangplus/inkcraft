@@ -57,10 +57,54 @@ function loadInitialTheme(): ThemeMode {
   return 'light';
 }
 
+const PANEL_STORAGE_KEY = 'inkcraft_panels_v1';
+/** Below this width the side panels float over the stage, so only one is open at a time. */
+export const COMPACT_WIDTH = 1100;
+/** Below this width the text editor needs the inspector's room. */
+const SPLIT_ROOMY_WIDTH = 1680;
+
+interface PanelState {
+  inspectorOpen: boolean;
+  machinePanelOpen: boolean;
+}
+
+function loadInitialPanels(): PanelState {
+  if (window.innerWidth <= COMPACT_WIDTH) {
+    return { inspectorOpen: false, machinePanelOpen: false };
+  }
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PANEL_STORAGE_KEY) ?? 'null');
+    if (saved && typeof saved === 'object') {
+      return {
+        inspectorOpen: saved.inspectorOpen !== false,
+        machinePanelOpen: saved.machinePanelOpen !== false,
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { inspectorOpen: true, machinePanelOpen: true };
+}
+
+function savePanels(panels: PanelState): void {
+  if (window.innerWidth <= COMPACT_WIDTH) return;
+  try {
+    const { inspectorOpen, machinePanelOpen } = panels;
+    window.localStorage.setItem(
+      PANEL_STORAGE_KEY,
+      JSON.stringify({ inspectorOpen, machinePanelOpen }),
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export interface ViewportState {
   theme: ThemeMode;
   appMode: AppMode;
   leftTab: LeftStudioTab;
+  inspectorOpen: boolean;
+  machinePanelOpen: boolean;
 
   // Canvas view transform
   zoom: number;
@@ -119,7 +163,10 @@ export interface ViewportState {
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   setAppMode: (mode: AppMode) => void;
+  /** Shows a workflow step, opening the inspector if it is collapsed. */
   setLeftTab: (tab: LeftStudioTab) => void;
+  setInspectorOpen: (open: boolean) => void;
+  setMachinePanelOpen: (open: boolean) => void;
   setCamera: (zoom: number, panX: number, panY: number) => void;
   requestFit: () => void;
   setZoom100: () => void;
@@ -169,6 +216,9 @@ export interface ViewportState {
   dismissToast: (id: number) => void;
 }
 
+// The split view collapsed the inspector itself, so leaving it brings the inspector back
+let inspectorAutoClosed = false;
+
 let nextToastId = 1;
 let nextFocusNonce = 1;
 let nextEditorScrollNonce = 1;
@@ -177,6 +227,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   theme: loadInitialTheme(),
   appMode: 'production',
   leftTab: 'document',
+  ...loadInitialPanels(),
 
   zoom: 1,
   panX: 0,
@@ -237,7 +288,24 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   setAppMode: (appMode) => set({ appMode }),
 
-  setLeftTab: (leftTab) => set({ leftTab }),
+  setLeftTab: (leftTab) => {
+    set({ leftTab });
+    get().setInspectorOpen(true);
+  },
+
+  setInspectorOpen: (inspectorOpen) => {
+    inspectorAutoClosed = false;
+    set({ inspectorOpen });
+    if (inspectorOpen && window.innerWidth <= COMPACT_WIDTH) get().setMachinePanelOpen(false);
+    savePanels(get());
+  },
+
+  setMachinePanelOpen: (machinePanelOpen) => {
+    // Keyboard jogging must never stay armed while its switch is out of sight
+    set(machinePanelOpen ? { machinePanelOpen } : { machinePanelOpen, jogKeyboardActive: false });
+    if (machinePanelOpen && window.innerWidth <= COMPACT_WIDTH) set({ inspectorOpen: false });
+    savePanels(get());
+  },
 
   setCamera: (zoom, panX, panY) =>
     set({
@@ -266,7 +334,16 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   setShowMissingGlyphs: (showMissingGlyphs) => set({ showMissingGlyphs }),
   setInkColor: (inkColor) => set({ inkColor }),
 
-  setWorkspaceView: (workspaceView) => set({ workspaceView }),
+  setWorkspaceView: (workspaceView) => {
+    set({ workspaceView });
+    if (workspaceView === 'canvas') {
+      if (inspectorAutoClosed) set({ inspectorOpen: true });
+      inspectorAutoClosed = false;
+    } else if (get().inspectorOpen && window.innerWidth < SPLIT_ROOMY_WIDTH) {
+      inspectorAutoClosed = true;
+      set({ inspectorOpen: false });
+    }
+  },
   setEditorSubMode: (editorSubMode) => set({ editorSubMode }),
   setSelectedObjectId: (selectedObjectId) => set({ selectedObjectId }),
   openFormulaEditor: (formulaEditorTarget) => set({ formulaEditorTarget }),

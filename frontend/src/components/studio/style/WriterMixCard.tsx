@@ -43,7 +43,7 @@ export const WriterMixCard: React.FC = () => {
           </button>
         )}
       </div>
-      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
         勾选 2 位以上书写者后，每个字按比例随机选用其中一位的笔迹（类似奎享「字体概率」）。
         {active === 1 && ' 当前仅 1 位，混写未生效。'}
       </div>
@@ -73,7 +73,7 @@ export const WriterMixCard: React.FC = () => {
               value={on ? wt : ''}
               onChange={(e) => setWeight(w.writer_id, Math.max(0, Number(e.target.value) || 0))}
             />
-            <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+            <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               {on && total > 0 ? `${Math.round(((wt ?? 0) / total) * 100)}%` : ''}
             </span>
           </div>

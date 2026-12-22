@@ -135,7 +135,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
     <>
       <div className="section-card">
         <div className="section-head">
-          <span>书写人 .hwfont 热切换</span>
+          <span>选择笔迹</span>
           <div className="row-gap" style={{ gap: 4 }}>
             <button
               className="btn btn-xs btn-primary"
@@ -190,7 +190,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
                     </span>
                     <span className="row-gap" style={{ gap: 3 }}>
                       {isBuiltin && (
-                        <span className="tag-chip" style={{ margin: 0, fontSize: 9.5 }}>
+                        <span className="tag-chip" style={{ margin: 0, fontSize: 12 }}>
                           内置演示
                         </span>
                       )}
@@ -228,7 +228,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
           if (writers.length === 0) {
             return (
-              <div style={{ color: 'var(--text-muted)', fontSize: 11.5, padding: '8px 2px' }}>
+              <div style={{ color: 'var(--text-muted)', fontSize: 12, padding: '8px 2px' }}>
                 未检测到 `.hwfont` 笔迹文件，请在下方拖入导入或点击「构建新笔迹」。
               </div>
             );
@@ -237,11 +237,11 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.03em' }}>
-                  我的实际笔迹 ({userWriters.length})
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.03em' }}>
+                  我的笔迹 ({userWriters.length})
                 </div>
                 {userWriters.length === 0 ? (
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '6px 8px', background: 'var(--bg-subtle)', borderRadius: 8 }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '6px 8px', background: 'var(--bg-subtle)', borderRadius: 8 }}>
                     尚未导入个人笔迹，可拖入 `.hwfont` 或点击上方「构建新笔迹」本地/云端生成。
                   </div>
                 ) : (
@@ -251,7 +251,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
               {appMode === 'demo' && builtinWriters.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.03em' }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.03em' }}>
                     内置演示笔迹 ({builtinWriters.length})
                   </div>
                   {builtinWriters.map((w) => renderWriterCard(w, true))}
@@ -293,9 +293,9 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
       {activeWriter && (
         <div className="section-card">
           <div className="section-head">
-            <span>字库覆盖率 (Contract Meta)</span>
+            <span>字库收录</span>
             <span className="mono" style={{ color: 'var(--text-primary)' }}>
-              {docCovPct.toFixed(1)}%
+              本文可写 {docCovPct.toFixed(1)}%
             </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -315,14 +315,14 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
         </div>
       )}
 
-      <div className="fallback-box">
+      <div className={`fallback-box${pageFallbacks.length ? '' : ' is-clear'}`}>
         <div className="row-between">
-          <span className="row-gap" style={{ fontWeight: 700, color: 'var(--fallback-text)', fontSize: 11.5 }}>
-            <AlertCircle size={13} />
+          <span className="row-gap" style={{ fontWeight: 700, fontSize: 12 }}>
+            {pageFallbacks.length > 0 && <AlertCircle size={13} />}
             缺字回退 ({pageFallbacks.length})
           </span>
           <select
-            style={{ width: 132, padding: '2px 5px', fontSize: 11 }}
+            style={{ width: 132, padding: '2px 5px', fontSize: 12 }}
             value={fallbackPolicy}
             onChange={(e) =>
               updateConfig(
@@ -344,12 +344,12 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
         </div>
 
         {pageFallbacks.length === 0 ? (
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             当前页所有字符均已命中书写人字库，无缺字告警。
           </div>
         ) : (
           <>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
               {fallbackPolicy === 'blank'
                 ? '以下字库未收录字符将自动留空（仅前进字宽不落笔），点击可查看详情：'
                 : '点击缺字胶囊在字形检测器中查看回退详情：'}

@@ -66,8 +66,8 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
               );
             }}
           >
-            <option value="field">自定义字段 (Field)</option>
-            <option value="body">正文流区域 (Body Frame)</option>
+            <option value="field">自定义字段</option>
+            <option value="body">正文区域</option>
           </select>
         </div>
         <div className="mini-field">
@@ -265,7 +265,7 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
       </div>
 
       {regionResolved && (
-        <div className="row-between" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+        <div className="row-between" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
           <span>
             区域实算：行高 <strong className="mono">{regionResolved.line_pitch_mm.toFixed(2)} mm</strong> · 字号{' '}
             <strong className="mono">{regionResolved.font_size_mm.toFixed(1)} mm</strong>
@@ -312,7 +312,7 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
       </div>
 
       {r.role === 'field' && (
-        <div className="row-between" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+        <div className="row-between" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
           <label className="row-gap" style={{ cursor: 'pointer' }}>
             <input
               type="checkbox"

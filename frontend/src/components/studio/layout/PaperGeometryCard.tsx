@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { resolvePageRuleForIndex, resolveWritingAreaTypography } from '../../../api/types';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../../stores/useMachineStore';
@@ -79,7 +79,7 @@ export const PaperGeometryCard: React.FC = () => {
       <div className="section-head">
         <span className="section-head-title">
           <SlidersHorizontal size={13} style={{ color: 'var(--accent-primary)' }} />
-          书写区域与纸张规格 (mm)
+          尺寸 (mm)
         </span>
         {(config.page.size !== 'A4' ||
           Math.abs(config.page.width_mm - 210) > 0.2 ||
@@ -109,20 +109,22 @@ export const PaperGeometryCard: React.FC = () => {
         )}
       </div>
 
-      <div className="grid-2" style={{ gap: 5 }}>
+      <div className="seg-group seg-fill" role="group" aria-label="尺寸设定方式">
         <button
           type="button"
-          className={`btn btn-xs ${geomMode === 'area' ? 'btn-primary' : ''}`}
+          aria-pressed={geomMode === 'area'}
+          className={`seg-btn ${geomMode === 'area' ? 'active' : ''}`}
           onClick={() => setGeomMode('area')}
         >
-          按书写区域直设
+          按书写区域
         </button>
         <button
           type="button"
-          className={`btn btn-xs ${geomMode === 'paper' ? 'btn-primary' : ''}`}
+          aria-pressed={geomMode === 'paper'}
+          className={`seg-btn ${geomMode === 'paper' ? 'active' : ''}`}
           onClick={() => setGeomMode('paper')}
         >
-          按纸张与边距
+          按纸张边距
         </button>
       </div>
 
@@ -228,8 +230,8 @@ export const PaperGeometryCard: React.FC = () => {
         </div>
       </div>
 
-      <div className="row-between" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
-        <span>写字机同步绘制格线 (ruled.draw)</span>
+      <div className="row-between" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+        <span>让写字机把格线也画出来</span>
         <label className="switch">
           <input
             type="checkbox"
@@ -259,8 +261,8 @@ export const PaperGeometryCard: React.FC = () => {
         className="collapsible-toggle"
         onClick={() => setLeftTab('refine')}
       >
-        <span>需要多个独立区域或拉图填表字段？</span>
-        <span>去「④ 精调」拉图框选 →</span>
+        <span>去「精调」画多个书写区域</span>
+        <ChevronRight size={14} />
       </button>
     </div>
   );

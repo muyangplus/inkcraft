@@ -379,7 +379,7 @@ export const DocumentImportModal: React.FC = () => {
               <button
                 type="button"
                 className={`seg-btn ${modeHint === 'reflow' ? 'active' : ''}`}
-                style={{ padding: '3px 9px', fontSize: 11 }}
+                style={{ padding: '3px 9px', fontSize: 12 }}
                 onClick={() => setModeHint('reflow')}
               >
                 智能重排
@@ -387,7 +387,7 @@ export const DocumentImportModal: React.FC = () => {
               <button
                 type="button"
                 className={`seg-btn ${modeHint === 'overlay' ? 'active' : ''}`}
-                style={{ padding: '3px 9px', fontSize: 11 }}
+                style={{ padding: '3px 9px', fontSize: 12 }}
                 onClick={() => setModeHint('overlay')}
               >
                 原稿套打
@@ -440,7 +440,7 @@ export const DocumentImportModal: React.FC = () => {
             </div>
 
             {importPreview.detected_sections.length > 1 && (
-              <div style={{ fontSize: 11, color: 'var(--accent-primary)', lineHeight: 1.4 }}>
+              <div style={{ fontSize: 12, color: 'var(--accent-primary)', lineHeight: 1.4 }}>
                 已自动识别到 {importPreview.detected_sections.length} 个独立章节/实验，可直接分别解析为多个独立文稿项目：
               </div>
             )}
@@ -462,7 +462,7 @@ export const DocumentImportModal: React.FC = () => {
                     }}
                   >
                     <div className="row-between" style={{ gap: 5 }}>
-                      <span className="mono" style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--accent-primary)' }}>
+                      <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-primary)' }}>
                         #{idx + 1} · {proj.pageIndices.length} 页 ({minP === maxP ? `P${minP + 1}` : `P${minP + 1}-P${maxP + 1}`})
                       </span>
                       <div className="row-gap" style={{ gap: 3 }} onClick={(e) => e.stopPropagation()}>
@@ -514,7 +514,7 @@ export const DocumentImportModal: React.FC = () => {
                         );
                       }}
                       placeholder="输入独立项目名称"
-                      style={{ fontSize: 11.5, padding: '4px 7px', fontWeight: 600 }}
+                      style={{ fontSize: 12, padding: '4px 7px', fontWeight: 600 }}
                     />
                   </div>
                 );
@@ -557,10 +557,10 @@ export const DocumentImportModal: React.FC = () => {
           <div className="import-crop-col">
             <div className="import-crop-toolbar">
               <div className="row-gap" style={{ gap: 6 }}>
-                <span className="mono" style={{ fontSize: 11.5, fontWeight: 700 }}>
+                <span className="mono" style={{ fontSize: 12, fontWeight: 700 }}>
                   P{activePageIndex + 1} / {importPreview.page_count}
                 </span>
-                <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {activeCrop
                     ? `解析选区: X ${activeCrop[0]}~${activeCrop[2]} · Y ${activeCrop[1]}~${activeCrop[3]} mm`
                     : isPdf
@@ -604,7 +604,7 @@ export const DocumentImportModal: React.FC = () => {
                   </>
                 )}
 
-                <label className="row-gap" style={{ fontSize: 11, cursor: 'pointer', color: 'var(--text-secondary)' }}>
+                <label className="row-gap" style={{ fontSize: 12, cursor: 'pointer', color: 'var(--text-secondary)' }}>
                   <input
                     type="checkbox"
                     checked={excludeHeaderFooter}
@@ -685,7 +685,7 @@ export const DocumentImportModal: React.FC = () => {
                 <div className="row-between" style={{ width: '100%', padding: '0 2px' }}>
                   <label
                     className="row-gap"
-                    style={{ gap: 3, cursor: 'pointer', fontSize: 10.5 }}
+                    style={{ gap: 3, cursor: 'pointer', fontSize: 12 }}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <input
@@ -699,7 +699,7 @@ export const DocumentImportModal: React.FC = () => {
                     </span>
                   </label>
                   {ownerIdx !== undefined && projects.length > 1 && (
-                    <span className="mono" style={{ fontSize: 9.5, color: 'var(--accent-primary)' }}>
+                    <span className="mono" style={{ fontSize: 12, color: 'var(--accent-primary)' }}>
                       #{ownerIdx + 1}
                     </span>
                   )}
@@ -710,7 +710,7 @@ export const DocumentImportModal: React.FC = () => {
         </div>
 
         <div className="modal-foot" style={{ justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             将导入 <strong>{validProjects.length}</strong> 个独立项目，共{' '}
             <strong className="mono">{totalSelectedPages}</strong> 页 · 支持按 Shift 批量勾选页面
           </span>

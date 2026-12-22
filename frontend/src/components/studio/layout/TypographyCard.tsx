@@ -129,7 +129,7 @@ export const TypographyCard: React.FC = () => {
   return (
     <div className="section-card">
       <div className="section-head">
-        <span>按书写区自动参数与字号排版</span>
+        <span>字号与行距</span>
         {hasAutoAreaMode && (
           <button
             type="button"
@@ -204,7 +204,7 @@ export const TypographyCard: React.FC = () => {
             decimals={1}
             disabled={fontLockedByArea}
             value={fontLockedByArea ? Number(resolved.font_size_mm.toFixed(1)) : config.text.font_size_mm}
-            style={{ width: 64, padding: '2px 6px', fontSize: 11 }}
+            style={{ width: 64, padding: '2px 6px', fontSize: 12 }}
             onCommit={(val) => {
               if (val === null) return;
               updateConfig((p) => ({ ...p, preset_id: null, text: { ...p.text, font_size_mm: val } }));
@@ -241,7 +241,7 @@ export const TypographyCard: React.FC = () => {
             decimals={2}
             disabled={lineSpacingLockedByArea || config.text.line_spacing_mm !== null}
             value={config.text.line_spacing}
-            style={{ width: 68, padding: '2px 6px', fontSize: 11 }}
+            style={{ width: 68, padding: '2px 6px', fontSize: 12 }}
             onCommit={(val) => {
               if (val === null) return;
               updateConfig((p) => ({ ...p, preset_id: null, text: { ...p.text, line_spacing: val } }));
@@ -281,7 +281,7 @@ export const TypographyCard: React.FC = () => {
               disabled={lineSpacingLockedByArea}
               placeholder="按倍率"
               value={lineSpacingLockedByArea ? Number(effPitch.toFixed(2)) : config.text.line_spacing_mm}
-              style={{ width: 68, padding: '2px 6px', fontSize: 11 }}
+              style={{ width: 68, padding: '2px 6px', fontSize: 12 }}
               onCommit={(val) =>
                 updateConfig((p) => ({ ...p, preset_id: null, text: { ...p.text, line_spacing_mm: val } }), true)
               }
@@ -326,7 +326,7 @@ export const TypographyCard: React.FC = () => {
             max={80}
             decimals={2}
             value={config.text.paragraph_spacing_mm}
-            style={{ width: 68, padding: '2px 6px', fontSize: 11 }}
+            style={{ width: 68, padding: '2px 6px', fontSize: 12 }}
             onCommit={(val) => {
               if (val === null) return;
               updateConfig(
@@ -447,7 +447,7 @@ export const TypographyCard: React.FC = () => {
         </div>
       </div>
 
-      <div className="row-between" style={{ fontSize: 11.5, color: 'var(--text-secondary)', padding: '2px 0' }}>
+      <div className="row-between" style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '2px 0' }}>
         <span
           style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
           title="开启后，若表头（表名）后面的表格在当前页放不下需要换页，则自动将表头一并放到下一页"
@@ -469,7 +469,7 @@ export const TypographyCard: React.FC = () => {
         </label>
       </div>
 
-      <div className="row-between" style={{ fontSize: 11.5, color: 'var(--text-secondary)', padding: '2px 0' }}>
+      <div className="row-between" style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '2px 0' }}>
         <span
           style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
           title="开启后，插图/图表与其图名（无论图名在上方还是下方）自动保持在同一页"

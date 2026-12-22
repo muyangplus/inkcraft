@@ -35,7 +35,7 @@ export const OverlayRegistrationSection: React.FC = () => {
     <>
       <div className="section-card">
         <div className="section-head">
-          <span>原版 PDF 套打全局配准</span>
+          <span>整页对位</span>
           <button className="btn btn-xs" onClick={resetOverlayTransform}>
             <RotateCcw size={10} /> 重置
           </button>
@@ -152,13 +152,13 @@ export const OverlayRegistrationSection: React.FC = () => {
 
       <div className="section-card">
         <div className="section-head">
-          <span>本页套打区块 ({pageBlocks.length})</span>
-          <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>画布可点选拖拽</span>
+          <span>本页文字块 ({pageBlocks.length})</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>画布可点选拖拽</span>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           {pageBlocks.length === 0 ? (
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>当前页暂无可微调区块。</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>当前页暂无可微调区块。</div>
           ) : (
             pageBlocks.map((b) => {
               const ov = config.overlay.blocks[b.block_id] ?? {

@@ -84,7 +84,7 @@ export const PaperChangeModal: React.FC = () => {
           <div className="modal-title" style={{ color: 'var(--state-warn)' }}>
             <FileText size={16} /> 第 {completedPage + 1} 页已书写完成 — 请更换空白新纸
           </div>
-          <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+          <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
             {machineState === 'FRAMING' ? '正在试跑外框…' : '等待换纸'}
           </span>
         </div>
@@ -102,11 +102,11 @@ export const PaperChangeModal: React.FC = () => {
                   border: '1px solid var(--border-strong)',
                 }}
               />
-              <span className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+              <span className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 下一页：第 {nextPage + 1} / {pageCount} 页
               </span>
               {nextStats && (
-                <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {nextStats.stroke_count} 笔 · 预计 {Math.round(nextStats.est_s)}s
                 </span>
               )}

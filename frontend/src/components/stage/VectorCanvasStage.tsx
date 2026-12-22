@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FileInput, SquareDashedMousePointer, Type } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import { resolvePageRuleForIndex, resolveWritingAreaTypography } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
@@ -9,6 +10,7 @@ import { CanvasImageToolbar } from './CanvasImageToolbar';
 import { MissingGlyphNavigator } from './MissingGlyphNavigator';
 import { PageFilmstrip } from './PageFilmstrip';
 import { StageFloatingBar } from './StageFloatingBar';
+import { StageZoomBar } from './StageZoomBar';
 
 const PARSE_STAGES = [
   'upload',
@@ -26,6 +28,7 @@ export const VectorCanvasStage: React.FC = () => {
   const topRulerRef = useRef<HTMLCanvasElement>(null);
   const leftRulerRef = useRef<HTMLCanvasElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const importRef = useRef<HTMLInputElement>(null);
   const cursorHudRef = useRef<HTMLSpanElement>(null);
   const engineRef = useRef<VectorStageEngine | null>(null);
   const panStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -67,6 +70,9 @@ export const VectorCanvasStage: React.FC = () => {
   const setOverlayBlockNudge = useDocumentLayoutStore((s) => s.setOverlayBlockNudge);
   const addRegion = useDocumentLayoutStore((s) => s.addRegion);
   const updateRegion = useDocumentLayoutStore((s) => s.updateRegion);
+
+  const openImportPreview = useDocumentLayoutStore((s) => s.openImportPreview);
+  const openModal = useViewportStore((s) => s.openModal);
 
   const machineState = useMachineStore((s) => s.machineState);
   const profiles = useMachineStore((s) => s.profiles);
@@ -615,11 +621,23 @@ export const VectorCanvasStage: React.FC = () => {
     ? Math.max(0, PARSE_STAGES.indexOf(parseTask.stage))
     : -1;
 
-  const appMode = useViewportStore((s) => s.appMode);
-  const pageSummary = layout?.pages[currentPageIndex];
+  // Nothing chosen yet: greet in the middle of the paper. Otherwise stay out of the way.
+  const isUntouched =
+    !currentDoc &&
+    stageTool !== 'draw_region' &&
+    config.regions.length === 0 &&
+    !resolvePageRuleForIndex(config.page_rules, currentPageIndex)?.background_id;
 
   return (
-    <main className="stage-wrap">
+    <main
+      className="stage-wrap"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const f = e.dataTransfer.files?.[0];
+        if (f) void openImportPreview(f);
+      }}
+    >
       <div className="ruler-corner mono">mm</div>
       <canvas ref={topRulerRef} className="ruler-top" />
       <canvas ref={leftRulerRef} className="ruler-left" />
@@ -672,7 +690,7 @@ export const VectorCanvasStage: React.FC = () => {
           <div className="parse-toast">
             <div className="row-between">
               <span style={{ fontWeight: 700, fontSize: 12.5 }}>
-                MinerU Pipeline 文档解析中 ({parseTask.stage})
+                正在解析文稿 · {parseTask.stage}
               </span>
               <span className="mono" style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>
                 {Math.round(parseTask.pct)}%
@@ -689,7 +707,7 @@ export const VectorCanvasStage: React.FC = () => {
                 />
               ))}
             </div>
-            <div className="row-between" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+            <div className="row-between" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
               <span>{parseTask.message || '正在处理页面…'}</span>
               {parseTask.page_count ? (
                 <span className="mono">
@@ -701,47 +719,58 @@ export const VectorCanvasStage: React.FC = () => {
         )}
 
         {!activePagePaths && !parseTask && (
-          <div className="stage-empty-hint">
-            {appMode === 'demo' ? (
-              <span>演示模式 · 空白画布（已关闭自动预填，可按需选取样例或直接输入测试）</span>
-            ) : (
+          <div className={`stage-empty ${isUntouched ? 'is-welcome' : ''}`}>
+            {isUntouched && (
               <>
-                <span>空白工作台 · 可上传底稿/文稿、输入文本或拉图配置字段区域</span>
-                <button
-                  type="button"
-                  className="btn btn-xs btn-soft"
-                  onClick={() => {
-                    useViewportStore.getState().setShowRegions(true);
-                    useViewportStore.getState().setStageTool('draw_region');
-                    useViewportStore.getState().setLeftTab('refine');
-                  }}
-                >
-                  拉图划区
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-xs btn-primary"
-                  onClick={() => useViewportStore.getState().openModal('quick-text')}
-                >
-                  新建文本
-                </button>
+                <h2>从一份文稿开始</h2>
+                <p>把 Word、PDF 或 Markdown 文件拖到这里，或者直接输入要写的文字。</p>
               </>
             )}
+            <div className="stage-empty-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => importRef.current?.click()}
+              >
+                <FileInput size={15} /> 导入文件
+              </button>
+              <button type="button" className="btn" onClick={() => openModal('quick-text')}>
+                <Type size={15} /> 输入文字
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const vp = useViewportStore.getState();
+                  vp.setShowRegions(true);
+                  vp.setStageTool('draw_region');
+                }}
+              >
+                <SquareDashedMousePointer size={15} /> 画书写区域
+              </button>
+            </div>
+            <input
+              ref={importRef}
+              type="file"
+              accept=".docx,.pdf,.txt,.md"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void openImportPreview(f);
+                e.target.value = '';
+              }}
+            />
+          </div>
+        )}
+
+        {stageTool === 'draw_region' && (
+          <div className="stage-tip" role="status">
+            在纸上按住左键拖出区域，按 Esc 退出
           </div>
         )}
 
         <PageFilmstrip />
-
-        <div className={`stage-hud-bottom mono ${workspaceView === 'split' ? 'is-split' : ''}`}>
-          <span ref={cursorHudRef}>X 0.0 · Y 0.0 mm</span>
-          <span className="hud-hint">
-            {stageTool === 'draw_region'
-              ? '左键在纸面拖拽拉出区域 · Esc 退出拉图'
-              : config.mode === 'overlay'
-                ? '左键拖拽工作区或区块 · R 拉图区域 · 滚轮缩放'
-                : '左键拖拽工作区 · R 拉图区域 · 滚轮缩放 · Esc 急停'}
-          </span>
-        </div>
+        <StageZoomBar cursorRef={cursorHudRef} />
       </div>
     </main>
   );

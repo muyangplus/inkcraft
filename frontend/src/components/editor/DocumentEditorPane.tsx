@@ -308,7 +308,7 @@ export const DocumentEditorPane: React.FC = () => {
           </div>
           <span
             className="mono editor-doc-stats"
-            style={{ fontSize: 10.5, color: 'var(--text-muted)' }}
+            style={{ fontSize: 12, color: 'var(--text-muted)' }}
             title={`整篇报告 · ${docStats.formulaCnt} 公式 · ${docStats.figCnt} 插图 · ${docStats.tblCnt} 表格 · ${savingDoc ? '保存中…' : '已同步'}`}
           >
             {docStats.formulaCnt}公式 · {docStats.figCnt}图 · {docStats.tblCnt}表 ·{' '}
@@ -394,7 +394,7 @@ export const DocumentEditorPane: React.FC = () => {
             >
               <Sparkles size={11} /> 图片阴影
             </button>
-            <label className="row-gap" style={{ gap: 4, fontSize: 10.5, color: 'var(--text-secondary)' }}>
+            <label className="row-gap" style={{ gap: 4, fontSize: 12, color: 'var(--text-secondary)' }}>
               <span>表格风格:</span>
               <select
                 className="doc-block-type-sel"
@@ -421,7 +421,7 @@ export const DocumentEditorPane: React.FC = () => {
             {hiddenBlocks.length > 0 && (
               <label
                 className="row-gap"
-                style={{ fontSize: 10.5, color: 'var(--text-muted)', marginLeft: 'auto', cursor: 'pointer' }}
+                style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 'auto', cursor: 'pointer' }}
               >
                 <input
                   type="checkbox"
@@ -434,7 +434,7 @@ export const DocumentEditorPane: React.FC = () => {
           </>
         ) : (
           <>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               支持 `# 标题`、`(1)(2)(3)` 合并列表、`$$公式$$`、`![图](asset){'{mode=outline}'}`、`&lt;!-- hw:table style=compact --&gt;`
             </span>
             <button

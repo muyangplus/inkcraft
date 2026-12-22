@@ -71,7 +71,7 @@ export const RegionItemCard: React.FC<RegionItemCardProps> = ({
           <span
             className="mono"
             style={{
-              fontSize: 10,
+              fontSize: 12,
               color: isOnCurrentPage ? 'var(--accent-primary)' : 'var(--text-muted)',
               fontWeight: 600,
             }}
@@ -127,7 +127,7 @@ export const RegionItemCard: React.FC<RegionItemCardProps> = ({
           )}
         </div>
       ) : (
-        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
           文档正文将按顺序自动排入该框（第 {r.order + 1} 顺位，{Math.round(r.width_mm)}×
           {Math.round(r.height_mm)} mm）
         </div>

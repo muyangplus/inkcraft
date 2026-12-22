@@ -3,5 +3,6 @@
 @import './controls.css';
 @import './studio.css';
 @import './stage.css';
-@import './hardware-transport.css';
+@import './machine.css';
+@import './dock.css';
 @import './overlays.css';

@@ -29,8 +29,8 @@ export const DroTelemetryCard: React.FC = () => {
     const unsub = telemetryBus.subscribeStatus((st) => {
       if (wxRef.current) wxRef.current.textContent = padCoord(st.wpos.x);
       if (wyRef.current) wyRef.current.textContent = padCoord(st.wpos.y);
-      if (mxRef.current) mxRef.current.textContent = `MPos ${padCoord(st.mpos.x)}`;
-      if (myRef.current) myRef.current.textContent = `MPos ${padCoord(st.mpos.y)}`;
+      if (mxRef.current) mxRef.current.textContent = `机械 ${padCoord(st.mpos.x)}`;
+      if (myRef.current) myRef.current.textContent = `机械 ${padCoord(st.mpos.y)}`;
       if (wzRef.current) wzRef.current.textContent = `Z ${st.wpos.z.toFixed(2)} mm`;
       if (feedRef.current) feedRef.current.textContent = `${Math.round(st.feed)} mm/min`;
 
@@ -57,49 +57,42 @@ export const DroTelemetryCard: React.FC = () => {
   return (
     <div className="section-card">
       <div className="section-head">
-        <span>实时位置 (DRO)</span>
-        <span
-          className="mono"
-          style={{
-            color: pen === 'down' ? 'var(--accent-primary)' : 'var(--state-ready)',
-            fontWeight: 700,
-            fontSize: 11,
-          }}
-        >
-          {pen === 'down' ? '↓ 落笔' : '↑ 抬笔'}
+        <span>位置</span>
+        <span className={`pen-state ${pen === 'down' ? 'is-down' : ''}`}>
+          {pen === 'down' ? '笔已落下' : '笔已抬起'}
         </span>
       </div>
 
       <div className="dro-grid mono">
         <div className="dro-axis">
-          <span className="dro-lbl">WPos X (mm)</span>
+          <span className="dro-lbl">X</span>
           <span className="dro-num" ref={wxRef}>
             000.00
           </span>
           <span className="dro-sub" ref={mxRef}>
-            MPos 000.00
+            机械 000.00
           </span>
         </div>
         <div className="dro-axis">
-          <span className="dro-lbl">WPos Y (mm)</span>
+          <span className="dro-lbl">Y</span>
           <span className="dro-num" ref={wyRef}>
             000.00
           </span>
           <span className="dro-sub" ref={myRef}>
-            MPos 000.00
+            机械 000.00
           </span>
         </div>
       </div>
 
-      <div className="row-between mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+      <div className="row-between dro-aux mono">
         <span ref={wzRef}>Z 0.00 mm</span>
-        <span ref={feedRef} style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+        <span ref={feedRef}>
           0 mm/min
         </span>
       </div>
 
       <div className="buf-row mono">
-        <span>Planner</span>
+        <span title="写字机内部还能排队的动作数">动作队列</span>
         <div className="bar-track">
           <div
             ref={plannerBarRef}
@@ -113,7 +106,7 @@ export const DroTelemetryCard: React.FC = () => {
       </div>
 
       <div className="buf-row mono">
-        <span>RX Buf</span>
+        <span title="串口接收缓冲剩余空间">串口缓冲</span>
         <div className="bar-track">
           <div
             ref={rxBarRef}

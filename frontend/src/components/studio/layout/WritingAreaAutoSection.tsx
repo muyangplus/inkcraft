@@ -46,7 +46,7 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
         gap: 7,
       }}
     >
-      <div className="row-between" style={{ fontSize: 11.5, fontWeight: 600 }}>
+      <div className="row-between" style={{ fontSize: 12, fontWeight: 600 }}>
         <span className="row-gap" style={{ gap: 5 }}>
           <Sparkles size={12} style={{ color: 'var(--accent-primary)' }} />
           按书写区自动计算 ({writableW.toFixed(0)} × {writableH.toFixed(0)} mm)
@@ -134,7 +134,7 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
 
       {hasAutoAreaMode && (
         <>
-          <div className="row-between" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+          <div className="row-between" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             <span>按书写区自动匹配字号</span>
             <label className="switch">
               <input
@@ -165,7 +165,7 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
         </>
       )}
 
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
         实算结果：行高 <strong className="mono">{resolved.line_pitch_mm.toFixed(2)} mm</strong> · 字号{' '}
         <strong className="mono">{resolved.font_size_mm.toFixed(1)} mm</strong> · 约{' '}
         <strong className="mono">

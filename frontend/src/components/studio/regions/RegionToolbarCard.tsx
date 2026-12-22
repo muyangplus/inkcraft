@@ -36,7 +36,7 @@ export const RegionToolbarCard: React.FC<RegionToolbarCardProps> = ({
         <div className="section-head">
           <span className="section-head-title">
             <Scan size={13} style={{ color: 'var(--accent-primary)' }} />
-            画布拉图与自定义区域
+            书写区域
           </span>
           <button
             type="button"
@@ -51,7 +51,7 @@ export const RegionToolbarCard: React.FC<RegionToolbarCardProps> = ({
 
         <button
           type="button"
-          className={`btn btn-sm ${stageTool === 'draw_region' ? 'btn-primary' : 'btn-soft'}`}
+          className={`btn btn-sm ${stageTool === 'draw_region' ? 'is-on' : ''}`}
           style={{ width: '100%', padding: '8px 10px' }}
           onClick={() => {
             if (stageTool === 'draw_region') {
@@ -70,13 +70,13 @@ export const RegionToolbarCard: React.FC<RegionToolbarCardProps> = ({
           </span>
         </button>
 
-        <div className="row-between" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+        <div className="row-between" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
           <span>拉图新建区域类型：</span>
           <div className="seg-group" style={{ padding: 2 }}>
             <button
               type="button"
               className={`seg-btn ${newRegionRole === 'field' ? 'active' : ''}`}
-              style={{ padding: '3px 9px', fontSize: 11 }}
+              style={{ padding: '3px 9px', fontSize: 12 }}
               onClick={() => setNewRegionRole('field')}
             >
               自定义字段
@@ -84,7 +84,7 @@ export const RegionToolbarCard: React.FC<RegionToolbarCardProps> = ({
             <button
               type="button"
               className={`seg-btn ${newRegionRole === 'body' ? 'active' : ''}`}
-              style={{ padding: '3px 9px', fontSize: 11 }}
+              style={{ padding: '3px 9px', fontSize: 12 }}
               onClick={() => setNewRegionRole('body')}
             >
               正文流区域
@@ -95,7 +95,7 @@ export const RegionToolbarCard: React.FC<RegionToolbarCardProps> = ({
 
       <div className="section-card">
         <div className="section-head">
-          <span>快捷添加表头字段 / 区域</span>
+          <span>常用字段</span>
         </div>
 
         <div className="filter-pills">

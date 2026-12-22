@@ -52,7 +52,7 @@ export const MediaStyleAccordion: React.FC = () => {
       >
         <span className="section-head-title">
           <Shapes size={13} style={{ color: 'var(--accent-primary)' }} />
-          公式 / 插图 / 表格绘制样式
+          公式、插图与表格
           {modifiedCount > 0 && <span className="accordion-count-badge">{modifiedCount} 项调整</span>}
         </span>
         {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -287,7 +287,7 @@ export const MediaStyleAccordion: React.FC = () => {
                   <button
                     key={opt.value}
                     type="button"
-                    className={`btn btn-xs ${active ? 'btn-primary' : ''}`}
+                    className={`btn btn-xs ${active ? 'is-on' : ''}`}
                     title={opt.desc}
                     onClick={() =>
                       updateConfig(

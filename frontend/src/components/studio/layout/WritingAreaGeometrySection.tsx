@@ -116,8 +116,8 @@ export const WritingAreaGeometrySection: React.FC<WritingAreaGeometrySectionProp
 
       <div
         style={{
-          fontSize: 11,
-          color: exceedsWorkspace ? 'var(--accent-warn, #d97706)' : 'var(--text-muted)',
+          fontSize: 12,
+          color: exceedsWorkspace ? 'var(--state-warn, #d97706)' : 'var(--text-muted)',
           background: 'var(--bg-subtle)',
           border: '1px solid var(--border-subtle)',
           borderRadius: 7,

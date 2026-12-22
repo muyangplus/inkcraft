@@ -144,7 +144,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
               }}
               placeholder="如 1 / 2-4 / 3+"
               title="1-based 页码选择器：支持单页(1)、区间(2-4)、起始(3+) 或 default"
-              style={{ width: 76, padding: '2px 6px', fontSize: 11, fontWeight: 700 }}
+              style={{ width: 76, padding: '2px 6px', fontSize: 12, fontWeight: 700 }}
             />
           )}
           {onDelete && (
@@ -170,7 +170,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
             value={rule.label}
             onChange={(e) => onChange({ ...rule, label: e.target.value }, false)}
             placeholder="方案名称（如：首页方案 A）"
-            style={{ padding: '4px 8px', fontSize: 11.5, fontWeight: 600 }}
+            style={{ padding: '4px 8px', fontSize: 12, fontWeight: 600 }}
           />
           <select
             value={rule.background_id ?? ''}
@@ -179,7 +179,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
               useViewportStore.getState().setShowUnderlay(true);
               onChange({ ...rule, background_id: bgId }, true);
             }}
-            style={{ padding: '4px 8px', fontSize: 11.5 }}
+            style={{ padding: '4px 8px', fontSize: 12 }}
           >
             <option value="">空白标准纸张（无背景底稿）</option>
             {backgrounds.map((b) => (
@@ -228,7 +228,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
         <select
           value={rule.writer_id ?? ''}
           onChange={(e) => onChange({ ...rule, writer_id: e.target.value || null }, true)}
-          style={{ padding: '4px 8px', fontSize: 11.5 }}
+          style={{ padding: '4px 8px', fontSize: 12 }}
         >
           <option value="">跟随全局当前笔迹</option>
           {writers.map((w) => (
@@ -241,7 +241,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
       </div>
 
       {isUniform ? (
-        <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>
           统一模式下所有页沿用上方全局纸张尺寸与行段距设置；点选下方底稿会自动同步尺寸与边距。
         </div>
       ) : (

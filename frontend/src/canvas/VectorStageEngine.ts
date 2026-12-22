@@ -88,6 +88,8 @@ export class VectorStageEngine {
   private unsubStatus: (() => void) | null = null;
   private unsubProgress: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private stageSize: { w: number; h: number } | null = null;
+  private lastFit: { zoom: number; panX: number; panY: number; toolbarHeight: number } | null = null;
 
   constructor(opts: StageEngineOptions) {
     this.opts = opts;
@@ -109,9 +111,7 @@ export class VectorStageEngine {
       this.scheduleRender();
     });
 
-    this.resizeObserver = new ResizeObserver(() => {
-      this.scheduleRender();
-    });
+    this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(this.mainCanvas);
   }
 
@@ -130,6 +130,23 @@ export class VectorStageEngine {
     this.resizeObserver?.disconnect();
     this.strokeCache.destroy();
     this.underlayCache.destroy();
+  }
+
+  /** Side panels and the log drawer resize the stage: keep the sheet fitted, or at least centred. */
+  private handleResize(): void {
+    const w = this.mainCanvas.clientWidth;
+    const h = this.mainCanvas.clientHeight;
+    const prev = this.stageSize;
+    this.stageSize = { w, h };
+    if (prev && prev.w > 0 && w > 0 && (prev.w !== w || prev.h !== h)) {
+      const f = this.lastFit;
+      if (f && f.zoom === this.zoom && f.panX === this.panX && f.panY === this.panY) {
+        this.fitToViewport(f.toolbarHeight);
+      } else {
+        this.panBy((w - prev.w) * 0.5, (h - prev.h) * 0.5);
+      }
+    }
+    this.scheduleRender();
   }
 
   private scheduleRender(): void {
@@ -218,7 +235,7 @@ export class VectorStageEngine {
 
     this.pulseHighlight = {
       bboxMm,
-      color: opts?.color ?? '#4F46E5',
+      color: opts?.color ?? '#2A55D9',
       untilMs: performance.now() + 1250,
     };
 
@@ -269,6 +286,7 @@ export class VectorStageEngine {
     this.zoom = nextZoom;
     this.panX = (w - pw * s) * 0.5;
     this.panY = padTop + (availH - ph * s) * 0.5;
+    this.lastFit = { zoom: this.zoom, panX: this.panX, panY: this.panY, toolbarHeight };
     this.scheduleRender();
     this.opts.onCameraChange?.(this.zoom, this.panX, this.panY);
   }

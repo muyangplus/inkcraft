@@ -138,7 +138,7 @@ export const WritingRegionsPanel: React.FC<WritingRegionsPanelProps> = ({ embedd
         {regions.length === 0 ? (
           <div
             style={{
-              fontSize: 11.5,
+              fontSize: 12,
               color: 'var(--text-muted)',
               padding: '10px 8px',
               background: 'var(--bg-subtle)',

@@ -143,7 +143,7 @@ export const FormulaEditorModal: React.FC = () => {
       <div className="modal-box formula-modal-card">
         <div className="modal-head">
           <div className="row-gap" style={{ gap: 7 }}>
-            <Sigma size={16} style={{ color: '#7C3AED' }} />
+            <Sigma size={16} style={{ color: 'var(--formula-accent)' }} />
             <span className="modal-title">
               公式双击精修 · {target.inlineIndex !== null ? '行内公式' : '独立公式块'}
             </span>
@@ -181,7 +181,7 @@ export const FormulaEditorModal: React.FC = () => {
             <div className="formula-pane" style={!assetName ? { gridColumn: '1 / -1' } : undefined}>
               <div className="row-between">
                 <span className="formula-pane-label">实时手写笔迹预览</span>
-                <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {loadingPreview
                     ? '计算中…'
                     : preview?.ok
@@ -215,7 +215,7 @@ export const FormulaEditorModal: React.FC = () => {
                 </svg>
               </div>
               {preview?.error && (
-                <div style={{ fontSize: 11, color: 'var(--state-danger)' }}>
+                <div style={{ fontSize: 12, color: 'var(--state-danger)' }}>
                   解析提示：{preview.error}
                 </div>
               )}
@@ -225,7 +225,7 @@ export const FormulaEditorModal: React.FC = () => {
           <div className="mini-field">
             <div className="row-between">
               <span>LaTeX 公式代码（支持中文 `\text{'{...}'}` 与 `\begin{'{aligned}'}`）</span>
-              <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+              <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 {target.blockId}
               </span>
             </div>
