@@ -20,6 +20,10 @@ def _make_test_settings(tmp_path: Path) -> Settings:
     fonts_dir.mkdir()
     for f in (ROOT / "fonts").glob("*.hwfont"):
         (fonts_dir / f.name).write_bytes(f.read_bytes())
+    # Stub SPA so the suite does not depend on `npm run build` having been run.
+    dist_dir = tmp_path / "dist"
+    dist_dir.mkdir()
+    (dist_dir / "index.html").write_text('<div id="root"></div>', encoding="utf-8")
     data_dir = tmp_path / "data"
     return Settings(
         root_dir=ROOT,
@@ -27,7 +31,7 @@ def _make_test_settings(tmp_path: Path) -> Settings:
         data_dir=data_dir,
         db_path=data_dir / "app.db",
         profiles_path=ROOT / "config" / "default_profiles.json",
-        frontend_dist_dir=ROOT / "frontend" / "dist",
+        frontend_dist_dir=dist_dir,
     )
 
 

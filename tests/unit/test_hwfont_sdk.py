@@ -78,3 +78,48 @@ def test_hwfont_writer_reader_and_tamper_detection(tmp_path: Path) -> None:
         tampered = reader.verify()
         assert not tampered.ok
         assert any("content_sha256" in err for err in tampered.errors)
+
+
+@pytest.mark.parametrize(
+    "strokes",
+    [
+        [],
+        [[(1, 1)]],
+        [[(0, 0), (1001, 5)]],
+        [[(-1, 0), (5, 5)]],
+        [[(0, 0), (float("nan"), 5)]],
+        [[(0, 0), (5, 5)]] * 65,
+    ],
+    ids=["none", "one-point", "over-1000", "negative", "nan", "65-strokes"],
+)
+def test_encoder_rejects_invalid_strokes(strokes: list) -> None:
+    with pytest.raises(ValueError):
+        encode_strokes(strokes)
+
+
+def test_decoder_rejects_corrupt_blobs() -> None:
+    blob = encode_strokes([[(0, 0), (1000, 1000), (3, 999)]])
+    assert decode_strokes(blob)[0].tolist() == [[0, 0], [1000, 1000], [3, 999]]
+    for bad in (b"", b"XXXX" + blob[4:], blob + b"\x00", *(blob[:n] for n in range(6, len(blob)))):
+        with pytest.raises(ValueError):
+            decode_strokes(bad)
+
+
+def test_reader_rejects_foreign_and_newer_files(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        HwFontReader(tmp_path / "missing.hwfont")
+
+    foreign = tmp_path / "foreign.hwfont"
+    sqlite3.connect(foreign).execute("CREATE TABLE t (x)").connection.close()
+    with pytest.raises(ValueError, match="application_id"):
+        HwFontReader(foreign)
+
+    newer = tmp_path / "newer.hwfont"
+    writer = HwFontWriter(newer, HwFontMeta(writer_name="张三"))
+    writer.add_variant("永", [[(0, 0), (9, 9)]])
+    writer.finalize()
+    conn = sqlite3.connect(newer)
+    conn.execute(f"PRAGMA user_version = {USER_VERSION + 1}")
+    conn.close()
+    with pytest.raises(ValueError, match="newer"):
+        HwFontReader(newer)
