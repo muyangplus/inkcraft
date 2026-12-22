@@ -6,6 +6,7 @@ import type {
   FramingKind,
   GrblState,
   JobEventData,
+  JobPen,
   JobState,
   MachineProfile,
   MachineState,
@@ -125,6 +126,10 @@ export interface MachineStoreState {
   activeJobPageCount: number;
   /** Last job that ended early and can be continued, unless the user dismissed it. */
   recoverableJob: RecoverableJob | null;
+  /** Multi-colour jobs: the pen in use or, while halted, the one needed to go on. */
+  jobPen: JobPen | null;
+  /** Whether `jobPen` still has to be put in. */
+  jobPenChange: boolean;
 
   // Connection form
   ports: SerialPortInfo[];
@@ -210,6 +215,8 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
   activeJobPageIndex: 0,
   activeJobPageCount: 1,
   recoverableJob: null,
+  jobPen: null,
+  jobPenChange: false,
 
   ports: [MOCK_PORT],
   selectedPort: AUTO_PORT,
@@ -247,6 +254,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
 
   handleJobEvent: (ev) => {
     const vp = useViewportStore.getState();
+    if (ev.pen !== undefined) set({ jobPen: ev.pen, jobPenChange: ev.pen_change ?? false });
     switch (ev.event) {
       case 'started':
         set({
@@ -264,7 +272,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       case 'pen_change_ready':
         set({ jobState: 'PEN_CHANGE', machineState: 'PEN_CHANGE' });
         vp.setPenChangeOpen(true);
-        vp.pushToast('写字机已到达换笔安全泊位', 'warn');
+        vp.pushToast(ev.pen_change ? ev.message : '写字机已到达换笔安全泊位', 'warn');
         break;
       case 'resumed':
         set({ jobState: 'STREAMING' });
@@ -740,6 +748,8 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         activeJobPageIndex: pageIndex,
         activeJobPageCount: active.page_indices.length,
         recoverableJob: null,
+        jobPen: active.pen ?? null,
+        jobPenChange: active.pen_change ?? false,
       });
       // Frame checks and the next-sheet preview must use the job's own layout.
       await useDocumentLayoutStore.getState().showLayout(active.layout_id, pageIndex);
@@ -826,7 +836,8 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     try {
       const res = await restClient.resumeJob(jobId);
       set({ jobState: res.job_state, machineState: res.machine_state });
-      useViewportStore.getState().setPenChangeOpen(false);
+      // A job paused just before a pen change goes on with the change, not with writing.
+      useViewportStore.getState().setPenChangeOpen(res.machine_state === 'PEN_CHANGE');
     } catch (err) {
       useViewportStore
         .getState()

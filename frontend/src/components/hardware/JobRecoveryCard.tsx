@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Crosshair, RotateCcw } from 'lucide-react';
+import { penAtStroke } from '../../utils/pens';
+import { PenTag } from '../common/PenTag';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { useMachineStore } from '../../stores/useMachineStore';
 
@@ -27,6 +29,7 @@ export const JobRecoveryCard: React.FC = () => {
   const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= job.stroke_total;
   // The rest of the page only meets what is written if the sheet is located the same way
   const placed = job.aligned === aligned;
+  const pen = penAtStroke(job, valid ? parsed - 1 : job.stroke_index);
   const ready = machineState === 'IDLE' && !busy && valid && placed;
 
   return (
@@ -54,6 +57,11 @@ export const JobRecoveryCard: React.FC = () => {
         <li>{freshPage ? '放好新纸' : '确认原来的纸没有移动过'}，把笔尖移到纸张左上角并「设为 0 点」</li>
         {job.aligned && (
           <li>{aligned ? '已重新对位' : '这次作业用了套打对位：在下方「套打对位」里重新对好两个点'}</li>
+        )}
+        {pen && (
+          <li>
+            装上 <PenTag pen={pen} /> 笔
+          </li>
         )}
         <li>点「移至断点」，核对笔尖位置后续写</li>
       </ol>

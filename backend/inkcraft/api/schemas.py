@@ -5,7 +5,8 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, WithJsonSchema
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, WithJsonSchema, model_validator
+from pydantic_core import PydanticCustomError
 
 
 class ContractModel(BaseModel):
@@ -223,6 +224,7 @@ class WritingRegion(ContractModel):
     writer_id: str | None = None
     neatness: float | None = Field(default=None, ge=0.0, le=1.0)
     enabled: bool = True
+    pen_id: str | None = None  # wins over the per-content rules of InkConfig
 
 
 class PageRuleOverride(ContractModel):
@@ -272,6 +274,42 @@ class WriterMixEntry(ContractModel):
     weight: float = Field(default=1.0, ge=0.0, le=1000.0)
 
 
+class InkPen(ContractModel):
+    pen_id: str = Field(min_length=1, max_length=40)
+    name: str = Field(default="", max_length=20)
+    color: str = Field(default="#1A1A1A", pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
+def _default_pens() -> list[InkPen]:
+    return [
+        InkPen(pen_id="black", name="黑色", color="#1A1A1A"),
+        InkPen(pen_id="red", name="红色", color="#C62828"),
+        InkPen(pen_id="blue", name="蓝色", color="#1D4ED8"),
+    ]
+
+
+class InkConfig(ContractModel):
+    """Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen."""
+
+    enabled: bool = False
+    pens: list[InkPen] = Field(default_factory=_default_pens, min_length=1, max_length=6)
+    text_pen: str = ""
+    heading_pen: str = ""
+    formula_pen: str = ""
+    table_line_pen: str = ""
+    chart_pen: str = ""
+    caption_pen: str = ""
+    ruled_pen: str = ""
+
+    @model_validator(mode="after")
+    def _pen_ids_are_unique(self) -> InkConfig:
+        ids = [p.pen_id for p in self.pens]
+        if len(set(ids)) != len(ids):
+            # A plain ValueError could not be put into the JSON of the 422 response.
+            raise PydanticCustomError("duplicate_pen_id", "pen_id 不能重复")
+        return self
+
+
 class LayoutConfig(ContractModel):
     preset_id: str | None = None
     mode: Literal["reflow", "overlay"] = "reflow"
@@ -289,6 +327,7 @@ class LayoutConfig(ContractModel):
     # When non-empty, each character of body text is drawn by a writer picked by
     # weight (only applies where no page/region writer override is set).
     writer_mix: list[WriterMixEntry] = Field(default_factory=list)
+    ink: InkConfig = Field(default_factory=InkConfig)
 
 
 class LayoutPreset(ContractModel):
@@ -392,6 +431,7 @@ class StrokeItem(ContractModel):
     kind: StrokeKind = "text"
     reversible: bool = False
     pts: list[float]  # flat [x0, y0, x1, y1, ...] in mm
+    pen: int = 0  # index into LayoutConfig.ink.pens
 
 
 class PageStats(ContractModel):
@@ -446,6 +486,13 @@ class ComposedPage(ContractModel):
     placed_blocks: list[PlacedBlockBox] = Field(default_factory=list)
 
 
+class PagePenRun(ContractModel):
+    """Consecutive strokes of a page drawn with one pen, in writing order."""
+
+    pen: int
+    strokes: int
+
+
 class LayoutPageSummary(ContractModel):
     page_index: int
     width_mm: float
@@ -459,6 +506,7 @@ class LayoutPageSummary(ContractModel):
     background_opacity: float = 0.72
     writer_id: str | None = None
     placed_blocks: list[PlacedBlockBox] = Field(default_factory=list)
+    pen_runs: list[PagePenRun] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------

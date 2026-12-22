@@ -6,6 +6,8 @@ import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState, machineStateLabel } from '../../utils/machineLabels';
+import { pagePenOrder } from '../../utils/pens';
+import { PenTag } from '../common/PenTag';
 import { ConfirmButton } from '../common/ConfirmButton';
 
 function formatDuration(sec: number): string {
@@ -33,6 +35,7 @@ export const RunDock: React.FC = () => {
   const activeJobId = useMachineStore((s) => s.activeJobId);
   const framingKind = useMachineStore((s) => s.framingKind);
   const workZero = useMachineStore((s) => s.workZero);
+  const jobPen = useMachineStore((s) => s.jobPen);
   const busyAction = useMachineStore((s) => s.busyAction);
   const profiles = useMachineStore((s) => s.profiles);
   const activeProfileId = useMachineStore((s) => s.activeProfileId);
@@ -99,7 +102,7 @@ export const RunDock: React.FC = () => {
     (!zeroStale || profile.auto_zero_on_start);
 
   const canPause = machineState === 'RUNNING' && Boolean(activeJobId);
-  const isResumable = machineState === 'PAUSED' || machineState === 'PEN_CHANGE';
+  const isResumable = machineState === 'PAUSED';
   const canResume = isResumable && Boolean(activeJobId);
   const canPenChange = machineState === 'PAUSED' && Boolean(activeJobId);
   const canAbort = isLiveJob && Boolean(activeJobId);
@@ -209,6 +212,7 @@ export const RunDock: React.FC = () => {
 
   const isMultiPage = pageCount > 1;
   const hasMorePages = currentPageIndex + 1 < pageCount;
+  const penOrder = pagePenOrder(layout, currentPageIndex);
   const pct = Math.max(0, Math.min(100, liveProgress?.pct ?? 0));
 
   // The live controls sit on the left and the start button on the right, so a click
@@ -217,7 +221,18 @@ export const RunDock: React.FC = () => {
     return (
       <footer className="run-dock is-live" aria-label="书写控制">
         <div className="dock-actions">
-          {isResumable ? (
+          {machineState === 'PEN_CHANGE' ? (
+            // The machine stops for a pen by itself: a click aimed at "pause" in that moment must
+            // not go on writing with the old pen. Only the pen-change dialog confirms the pen.
+            <button
+              type="button"
+              className="btn btn-lg"
+              disabled
+              title="换好笔后，在上方的换笔窗口中确认"
+            >
+              <PenLine size={15} /> 等待换笔
+            </button>
+          ) : isResumable ? (
             <button
               type="button"
               className="btn btn-lg btn-primary"
@@ -290,6 +305,7 @@ export const RunDock: React.FC = () => {
                 ? MACHINE_STATE_LABEL.HOLDING
                 : JOB_STATE_LABEL[jobState ?? 'STREAMING']}
             </span>
+            {jobPen && <PenTag pen={jobPen} />}
             {isMultiPage && (
               <span>
                 第 <strong>{(liveProgress?.page_index ?? currentPageIndex) + 1}</strong>/{pageCount} 页
@@ -394,6 +410,15 @@ export const RunDock: React.FC = () => {
                 打开写字机面板
               </button>
             )}
+          </div>
+        )}
+
+        {penOrder.length > 0 && (
+          <div className="dock-hint dock-pens">
+            <span>
+              先装 <PenTag pen={penOrder[0]} /> 笔
+            </span>
+            {penOrder.length > 1 && <span>本页顺序：{penOrder.map((p) => p.name).join(' → ')}</span>}
           </div>
         )}
 

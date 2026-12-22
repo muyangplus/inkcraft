@@ -142,3 +142,24 @@ def test_content_beyond_the_travel_and_other_paper_are_refused() -> None:
         compile_page_gcode(page(W, H), profile, alignment=_solve(profile, -25, 0, 0))
     with pytest.raises(AlignmentError, match="182×257"):
         compile_page_gcode(page(182, 257), profile, alignment=_solve(profile, 0, 0, 0))
+
+
+def test_pen_change_position_does_not_follow_the_sheet() -> None:
+    """A multi-colour page parks for the next pen where the machine profile says, however askew the sheet."""
+    profile = _profile(pen_change_pos_mm={"x": 10, "y": 10})
+    page = ComposedPage(
+        page_index=0,
+        width_mm=W,
+        height_mm=H,
+        strokes=[
+            StrokeItem(id=0, pts=[50, 60, 80, 60], pen=0),
+            StrokeItem(id=1, pts=[50, 90, 80, 90], pen=1),
+        ],
+    )
+    plain = compile_page_gcode(page, profile)
+    aligned = compile_page_gcode(page, profile, alignment=_solve(profile, 4.0, 3.0, 2.0))
+    assert [len(c.pen_runs) for c in (plain, aligned)] == [len(plain.pen_runs)] * 2
+    assert len(plain.pen_runs) >= 2
+    end = plain.pen_runs[0].end_line
+    assert aligned.lines[end - 1] == plain.lines[end - 1]
+    assert aligned.stroke_start_xy[1] != plain.stroke_start_xy[1]

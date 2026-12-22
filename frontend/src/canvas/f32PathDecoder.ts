@@ -11,6 +11,8 @@ export interface DecodedPagePaths {
   strokeOffsets: Uint32Array;
   /** Ending vertex index (inclusive) for each stroke */
   strokeEnds: Uint32Array;
+  /** Index of the pen that draws each stroke */
+  strokePens: Uint8Array;
   /** Page dimensions in mm */
   widthMm: number;
   heightMm: number;
@@ -31,6 +33,7 @@ export function decodeF32Paths(
     widthMm?: number;
     heightMm?: number;
     bbox?: [number, number, number, number];
+    penRuns?: Array<[pen: number, strokes: number]>;
   },
 ): DecodedPagePaths {
   const usableBytes = buffer.byteLength - (buffer.byteLength % 12);
@@ -105,6 +108,13 @@ export function decodeF32Paths(
       ? [minX, minY, maxX, maxY]
       : [0, 0, 0, 0];
 
+  const strokePens = new Uint8Array(offsetsList.length);
+  let firstOfRun = 0;
+  for (const [pen, strokes] of meta?.penRuns ?? []) {
+    strokePens.fill(pen, firstOfRun, firstOfRun + strokes);
+    firstOfRun += strokes;
+  }
+
   return {
     data,
     vertexCount,
@@ -112,6 +122,7 @@ export function decodeF32Paths(
     strokeCount: offsetsList.length,
     strokeOffsets: Uint32Array.from(offsetsList),
     strokeEnds: Uint32Array.from(endsList),
+    strokePens,
     widthMm: meta?.widthMm ?? 210,
     heightMm: meta?.heightMm ?? 297,
     bbox,

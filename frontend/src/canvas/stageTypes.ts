@@ -74,6 +74,8 @@ export interface StageSceneSnapshot {
   stageTool: 'pan' | 'draw_region' | 'pick_mark';
   /** Page points used to locate the sheet; empty while the guide is closed. */
   alignmentMarks: AlignmentMarkView[];
+  /** Colours of a multi-colour layout by pen index; null when `inkColor` applies to everything */
+  penColors: string[] | null;
   selectedRegionId: string | null;
   selectedBlockId: string | null;
   selectedObjectId: string | null;

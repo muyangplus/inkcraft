@@ -1,5 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrowUp, CheckCircle2, FileText, Scan, XCircle } from 'lucide-react';
+import { paintStrokes } from '../../canvas/penPaint';
+import { layoutPens } from '../../utils/pens';
+import { PenTag } from '../common/PenTag';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -20,6 +23,8 @@ export const PaperChangeModal: React.FC = () => {
 
   const machineState = useMachineStore((s) => s.machineState);
   const aligned = useMachineStore((s) => s.aligned);
+  const jobPen = useMachineStore((s) => s.jobPen);
+  const jobPenChange = useMachineStore((s) => s.jobPenChange);
   const confirmPaperReady = useMachineStore((s) => s.confirmPaperReady);
   const frameCheck = useMachineStore((s) => s.frameCheck);
   const setPen = useMachineStore((s) => s.setPen);
@@ -53,17 +58,10 @@ export const PaperChangeModal: React.FC = () => {
       const scale = cw / Math.max(1, paths.widthMm);
       ctx.save();
       ctx.scale(scale, scale);
-      ctx.strokeStyle = '#1B365D';
       ctx.lineWidth = Math.max(0.45, 0.8 / scale);
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      const { data, vertexCount } = paths;
-      for (let i = 0; i < vertexCount; i++) {
-        const b = i * 3;
-        if (data[b + 2] === 0) ctx.moveTo(data[b], data[b + 1]);
-        else ctx.lineTo(data[b], data[b + 1]);
-      }
-      ctx.stroke();
+      const pens = layoutPens(layout);
+      paintStrokes(ctx, paths, paths.strokeCount, '#1B365D', pens.length > 0 ? pens.map((p) => p.color) : null);
       ctx.restore();
     });
 
@@ -73,6 +71,8 @@ export const PaperChangeModal: React.FC = () => {
   }, [isOpen, layout, nextPage, ensurePagePaths]);
 
   if (!isOpen) return null;
+
+  const nextPen = jobPenChange ? jobPen : null;
 
   const pageCount = layout?.page_count ?? nextPage + 1;
   const doneStats = layout?.pages[completedPage]?.stats;
@@ -114,6 +114,11 @@ export const PaperChangeModal: React.FC = () => {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {nextPen && (
+                <div className="pen-needed" role="status">
+                  换纸时请同时换上 <PenTag pen={nextPen} /> 笔
+                </div>
+              )}
               <div
                 style={{
                   background: 'var(--bg-card)',
@@ -172,7 +177,7 @@ export const PaperChangeModal: React.FC = () => {
             disabled={machineState === 'FRAMING'}
             onClick={() => void confirmPaperReady(nextPage)}
           >
-            <CheckCircle2 size={14} /> 我已换好新纸，开始第 {nextPage + 1} 页
+            <CheckCircle2 size={14} /> {nextPen ? `已换好纸和「${nextPen.name}」笔` : '我已换好新纸'}，开始第 {nextPage + 1} 页
           </button>
         </div>
       </div>
