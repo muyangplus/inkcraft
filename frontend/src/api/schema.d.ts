@@ -4629,6 +4629,12 @@ export interface components {
         /** TextConfig */
         "TextConfig-Input": {
             /**
+             * Writing Direction
+             * @default horizontal
+             * @enum {string}
+             */
+            writing_direction?: "horizontal" | "vertical";
+            /**
              * Font Size Mm
              * @default 6
              */
@@ -4689,6 +4695,12 @@ export interface components {
         };
         /** TextConfig */
         "TextConfig-Output": {
+            /**
+             * Writing Direction
+             * @default horizontal
+             * @enum {string}
+             */
+            writing_direction: "horizontal" | "vertical";
             /**
              * Font Size Mm
              * @default 6
