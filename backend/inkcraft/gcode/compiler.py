@@ -5,13 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import math
 
-from inkcraft.api.schemas import ComposedPage, MachineProfile
+from inkcraft.api.schemas import ComposedPage, MachineProfile, StrokeItem
 from inkcraft.gcode.optimizer import (
     WorkspaceBoundsError,
     check_bounds,
     stroke_draw_time_s,
     trapezoidal_time_s,
 )
+from inkcraft.gcode.pens import PenRun
 from inkcraft.machine.geometry import make_frame, frame_page_to_machine, page_to_machine
 
 
@@ -28,9 +29,41 @@ class CompiledGcode:
     stroke_start_xy: dict[int, tuple[float, float]] = field(default_factory=dict)
     page_w_mm: float = 0.0
     page_h_mm: float = 0.0
+    pen_runs: list[PenRun] = field(default_factory=list)
 
     def to_text(self) -> str:
         return "\n".join(self.lines) + ("\n" if self.lines else "")
+
+    def to_download_text(self, pen_colors: list[str]) -> str:
+        """Text for other G-code senders, which stop at ``M0`` for each pen change.
+
+        The program sent to the machine has no ``M0``: there the job controller does the waiting.
+        """
+        if not pen_colors or not self.pen_runs:
+            return self.to_text()
+
+        def label(pen: int) -> str:
+            return f"pen {pen + 1} {pen_colors[pen]}" if pen < len(pen_colors) else f"pen {pen + 1}"
+
+        out = [f"(start with {label(self.pen_runs[0].pen)})"]
+        begin = 0
+        for run, following in zip(self.pen_runs, self.pen_runs[1:]):
+            out += self.lines[begin : run.end_line]
+            out += [f"(change to {label(following.pen)})", "M0"]
+            begin = run.end_line
+        out += self.lines[begin:]
+        return "\n".join(out) + "\n"
+
+    def run_at(self, stroke: int) -> PenRun | None:
+        """The pen run ``stroke`` belongs to; past the last stroke, the last run."""
+        found = None
+        for run in self.pen_runs:
+            if found is None or run.first_stroke <= stroke:
+                found = run
+        return found
+
+    def run_after(self, stroke: int) -> PenRun | None:
+        return next((r for r in self.pen_runs if r.first_stroke > stroke), None)
 
 
 def _fmt_dwell(dwell_ms: int) -> str | None:
@@ -121,25 +154,32 @@ def _segment_time_s(dist_mm: float, feed_mm_min: float, accel_mm_s2: float = 150
 
 
 def _fuse_touching_strokes(
-    strokes: list[list[float]], *, tol_mm: float = 0.02
-) -> list[list[float]]:
-    """Merge consecutive strokes whose endpoints coincide within ``tol_mm`` to avoid redundant pen lifts."""
-    fused: list[list[float]] = []
-    for pts in strokes:
+    strokes: list[StrokeItem], *, tol_mm: float = 0.02
+) -> list[tuple[int, list[float]]]:
+    """``(pen, points)`` per stroke, after merging consecutive ones of the same pen that touch
+    within ``tol_mm``, which avoids redundant pen lifts."""
+    fused: list[tuple[int, list[float]]] = []
+    for item in strokes:
+        pts = item.pts
         if len(pts) < 4:
             continue
         if fused:
-            prev = fused[-1]
-            if math.hypot(pts[0] - prev[-2], pts[1] - prev[-1]) <= tol_mm:
-                fused[-1] = prev + list(pts[2:])
+            prev_pen, prev = fused[-1]
+            if prev_pen == item.pen and math.hypot(pts[0] - prev[-2], pts[1] - prev[-1]) <= tol_mm:
+                fused[-1] = (prev_pen, prev + list(pts[2:]))
                 continue
-        fused.append(list(pts))
+        fused.append((item.pen, list(pts)))
     return fused
 
 
 def page_stroke_count(page: ComposedPage) -> int:
     """Number of pen-down strokes ``page`` compiles to (stroke indices in jobs refer to these)."""
-    return len(_fuse_touching_strokes([s.pts for s in page.strokes]))
+    return len(_fuse_touching_strokes(page.strokes))
+
+
+def page_stroke_pens(page: ComposedPage) -> list[int]:
+    """Pen of every stroke counted by :func:`page_stroke_count`."""
+    return [pen for pen, _ in _fuse_touching_strokes(page.strokes)]
 
 
 def compile_page_gcode(
@@ -190,9 +230,28 @@ def compile_page_gcode(
         z_down_t = _segment_time_s(z_dist, profile.pen.z_feed, accel_mm_s2=4000.0)
         z_up_t = _segment_time_s(z_dist, max(profile.pen.z_feed, 6000.0), accel_mm_s2=4000.0)
 
-    fused_strokes = _fuse_touching_strokes([s.pts for s in page.strokes], tol_mm=0.02)
+    fused_strokes = _fuse_touching_strokes(page.strokes, tol_mm=0.02)
 
-    for idx, pts in enumerate(fused_strokes):
+    pen_runs: list[PenRun] = []
+    run_pen, run_first = (fused_strokes[0][0] if fused_strokes else 0), 0
+    change_x, change_y = frame_page_to_machine(
+        frame, profile.pen_change_pos_mm.x, profile.pen_change_pos_mm.y
+    )
+
+    for idx, (pen, pts) in enumerate(fused_strokes):
+        if pen != run_pen:
+            # These lines belong to the stroke before them: -1 would read as the end of the page
+            # and make a resumed job skip every remaining pen.
+            for cmd in pen_up_commands(profile, include_dwell=False):
+                emit(cmd, idx - 1)
+            emit(f"G0 X{_fmt_coord(change_x)} Y{_fmt_coord(change_y)} F{feed_travel_int}", idx - 1)
+            td = math.hypot(change_x - cur_x, change_y - cur_y)
+            travel_mm += td
+            est_s += _segment_time_s(td, profile.feed_travel)
+            cur_x, cur_y = change_x, change_y
+            pen_runs.append(PenRun(run_pen, run_first, len(lines)))
+            run_pen, run_first = pen, idx
+
         x0, y0 = frame_page_to_machine(frame, pts[0], pts[1])
         stroke_to_line[idx] = len(lines)
         stroke_start_xy[idx] = (round(x0, 3), round(y0, 3))
@@ -263,6 +322,9 @@ def compile_page_gcode(
     travel_mm += td
     est_s += _segment_time_s(td, profile.feed_travel)
 
+    if fused_strokes:
+        pen_runs.append(PenRun(run_pen, run_first, len(lines)))
+
     return CompiledGcode(
         lines=lines,
         line_to_stroke=line_to_stroke,
@@ -273,6 +335,7 @@ def compile_page_gcode(
         stroke_start_xy=stroke_start_xy,
         page_w_mm=float(page.width_mm),
         page_h_mm=float(page.height_mm),
+        pen_runs=pen_runs,
     )
 
 
