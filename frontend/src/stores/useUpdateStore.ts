@@ -30,12 +30,28 @@ interface UpdateStoreState {
 
 const toast = (message: string, tone: 'info' | 'success' | 'warn' | 'error') =>
   useViewportStore.getState().pushToast(message, tone);
+
+// Reading or writing throws where the browser blocks site data
+function readStored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function store(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Then it only lasts until the page is reloaded.
+  }
+}
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
   status: null,
   installing: false,
-  dismissedVersion: localStorage.getItem(DISMISSED_KEY),
+  dismissedVersion: readStored(DISMISSED_KEY),
   installedNotes: null,
 
   applyStatus: (status) => set({ status }),
@@ -73,8 +89,14 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
     try {
       const status = await restClient.checkUpdates();
       set({ status });
-      if (status.latest_version) get().openOffer();
-      else toast('没有可用的新版本', 'success');
+      if (!status.latest_version) {
+        toast('没有可用的新版本', 'success');
+        return;
+      }
+      // The check may take a while; a window opened since then may hold unsaved input
+      const { activeModal } = useViewportStore.getState();
+      if (activeModal === null || activeModal === 'about') get().openOffer();
+      else toast(`发现新版本 ${status.latest_version}，可在设置里查看`, 'info');
     } catch (err) {
       toast(messageOf(err), 'error');
     }
@@ -99,7 +121,7 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
   },
 
   dismiss: (version) => {
-    localStorage.setItem(DISMISSED_KEY, version);
+    store(DISMISSED_KEY, version);
     set({ dismissedVersion: version });
   },
 
@@ -121,9 +143,9 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
   announceInstalled: async () => {
     const { status } = get();
     if (!status) return;
-    const from = localStorage.getItem(LAST_VERSION_KEY);
+    const from = readStored(LAST_VERSION_KEY);
     const current = status.current_version;
-    localStorage.setItem(LAST_VERSION_KEY, current);
+    store(LAST_VERSION_KEY, current);
     if (!from || from === current) return;
     try {
       const { releases } = await restClient.getChangelog(from);
