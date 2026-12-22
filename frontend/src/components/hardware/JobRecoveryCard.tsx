@@ -8,6 +8,7 @@ export const JobRecoveryCard: React.FC = () => {
   const job = useMachineStore((s) => s.recoverableJob);
   const activeJobId = useMachineStore((s) => s.activeJobId);
   const machineState = useMachineStore((s) => s.machineState);
+  const aligned = useMachineStore((s) => s.aligned);
   const busy = useMachineStore((s) => s.busyAction !== null);
   const moveToBreakpoint = useMachineStore((s) => s.moveToBreakpoint);
   const recoverJob = useMachineStore((s) => s.recoverJob);
@@ -24,7 +25,9 @@ export const JobRecoveryCard: React.FC = () => {
   const freshPage = job.stroke_index === 0;
   const parsed = Number(strokeNo);
   const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= job.stroke_total;
-  const ready = machineState === 'IDLE' && !busy && valid;
+  // The rest of the page only meets what is written if the sheet is located the same way
+  const placed = job.aligned === aligned;
+  const ready = machineState === 'IDLE' && !busy && valid && placed;
 
   return (
     <div className="section-card job-recovery" role="region" aria-label="断点续写">
@@ -49,8 +52,14 @@ export const JobRecoveryCard: React.FC = () => {
               : '排除故障并解锁写字机'}
         </li>
         <li>{freshPage ? '放好新纸' : '确认原来的纸没有移动过'}，把笔尖移到纸张左上角并「设为 0 点」</li>
+        {job.aligned && (
+          <li>{aligned ? '已重新对位' : '这次作业用了套打对位：在下方「套打对位」里重新对好两个点'}</li>
+        )}
         <li>点「移至断点」，核对笔尖位置后续写</li>
       </ol>
+      {!job.aligned && aligned && (
+        <div className="calibration-warn">这次作业没有用套打对位，请先清除对位再续写。</div>
+      )}
       {!freshPage && (
         <label className="job-recovery-stroke">
           从第

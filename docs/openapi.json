@@ -3165,6 +3165,164 @@
         }
       }
     },
+    "/api/v1/machine/alignment": {
+      "get": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Get Alignment",
+        "description": "Recorded marks, what they give, and the alignment in force.",
+        "operationId": "get_alignment_api_v1_machine_alignment_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlignmentResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Alignment Api V1 Machine Alignment Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Clear Alignment",
+        "operationId": "clear_alignment_api_v1_machine_alignment_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlignmentResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Clear Alignment Api V1 Machine Alignment Delete"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/alignment/marks/{index}": {
+      "put": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Record Mark",
+        "description": "The pen stands on this page point now: record where that is (index 0 or 1), then lift it.",
+        "operationId": "record_mark_api_v1_machine_alignment_marks__index__put",
+        "parameters": [
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlignmentMarkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Record Mark Api V1 Machine Alignment Marks  Index  Put",
+                  "$ref": "#/components/schemas/AlignmentResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/alignment/confirm": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Confirm Alignment",
+        "description": "Use the result of the two marks until the work zero changes or it is cleared.",
+        "operationId": "confirm_alignment_api_v1_machine_alignment_confirm_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlignmentResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Confirm Alignment Api V1 Machine Alignment Confirm Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/machine/calibration": {
       "get": {
         "tags": [
@@ -4313,6 +4471,168 @@
           "writer"
         ],
         "title": "ActiveWriterResponse"
+      },
+      "AlignmentMarkRequest": {
+        "properties": {
+          "x_mm": {
+            "type": "number",
+            "title": "X Mm"
+          },
+          "y_mm": {
+            "type": "number",
+            "title": "Y Mm"
+          },
+          "page_width_mm": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "Page Width Mm"
+          },
+          "page_height_mm": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "Page Height Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x_mm",
+          "y_mm",
+          "page_width_mm",
+          "page_height_mm"
+        ],
+        "title": "AlignmentMarkRequest",
+        "description": "A point of the page (mm, from its top-left corner) the pen has been moved onto."
+      },
+      "AlignmentMarkResponse": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "page": {
+            "$ref": "#/components/schemas/Vec2-Output"
+          },
+          "machine": {
+            "$ref": "#/components/schemas/Vec2-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "page",
+          "machine"
+        ],
+        "title": "AlignmentMarkResponse"
+      },
+      "AlignmentResponse": {
+        "properties": {
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/AlignmentMarkResponse"
+            },
+            "type": "array",
+            "title": "Marks"
+          },
+          "page_mm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Vec2-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlignmentResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlignmentResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "marks",
+          "page_mm",
+          "result",
+          "error",
+          "active"
+        ],
+        "title": "AlignmentResponse",
+        "description": "``result`` or ``error`` is set once both marks are recorded; ``active`` is what is in force."
+      },
+      "AlignmentResult": {
+        "properties": {
+          "page_mm": {
+            "$ref": "#/components/schemas/Vec2-Output"
+          },
+          "offset_mm": {
+            "$ref": "#/components/schemas/Vec2-Output"
+          },
+          "rotation_deg": {
+            "type": "number",
+            "title": "Rotation Deg"
+          },
+          "turned_deg": {
+            "type": "number",
+            "title": "Turned Deg"
+          },
+          "page_distance_mm": {
+            "type": "number",
+            "title": "Page Distance Mm"
+          },
+          "measured_distance_mm": {
+            "type": "number",
+            "title": "Measured Distance Mm"
+          },
+          "residual_mm": {
+            "type": "number",
+            "title": "Residual Mm"
+          },
+          "needs_size_calibration": {
+            "type": "boolean",
+            "title": "Needs Size Calibration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_mm",
+          "offset_mm",
+          "rotation_deg",
+          "turned_deg",
+          "page_distance_mm",
+          "measured_distance_mm",
+          "residual_mm",
+          "needs_size_calibration"
+        ],
+        "title": "AlignmentResult"
       },
       "ApiErrorBody": {
         "properties": {
@@ -8778,6 +9098,14 @@
             ],
             "title": "Work Zero"
           },
+          "aligned": {
+            "type": "boolean",
+            "title": "Aligned"
+          },
+          "alignment_marks": {
+            "type": "integer",
+            "title": "Alignment Marks"
+          },
           "framing_kind": {
             "anyOf": [
               {
@@ -8812,6 +9140,8 @@
           "report_inches",
           "grbl_version",
           "work_zero",
+          "aligned",
+          "alignment_marks",
           "framing_kind"
         ],
         "title": "MachineStatusResponse"
@@ -11113,6 +11443,10 @@
           "interrupted_at": {
             "type": "string",
             "title": "Interrupted At"
+          },
+          "aligned": {
+            "type": "boolean",
+            "title": "Aligned"
           }
         },
         "type": "object",
@@ -11125,7 +11459,8 @@
           "stroke_index",
           "stroke_total",
           "remaining_pages",
-          "interrupted_at"
+          "interrupted_at",
+          "aligned"
         ],
         "title": "RecoverableJob",
         "description": "An interrupted job that can be continued from its breakpoint. Indices are 0-based."

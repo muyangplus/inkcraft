@@ -165,7 +165,7 @@ class TelemetrySocket {
         // 1. Always push to zero-rerender transient bus (10Hz)
         telemetryBus.publishStatus(status);
         // 2. Only notify React Zustand store when low-frequency discrete state changes
-        const key = `${status.machine_state}|${status.job_state ?? ''}|${status.grbl_state}|${status.pen}|${status.mock}|${status.alarm_code ?? ''}|${status.work_zero}|${status.framing_kind ?? ''}`;
+        const key = `${status.machine_state}|${status.job_state ?? ''}|${status.grbl_state}|${status.pen}|${status.mock}|${status.alarm_code ?? ''}|${status.work_zero}|${status.framing_kind ?? ''}|${status.aligned}|${status.alignment_marks}`;
         if (key !== this.lastDiscreteKey) {
           this.lastDiscreteKey = key;
           this.handlers.onMachineDiscreteChange?.(status);

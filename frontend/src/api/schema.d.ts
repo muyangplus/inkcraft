@@ -1052,6 +1052,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/machine/alignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Alignment
+         * @description Recorded marks, what they give, and the alignment in force.
+         */
+        get: operations["get_alignment_api_v1_machine_alignment_get"];
+        put?: never;
+        post?: never;
+        /** Clear Alignment */
+        delete: operations["clear_alignment_api_v1_machine_alignment_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/alignment/marks/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record Mark
+         * @description The pen stands on this page point now: record where that is (index 0 or 1), then lift it.
+         */
+        put: operations["record_mark_api_v1_machine_alignment_marks__index__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/alignment/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Alignment
+         * @description Use the result of the two marks until the work zero changes or it is cleared.
+         */
+        post: operations["confirm_alignment_api_v1_machine_alignment_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/machine/calibration": {
         parameters: {
             query?: never;
@@ -1523,6 +1584,57 @@ export interface components {
         /** ActiveWriterResponse */
         ActiveWriterResponse: {
             writer: components["schemas"]["HwFontMeta"] | null;
+        };
+        /**
+         * AlignmentMarkRequest
+         * @description A point of the page (mm, from its top-left corner) the pen has been moved onto.
+         */
+        AlignmentMarkRequest: {
+            /** X Mm */
+            x_mm: number;
+            /** Y Mm */
+            y_mm: number;
+            /** Page Width Mm */
+            page_width_mm: number;
+            /** Page Height Mm */
+            page_height_mm: number;
+        };
+        /** AlignmentMarkResponse */
+        AlignmentMarkResponse: {
+            /** Index */
+            index: number;
+            page: components["schemas"]["Vec2-Output"];
+            machine: components["schemas"]["Vec2-Output"];
+        };
+        /**
+         * AlignmentResponse
+         * @description ``result`` or ``error`` is set once both marks are recorded; ``active`` is what is in force.
+         */
+        AlignmentResponse: {
+            /** Marks */
+            marks: components["schemas"]["AlignmentMarkResponse"][];
+            page_mm: components["schemas"]["Vec2-Output"] | null;
+            result: components["schemas"]["AlignmentResult"] | null;
+            /** Error */
+            error: string | null;
+            active: components["schemas"]["AlignmentResult"] | null;
+        };
+        /** AlignmentResult */
+        AlignmentResult: {
+            page_mm: components["schemas"]["Vec2-Output"];
+            offset_mm: components["schemas"]["Vec2-Output"];
+            /** Rotation Deg */
+            rotation_deg: number;
+            /** Turned Deg */
+            turned_deg: number;
+            /** Page Distance Mm */
+            page_distance_mm: number;
+            /** Measured Distance Mm */
+            measured_distance_mm: number;
+            /** Residual Mm */
+            residual_mm: number;
+            /** Needs Size Calibration */
+            needs_size_calibration: boolean;
         };
         /** ApiErrorBody */
         ApiErrorBody: {
@@ -3491,6 +3603,10 @@ export interface components {
              * @enum {string}
              */
             work_zero: "unknown" | "set" | "stale";
+            /** Aligned */
+            aligned: boolean;
+            /** Alignment Marks */
+            alignment_marks: number;
             /** Framing Kind */
             framing_kind: ("frame" | "size_lines" | "pen_trial") | null;
         };
@@ -4478,6 +4594,8 @@ export interface components {
             remaining_pages: number[];
             /** Interrupted At */
             interrupted_at: string;
+            /** Aligned */
+            aligned: boolean;
         };
         /** ReleaseNotes */
         ReleaseNotes: {
@@ -7692,6 +7810,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MacroRunResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_alignment_api_v1_machine_alignment_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    clear_alignment_api_v1_machine_alignment_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    record_mark_api_v1_machine_alignment_marks__index__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlignmentMarkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    confirm_alignment_api_v1_machine_alignment_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
                 };
             };
             /** @description Request rejected */

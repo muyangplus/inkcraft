@@ -39,6 +39,12 @@ def zero_effect(command: str) -> WorkZero | None:
     return None
 
 
+def changes_coordinates(command: str) -> bool:
+    """Whether a line moves the XY work zero or changes what a millimetre is."""
+    setting = parse_setting_line(command)
+    return (setting is not None and setting[0] in STEP_KEYS) or zero_effect(command) is not None
+
+
 @dataclass(frozen=True)
 class SizeDrawing:
     """The lines on the paper: how long they should be, and the steps they were drawn with."""
@@ -62,7 +68,11 @@ class _ControllerCalibrationMixin:
     # ------------------------------------------------------------------
 
     def _set_work_zero(self, state: WorkZero, reason: str) -> None:
-        """Record that the XY work zero was set, lost or invalidated."""
+        """Record that the XY work zero was set, lost or invalidated.
+
+        Every one of these also ends the alignment, which was measured from the previous zero.
+        """
+        self._invalidate_alignment(reason)
         with self._state_lock:
             if state == "unknown" and self._work_zero == "stale":
                 return  # Still needs a new zero, and for the more serious reason.
@@ -82,9 +92,9 @@ class _ControllerCalibrationMixin:
             return
         effect = zero_effect(command)
         if effect == "set" and not accepted:
-            return
+            effect = "unknown"  # It may have been carried out all the same.
         if effect is not None:
-            self._set_work_zero(effect, "执行了改变坐标系的指令")
+            self._set_work_zero(effect, "设置了新的 0 点" if effect == "set" else "执行了改变坐标系的指令")
 
     def _steps_changed(self) -> None:
         self._set_work_zero("stale", "固件步数已改变")
@@ -242,5 +252,6 @@ __all__ = [
     "SizeDrawing",
     "WorkZero",
     "_ControllerCalibrationMixin",
+    "changes_coordinates",
     "zero_effect",
 ]

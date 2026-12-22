@@ -61,9 +61,18 @@ class _ControllerJobsMixin:
                     else 0
                 )
                 prof = self._profile
-                auto_zero = prof.auto_zero_on_start and recover_from_stroke is None
+                alignment = self._alignment
+                # A new zero here would move the sheet away from where it was just measured.
+                auto_zero = (
+                    prof.auto_zero_on_start and recover_from_stroke is None and alignment is None
+                )
                 if not auto_zero:
                     self._require_fresh_zero()
+                current = alignment.alignment_id if alignment is not None else None
+                if any(compiled_pages[p].alignment_id != current for p in page_indices):
+                    raise MachineStateError("准备过程中纸张对位发生了变化，请核对后重新开始")
+                if alignment is not None:
+                    self._require_no_offset_gcode(prof)
                 start_stroke = recover_from_stroke or 0
                 first_page = compiled_pages[page_indices[start_pos]]
                 if start_stroke != 0 and start_stroke not in first_page.stroke_to_line:
@@ -78,6 +87,7 @@ class _ControllerJobsMixin:
                     current_pos_in_list=start_pos,
                     resume_line_idx=first_page.stroke_to_line.get(start_stroke, 0) if start_stroke else 0,
                     resume_stroke_idx=start_stroke,
+                    aligned=alignment is not None,
                 )
                 self._job = job
                 self._streamer.reset()  # A stale acknowledged line must not pass for this page's.
@@ -95,6 +105,7 @@ class _ControllerJobsMixin:
                     state=JobState.STREAMING.value,
                     page_indices=job.page_indices,
                     current_page_index=job.current_page_index,
+                    aligned=job.aligned,
                 )
                 if start_stroke:
                     # A second interruption before any progress must not lose the breakpoint.
@@ -347,7 +358,7 @@ class _ControllerJobsMixin:
                     )
                 prof = self._profile
 
-            pcx, pcy = self._page_to_machine(prof.pen_change_pos_mm.x, prof.pen_change_pos_mm.y)
+            pcx, pcy = self._parking_to_machine(prof.pen_change_pos_mm.x, prof.pen_change_pos_mm.y)
             cmds = list(pen_up_commands(prof))
             cmds.append(f"G0 X{pcx:.3f} Y{pcy:.3f} F{int(round(prof.feed_travel))}")
             self._send_sync_lines(cmds, timeout=5.0)
@@ -512,7 +523,7 @@ class _ControllerJobsMixin:
 
             if self._transport is not None and self._transport.is_open() and not self._estop_event.is_set():
                 try:
-                    ppx, ppy = self._page_to_machine(
+                    ppx, ppy = self._parking_to_machine(
                         prof.paper_change_pos_mm.x, prof.paper_change_pos_mm.y
                     )
                     cmds = list(pen_up_commands(prof))

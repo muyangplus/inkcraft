@@ -471,6 +471,22 @@ export const restClient = {
     });
   },
 
+  getAlignment() {
+    return call('get', '/api/v1/machine/alignment', {});
+  },
+
+  recordAlignmentMark(index: number, body: Schemas['AlignmentMarkRequest']) {
+    return call('put', '/api/v1/machine/alignment/marks/{index}', { path: { index }, body });
+  },
+
+  confirmAlignment() {
+    return call('post', '/api/v1/machine/alignment/confirm', {});
+  },
+
+  clearAlignment() {
+    return call('delete', '/api/v1/machine/alignment', {});
+  },
+
   runMachineMacro(index: number) {
     return call('post', '/api/v1/machine/macros/{index}/run', { path: { index } });
   },

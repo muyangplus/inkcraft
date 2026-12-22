@@ -115,6 +115,9 @@ export interface MachineStoreState {
   workZero: WorkZero;
   /** What a FRAMING machine is doing: only 'frame' follows the page outline. */
   framingKind: FramingKind | null;
+  /** Pages are placed by two marks on the sheet, see useAlignmentStore. */
+  aligned: boolean;
+  alignmentMarks: number;
 
   // Active job metadata
   activeJobId: string | null;
@@ -200,6 +203,8 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
   lastAlarmMessage: null,
   workZero: 'unknown',
   framingKind: null,
+  aligned: false,
+  alignmentMarks: 0,
 
   activeJobId: null,
   activeJobPageIndex: 0,
@@ -227,6 +232,8 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       alarmCode: status.alarm_code,
       workZero: status.work_zero,
       framingKind: status.framing_kind,
+      aligned: status.aligned,
+      alignmentMarks: status.alignment_marks,
       lastAlarmMessage:
         status.machine_state === 'IDLE' ? null : s.lastAlarmMessage,
     }));
@@ -329,6 +336,11 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
   },
 
   handleAlarm: (alarm) => {
+    // A notice for the operator; the machine itself is fine.
+    if (alarm.code === 'ALIGNMENT_CLEARED') {
+      useViewportStore.getState().pushToast(alarm.message, 'warn');
+      return;
+    }
     set({
       alarmCode: alarm.code,
       lastAlarmMessage: alarm.message,

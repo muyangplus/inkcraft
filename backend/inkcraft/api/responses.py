@@ -421,6 +421,10 @@ class MachineStatusResponse(MachineStateResponse):
     grbl_version: str
     # "stale": the steps changed, so the pen has to be zeroed again before writing
     work_zero: Literal["unknown", "set", "stale"]
+    # Pages are placed by two marks instead of the profile's offset and rotation
+    aligned: bool
+    # How many marks of a new alignment have been recorded (0-2)
+    alignment_marks: int
     # What a FRAMING machine is doing
     framing_kind: Literal["frame", "size_lines", "pen_trial"] | None
 
@@ -488,6 +492,35 @@ class GrblSettingsResponse(BaseModel):
 class GrblSettingsWriteResponse(BaseModel):
     written: list[str]
     settings: dict[str, float]
+
+
+class AlignmentMarkResponse(BaseModel):
+    index: int
+    page: Vec2
+    machine: Vec2
+
+
+class AlignmentResult(BaseModel):
+    page_mm: Vec2
+    offset_mm: Vec2
+    rotation_deg: float
+    # Rotation compared with the profile's own
+    turned_deg: float
+    page_distance_mm: float
+    measured_distance_mm: float
+    # How far each mark is missed
+    residual_mm: float
+    needs_size_calibration: bool
+
+
+class AlignmentResponse(BaseModel):
+    """``result`` or ``error`` is set once both marks are recorded; ``active`` is what is in force."""
+
+    marks: list[AlignmentMarkResponse]
+    page_mm: Vec2 | None
+    result: AlignmentResult | None
+    error: str | None
+    active: AlignmentResult | None
 
 
 class CalibrationAxis(BaseModel):
@@ -605,6 +638,8 @@ class RecoverableJob(BaseModel):
     stroke_total: int
     remaining_pages: list[int]
     interrupted_at: str
+    # Written with an alignment, which has to be measured again before going on
+    aligned: bool
 
 
 class CurrentJobResponse(BaseModel):

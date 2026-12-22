@@ -34,8 +34,12 @@
 | POST | `/connect`、`/disconnect` | `port` 为 `auto` 时自动识别 CH340/CP210x/FTDI 等；连接后读取 `$$` |
 | GET / PUT | `/grbl-settings` | 读取固件 `$$`（含版本、英寸上报、告警）/ 写入 `$N=值` |
 | GET | `/calibration` | 校准信息：线段长度范围、固件步数、试写档位、已画的图案 |
-| POST | `/calibration/size/draw`、`/preview`、`/apply`、`/restore` | 画标准线段、计算新步数、写入、恢复旧步数 |
-| POST | `/calibration/pen/draw`、`/apply` | 画试写网格、把选中的一格保存到档案 |
+| POST | `/calibration/size/draw`、`/calibration/size/preview`、`/calibration/size/apply`、`/calibration/size/restore` | 画标准线段、计算新步数、写入、恢复旧步数 |
+| POST | `/calibration/pen/draw`、`/calibration/pen/apply` | 画试写网格、把选中的一格保存到档案 |
+| GET | `/alignment` | 纸张对位：已记录的点、计算结果、生效中的对位 |
+| DELETE | `/alignment` | 清除对位 |
+| PUT | `/alignment/marks/{index}` | 记录笔尖所在的对位点（0 或 1），随后抬笔 |
+| POST | `/alignment/confirm` | 启用两点算出的对位 |
 | POST | `/macros/{index}/run` | 执行档案中的自定义宏 |
 | POST | `/jog`、`/jog/cancel`、`/zero`、`/goto-zero`、`/pen` | 点动（纸面方向）、取消点动、置零、回到零点、抬落笔 |
 | POST | `/move-to`、`/move-to-start`、`/frame`、`/home` | 移动到坐标、移至书写起点或续写断点、外框试跑、硬件回零 |
@@ -49,6 +53,6 @@
 * **纸面坐标**：毫米，原点在纸张左上角，x 向右、y 向下。排版、预览、外框、换笔位等全部使用纸面坐标。
 * **机器坐标**：GRBL 工作坐标（`G92` 置零后的 WPos）。由机台档案（`MachineProfile`）的
   `origin`（零点所在纸角）、`x_axis` / `y_axis`（机器正方向指向纸面哪一侧）、`swap_xy`、
-  `invert_x/y`（镜像）、`offset_mm`（整体偏移）、`rotation_deg`（绕纸面中心旋转）共同决定，实现见
+  `invert_x/y`（镜像）、`offset_mm`（整体偏移）、`rotation_deg`（绕纸面中心旋转）共同决定；套打对位生效时，后两项改用对位结果。实现见
   `backend/inkcraft/machine/geometry.py`。点动与工作区边界只使用原点、轴向与对调，不受偏移和旋转影响。
 * 前端状态中的 `page_pos` 为后端换算回纸面的笔尖位置；`wpos` 保持机器原始坐标。

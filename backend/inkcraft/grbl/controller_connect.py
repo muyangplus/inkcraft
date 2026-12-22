@@ -220,9 +220,10 @@ class _ControllerConnectMixin:
             if self.is_busy_with_job():
                 raise MachineStateError("有作业正在进行，请先中止作业再重新连接")
             self._shutdown_transport()
+            self._set_work_zero("unknown", "重新连接了写字机")
 
             with self._state_lock:
-                self._profile = profile
+                self._adopt_profile(profile)
                 self._port = port
                 self._baud = int(baud)
                 self._mock = bool(mock or port.upper() == "MOCK")

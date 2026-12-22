@@ -314,3 +314,45 @@
   color: var(--accent-primary);
   font-weight: 600;
 }
+
+/* ---- Locating a printed form by two marks ---- */
+.alignment-mark,
+.alignment-active {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-m);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.alignment-active {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.alignment-mark-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.alignment-mark-name {
+  white-space: nowrap;
+}
+
+.alignment-jog-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.section-card .calibration-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

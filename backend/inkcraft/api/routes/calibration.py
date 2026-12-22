@@ -210,7 +210,7 @@ async def _write_steps(
 
 
 def _stored_profile(ctx: AppContext) -> MachineProfile:
-    active = ctx.machine.profile
+    active = ctx.machine.base_profile
     return ctx.db.get_profile(active.profile_id) or active
 
 

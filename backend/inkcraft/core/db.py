@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     progress_json      TEXT,
     error_message      TEXT,
     created_at         TEXT NOT NULL,
-    updated_at         TEXT NOT NULL
+    updated_at         TEXT NOT NULL,
+    aligned            INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS job_checkpoints (
@@ -108,6 +109,9 @@ class Database:
             self._conn.execute("PRAGMA synchronous = NORMAL")
             self._conn.execute("PRAGMA foreign_keys = ON")
             self._conn.executescript(SCHEMA_SQL)
+            # Databases from before the paper alignment lack this column.
+            if "aligned" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(jobs)")}:
+                self._conn.execute("ALTER TABLE jobs ADD COLUMN aligned INTEGER NOT NULL DEFAULT 0")
             self._conn.commit()
         if default_profiles_path is not None:
             self.seed_profiles(default_profiles_path)
@@ -389,6 +393,7 @@ class Database:
         state: str,
         page_indices: list[int],
         current_page_index: int = 0,
+        aligned: bool = False,
     ) -> None:
         now = _utc_now()
         with self._lock:
@@ -397,8 +402,8 @@ class Database:
                 INSERT INTO jobs
                     (job_id, layout_id, profile_id, state, page_indices_json,
                      current_page_index, last_stroke_index, last_line_acked,
-                     created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+                     created_at, updated_at, aligned)
+                VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)
                 """,
                 (
                     job_id,
@@ -409,6 +414,7 @@ class Database:
                     current_page_index,
                     now,
                     now,
+                    int(aligned),
                 ),
             )
             self._conn.commit()
@@ -483,6 +489,7 @@ class Database:
                 "error_message": row["error_message"],
                 "created_at": row["created_at"],
                 "updated_at": row["updated_at"],
+                "aligned": bool(row["aligned"]),
             }
 
     def save_checkpoint(

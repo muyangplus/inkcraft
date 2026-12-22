@@ -32,6 +32,7 @@ class ActiveJobContext:
     last_checkpoint_stroke: int = -1
     last_checkpoint_at: float = 0.0
     last_progress: dict[str, Any] = field(default_factory=dict)
+    aligned: bool = False
 
     @property
     def current_page_index(self) -> int:

@@ -24,6 +24,7 @@ export type FramingKind = NonNullable<Schemas['MachineStatusResponse']['framing_
 export type WorkZero = Schemas['MachineStatusResponse']['work_zero'];
 export type CalibrationState = Schemas['CalibrationResponse'];
 export type PenTrialGrid = Schemas['PenTrialGrid'];
+export type AlignmentState = Schemas['AlignmentResponse'];
 export type StepCorrection = Schemas['StepCorrection'];
 
 export interface WsEnvelope<T extends string = string, D = unknown> {
@@ -51,6 +52,10 @@ export interface MachineStatusData {
   report_inches?: boolean;
   work_zero: WorkZero;
   framing_kind: FramingKind | null;
+  /** Pages are placed by two marks on the sheet, not only by the zero point. */
+  aligned: boolean;
+  /** Marks recorded so far for the next alignment (0-2). */
+  alignment_marks: number;
 }
 
 export type JobProgressData = Schemas['JobProgressData'];

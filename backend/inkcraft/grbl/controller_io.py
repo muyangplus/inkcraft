@@ -377,11 +377,17 @@ class _ControllerIOMixin:
 
         if parsed.kind == "welcome":
             ver = _VERSION_RE.search(parsed.raw)
+            unexpected = not self._is_resetting() and self.machine_state not in (
+                MachineState.CONNECTING,
+                MachineState.DISCONNECTED,
+            )
             with self._rx_cond:
                 self._welcome_count += 1
                 if ver:
                     self._grbl_version = ver.group(1)
                 self._rx_cond.notify_all()
+            if unexpected:  # The board restarted by itself, and G92 does not survive that.
+                self._set_work_zero("unknown", "控制板已重启")
             return
 
         if parsed.kind == "error":
@@ -445,6 +451,8 @@ class _ControllerIOMixin:
     # ------------------------------------------------------------------
 
     def _page_dims(self) -> tuple[float, float]:
+        if self._alignment is not None:
+            return self._alignment.page_w, self._alignment.page_h
         job = self._job
         if job is not None:
             comp = job.current_compiled
@@ -457,6 +465,11 @@ class _ControllerIOMixin:
     def _page_to_machine(self, x: float, y: float) -> tuple[float, float]:
         w, h = self._page_dims()
         return page_to_machine(x, y, w, h, self._profile)
+
+    def _parking_to_machine(self, x: float, y: float) -> tuple[float, float]:
+        """Parking places belong to the machine: they do not follow a sheet that lies askew."""
+        w, h = self._page_dims()
+        return page_to_machine(x, y, w, h, self._base_profile)
 
     def _machine_to_page(self, mx: float, my: float) -> tuple[float, float]:
         w, h = self._page_dims()

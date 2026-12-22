@@ -639,6 +639,15 @@ class ApplyPenTrialRequest(ContractModel):
     feed_index: int = Field(ge=0)
 
 
+class AlignmentMarkRequest(ContractModel):
+    """A point of the page (mm, from its top-left corner) the pen has been moved onto."""
+
+    x_mm: float
+    y_mm: float
+    page_width_mm: float = Field(ge=50.0, le=2000.0)
+    page_height_mm: float = Field(ge=50.0, le=2000.0)
+
+
 class CreateJobRequest(ContractModel):
     layout_id: str
     page_indices: list[int] | None = None

@@ -4,6 +4,7 @@ import { useGlobalShortcuts } from '../../hooks/useGlobalShortcuts';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore, type WorkspaceView } from '../../stores/useViewportStore';
+import { AlignmentBadge } from '../hardware/AlignmentCard';
 import { machineLedClass, machineStateLabel } from '../../utils/machineLabels';
 
 const VIEWS: Array<{ id: WorkspaceView; label: string; title: string }> = [
@@ -113,6 +114,8 @@ export const TopCommandBar: React.FC = () => {
             后端断线，重连中 {wsReconnectAttempt || 1}
           </span>
         )}
+
+        <AlignmentBadge />
 
         {appMode === 'demo' && (
           <button
