@@ -61,12 +61,16 @@ def locate_resume_point(
     hit = next(i for i, d in enumerate(dists) if d <= best + _MATCH_TOL_MM)
 
     stroke, _, seg_end = segments[hit]
+    # Standing where the travel to a stroke ends, its pen-down may still be pending. That matters for
+    # dots, which are too short to tell their start from their end.
+    only_travelled = hit == 0 or segments[hit - 1][0] != stroke
     left_mm = math.dist(wpos_xy, seg_end) + sum(
         math.dist(a, b) for s, a, b in segments[hit + 1 :] if s == stroke
     )
     # Only a stroke whose drawing moves were all queued can be finished.
     fully_queued = acked_line + 1 >= len(compiled.lines) or _stroke_at(compiled, acked_line + 1) > stroke
-    if left_mm <= best + 2 * _MATCH_TOL_MM and fully_queued and stroke < len(compiled.stroke_to_line):
+    finished = not only_travelled and left_mm <= best + 2 * _MATCH_TOL_MM
+    if finished and fully_queued and stroke < len(compiled.stroke_to_line):
         stroke += 1
     return stroke, _stroke_line(compiled, stroke)
 

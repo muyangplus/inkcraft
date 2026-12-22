@@ -9,6 +9,7 @@ export const EstopRecoveryBanner: React.FC = () => {
   const unlock = useMachineStore((s) => s.unlock);
   const zeroXY = useMachineStore((s) => s.zeroXY);
   const busyAction = useMachineStore((s) => s.busyAction);
+  const recoverable = useMachineStore((s) => s.recoverableJob !== null);
 
   if (machineState === 'ESTOPPED') {
     return (
@@ -16,8 +17,8 @@ export const EstopRecoveryBanner: React.FC = () => {
         <div className="row-gap">
           <ShieldAlert size={15} />
           <span>
-            <strong>已触发紧急停止（0x18 软复位 + 强制抬笔）</strong> — 步进位置可能已丢失，禁止直接续写。
-            请清理笔头与纸张障碍后执行 <code className="mono">$X</code> 解锁并重新归零。
+            <strong>已触发紧急停止（0x18 软复位 + 强制抬笔）</strong> — 步进位置可能已丢失。
+            请先清理笔头与纸张障碍并解锁，把笔尖移到纸张左上角重新设 0 点，之后才能从断点续写。
           </span>
         </div>
         <div className="row-gap">
@@ -28,16 +29,19 @@ export const EstopRecoveryBanner: React.FC = () => {
           >
             <Unlock size={12} /> $X 解除锁定
           </button>
-          <button
-            className="btn btn-sm"
-            disabled={busyAction === 'unlock'}
-            onClick={async () => {
-              await unlock();
-              await zeroXY();
-            }}
-          >
-            <RotateCcw size={12} /> 解锁并设当前点为原点
-          </button>
+          {/* Zeroing where the pen stopped would shift the rest of an interrupted page. */}
+          {!recoverable && (
+            <button
+              className="btn btn-sm"
+              disabled={busyAction === 'unlock'}
+              onClick={async () => {
+                await unlock();
+                await zeroXY();
+              }}
+            >
+              <RotateCcw size={12} /> 解锁并设当前点为原点
+            </button>
+          )}
         </div>
       </div>
     );

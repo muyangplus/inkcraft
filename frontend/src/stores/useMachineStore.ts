@@ -655,12 +655,16 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
 
   estop: async () => {
     // Dual-channel immediate E-STOP: WS lowest latency + REST guaranteed fallback
-    telemetrySocket.sendEstop();
+    const sentOverSocket = telemetrySocket.sendEstop();
     set({ machineState: 'ESTOPPED' });
     try {
-      await restClient.estopMachine();
+      const res = await restClient.estopMachine();
+      set({ machineState: res.machine_state });
     } catch {
-      // WS channel already triggered
+      if (sentOverSocket) return;
+      // Neither channel got through: never let the screen claim that the machine has stopped.
+      set({ machineState: 'ERROR', lastAlarmMessage: '急停没有送达，请立即切断写字机电源' });
+      useViewportStore.getState().pushToast('急停没有送达：后端没有响应，请立即切断写字机电源', 'error');
     }
   },
 

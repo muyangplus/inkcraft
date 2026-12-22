@@ -8,7 +8,13 @@ import time
 from typing import Any
 
 from inkcraft.gcode.compiler import pen_up_commands
-from inkcraft.grbl.controller_types import JobState, MachineProfile, MachineState, Vec3
+from inkcraft.grbl.controller_types import (
+    JobState,
+    MachineProfile,
+    MachineState,
+    MachineStateError,
+    Vec3,
+)
 from inkcraft.grbl.parser import parse_build_info
 from inkcraft.grbl.streamer import CharacterCountingStreamer
 from inkcraft.grbl.transport import list_serial_ports
@@ -202,6 +208,8 @@ class _ControllerConnectMixin:
     ) -> dict[str, Any]:
         port = self.resolve_port(port, bool(mock))
         with self._op_lock:
+            if self.is_busy_with_job():
+                raise MachineStateError("有作业正在进行，请先中止作业再重新连接")
             self._shutdown_transport()
 
             with self._state_lock:
@@ -217,6 +225,7 @@ class _ControllerConnectMixin:
                 self._grbl_settings = {}
                 self._report_scale = 1.0
                 self._report_scale_pending = False
+                self._lost_z_offset = None
                 self._mpos = Vec3()
                 self._wpos = Vec3()
                 self._wco = Vec3()
@@ -308,9 +317,12 @@ class _ControllerConnectMixin:
             self._read_grbl_settings(profile)
             self._query_status_sync(timeout=0.5)
             with self._state_lock:
-                self._machine_state = (
-                    MachineState.ALARM if self._grbl_state == "Alarm" else MachineState.IDLE
-                )
+                if self._estop_event.is_set():
+                    self._machine_state = MachineState.ESTOPPED
+                elif self._machine_state == MachineState.CONNECTING:
+                    self._machine_state = (
+                        MachineState.ALARM if self._grbl_state == "Alarm" else MachineState.IDLE
+                    )
 
             if self.machine_state == MachineState.IDLE:
                 try:
@@ -337,8 +349,20 @@ class _ControllerConnectMixin:
 
     def disconnect(self) -> dict[str, Any]:
         with self._op_lock:
-            breakpoint_ = self._snapshot_breakpoint()
-            self._abort_event.set()
+            with self._state_lock:
+                breakpoint_ = self._snapshot_breakpoint()
+                in_motion = self._machine_state in (
+                    MachineState.RUNNING,
+                    MachineState.HOLDING,
+                    MachineState.FRAMING,
+                )
+                self._abort_event.set()
+            if in_motion:
+                # GRBL would go on drawing its queue after the port closes, then rest with the pen down.
+                try:
+                    self._halt_motion(self._profile)
+                except Exception as exc:
+                    logger.warning("Stopping before disconnect failed: %s", exc)
             self._shutdown_transport()
             self._save_breakpoint(breakpoint_)
             with self._state_lock:

@@ -142,7 +142,7 @@ export const AboutSettingsModal: React.FC = () => {
             </div>
             <div style={{ textAlign: 'right' }}>
               <div className="mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-primary)' }}>
-                v{health?.version ?? '1.0.0'}
+                {health ? `v${health.version}` : '版本未知'}
               </div>
               <div className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 Contract v{health?.contract_version ?? 1}

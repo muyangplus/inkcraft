@@ -42,6 +42,28 @@ async def ws_telemetry(websocket: WebSocket) -> None:
             msg = await sub.queue.get()
             await websocket.send_json(msg)
 
+    # Jogs wait for the machine, so they run beside the receiver: a later E-Stop or cancel must not
+    # queue behind them.
+    jogs: asyncio.Queue[tuple[float, float, float | None]] = asyncio.Queue()
+
+    def _drop_pending_jogs() -> None:
+        while not jogs.empty():
+            jogs.get_nowait()
+
+    async def _jogger() -> None:
+        while True:
+            dx, dy, feed = await jogs.get()
+            try:
+                await asyncio.to_thread(ctx.machine.jog, dx, dy, feed)
+            except Exception as exc:
+                _reject_jog(exc)
+
+    def _reject_jog(exc: Exception) -> None:
+        ctx.event_bus.publish(
+            "alarm",
+            {"code": "JOG_REJECTED", "message": str(exc), "severity": "warn"},
+        )
+
     async def _receiver() -> None:
         while True:
             payload = await websocket.receive_json()
@@ -72,22 +94,22 @@ async def ws_telemetry(websocket: WebSocket) -> None:
                     dx = float(data.get("dx", 0.0))
                     dy = float(data.get("dy", 0.0))
                     feed = float(data["feed"]) if "feed" in data and data["feed"] is not None else None
-                    await asyncio.to_thread(ctx.machine.jog, dx, dy, feed)
-                except Exception as exc:
-                    ctx.event_bus.publish(
-                        "alarm",
-                        {"code": "JOG_REJECTED", "message": str(exc), "severity": "warn"},
-                    )
+                    jogs.put_nowait((dx, dy, feed))
+                except (TypeError, ValueError) as exc:
+                    _reject_jog(exc)
 
             elif msg_type == "jog.cancel":
+                _drop_pending_jogs()
                 await asyncio.to_thread(ctx.machine.jog_cancel)
 
             elif msg_type == "estop":
                 # Execute immediately off the event loop so 0x18 fires with minimal latency
-                await asyncio.to_thread(ctx.machine.estop)
+                _drop_pending_jogs()
+                await ctx.estop()
 
     sender_task = asyncio.create_task(_sender())
     receiver_task = asyncio.create_task(_receiver())
+    jogger_task = asyncio.create_task(_jogger())
 
     try:
         done, pending = await asyncio.wait(
@@ -105,4 +127,5 @@ async def ws_telemetry(websocket: WebSocket) -> None:
     finally:
         sender_task.cancel()
         receiver_task.cancel()
+        jogger_task.cancel()
         ctx.event_bus.unsubscribe(sub)

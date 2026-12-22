@@ -27,6 +27,7 @@ import { useHandoffStore } from './stores/useHandoffStore';
 import { useMachineStore } from './stores/useMachineStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
+import { isJobLockedState } from './utils/machineLabels';
 
 export const App: React.FC = () => {
   const inspectorOpen = useViewportStore((s) => s.inspectorOpen);
@@ -37,6 +38,12 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-theme', useViewportStore.getState().theme);
 
     let wasConnectedOnce = false;
+    let recomposeAfterJob = false;
+    const unsubscribeMachine = useMachineStore.subscribe((s) => {
+      if (!recomposeAfterJob || s.machineState !== 'IDLE') return;
+      recomposeAfterJob = false;
+      void useDocumentLayoutStore.getState().composeNow();
+    });
 
     telemetrySocket.configure({
       onConnectionChange: (connected, attempt) => {
@@ -59,6 +66,8 @@ export const App: React.FC = () => {
         useMachineStore.getState().handleJobEvent(ev);
       },
       onJobProgressDiscrete: (prog) => {
+        // A last report can arrive just after the job ended; it must not bring the job back.
+        if (['COMPLETED', 'ABORTED', 'FAILED'].includes(prog.job_state)) return;
         useMachineStore
           .getState()
           .setActiveJobPage(prog.job_id, prog.page_index, prog.page_count, prog.job_state);
@@ -78,6 +87,12 @@ export const App: React.FC = () => {
         const ws = useWriterStore.getState();
         if (ws.activeWriterId !== writerId) {
           ws.setActiveWriterLocal(writerId);
+          if (isJobLockedState(useMachineStore.getState().machineState)) {
+            // E.g. a font build that finishes while writing. The canvas, frame checks and paper
+            // changes must keep using the layout that is being written.
+            recomposeAfterJob = true;
+            return;
+          }
           void useDocumentLayoutStore.getState().composeNow(writerId);
         }
       },
@@ -105,6 +120,7 @@ export const App: React.FC = () => {
     })();
 
     return () => {
+      unsubscribeMachine();
       telemetrySocket.disconnect();
     };
   }, []);

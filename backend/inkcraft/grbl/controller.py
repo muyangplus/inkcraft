@@ -30,6 +30,9 @@ from inkcraft.grbl.transport import PySerialTransport, SerialTransport
 
 logger = logging.getLogger(__name__)
 
+# A second E-Stop this soon after one has completed is the same press arriving over another channel.
+_ESTOP_REPEAT_S = 0.3
+
 
 class MachineController(
     _ControllerJobsMixin,
@@ -96,6 +99,12 @@ class MachineController(
         self._estop_event = threading.Event()
         self._pause_event = threading.Event()
         self._abort_event = threading.Event()
+        self._estop_gate = threading.Lock()
+        self._estop_done = threading.Event()
+        self._estop_done.set()
+        self._estop_finished_at: float = float("-inf")
+        # Work Z offset that a soft reset wiped (G92 does not survive it) and still has to be restored.
+        self._lost_z_offset: float | None = None
 
         self._job: ActiveJobContext | None = None
         self._grbl_settings: dict[int, float] = {}
@@ -232,6 +241,26 @@ class MachineController(
 
     def estop(self) -> dict[str, Any]:
         """Highest-priority idempotent E-Stop: bypasses _op_lock, sends 0x18 + safe pen lift."""
+        with self._estop_gate:
+            in_progress = not self._estop_done.is_set()
+            repeated = (
+                self._machine_state == MachineState.ESTOPPED
+                and time.monotonic() - self._estop_finished_at < _ESTOP_REPEAT_S
+            )
+            if not in_progress and not repeated:
+                self._estop_done.clear()
+        if in_progress or repeated:
+            # The workbench sends every E-Stop over two channels. GRBL has been reset already, and
+            # resetting it again would cut the pen lift short.
+            self._estop_done.wait(timeout=2.0)
+            return {"machine_state": self.machine_state.value}
+        try:
+            return self._estop_once()
+        finally:
+            self._estop_finished_at = time.monotonic()
+            self._estop_done.set()
+
+    def _estop_once(self) -> dict[str, Any]:
         self._estop_event.set()
         self._abort_event.set()
 
@@ -242,10 +271,17 @@ class MachineController(
             job = self._job
             breakpoint_ = self._snapshot_breakpoint()
             # Capture Z offset & pen state BEFORE sending 0x18 so status updates cannot race.
-            has_z_offset = abs(self._wco.z) >= 1e-4
+            if self._lost_z_offset is None and abs(self._wco.z) >= 1e-4:
+                self._lost_z_offset = self._wco.z
+            has_z_offset = self._lost_z_offset is not None
             pen_was_down = self._pen_state == "down"
             if self._machine_state == MachineState.DISCONNECTED or transport is None:
                 return {"machine_state": self._machine_state.value}
+            # Lock out new motion right away, not only once GRBL has answered.
+            self._machine_state = MachineState.ESTOPPED
+            job_was_live = job is not None and self._job_state in LIVE_JOB_STATES
+            if job_was_live:
+                self._job_state = JobState.ABORTED
 
         transport.clear_tx_queue()
         transport.send_realtime(b"\x18")
@@ -284,22 +320,16 @@ class MachineController(
             self._machine_state = MachineState.ESTOPPED if got_welcome else MachineState.ERROR
             self._pen_state = "up"
             self._alarm_code = 3
-            if job is not None and self._job_state not in (
-                JobState.COMPLETED,
-                JobState.ABORTED,
-                JobState.FAILED,
-            ):
-                self._job_state = JobState.ABORTED
-                if self._db is not None:
-                    self._db.update_job(
-                        job.job_id,
-                        state=JobState.ABORTED.value,
-                        error_message="Emergency stop triggered",
-                    )
 
+        if job is not None and job_was_live and self._db is not None:
+            self._db.update_job(
+                job.job_id,
+                state=JobState.ABORTED.value,
+                error_message="Emergency stop triggered",
+            )
         self._save_breakpoint(breakpoint_)
 
-        if job is not None:
+        if job is not None and job_was_live:
             self._bus.publish(
                 "job.event",
                 {
@@ -321,6 +351,7 @@ class MachineController(
         return {"machine_state": self.machine_state.value}
 
     def unlock(self) -> dict[str, Any]:
+        self._estop_done.wait(timeout=2.0)
         with self._op_lock:
             with self._state_lock:
                 if self._machine_state not in (
@@ -336,12 +367,14 @@ class MachineController(
                 prof = self._profile
                 self._estop_event.clear()
                 self._abort_event.clear()
+                self._pause_event.clear()
 
             if self._worker_thread is not None and self._worker_thread.is_alive():
                 self._worker_thread.join(timeout=1.5)
 
             self._send_sync_lines(["$X"], timeout=2.0)
             self._query_status_sync(timeout=0.5)
+            self._restore_z_offset()
             with self._state_lock:
                 need_scale_probe = self._report_scale_pending and self._grbl_state == "Idle"
             if need_scale_probe:
@@ -350,11 +383,12 @@ class MachineController(
             self._query_status_sync(timeout=0.5)
 
             with self._state_lock:
-                self._alarm_code = None
-                self._pen_state = "up"
-                self._machine_state = MachineState.IDLE
+                if not self._estop_event.is_set() and self._machine_state != MachineState.ERROR:
+                    self._alarm_code = None
+                    self._pen_state = "up"
+                    self._machine_state = MachineState.IDLE
             self._publish_status()
-            return {"machine_state": MachineState.IDLE.value}
+            return {"machine_state": self.machine_state.value}
 
 
 __all__ = [

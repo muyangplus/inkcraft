@@ -118,6 +118,8 @@ async def connect_machine(
             profile,
             body.mock,
         )
+    except MachineStateError:
+        raise  # -> 409 INVALID_MACHINE_STATE
     except Exception as exc:
         raise ApiError(502, "CONNECT_FAILED", str(exc)) from exc
 
@@ -270,7 +272,7 @@ async def unlock_machine(request: Request) -> dict[str, Any]:
 @router.post("/machine/estop", responses={200: {"model": MachineStateResponse}})
 async def estop_machine(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
-    return await asyncio.to_thread(ctx.machine.estop)
+    return await ctx.estop()
 
 
 @router.get("/machine/grbl-settings", responses={200: {"model": GrblSettingsResponse}})

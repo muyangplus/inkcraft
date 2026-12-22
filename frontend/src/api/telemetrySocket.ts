@@ -58,6 +58,8 @@ class TelemetrySocket {
       ws.onopen = () => {
         if (this.ws !== ws) return;
         this.attempt = 0;
+        // The store may have changed on its own while offline, so apply the first status in any case.
+        this.lastDiscreteKey = '';
         this.handlers.onConnectionChange?.(true, 0);
         telemetryBus.publishSerial({ dir: 'sys', line: `[WS] 已连接 ${url}` });
         if (this.serialSubscribed) {

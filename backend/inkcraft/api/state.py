@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import logging
@@ -79,8 +81,15 @@ class AppContext:
             self.db,
             mock_speed_multiplier=settings.mock_speed_multiplier,
         )
+        # Threads of its own: requests waiting for the machine (say, moves clicked while it is
+        # homing) can fill the shared pool, and an E-Stop must never queue behind them.
+        self._estop_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="estop")
         # Layout an AI assistant offered to the workbench; not worth keeping across restarts.
         self.handoff: dict[str, Any] | None = None
+
+    async def estop(self) -> dict[str, Any]:
+        """Stop the machine without waiting for any other request."""
+        return await asyncio.get_running_loop().run_in_executor(self._estop_pool, self.machine.estop)
 
     def set_handoff(self, handoff: dict[str, Any] | None) -> None:
         self.handoff = handoff
@@ -100,6 +109,7 @@ class AppContext:
             self.machine.disconnect()
         except Exception:
             pass
+        self._estop_pool.shutdown(wait=False)
         try:
             self.tasks.shutdown()
         except Exception:
