@@ -9,6 +9,7 @@ import { UpdateCard } from './UpdateCard';
 import { useWriterStore } from '../../stores/useWriterStore';
 import { AppearanceCard } from './AppearanceCard';
 import { HelpCard } from './HelpCard';
+import { StorageCard } from './StorageCard';
 
 export const AboutSettingsModal: React.FC = () => {
   const activeModal = useViewportStore((s) => s.activeModal);
@@ -279,6 +280,8 @@ export const AboutSettingsModal: React.FC = () => {
               AI 写作设置
             </button>
           </div>
+
+          <StorageCard />
 
           <AppearanceCard />
           <HelpCard health={health} />

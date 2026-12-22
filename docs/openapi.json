@@ -3805,6 +3805,120 @@
         }
       }
     },
+    "/api/v1/storage/layouts": {
+      "get": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Get Layout Storage",
+        "description": "What a cleanup would remove right now.",
+        "operationId": "get_layout_storage_api_v1_storage_layouts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutStorageResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Layout Storage Api V1 Storage Layouts Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/settings": {
+      "put": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Put Storage Settings",
+        "operationId": "put_storage_settings_api_v1_storage_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutStorageResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Put Storage Settings Api V1 Storage Settings Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/layouts/clean": {
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Clean Layouts",
+        "description": "Remove old layouts now, by the same rules as the automatic cleanup and even if that is off.",
+        "operationId": "clean_layouts_api_v1_storage_layouts_clean_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutCleanupResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Clean Layouts Api V1 Storage Layouts Clean Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/updates": {
       "get": {
         "tags": [
@@ -8242,6 +8356,38 @@
         ],
         "title": "JogResponse"
       },
+      "LayoutCleanupResponse": {
+        "properties": {
+          "cleaned": {
+            "type": "integer",
+            "title": "Cleaned"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "freed_bytes": {
+            "type": "integer",
+            "title": "Freed Bytes"
+          },
+          "interrupted": {
+            "type": "boolean",
+            "title": "Interrupted"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LayoutStorageResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cleaned",
+          "failed",
+          "freed_bytes",
+          "interrupted",
+          "status"
+        ],
+        "title": "LayoutCleanupResponse"
+      },
       "LayoutConfig-Input": {
         "properties": {
           "preset_id": {
@@ -8737,6 +8883,39 @@
           "presets"
         ],
         "title": "LayoutPresetsResponse"
+      },
+      "LayoutStorageResponse": {
+        "properties": {
+          "auto_clean_layouts": {
+            "type": "boolean",
+            "title": "Auto Clean Layouts"
+          },
+          "keep_recent": {
+            "type": "integer",
+            "title": "Keep Recent"
+          },
+          "cleanable_count": {
+            "type": "integer",
+            "title": "Cleanable Count"
+          },
+          "cleanable_bytes": {
+            "type": "integer",
+            "title": "Cleanable Bytes"
+          },
+          "writing": {
+            "type": "boolean",
+            "title": "Writing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auto_clean_layouts",
+          "keep_recent",
+          "cleanable_count",
+          "cleanable_bytes",
+          "writing"
+        ],
+        "title": "LayoutStorageResponse"
       },
       "LayoutTaskResponse": {
         "properties": {
@@ -11892,6 +12071,19 @@
           "active_writer_id"
         ],
         "title": "SetActiveWriterResponse"
+      },
+      "StorageSettings": {
+        "properties": {
+          "auto_clean_layouts": {
+            "type": "boolean",
+            "title": "Auto Clean Layouts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auto_clean_layouts"
+        ],
+        "title": "StorageSettings"
       },
       "StrokeDataResponse": {
         "properties": {

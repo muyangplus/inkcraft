@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Hand, Layers, SquareDashedMousePointer } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import { resolvePageRuleForIndex } from '../../api/types';
+import { remakeCleanedLayout } from '../../stores/cleanedLayout';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 
@@ -71,6 +72,7 @@ export const StageFloatingBar: React.FC = () => {
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       pushToast(`已导出第 ${currentPageIndex + 1} 页 G-code`, 'success');
     } catch (err) {
+      if (remakeCleanedLayout(err, layout.layout_id)) return;
       pushToast(`导出 G-code 失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
     }
   };

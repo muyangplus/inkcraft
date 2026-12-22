@@ -182,6 +182,14 @@ def _blocker(ctx: AppContext, row: dict[str, Any], pages: list[int]) -> str | No
     return None
 
 
+def can_make_again(ctx: AppContext, row: dict[str, Any]) -> bool:
+    """Whether composing the document and settings of a row of ``layouts`` is still possible."""
+    if row["writer_id"] == BUILTIN_WRITER_ID and ctx.writers.active_writer_id is not None:
+        return False  # built-in glyphs are used only while no writer is installed
+    source = {**row, "layout_config_json": row["config_json"], "document_name": None, "writer_name": None}
+    return _blocker(ctx, source, list(range(row["page_count"]))) is None
+
+
 def _config_of(row: dict[str, Any]) -> LayoutConfig | None:
     try:
         return LayoutConfig.model_validate_json(row["layout_config_json"])

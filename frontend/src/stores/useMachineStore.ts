@@ -13,6 +13,7 @@ import type {
   RecoverableJob,
   SerialPortInfo,
 } from '../api/types';
+import { remakeCleanedLayout } from './cleanedLayout';
 import { telemetryBus } from './telemetryBus';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
 import { useViewportStore } from './useViewportStore';
@@ -562,6 +563,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         .getState()
         .pushToast(`${label} (${res.target.x}, ${res.target.y})`, 'success');
     } catch (err) {
+      if (remakeCleanedLayout(err, layoutId)) return;
       useViewportStore
         .getState()
         .pushToast(`移动至书写起点失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
@@ -638,6 +640,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       set({ machineState: res.machine_state });
       useViewportStore.getState().pushToast(`正在试跑第 ${pageIndex + 1} 页外框边界 (强制抬笔)`, 'info');
     } catch (err) {
+      if (remakeCleanedLayout(err, layoutId)) return;
       useViewportStore
         .getState()
         .pushToast(`外框试跑被拦截: ${err instanceof Error ? err.message : String(err)}`, 'error');
@@ -693,6 +696,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         activeJobPageCount: pageIndices.length,
       });
     } catch (err) {
+      if (remakeCleanedLayout(err, layoutId)) return;
       useViewportStore
         .getState()
         .pushToast(`启动书写失败: ${err instanceof Error ? err.message : String(err)}`, 'error');

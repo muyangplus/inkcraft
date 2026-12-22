@@ -583,6 +583,11 @@ class CreateLayoutRequest(ContractModel):
     config: LayoutConfig = Field(default_factory=LayoutConfig)
 
 
+class StorageSettings(ContractModel):
+    # Remove old layouts by itself; what is kept is not a setting
+    auto_clean_layouts: bool
+
+
 class UpdateSettings(ContractModel):
     """Where new versions come from and what happens when there is one."""
 

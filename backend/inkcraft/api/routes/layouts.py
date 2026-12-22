@@ -376,7 +376,7 @@ async def create_layout(
     cached = ctx.db.find_layout_by_cache_key(cache_key)
     if cached is not None:
         cached_id = cached["layout_id"]
-        if (ctx.layout_dir(cached_id) / "meta.json").is_file():
+        if ctx.db.use_layout(cached_id) and (ctx.layout_dir(cached_id) / "meta.json").is_file():
             def _cached_hit(_task_id: str, report) -> dict[str, Any]:
                 report("cache_hit", 95.0, "命中排版缓存", None, None)
                 return {
@@ -446,6 +446,7 @@ async def create_layout(
 @router.get("/layouts/{layout_id}", responses={200: {"model": LayoutDetail}})
 async def get_layout(layout_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
+    ctx.use_layout(layout_id)
     row = ctx.db.get_layout(layout_id)
     if row is None:
         raise ApiError(404, "LAYOUT_NOT_FOUND", f"排版结果不存在或仍在生成中: {layout_id}")
@@ -471,6 +472,7 @@ async def get_layout_page_paths(
 ) -> Response:
     ctx: AppContext = request.app.state.ctx
     pdir = ctx.layout_dir(layout_id) / "pages"
+    ctx.use_layout(layout_id)
 
     if format == "f32":
         f32_path = pdir / f"{page_index}.f32"

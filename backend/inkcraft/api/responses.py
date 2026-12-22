@@ -82,6 +82,31 @@ class DeletedResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Storage
+# ---------------------------------------------------------------------------
+
+class LayoutStorageResponse(BaseModel):
+    auto_clean_layouts: bool
+    # So many of the most recently used layouts always stay
+    keep_recent: int
+    # What a cleanup would remove now
+    cleanable_count: int
+    cleanable_bytes: int
+    # Nothing is removed during a job
+    writing: bool
+
+
+class LayoutCleanupResponse(BaseModel):
+    cleaned: int
+    # Layouts of which some files could not be deleted; tried again next time
+    failed: int
+    freed_bytes: int
+    # Writing started before it was done
+    interrupted: bool
+    status: LayoutStorageResponse
+
+
+# ---------------------------------------------------------------------------
 # Writers
 # ---------------------------------------------------------------------------
 

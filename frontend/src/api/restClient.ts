@@ -167,6 +167,19 @@ export const restClient = {
     return call('post', '/api/v1/updates/install', {});
   },
 
+  // Old layouts
+  getLayoutStorage() {
+    return call('get', '/api/v1/storage/layouts', {});
+  },
+
+  putStorageSettings(autoCleanLayouts: boolean) {
+    return call('put', '/api/v1/storage/settings', { body: { auto_clean_layouts: autoCleanLayouts } });
+  },
+
+  cleanLayouts() {
+    return call('post', '/api/v1/storage/layouts/clean', {});
+  },
+
   // AI writing
   getAiSettings() {
     return call('get', '/api/v1/ai/settings', {});

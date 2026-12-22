@@ -1,6 +1,7 @@
 import { restClient } from '../../api/restClient';
 import type { PlacedBlockBox } from '../../api/types';
 import { decodeF32Paths, type DecodedPagePaths } from '../../canvas/f32PathDecoder';
+import { remakeCleanedLayout } from '../cleanedLayout';
 import { useViewportStore } from '../useViewportStore';
 import { useWriterStore } from '../useWriterStore';
 import {
@@ -153,6 +154,7 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
       });
       return decoded;
     } catch (err) {
+      if (remakeCleanedLayout(err, layoutId)) return null;
       useViewportStore
         .getState()
         .pushToast(`拉取路径数据失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
