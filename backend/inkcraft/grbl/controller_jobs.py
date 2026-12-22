@@ -14,6 +14,7 @@ from inkcraft.grbl.controller_types import (
     MachineState,
     MachineStateError,
 )
+from inkcraft.grbl.resume import locate_resume_point
 
 logger = logging.getLogger(__name__)
 
@@ -153,19 +154,14 @@ class _ControllerJobsMixin:
                     "z": round(self._wpos.z, 3),
                 }
                 compiled = job.current_compiled
-                acked = max(0, self._streamer.last_acked_line)
-                if 0 <= acked < len(compiled.line_to_stroke):
-                    s_idx = compiled.line_to_stroke[acked]
-                else:
-                    s_idx = job.resume_stroke_idx
-                if s_idx < 0:
-                    s_idx = job.resume_stroke_idx
-                resume_line = compiled.stroke_to_line.get(
-                    s_idx, min(acked + 1, len(compiled.lines))
-                )
                 job.saved_wpos = saved_wpos
-                job.resume_stroke_idx = max(0, s_idx)
-                job.resume_line_idx = resume_line
+                job.resume_stroke_idx, job.resume_line_idx = locate_resume_point(
+                    compiled,
+                    self._streamer.last_acked_line,
+                    (saved_wpos["x"], saved_wpos["y"]),
+                    start_line=job.stream_start_line,
+                    planner_blocks=self._planner_capacity,
+                )
 
             self._deterministic_standstill_lift(saved_wpos, prof)
 
@@ -442,6 +438,8 @@ class _ControllerJobsMixin:
     def _launch_job_stream_thread(self, *, start_line: int) -> None:
         if self._worker_thread is not None and self._worker_thread.is_alive():
             self._worker_thread.join(timeout=0.5)
+        if self._job is not None:
+            self._job.stream_start_line = start_line
         self._worker_thread = threading.Thread(
             target=self._run_job_page_worker,
             args=(start_line,),

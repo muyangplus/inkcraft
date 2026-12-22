@@ -27,6 +27,7 @@ class ActiveJobContext:
     started_at: float = field(default_factory=time.monotonic)
     resume_line_idx: int = 0
     resume_stroke_idx: int = 0
+    stream_start_line: int = 0
     saved_wpos: dict[str, float] = field(default_factory=lambda: {"x": 0.0, "y": 0.0, "z": 0.0})
     last_checkpoint_stroke: int = -1
     last_progress: dict[str, Any] = field(default_factory=dict)
