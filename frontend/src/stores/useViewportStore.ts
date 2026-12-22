@@ -46,6 +46,7 @@ export type ActiveModal =
   | null
   | 'about'
   | 'update'
+  | 'ai-settings'
   | 'shortcuts'
   | 'history'
   | 'glyph-inspector'

@@ -14,6 +14,7 @@ import { ToastStack } from './components/layout/ToastStack';
 import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
+  AiSettingsModal,
   CopybookModal,
   DocumentEditorPane,
   DocumentImportModal,
@@ -176,6 +177,7 @@ export const App: React.FC = () => {
       {/* Modals & Safety Overlays */}
       <AboutSettingsModal />
       <UpdateModal />
+      <AiSettingsModal />
       <ShortcutsModal />
       <HistoryModal />
       <DocumentImportModal />
