@@ -10,6 +10,7 @@ from inkcraft.api.schemas import PerturbConfig
 from inkcraft.layout.math_ast import (
     AccentNode,
     BigOpNode,
+    BraceNode,
     CharNode,
     DelimitedNode,
     FracNode,
@@ -17,6 +18,7 @@ from inkcraft.layout.math_ast import (
     MatrixNode,
     RowNode,
     ScriptNode,
+    SizedDelimNode,
     SpaceNode,
     SqrtNode,
     TextNode,
@@ -26,9 +28,11 @@ from inkcraft.layout.math_geom import (
     make_big_operator,
     make_delimiter,
     make_fraction_bar,
+    make_horizontal_brace,
     make_radical,
+    make_symbol,
 )
-from inkcraft.layout.math_symbols import STYLE_SCALE, AtomKind, MathStyle
+from inkcraft.layout.math_symbols import INTEGRAL_COMMANDS, STYLE_SCALE, AtomKind, MathStyle
 from inkcraft.layout.perturb import transform_glyph_strokes
 from inkcraft.writers.selector import VariantSelector
 
@@ -103,6 +107,15 @@ def _scale_strokes(strokes: list[np.ndarray], s: float) -> list[np.ndarray]:
     return [st * s for st in strokes]
 
 
+def _cover_strokes(height: float, depth: float, *groups: list[np.ndarray]) -> tuple[float, float]:
+    """Grow `(height, depth)` so the box encloses the given strokes."""
+    for strokes in groups:
+        for st in strokes:
+            height = max(height, -float(np.min(st[:, 1])))
+            depth = max(depth, float(np.max(st[:, 1])))
+    return height, depth
+
+
 def _shift_missing(
     items: list[tuple[str, float, float, float, float]], dx: float, dy: float
 ) -> list[tuple[str, float, float, float, float]]:
@@ -132,6 +145,10 @@ def _is_cjk_char_math(ch: str) -> bool:
         or 0xFF00 <= cp <= 0xFFEF
         or 0x2000 <= cp <= 0x206F
     )
+
+
+# Environments whose columns alternate right/left around the alignment point
+_ALIGNED_ENVS = frozenset({"aligned", "align", "alignedat", "split", "eqnarray"})
 
 
 class MathBoxTypesetter:
@@ -173,6 +190,10 @@ class MathBoxTypesetter:
         compact_ascii: bool = False,
     ) -> MathBox:
         scale = STYLE_SCALE[style]
+        if not self.selector.has(ch):
+            symbol = self._emit_symbol_box(ch, style, kind)
+            if symbol is not None:
+                return symbol
         glyph = self.selector.select(ch, self.rng)
         if glyph is None:
             return MathBox(width=0.35 * scale, height=0.68 * scale, depth=0.0, strokes=[], kind=kind)
@@ -233,6 +254,22 @@ class MathBoxTypesetter:
         )
         return MathBox(width=w, height=height, depth=depth, strokes=em_strokes, kind=kind, missing=missing)
 
+    def _emit_symbol_box(self, ch: str, style: MathStyle, kind: AtomKind) -> MathBox | None:
+        """Draw a symbol the writer font lacks from program geometry, if one is defined."""
+        scale = STYLE_SCALE[style]
+        if ch == "ℏ":
+            box = self._emit_char_box("h", style, kind, italic=True)
+            if box.strokes:
+                bar = np.array([[0.02, -0.50], [0.34, -0.58]], dtype=np.float64) * scale
+                box.strokes.append(bar)
+            return box
+        symbol = make_symbol(ch)
+        if symbol is None:
+            return None
+        strokes = _scale_strokes(symbol[0], scale)
+        height, depth = _cover_strokes(0.0, 0.0, strokes)
+        return MathBox(width=symbol[1] * scale, height=height, depth=depth, strokes=strokes, kind=kind)
+
     def _emit_text_box(self, text: str, style: MathStyle, kind: AtomKind) -> MathBox:
         x = 0.0
         scale = STYLE_SCALE[style]
@@ -264,6 +301,19 @@ class MathBoxTypesetter:
 
         if isinstance(node, TextNode):
             return self._emit_text_box(node.text, style, node.kind)
+
+        if isinstance(node, SizedDelimNode):
+            half = 0.5 * node.size_em
+            strokes_u, width_u = make_delimiter(
+                node.delim,
+                half + self.AXIS_HEIGHT,
+                half - self.AXIS_HEIGHT,
+                self.AXIS_HEIGHT,
+                min_half_height_em=half,
+            )
+            strokes = _scale_strokes(strokes_u, scale)
+            height, depth = _cover_strokes(0.0, 0.0, strokes)
+            return MathBox(width=width_u * scale, height=height, depth=depth, strokes=strokes, kind=node.kind)
 
         if isinstance(node, SpaceNode):
             return MathBox(width=node.width_em * scale, height=0.0, depth=0.0, strokes=[], kind="ord")
@@ -393,8 +443,15 @@ class MathBoxTypesetter:
 
         if isinstance(node, BigOpNode):
             is_display = style == "D"
-            if node.cmd == r"\lim":
-                op_box = self._emit_text_box("lim", style, "op")
+            is_integral = node.cmd in INTEGRAL_COMMANDS
+            stack_limits = node.limits if node.limits is not None else is_display and not is_integral
+            if node.text is not None:
+                if not stack_limits or (node.sub is None and node.sup is None):
+                    name = TextNode(node.text, "op")
+                    if node.sub is None and node.sup is None:
+                        return self.layout(name, style)
+                    return self.layout(ScriptNode(name, node.sub, node.sup), style)
+                op_box = self._emit_text_box(node.text, style, "op")
             else:
                 op_strokes, op_w, op_h, op_d = make_big_operator(
                     node.cmd, is_display, self.AXIS_HEIGHT * scale
@@ -405,7 +462,6 @@ class MathBoxTypesetter:
             sub_box = self.layout(node.sub, s_style) if node.sub is not None else None
             sup_box = self.layout(node.sup, s_style) if node.sup is not None else None
 
-            stack_limits = is_display and node.cmd in {r"\sum", r"\prod", r"\lim"}
             if stack_limits:
                 total_w = max(
                     op_box.width,
@@ -461,6 +517,7 @@ class MathBoxTypesetter:
             r_strokes = _scale_strokes(r_strokes_u, scale)
             l_w = l_w_u * scale
             r_w = r_w_u * scale
+            h, d = _cover_strokes(h, d, l_strokes, r_strokes)
             pad = 0.06 * scale
             strokes = (
                 l_strokes
@@ -479,12 +536,19 @@ class MathBoxTypesetter:
 
         if isinstance(node, MatrixNode):
             cell_style: MathStyle = "T" if style == "D" else style
-            cell_boxes: list[list[MathBox]] = [
-                [self.layout(cell, cell_style) for cell in row] for row in node.rows
-            ]
+            ncols = max((len(r) for r in node.rows), default=0)
+            is_aligned = node.env in _ALIGNED_ENVS and ncols > 1
+            cell_boxes: list[list[MathBox]] = []
+            for row_nodes in node.rows:
+                boxes = []
+                for c_idx, cell in enumerate(row_nodes):
+                    if is_aligned and c_idx % 2 == 1:
+                        # An empty atom before `&=` keeps the space around the relation
+                        cell = RowNode([RowNode(), *(cell.items if isinstance(cell, RowNode) else [cell])])
+                    boxes.append(self.layout(cell, cell_style))
+                cell_boxes.append(boxes)
             if not cell_boxes:
                 return MathBox(width=0.0, height=0.0, depth=0.0, strokes=[], kind="inner")
-            ncols = max(len(r) for r in cell_boxes)
             col_ws = [0.0] * ncols
             row_hs: list[float] = []
             row_ds: list[float] = []
@@ -500,7 +564,11 @@ class MathBoxTypesetter:
             col_gap = self.MATRIX_COL_GAP * scale
             row_gap = self.matrix_row_gap * scale
             total_h = sum(row_hs) + sum(row_ds) + row_gap * max(0, len(cell_boxes) - 1)
-            total_w = sum(col_ws) + col_gap * max(0, ncols - 1)
+            # Space before each column; aligned pairs touch at the alignment point
+            col_gaps = [
+                0.0 if c == 0 or (is_aligned and c % 2 == 1) else col_gap for c in range(ncols)
+            ]
+            total_w = sum(col_ws) + sum(col_gaps)
 
             axis_y = -self.AXIS_HEIGHT * scale
             cur_y = axis_y - 0.5 * total_h
@@ -510,17 +578,54 @@ class MathBoxTypesetter:
                 baseline_y = cur_y + row_hs[r_idx]
                 cur_x = 0.0
                 for c_idx, cb in enumerate(row):
-                    if node.env in {"cases", "aligned"}:
-                        dx = cur_x
+                    cur_x += col_gaps[c_idx]
+                    if is_aligned:
+                        align = "r" if c_idx % 2 == 0 else "l"
+                    elif node.env == "cases" or node.env in _ALIGNED_ENVS:
+                        align = "l"
                     else:
-                        dx = cur_x + 0.5 * (col_ws[c_idx] - cb.width)
+                        align = node.col_align[c_idx : c_idx + 1] or "c"
+                    slack = col_ws[c_idx] - cb.width
+                    dx = cur_x + {"l": 0.0, "c": 0.5, "r": 1.0}[align] * slack
                     strokes.extend(_shift_strokes(cb.strokes, dx, baseline_y))
                     missing.extend(_shift_missing(cb.missing, dx, baseline_y))
-                    cur_x += col_ws[c_idx] + col_gap
+                    cur_x += col_ws[c_idx]
                 cur_y += row_hs[r_idx] + row_ds[r_idx] + row_gap
 
             m_height = max(0.0, -(axis_y - 0.5 * total_h))
             m_depth = max(0.0, axis_y + 0.5 * total_h)
+
+            if node.vlines or node.hlines:
+                rule_pad = 0.10 * scale
+                y_top, y_bot = -m_height, axis_y + 0.5 * total_h
+                if 0 in node.hlines:
+                    y_top -= rule_pad
+                if len(cell_boxes) in node.hlines:
+                    y_bot += rule_pad
+                left = rule_pad if 0 in node.vlines else 0.0
+                right = rule_pad if ncols in node.vlines else 0.0
+                strokes = _shift_strokes(strokes, left, 0.0)
+                missing = _shift_missing(missing, left, 0.0)
+                total_w += left + right
+                rules: list[np.ndarray] = []
+                for r in sorted(set(node.hlines)):
+                    if r == 0:
+                        y = y_top
+                    elif r >= len(cell_boxes):
+                        y = y_bot
+                    else:
+                        y = -m_height + sum(row_hs[:r]) + sum(row_ds[:r]) + row_gap * (r - 0.5)
+                    rules.append(np.array([[0.0, y], [total_w, y]], dtype=np.float64))
+                for c in node.vlines:
+                    if c == 0:
+                        x = 0.0
+                    elif c >= ncols:
+                        x = total_w
+                    else:
+                        x = left + sum(col_ws[:c]) + sum(col_gaps[:c]) + 0.5 * col_gaps[c]
+                    rules.append(np.array([[x, y_top], [x, y_bot]], dtype=np.float64))
+                strokes = strokes + rules
+                m_height, m_depth = _cover_strokes(m_height, m_depth, rules)
 
             env_delims: dict[str, tuple[str, str]] = {
                 "pmatrix": ("(", ")"),
@@ -542,6 +647,7 @@ class MathBoxTypesetter:
                 r_s = _scale_strokes(r_su, scale)
                 l_w = l_wu * scale
                 r_w = r_wu * scale
+                m_height, m_depth = _cover_strokes(m_height, m_depth, l_s, r_s)
                 pad = 0.08 * scale
                 strokes = (
                     l_s
@@ -552,6 +658,30 @@ class MathBoxTypesetter:
                 total_w = l_w + total_w + r_w + 2.0 * pad
 
             return MathBox(width=total_w, height=m_height, depth=m_depth, strokes=strokes, kind="inner", missing=missing)
+
+        if isinstance(node, BraceNode):
+            body = self.layout(node.body, style)
+            label = self.layout(node.label, _script_style(style)) if node.label is not None else None
+            over = node.cmd == r"\overbrace"
+            edge = body.height + 0.06 * scale if over else body.depth + 0.06 * scale
+            brace = _scale_strokes(
+                make_horizontal_brace(body.width / scale, (-edge if over else edge) / scale, up=over), scale
+            )
+            brace_w = max(body.width, 0.4 * scale)
+            total_w = max(brace_w, label.width if label is not None else 0.0)
+            strokes = _shift_strokes(body.strokes, 0.5 * (total_w - body.width), 0.0)
+            missing = _shift_missing(body.missing, 0.5 * (total_w - body.width), 0.0)
+            strokes += _shift_strokes(brace, 0.5 * (total_w - brace_w), 0.0)
+            height, depth = _cover_strokes(body.height, body.depth, brace)
+            if label is not None:
+                gap = 0.06 * scale
+                label_y = -(height + gap + label.depth) if over else depth + gap + label.height
+                label_x = 0.5 * (total_w - label.width)
+                strokes += _shift_strokes(label.strokes, label_x, label_y)
+                missing += _shift_missing(label.missing, label_x, label_y)
+                height = max(height, label.height - label_y)
+                depth = max(depth, label.depth + label_y)
+            return MathBox(width=total_w, height=height, depth=depth, strokes=strokes, kind="inner", missing=missing)
 
         if isinstance(node, AccentNode):
             body = self.layout(node.body, style)
