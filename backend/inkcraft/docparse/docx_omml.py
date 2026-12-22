@@ -289,7 +289,8 @@ def omml_to_latex(elem: etree._Element) -> str:
 
     if tag == "eqArr":
         lines = [_omml_children(e).strip() for e in elem.findall(f"{M_NS}e")]
-        return f"\\begin{{aligned}} {' \\\\ '.join(lines)} \\end{{aligned}}"
+        body = r" \\ ".join(lines)
+        return f"\\begin{{aligned}} {body} \\end{{aligned}}"
 
     if tag == "func":
         fname = _omml_children(elem.find(f"{M_NS}fName")).strip()
