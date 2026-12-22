@@ -15,6 +15,7 @@ import pytest
 from inkcraft import __version__
 from inkcraft.api.app import create_app
 from inkcraft.config import Settings
+from inkcraft.update import service
 from inkcraft.update.bundle import (
     ASSET_NAME,
     BUNDLE_PREFIX,
@@ -166,11 +167,67 @@ def test_mirror_delivers_only_what_github_vouches_for(client: TestClient, github
     assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
 
 
-def test_broken_mirror_falls_back_to_github(client: TestClient, github: FakeGitHub) -> None:
-    _put(client, proxy_mode="mirror", mirror_url=MIRROR)
+def test_automatic_route_tries_github_first_then_the_mirrors(client: TestClient, github: FakeGitHub) -> None:
+    del github.served[DOWNLOAD]
+    github.served["https://ghfast.top/" + DOWNLOAD] = github.package
     client.post("/api/v1/updates/check")
     assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
-    assert github.requests[-2:] == [MIRROR + DOWNLOAD, DOWNLOAD]
+    assert github.requests[1:] == [
+        prefix + DOWNLOAD
+        for prefix in ("", *service.MIRRORS)
+    ]
+
+
+@pytest.mark.parametrize(("mode", "prefix"), [("direct", ""), ("mirror", MIRROR)])
+def test_other_routes_use_a_single_source(
+    client: TestClient, github: FakeGitHub, mode: str, prefix: str
+) -> None:
+    _put(client, proxy_mode=mode, mirror_url=MIRROR)
+    github.served.clear()
+    client.post("/api/v1/updates/check")
+    assert client.post("/api/v1/updates/download").status_code == 409
+    assert github.requests[1:] == [prefix + DOWNLOAD]
+
+
+def test_slow_source_is_given_up_for_the_next(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service, "SOURCE_TIMEOUT_S", -1.0)
+    client.post("/api/v1/updates/check")
+    assert client.post("/api/v1/updates/download").status_code == 409  # only the last has no limit
+    assert len(github.requests) == 6
+    github.served["https://ghfast.top/" + DOWNLOAD] = github.package
+    assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
+
+
+@pytest.mark.parametrize("change", ["removed", "replaced"])
+def test_withdrawn_release_is_not_installed(
+    client: TestClient, root: Path, github: FakeGitHub, change: str
+) -> None:
+    client.post("/api/v1/updates/check")
+    client.post("/api/v1/updates/download")
+    assert client.post("/api/v1/updates/check").json()["ready_version"] == "9.1.0"
+    if change == "removed":
+        github.releases = [r for r in github.releases if r["tag_name"] != "v9.1.0"]
+    else:
+        github.releases[2]["assets"][0]["digest"] = "sha256:" + "0" * 64  # type: ignore[index]
+    assert client.post("/api/v1/updates/check").json()["ready_version"] is None
+    assert _pending(root) is None
+
+
+def test_changelog_of_the_running_version(client: TestClient, root: Path) -> None:
+    (root / "CHANGELOG.md").write_text(
+        "# 更新日志\n\n## 未发布\n\n- 未来\n\n## 99.0.0（2030-01-01）\n\n- 更新的\n\n"
+        f"## {__version__}（2026-12-22）\n\n### 新增\n\n- 甲\n\n## 1.0.0\n\n- 旧\n",
+        encoding="utf-8",
+    )
+    body = client.get("/api/v1/updates/changelog").json()
+    assert [r["version"] for r in body["releases"]] == [__version__, "1.0.0"]
+    assert body["releases"][0] == {
+        "version": __version__, "published_at": "2026-12-22", "prerelease": False, "notes": "### 新增\n\n- 甲"
+    }
+    since = client.get("/api/v1/updates/changelog", params={"since": "1.0.0"}).json()
+    assert [r["version"] for r in since["releases"]] == [__version__]
 
 
 def test_download_stops_when_writing_starts(

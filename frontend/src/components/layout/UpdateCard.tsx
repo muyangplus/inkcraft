@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import type { UpdateSettings, UpdateStatus } from '../../api/types';
-import { useMachineStore } from '../../stores/useMachineStore';
 import { useUpdateStore } from '../../stores/useUpdateStore';
-import { ConfirmButton } from '../common/ConfirmButton';
-import { ReleaseNotes } from './ReleaseNotes';
 
 const OFFICIAL_REPO = 'muyangplus/inkcraft';
-const MIRRORS = ['https://gh-proxy.com/', 'https://ghfast.top/'];
+// Mirrors in common use in mainland China, as in backend/inkcraft/update/service.py
+const MIRRORS = [
+  'https://gh-proxy.com/',
+  'https://gh-proxy.org/',
+  'https://github.ednovas.xyz/',
+  'https://ghfast.top/',
+];
 
 function summaryOf(status: UpdateStatus): string {
   if (status.phase === 'checking') return '正在检查更新…';
@@ -83,22 +86,19 @@ const SettingSwitch: React.FC<{
 export const UpdateCard: React.FC = () => {
   const status = useUpdateStore((s) => s.status);
   const installing = useUpdateStore((s) => s.installing);
-  const { sync, saveSettings, check, download, install } = useUpdateStore.getState();
-  const jobActive = useMachineStore((s) => s.activeJobId !== null);
-  const connected = useMachineStore((s) => s.machineState !== 'DISCONNECTED');
+  const { sync, saveSettings, check, openOffer, openInstalledNotes } = useUpdateStore.getState();
   // Fields that only exist once chosen: nothing is saved until there is an address
   const [customRepo, setCustomRepo] = useState(false);
-  const [customMirror, setCustomMirror] = useState(false);
-  const [enteringProxy, setEnteringProxy] = useState(false);
+  const [entering, setEntering] = useState<'custom' | 'proxy' | null>(null);
 
   useEffect(() => {
     void sync();
   }, [sync]);
 
   if (!status) return null;
-  const { settings, install_blocked: blocked, ready_version: ready, latest_version: latest } = status;
+  const { settings } = status;
   const busy = status.phase !== 'idle' || installing;
-  const canInstall = ready !== null && (latest === null || latest === ready);
+  const offer = status.latest_version ?? status.ready_version;
   const save = (changes: Partial<UpdateSettings>) => saveSettings(changes);
   const saveSource = async (changes: Partial<UpdateSettings>) => {
     const saved = await save(changes);
@@ -107,13 +107,26 @@ export const UpdateCard: React.FC = () => {
   };
 
   const otherRepo = customRepo || settings.repo !== OFFICIAL_REPO;
-  const proxyMode = enteringProxy ? 'proxy' : settings.proxy_mode;
-  const otherMirror = customMirror || !MIRRORS.includes(settings.mirror_url);
-  const installHint = jobActive
-    ? '书写结束后才能更新'
-    : connected
-      ? '更新会重启程序，请先断开写字机'
-      : '重启程序并安装更新';
+  // One list for every way to download: a mode, or the address of a mirror
+  const presetMirror = MIRRORS.includes(settings.mirror_url);
+  const route =
+    entering ?? (settings.proxy_mode === 'mirror' ? (presetMirror ? settings.mirror_url : 'custom') : settings.proxy_mode);
+  const chooseRoute = (next: string) => {
+    if (MIRRORS.includes(next)) {
+      setEntering(null);
+      void save({ proxy_mode: 'mirror', mirror_url: next });
+    } else if (next === 'custom' ? presetMirror : next === 'proxy' && !settings.proxy_url) {
+      setEntering(next as 'custom' | 'proxy');
+    } else {
+      setEntering(null);
+      void save({ proxy_mode: next === 'custom' ? 'mirror' : (next as UpdateSettings['proxy_mode']) });
+    }
+  };
+  const saveAddress = async (changes: Partial<UpdateSettings>) => {
+    const saved = await save(changes);
+    if (saved) setEntering(null);
+    return saved;
+  };
 
   return (
     <section className="update-card" aria-label="软件更新">
@@ -131,69 +144,22 @@ export const UpdateCard: React.FC = () => {
           <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void check()}>
             检查更新
           </button>
-          {!blocked && latest && !canInstall && status.has_package && (
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              disabled={busy || jobActive}
-              title={jobActive ? '书写结束后才能下载' : '下载并校验，不会马上安装'}
-              onClick={() => void download()}
-            >
-              下载更新
+          {offer && (
+            <button type="button" className="btn btn-sm btn-primary" onClick={openOffer}>
+              查看更新内容
             </button>
-          )}
-          {canInstall && (
-            <ConfirmButton
-              className="btn btn-sm btn-primary"
-              confirmLabel="确认重启？"
-              disabled={busy || jobActive || connected}
-              title={installHint}
-              onConfirm={() => void install()}
-            >
-              重启并更新
-            </ConfirmButton>
           )}
         </div>
       </div>
 
-      {canInstall && connected && <div className="update-hint">断开写字机后才能重启并更新。</div>}
-      {canInstall && status.waits_for_job && (
-        <div className="update-hint">有未写完的作业，自动更新会等它写完；也可以现在手动更新，断点会保留。</div>
-      )}
       {status.last_result && !status.last_result.ok && (
         <div className="update-hint is-error">
           上次更新到 {status.last_result.version} 失败，已保留原版本：{status.last_result.message}
         </div>
       )}
-      {blocked && latest && (
-        <div className="update-hint">
-          {blocked === 'source'
-            ? '当前是源码安装，不能自动更新，请从发布页下载，或用 git pull 更新后重新构建前端。'
-            : '请用「启动墨迹工坊.bat」启动，才能自动安装更新。'}
-        </div>
-      )}
-
-      {status.releases.length > 0 && (
-        <div className="update-releases" tabIndex={0} aria-label="更新内容">
-          {status.releases.map((release, i) => (
-            <details key={release.version} open={i === 0}>
-              <summary>
-                <strong>{release.version}</strong>
-                {release.prerelease && <span className="update-tag">预发布</span>}
-                {release.published_at && <span>{new Date(release.published_at).toLocaleDateString()}</span>}
-              </summary>
-              <ReleaseNotes markdown={release.notes} />
-              <a href={release.url} target="_blank" rel="noreferrer">
-                在 GitHub 上查看
-              </a>
-            </details>
-          ))}
-        </div>
-      )}
-
       <SettingSwitch
         label="自动检查更新"
-        hint="启动时和之后每 6 小时检查一次，书写时不检查。"
+        hint="启动约 1 分钟后检查一次，之后每天一次；失败时 6 小时后重试，书写时不检查。"
         checked={settings.check_enabled}
         disabled={busy}
         onChange={(checked) => void save({ check_enabled: checked })}
@@ -205,6 +171,25 @@ export const UpdateCard: React.FC = () => {
         disabled={busy || !settings.check_enabled}
         onChange={(checked) => void save({ auto_install: checked })}
       />
+
+      <div className="update-row">
+        <div>
+          <div className="update-label">更新后显示更新内容</div>
+          <button type="button" className="update-link" onClick={() => void openInstalledNotes()}>
+            查看本版本更新
+          </button>
+        </div>
+        <label className="switch">
+          <input
+            type="checkbox"
+            aria-label="更新后显示更新内容"
+            checked={settings.show_notes}
+            disabled={busy}
+            onChange={(e) => void save({ show_notes: e.target.checked })}
+          />
+          <span className="switch-slider" />
+        </label>
+      </div>
 
       <div className="update-row">
         <div className="update-label">更新来源</div>
@@ -247,70 +232,46 @@ export const UpdateCard: React.FC = () => {
       )}
 
       <div className="update-row">
-        <div className="update-label">代理源</div>
+        <div className="update-label">下载源</div>
         <div className="update-fields">
-          <select
-            aria-label="代理源"
-            disabled={busy}
-            value={proxyMode}
-            onChange={(e) => {
-              const mode = e.target.value as UpdateSettings['proxy_mode'];
-              const needsAddress = mode === 'proxy' && !settings.proxy_url;
-              setEnteringProxy(needsAddress);
-              if (!needsAddress) void save({ proxy_mode: mode });
-            }}
-          >
-            <option value="direct">不使用（跟随系统代理）</option>
-            <option value="mirror">下载加速镜像</option>
-            <option value="proxy">HTTP 代理</option>
-          </select>
-          {proxyMode === 'mirror' && (
-            <select
-              aria-label="加速镜像"
-              disabled={busy}
-              value={otherMirror ? 'custom' : settings.mirror_url}
-              onChange={(e) => {
-                const custom = e.target.value === 'custom';
-                setCustomMirror(custom);
-                if (!custom) void save({ mirror_url: e.target.value });
-              }}
-            >
+          <select aria-label="下载源" disabled={busy} value={route} onChange={(e) => chooseRoute(e.target.value)}>
+            <option value="auto">自动（GitHub 优先，失败时换镜像源）</option>
+            <option value="direct">GitHub 直连</option>
+            <optgroup label="国内常用镜像源">
               {MIRRORS.map((url) => (
                 <option key={url} value={url}>
                   {new URL(url).host}
                 </option>
               ))}
-              <option value="custom">自定义</option>
-            </select>
-          )}
+              <option value="custom">其他镜像源…</option>
+            </optgroup>
+            <option value="proxy">HTTP 代理…</option>
+          </select>
         </div>
       </div>
-      {proxyMode === 'mirror' && otherMirror && (
+      {route === 'custom' && (
         <SettingText
-          label="加速镜像地址"
-          placeholder="https://镜像地址/"
-          value={settings.mirror_url}
+          label="镜像源地址"
+          placeholder="https://镜像源地址/"
+          value={presetMirror ? '' : settings.mirror_url}
           disabled={busy}
-          onSave={(mirror_url) => save({ mirror_url })}
+          onSave={(mirror_url) => saveAddress({ proxy_mode: 'mirror', mirror_url })}
         />
       )}
-      {proxyMode === 'mirror' && (
-        <div className="update-hint">
-          只用于下载安装包，失败时改为直接下载。版本信息和校验值始终直接取自 GitHub，校验不符的安装包会被丢弃。
-        </div>
-      )}
-      {proxyMode === 'proxy' && (
+      {route === 'proxy' && (
         <SettingText
           label="HTTP 代理地址"
           placeholder="http://127.0.0.1:7890"
           value={settings.proxy_url}
           disabled={busy}
-          onSave={async (proxy_url) => {
-            const saved = await save({ proxy_mode: 'proxy', proxy_url });
-            if (saved) setEnteringProxy(false);
-            return saved;
-          }}
+          onSave={(proxy_url) => saveAddress({ proxy_mode: 'proxy', proxy_url })}
         />
+      )}
+      {route !== 'direct' && route !== 'proxy' && (
+        <div className="update-hint">
+          镜像源由第三方提供，可能失效，也会知道你的 IP 地址和下载的文件；下载失败时请换一个。版本信息和校验值始终直接取自
+          GitHub，校验不符的安装包会被丢弃。
+        </div>
       )}
     </section>
   );

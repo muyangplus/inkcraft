@@ -118,6 +118,10 @@ export const restClient = {
     return call('get', '/api/v1/updates', {});
   },
 
+  getChangelog(since?: string) {
+    return call('get', '/api/v1/updates/changelog', { query: { since } });
+  },
+
   putUpdateSettings(settings: UpdateSettings) {
     return call('put', '/api/v1/updates/settings', { body: settings });
   },

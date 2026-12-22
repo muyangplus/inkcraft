@@ -586,14 +586,23 @@ class HandoffResponse(BaseModel):
 # Updates
 # ---------------------------------------------------------------------------
 
-class UpdateRelease(BaseModel):
+class ReleaseNotes(BaseModel):
     version: str
-    title: str
     published_at: str | None
-    url: str
     prerelease: bool
     # Markdown, as written by the author of the release
     notes: str
+
+
+class ChangelogResponse(BaseModel):
+    current_version: str
+    # Newest first
+    releases: list[ReleaseNotes]
+
+
+class UpdateRelease(ReleaseNotes):
+    title: str
+    url: str
 
 
 class UpdateResult(BaseModel):
@@ -619,6 +628,7 @@ class UpdateStatusResponse(BaseModel):
     releases: list[UpdateRelease]
     # False while the newest release has no package that can be verified
     has_package: bool
+    package_size: int | None
     # Downloaded and verified; installed on the next start
     ready_version: str | None
     # A job stopped partway, so the update is not installed automatically

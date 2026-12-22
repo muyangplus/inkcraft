@@ -542,10 +542,13 @@ class UpdateSettings(ContractModel):
         default="muyangplus/inkcraft", max_length=140, pattern=r"^[A-Za-z0-9-]+/[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
     )
     include_prerelease: bool = False
-    # direct: system proxy settings apply; mirror: package through a download mirror; proxy: HTTP proxy
-    proxy_mode: Literal["direct", "mirror", "proxy"] = "direct"
+    # How the package is downloaded. auto: GitHub, then the mirrors; direct: GitHub only;
+    # mirror: the chosen mirror only; proxy: GitHub through an HTTP proxy
+    proxy_mode: Literal["auto", "direct", "mirror", "proxy"] = "auto"
     mirror_url: str = Field(default="https://gh-proxy.com/", max_length=200)
     proxy_url: str = Field(default="", max_length=200)
+    # Open the release notes once after an update
+    show_notes: bool = True
 
 
 class CreateHandoffRequest(ContractModel):

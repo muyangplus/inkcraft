@@ -21,6 +21,7 @@ import {
   GlyphInspectorModal,
   MachineProfileModal,
   QuickTextModal,
+  UpdateModal,
   ShortcutsModal,
   prefetchLazyPanels,
 } from './components/lazyPanels';
@@ -122,6 +123,7 @@ export const App: React.FC = () => {
       await useMachineStore.getState().syncJob();
       await useHandoffStore.getState().syncHandoff();
       await useUpdateStore.getState().sync();
+      await useUpdateStore.getState().announceInstalled();
       prefetchLazyPanels();
     })();
 
@@ -168,6 +170,7 @@ export const App: React.FC = () => {
 
       {/* Modals & Safety Overlays */}
       <AboutSettingsModal />
+      <UpdateModal />
       <ShortcutsModal />
       <DocumentImportModal />
       <GlyphInspectorModal />
