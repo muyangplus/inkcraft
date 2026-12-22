@@ -1,0 +1,18 @@
+name: 功能建议
+description: 新功能，或对现有功能的改进
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      description: 你想完成什么，现在卡在哪里。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望效果
+      description: 希望怎样使用，尽量附示意图或样例文档。
+    validations:
+      required: true

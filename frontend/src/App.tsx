@@ -10,6 +10,7 @@ import { HandoffBanner } from './components/layout/HandoffBanner';
 import { UpdateBanner } from './components/layout/UpdateBanner';
 import { Inspector } from './components/layout/Inspector';
 import { NavRail } from './components/layout/NavRail';
+import { ToastStack } from './components/layout/ToastStack';
 import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
@@ -20,6 +21,7 @@ import {
   GlyphInspectorModal,
   MachineProfileModal,
   QuickTextModal,
+  ShortcutsModal,
   prefetchLazyPanels,
 } from './components/lazyPanels';
 import { VectorCanvasStage } from './components/stage/VectorCanvasStage';
@@ -34,7 +36,6 @@ import { isJobLockedState } from './utils/machineLabels';
 export const App: React.FC = () => {
   const inspectorOpen = useViewportStore((s) => s.inspectorOpen);
   const workspaceView = useViewportStore((s) => s.workspaceView);
-  const toasts = useViewportStore((s) => s.toasts);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', useViewportStore.getState().theme);
@@ -169,6 +170,7 @@ export const App: React.FC = () => {
 
       {/* Modals & Safety Overlays */}
       <AboutSettingsModal />
+      <ShortcutsModal />
       <DocumentImportModal />
       <GlyphInspectorModal />
       <FontBuilderModal />
@@ -178,22 +180,7 @@ export const App: React.FC = () => {
       <PaperChangeModal />
       <PenChangePopover />
 
-      {/* Toast Stack */}
-      {toasts.length > 0 && (
-        <div className="toast-stack" role="status" aria-live="polite">
-          {toasts.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`toast-item ${t.tone}`}
-              title="点击关闭"
-              onClick={() => useViewportStore.getState().dismissToast(t.id)}
-            >
-              {t.message}
-            </button>
-          ))}
-        </div>
-      )}
+      <ToastStack />
     </div>
   );
 };

@@ -1,0 +1,62 @@
+/** The one list of keyboard and mouse shortcuts shown in the app. Keep README.md in step. */
+
+export interface ShortcutItem {
+  /** Alternatives; keys inside one entry are pressed together. */
+  keys: string[][];
+  label: string;
+  danger?: boolean;
+}
+
+export interface ShortcutGroup {
+  title: string;
+  note?: string;
+  items: ShortcutItem[];
+}
+
+export const SHORTCUT_GROUPS: ShortcutGroup[] = [
+  {
+    title: '书写与安全',
+    note: '所有视图下都有效',
+    items: [
+      { keys: [['Esc']], label: '写字机运动中：急停', danger: true },
+      { keys: [['Shift', '空格']], label: '暂停 / 续写' },
+    ],
+  },
+  {
+    title: '切换与窗口',
+    note: '所有视图下都有效',
+    items: [
+      { keys: [['Alt', '1'], ['Alt', '2'], ['Alt', '3']], label: '画布 / 分屏 / 文稿' },
+      { keys: [['?']], label: '打开或关闭本说明' },
+      { keys: [['Esc']], label: '写字机静止时：关闭弹窗、取消当前工具' },
+    ],
+  },
+  {
+    title: '浏览画布',
+    items: [
+      { keys: [['左键拖拽'], ['空格', '拖拽']], label: '移动工作区' },
+      { keys: [['滚轮'], ['+'], ['-']], label: '缩放' },
+      { keys: [['0'], ['1']], label: '适应窗口 / 100% 实际尺寸' },
+      { keys: [['['], [']']], label: '上一页 / 下一页' },
+      { keys: [['Alt', '['], ['Alt', ']']], label: '上一处 / 下一处缺字' },
+      { keys: [['K']], label: '播放 / 暂停书写顺序预演' },
+    ],
+  },
+  {
+    title: '编辑画布',
+    items: [
+      { keys: [['R'], ['V']], label: '框选书写区域 / 拖拽画布' },
+      { keys: [['Delete'], ['Backspace']], label: '删除选中的区域' },
+      { keys: [['T'], ['B'], ['U']], label: '显示或隐藏空移 / 外框 / 底稿' },
+      { keys: [['方向键']], label: '套打时微调选中的内容，加 Shift 步长更大' },
+    ],
+  },
+  {
+    title: '键盘移动写字机',
+    note: '需先在写字机面板开启「键盘控制」',
+    items: [
+      { keys: [['W'], ['A'], ['S'], ['D'], ['方向键']], label: '点动' },
+      { keys: [['P']], label: '抬笔 / 落笔' },
+    ],
+  },
+];

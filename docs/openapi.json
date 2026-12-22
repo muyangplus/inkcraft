@@ -6455,6 +6455,14 @@
           },
           "gpu": {
             "$ref": "#/components/schemas/GpuInfo"
+          },
+          "os": {
+            "type": "string",
+            "title": "Os"
+          },
+          "python": {
+            "type": "string",
+            "title": "Python"
           }
         },
         "type": "object",
@@ -6462,7 +6470,9 @@
           "status",
           "version",
           "contract_version",
-          "gpu"
+          "gpu",
+          "os",
+          "python"
         ],
         "title": "HealthResponse"
       },
