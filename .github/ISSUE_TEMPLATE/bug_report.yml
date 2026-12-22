@@ -1,0 +1,42 @@
+name: 问题反馈
+description: 功能失效、报错、排版或书写结果不对
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        每份反馈只写一个问题。写字机动作异常时，请先急停并断电，不要为了填写本表再次触发。
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题现象
+      description: 写明实际结果和期望结果，保留完整的报错文字。排版或书写问题请附截图或照片。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 发生经过
+      description: 当时的操作步骤，以及是每次都出现、偶尔出现还是只出现过一次。
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 诊断信息
+      description: 在工作台点击「设置 → 复制诊断信息」后粘贴到这里。程序打不开时，请写明版本、操作系统和安装方式。
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: 写字机型号与固件
+      description: 与写字机无关或使用仿真机时可不填。
+      placeholder: 例如：CoreXY A4，舵机抬笔，GRBL 1.1h
+  - type: textarea
+    id: logs
+    attributes:
+      label: 运行日志
+      description: |
+        附上 `data/logs/` 中问题当天的日志，并注明发生时间。
+        日志可能带有文件名、文档标识和本机路径，提交前请先检查并删去不想公开的内容。

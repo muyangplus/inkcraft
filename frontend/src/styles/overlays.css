@@ -423,3 +423,82 @@
   color: #FFFFFF;
   line-height: 14px;
 }
+
+/* Keyboard shortcut sheet */
+.shortcuts-box {
+  width: 760px;
+}
+
+.shortcuts-body {
+  display: block;
+  columns: 2 300px;
+  column-gap: 28px;
+}
+
+.shortcut-group {
+  break-inside: avoid;
+  margin-bottom: 18px;
+}
+
+.shortcut-group h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.shortcut-group h3 small {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.shortcut-group dl {
+  margin: 0;
+}
+
+.shortcut-group dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+}
+
+.shortcut-group dt {
+  order: 2;
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.shortcut-group dd {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.shortcut-group .danger dd {
+  color: var(--state-danger);
+  font-weight: 600;
+}
+
+.shortcut-combo {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.diagnostics-text {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-m);
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

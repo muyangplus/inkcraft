@@ -59,6 +59,8 @@ class HealthResponse(BaseModel):
     version: str
     contract_version: int
     gpu: GpuInfo
+    os: str
+    python: str
 
 
 class TaskStatus(BaseModel):

@@ -2313,6 +2313,10 @@ export interface components {
             /** Contract Version */
             contract_version: number;
             gpu: components["schemas"]["GpuInfo"];
+            /** Os */
+            os: string;
+            /** Python */
+            python: string;
         };
         /** HomeResponse */
         HomeResponse: {

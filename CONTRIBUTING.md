@@ -5,7 +5,7 @@
 ## 提问与反馈
 
 - **Bug**：在 [Issues](https://github.com/muyangplus/inkcraft/issues) 中描述复现步骤、期望结果与实际结果，
-  并附上系统版本、Python/Node 版本、写字机型号与固件（可在连接后访问 `/api/v1/machine/grbl-settings` 获取 `$$` 参数）。
+  并附上诊断信息（工作台「设置 → 复制诊断信息」）、写字机型号与固件（可在连接后访问 `/api/v1/machine/grbl-settings` 获取 `$$` 参数）。
 - **功能建议**：说明使用场景与期望效果，尽量附示意图或样例文档。
 - **安全问题**：请不要公开提交，按 [SECURITY.md](SECURITY.md) 私下报告。
 

@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Bot, Cpu, FlaskConical, Info, Keyboard, Radio, X } from 'lucide-react';
+import { Bot, Cpu, FlaskConical, Info, Radio, X } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import type { HealthResponse } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { useWriterStore } from '../../stores/useWriterStore';
+import { AppearanceCard } from './AppearanceCard';
+import { HelpCard } from './HelpCard';
 
 export const AboutSettingsModal: React.FC = () => {
   const activeModal = useViewportStore((s) => s.activeModal);
@@ -260,93 +262,8 @@ export const AboutSettingsModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Keyboard Shortcuts Reference */}
-          <div
-            style={{
-              borderRadius: 10,
-              border: '1px solid var(--border-subtle)',
-              padding: '10px 12px',
-              background: 'var(--bg-input)',
-            }}
-          >
-            <div
-              className="row-gap"
-              style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}
-            >
-              <Keyboard size={13} style={{ color: 'var(--accent-primary)' }} />
-              工作台快捷操作
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '6px 14px',
-                fontSize: 12,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <div>
-                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  左键拖拽 / 滚轮
-                </span>
-                ：移动工作区 / 缩放
-              </div>
-              <div>
-                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  R / V
-                </span>
-                ：切换「画布拉图框选 / 拖拽」
-              </div>
-              <div>
-                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  0 / 1
-                </span>
-                ：适应窗口 / 100% 物理比例
-              </div>
-              <div>
-                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  Del / Backspace
-                </span>
-                ：删除当前选中区域
-              </div>
-              <div>
-                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  T / B / U
-                </span>
-                ：空移 / 外框 / 底稿开关
-              </div>
-              <div>
-                <span className="mono" style={{ color: 'var(--state-danger)', fontWeight: 600 }}>
-                  Esc
-                </span>
-                ：机台运动时急停 / 关闭弹窗、取消当前工具
-              </div>
-              <div>
-                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  Shift + 空格
-                </span>
-                ：暂停 / 续写
-              </div>
-              <div>
-                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  [ / ]
-                </span>
-                ：上一页 / 下一页
-              </div>
-              <div>
-                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  K
-                </span>
-                ：播放 / 暂停轨迹预演
-              </div>
-              <div>
-                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  Alt + [ / ]
-                </span>
-                ：上一处 / 下一处缺字
-              </div>
-            </div>
-          </div>
+          <AppearanceCard />
+          <HelpCard health={health} />
         </div>
       </div>
     </div>

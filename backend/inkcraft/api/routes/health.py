@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import platform
 import shutil
 import subprocess
 import time
@@ -51,10 +52,13 @@ def _probe_gpu() -> dict[str, Any]:
 
 
 @router.get("/health", responses={200: {"model": HealthResponse}})
-async def get_health() -> dict[str, Any]:
+def get_health() -> dict[str, Any]:
+    # Not async: nvidia-smi and the Windows version lookup can block, and the E-STOP must not wait
     return {
         "status": "ok",
         "version": __version__,
         "contract_version": CONTRACT_VERSION,
         "gpu": _probe_gpu(),
+        "os": f"{platform.system()} {platform.release()} ({platform.version()}) {platform.machine()}",
+        "python": platform.python_version(),
     }
