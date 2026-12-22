@@ -213,3 +213,10 @@ def test_every_record_asks_for_its_pens_and_goes_on_with_the_right_one(client: T
     reach(again, "COMPLETED")
     newest = client.get(f"{API}/jobs").json()["jobs"][0]
     assert newest["status"] == "completed" and newest["batch"]["records_done"] == 1
+
+
+def test_characters_missing_from_a_list_can_go_on_a_supplement_sheet(client: TestClient) -> None:
+    layout = _layout(client, _records(["永和", "龘和", "龘九"]))
+    params = {"writer_id": LIN, "layout_id": layout["layout_id"]}
+    missing = client.get(f"{API}/font-supplements/missing", params=params).json()["missing"]
+    assert [(m["char"], m["count"]) for m in missing] == [("龘", 2)]

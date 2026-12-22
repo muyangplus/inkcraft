@@ -21,9 +21,11 @@ from inkcraft.api.routes import (
     alignment,
     ai_writing,
     backgrounds,
+    copybook,
     calibration,
     documents,
     font_builder,
+    font_supplement,
     handoff,
     health,
     jobs,
@@ -198,6 +200,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tasks.router, prefix=api_prefix, tags=["tasks"])
     app.include_router(writers.router, prefix=api_prefix, tags=["writers"])
     app.include_router(font_builder.router, prefix=api_prefix, tags=["font-builder"])
+    app.include_router(font_supplement.router, prefix=api_prefix, tags=["font-supplement"])
+    app.include_router(copybook.router, prefix=api_prefix, tags=["copybook"])
     app.include_router(backgrounds.router, prefix=api_prefix, tags=["backgrounds"])
     app.include_router(documents.router, prefix=api_prefix, tags=["documents"])
     app.include_router(layouts.router, prefix=api_prefix, tags=["layouts"])

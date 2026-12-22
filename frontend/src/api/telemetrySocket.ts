@@ -17,7 +17,7 @@ export interface TelemetryHandlers {
   onJobEvent?: (event: JobEventData) => void;
   onJobProgressDiscrete?: (progress: JobProgressData) => void;
   onTaskProgress?: (task: TaskProgressData) => void;
-  onWriterChanged?: (writerId: string) => void;
+  onWriterChanged?: (writerId: string, contentChanged: boolean) => void;
   onUpdateStatus?: (status: UpdateStatus) => void;
   onHandoff?: (handoff: LayoutHandoff | null) => void;
   onAlarm?: (alarm: AlarmEventData) => void;
@@ -196,9 +196,9 @@ class TelemetrySocket {
         break;
       }
       case 'writer.changed': {
-        const d = env.data as { writer_id?: string };
+        const d = env.data as { writer_id?: string; content_changed?: boolean };
         if (d.writer_id) {
-          this.handlers.onWriterChanged?.(d.writer_id);
+          this.handlers.onWriterChanged?.(d.writer_id, d.content_changed === true);
         }
         break;
       }

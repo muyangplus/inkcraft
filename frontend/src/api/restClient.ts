@@ -703,6 +703,52 @@ export const restClient = {
     return call('post', '/api/v1/font-builder/build', { body: formData });
   },
 
+  // Adding missing characters to a font
+  getSupplements() {
+    return call('get', '/api/v1/font-supplements', {});
+  },
+
+  getMissingInLayout(writerId: string, layoutId: string) {
+    return call('get', '/api/v1/font-supplements/missing', {
+      query: { writer_id: writerId, layout_id: layoutId },
+    });
+  },
+
+  createSupplementSheet(payload: Schemas['CreateSupplementSheetRequest']) {
+    return call('post', '/api/v1/font-supplements/sheets', { body: payload });
+  },
+
+  mergeSupplementScans(sheetId: string, files: File[], pages: number[], ocrCheck: boolean) {
+    const fd = new FormData();
+    for (const f of files) fd.append('files', f);
+    fd.append('pages', pages.join(','));
+    fd.append('ocr_check', ocrCheck ? 'auto' : 'off');
+    return call('post', '/api/v1/font-supplements/sheets/{sheet_id}/scans', {
+      path: { sheet_id: sheetId },
+      body: fd,
+    });
+  },
+
+  restoreBeforeSupplement(mergeId: string) {
+    return call('post', '/api/v1/font-supplements/merges/{merge_id}/restore', {
+      path: { merge_id: mergeId },
+    });
+  },
+
+  // Copybooks
+  previewCopybook(payload: Schemas['CopybookPreviewRequest']) {
+    return call('post', '/api/v1/copybooks/preview', { body: payload });
+  },
+
+  async downloadCopybook(payload: Schemas['CopybookRequest']): Promise<Blob> {
+    const res = await send('post', '/api/v1/copybooks/pdf', { body: payload });
+    return res.blob();
+  },
+
+  createCopybookLayout(payload: Schemas['CopybookLayoutRequest']) {
+    return call('post', '/api/v1/copybooks/layout', { body: payload });
+  },
+
   async downloadColabBundle(formData: FormData): Promise<Blob> {
     const res = await send('post', '/api/v1/font-builder/colab-bundle', { body: formData });
     return res.blob();

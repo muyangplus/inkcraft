@@ -271,6 +271,8 @@ def _insert_prompt_text(
     is_ascii = all(ord(ch) < 128 for ch in text)
     fontname = "helv" if is_ascii else "china-s"
     try:
+        if not is_ascii and not fitz.Font(fontname).has_glyph(ord(text[0])):
+            raise ValueError("no glyph")  # it would print as an empty space
         rc = page.insert_textbox(
             rect,
             text,

@@ -177,6 +177,84 @@ class FontBuildResponse(BaseModel):
     engine_selected: Literal["local_gpu", "local_cpu"]
 
 
+class MissingInLayout(BaseModel):
+    char: str
+    count: int
+    sources: list[Literal["text", "formula", "table", "region", "chart"]]
+
+
+class MissingInLayoutResponse(BaseModel):
+    writer_id: str
+    missing: list[MissingInLayout]
+
+
+class SupplementSheet(BaseModel):
+    sheet_id: str
+    code: str = Field(description="印在采集表页眉上的编号")
+    writer_id: str = Field(description="生成采集表时选择的书写者")
+    writer_name: str
+    target_writer_id: str | None = Field(description="补写会并入的书写者；会新建书写者或书写者已删除时为 null")
+    creates_writer: bool = Field(description="演示字库不可修改，补写会另存为新书写者")
+    writer_available: bool
+    chars: list[str]
+    remaining: list[str] = Field(description="字库里仍然没有的字")
+    repeats: int
+    page_count: int
+    created_at: str
+    pdf_url: str
+
+
+class SupplementMerge(BaseModel):
+    merge_id: str
+    writer_id: str
+    writer_name: str
+    added: list[str]
+    created_at: str
+    created_writer: bool = Field(description="这次补写新建了该书写者，恢复时会移除它")
+
+
+class SupplementOverview(BaseModel):
+    sheets: list[SupplementSheet]
+    restorable: list[SupplementMerge]
+
+
+class CreateSupplementSheetResponse(BaseModel):
+    sheet: SupplementSheet
+    skipped: list[str] = Field(description="字库里已有、未放进采集表的字")
+
+
+class SupplementTaskResponse(BaseModel):
+    task_id: str
+
+
+class RestoreSupplementResponse(BaseModel):
+    writer_id: str = Field(description="恢复后应使用的书写者")
+    removed_writer: bool
+
+
+# ---------------------------------------------------------------------------
+# Copybooks
+# ---------------------------------------------------------------------------
+
+class CopybookMissing(BaseModel):
+    char: str
+    count: int = Field(description="留空的处数；逐字练习中每字算一处")
+
+
+class CopybookPreviewResponse(BaseModel):
+    page_index: int
+    page_count: int
+    cols: int
+    rows: int
+    missing: list[CopybookMissing] = Field(description="字库没有的字，对应的格子留空")
+    image: str = Field(description="PNG 图片的 data URL")
+
+
+class CopybookLayoutResponse(BaseModel):
+    layout_id: str
+    page_count: int
+
+
 # ---------------------------------------------------------------------------
 # Backgrounds
 # ---------------------------------------------------------------------------

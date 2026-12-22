@@ -11,9 +11,12 @@ from inkcraft.api.schemas import BatchInfo, JobState, LayoutConfig
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.layout.batch import record_number_at, record_title
 from inkcraft.layout.compose.rules import resolve_page_rule
+from inkcraft.layout.copybook import COPYBOOK_DOC_ID, copybook_cache_prefix
 
 REGIONS_ONLY_DOC_ID = "__regions_only__"
 REGIONS_ONLY_NAME = "自定义区域与字段"
+# Layouts that belong to no document, and what the history calls them
+STANDALONE_NAMES = {REGIONS_ONLY_DOC_ID: REGIONS_ONLY_NAME, COPYBOOK_DOC_ID: "字帖"}
 REGIONS_ONLY_SHA = "regions_only_v1"
 BUILTIN_WRITER_ID = "builtin"
 BUILTIN_WRITER_NAME = "内置单线字形"
@@ -106,7 +109,7 @@ def prepare_rewrite(ctx: AppContext, job_id: str) -> dict[str, Any]:
     return {
         "job_id": job_id,
         "layout_id": row["layout_id"],
-        "doc_id": None if doc_id == REGIONS_ONLY_DOC_ID else doc_id,
+        "doc_id": None if doc_id in STANDALONE_NAMES else doc_id,
         "document_name": _document_name(row),
         "page_indices": pages,
         "source_changed": _source_changed(ctx, row),
@@ -157,8 +160,8 @@ def _batch_progress(batch: BatchInfo, pages: list[int], pages_done: int) -> dict
 
 
 def _document_name(row: dict[str, Any]) -> str | None:
-    if row["doc_id"] == REGIONS_ONLY_DOC_ID:
-        return row["document_name"] or REGIONS_ONLY_NAME
+    if row["doc_id"] in STANDALONE_NAMES:
+        return row["document_name"] or STANDALONE_NAMES[row["doc_id"]]
     # The name at the time; older records have only the document's present one, if it still exists.
     return row["document_name"] or row["current_document_name"]
 
@@ -183,7 +186,7 @@ def _blocker(ctx: AppContext, row: dict[str, Any], pages: list[int]) -> str | No
     ):
         return "当时的排版数据已不存在，无法重写"
     doc_id = row["doc_id"]
-    if doc_id != REGIONS_ONLY_DOC_ID and (
+    if doc_id not in STANDALONE_NAMES and (
         row["current_document_name"] is None or not (ctx.doc_dir(doc_id) / "docir.json").is_file()
     ):
         name = _document_name(row)
@@ -222,6 +225,10 @@ def _source_changed(ctx: AppContext, row: dict[str, Any]) -> bool:
     """Whether composing the same document and settings now would no longer give the stored layout."""
     doc_id, writer_id = row["doc_id"], row["writer_id"]
     config = _config_of(row)
+    if doc_id == COPYBOOK_DOC_ID:
+        # Its text and settings are not kept; only the font can have changed
+        reader = ctx.writers.get(writer_id)
+        return reader is None or not row["cache_key"].startswith(copybook_cache_prefix(reader))
     if doc_id == REGIONS_ONLY_DOC_ID:
         doc_sha = REGIONS_ONLY_SHA
     else:

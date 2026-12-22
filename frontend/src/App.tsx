@@ -16,9 +16,11 @@ import {
   AboutSettingsModal,
   CalibrationModal,
   AiSettingsModal,
+  CopybookModal,
   DocumentEditorPane,
   DocumentImportModal,
   FontBuilderModal,
+  FontSupplementModal,
   FormulaEditorModal,
   GlyphInspectorModal,
   BatchFillModal,
@@ -90,17 +92,19 @@ export const App: React.FC = () => {
           useDocumentLayoutStore.getState().handleTaskProgress(task);
         }
       },
-      onWriterChanged: (writerId) => {
+      onWriterChanged: (writerId, contentChanged) => {
         const ws = useWriterStore.getState();
-        if (ws.activeWriterId !== writerId) {
-          ws.setActiveWriterLocal(writerId);
+        if (contentChanged) void ws.reloadWriter(writerId);
+        if (contentChanged || ws.activeWriterId !== writerId) {
+          // A supplemented font is not necessarily the active one, but the layout may still use it.
+          if (!contentChanged) ws.setActiveWriterLocal(writerId);
           if (isJobLockedState(useMachineStore.getState().machineState)) {
             // E.g. a font build that finishes while writing. The canvas, frame checks and paper
             // changes must keep using the layout that is being written.
             recomposeAfterJob = true;
             return;
           }
-          void useDocumentLayoutStore.getState().composeNow(writerId);
+          void useDocumentLayoutStore.getState().composeNow();
         }
       },
       onHandoff: (handoff) => {
@@ -182,6 +186,8 @@ export const App: React.FC = () => {
       <DocumentImportModal />
       <GlyphInspectorModal />
       <FontBuilderModal />
+      <FontSupplementModal />
+      <CopybookModal />
       <FormulaEditorModal />
       <QuickTextModal />
       <MachineProfileModal />
