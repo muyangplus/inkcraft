@@ -60,7 +60,7 @@ class JobState(StrEnum):
     FAILED = "FAILED"
 
 
-TaskKind = Literal["parse", "compose", "font_import"]
+TaskKind = Literal["parse", "compose", "font_import", "font_supplement"]
 TaskState = Literal["pending", "running", "done", "failed"]
 StrokeKind = Literal["text", "formula", "table", "chart", "rule", "frame"]
 ImageRenderMode = Literal["major_outline", "outline", "hatch", "crosshatch", "sketch", "skip"]

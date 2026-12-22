@@ -683,6 +683,240 @@
         }
       }
     },
+    "/api/v1/font-supplements": {
+      "get": {
+        "tags": [
+          "font-supplement"
+        ],
+        "summary": "Get Supplements",
+        "operationId": "get_supplements_api_v1_font_supplements_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplementOverview",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Supplements Api V1 Font Supplements Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-supplements/missing": {
+      "get": {
+        "tags": [
+          "font-supplement"
+        ],
+        "summary": "Get Missing In Layout",
+        "description": "Characters the layout reported as missing and that this writer still lacks, most frequent first.\n\nTaken from the composed layout and not from the document text, where a formula is LaTeX source\n(`\\frac` is not four missing letters) and the text of writing regions does not appear at all.",
+        "operationId": "get_missing_in_layout_api_v1_font_supplements_missing_get",
+        "parameters": [
+          {
+            "name": "writer_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Writer Id"
+            }
+          },
+          {
+            "name": "layout_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Layout Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Missing In Layout Api V1 Font Supplements Missing Get",
+                  "$ref": "#/components/schemas/MissingInLayoutResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-supplements/sheets": {
+      "post": {
+        "tags": [
+          "font-supplement"
+        ],
+        "summary": "Create Supplement Sheet",
+        "operationId": "create_supplement_sheet_api_v1_font_supplements_sheets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupplementSheetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateSupplementSheetResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Supplement Sheet Api V1 Font Supplements Sheets Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-supplements/sheets/{sheet_id}/scans": {
+      "post": {
+        "tags": [
+          "font-supplement"
+        ],
+        "summary": "Merge Supplement Scans",
+        "operationId": "merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post",
+        "parameters": [
+          {
+            "name": "sheet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sheet Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Merge Supplement Scans Api V1 Font Supplements Sheets  Sheet Id  Scans Post",
+                  "$ref": "#/components/schemas/SupplementTaskResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-supplements/merges/{merge_id}/restore": {
+      "post": {
+        "tags": [
+          "font-supplement"
+        ],
+        "summary": "Restore Before Supplement",
+        "description": "Put back the font as it was before a supplement. Only the latest one can be undone, step by step.",
+        "operationId": "restore_before_supplement_api_v1_font_supplements_merges__merge_id__restore_post",
+        "parameters": [
+          {
+            "name": "merge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Merge Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Restore Before Supplement Api V1 Font Supplements Merges  Merge Id  Restore Post",
+                  "$ref": "#/components/schemas/RestoreSupplementResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/backgrounds": {
       "get": {
         "tags": [
@@ -4267,6 +4501,39 @@
         "type": "object",
         "title": "Body_export_colab_bundle_api_v1_font_builder_colab_bundle_post"
       },
+      "Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "pages": {
+            "type": "string",
+            "title": "Pages",
+            "description": "各文件对应的页码（从 0 起，逗号分隔）；留空时按顺序",
+            "default": ""
+          },
+          "ocr_check": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "title": "Ocr Check",
+            "default": "auto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post"
+      },
       "Body_preview_document_api_v1_documents_preview_post": {
         "properties": {
           "file": {
@@ -5058,6 +5325,63 @@
         },
         "type": "object",
         "title": "CreateLayoutRequest"
+      },
+      "CreateSupplementSheetRequest": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "chars": {
+            "type": "string",
+            "title": "Chars",
+            "description": "要补写的字；空白、重复和字库已有的字会被去掉"
+          },
+          "repeats": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "description": "每字写几遍",
+            "default": 2
+          },
+          "grid_color": {
+            "type": "string",
+            "enum": [
+              "cyan",
+              "red"
+            ],
+            "title": "Grid Color",
+            "default": "cyan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "chars"
+        ],
+        "title": "CreateSupplementSheetRequest"
+      },
+      "CreateSupplementSheetResponse": {
+        "properties": {
+          "sheet": {
+            "$ref": "#/components/schemas/SupplementSheet"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "description": "字库里已有、未放进采集表的字"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sheet",
+          "skipped"
+        ],
+        "title": "CreateSupplementSheetResponse"
       },
       "CreateTextDocumentRequest": {
         "properties": {
@@ -8569,6 +8893,60 @@
         ],
         "title": "MissingGlyphBox"
       },
+      "MissingInLayout": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "sources": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "text",
+                "formula",
+                "table",
+                "region",
+                "chart"
+              ]
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "count",
+          "sources"
+        ],
+        "title": "MissingInLayout"
+      },
+      "MissingInLayoutResponse": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingInLayout"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "missing"
+        ],
+        "title": "MissingInLayoutResponse"
+      },
       "MoveToRequest": {
         "properties": {
           "x": {
@@ -10556,6 +10934,25 @@
         ],
         "title": "RenamedDocumentResponse"
       },
+      "RestoreSupplementResponse": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id",
+            "description": "恢复后应使用的书写者"
+          },
+          "removed_writer": {
+            "type": "boolean",
+            "title": "Removed Writer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "removed_writer"
+        ],
+        "title": "RestoreSupplementResponse"
+      },
       "RuledConfig-Input": {
         "properties": {
           "style": {
@@ -10775,6 +11172,176 @@
           "pts"
         ],
         "title": "StrokeItem"
+      },
+      "SupplementMerge": {
+        "properties": {
+          "merge_id": {
+            "type": "string",
+            "title": "Merge Id"
+          },
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "writer_name": {
+            "type": "string",
+            "title": "Writer Name"
+          },
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "created_writer": {
+            "type": "boolean",
+            "title": "Created Writer",
+            "description": "这次补写新建了该书写者，恢复时会移除它"
+          }
+        },
+        "type": "object",
+        "required": [
+          "merge_id",
+          "writer_id",
+          "writer_name",
+          "added",
+          "created_at",
+          "created_writer"
+        ],
+        "title": "SupplementMerge"
+      },
+      "SupplementOverview": {
+        "properties": {
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/SupplementSheet"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "restorable": {
+            "items": {
+              "$ref": "#/components/schemas/SupplementMerge"
+            },
+            "type": "array",
+            "title": "Restorable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sheets",
+          "restorable"
+        ],
+        "title": "SupplementOverview"
+      },
+      "SupplementSheet": {
+        "properties": {
+          "sheet_id": {
+            "type": "string",
+            "title": "Sheet Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "印在采集表页眉上的编号"
+          },
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id",
+            "description": "生成采集表时选择的书写者"
+          },
+          "writer_name": {
+            "type": "string",
+            "title": "Writer Name"
+          },
+          "target_writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Writer Id",
+            "description": "补写会并入的书写者；会新建书写者或书写者已删除时为 null"
+          },
+          "creates_writer": {
+            "type": "boolean",
+            "title": "Creates Writer",
+            "description": "演示字库不可修改，补写会另存为新书写者"
+          },
+          "writer_available": {
+            "type": "boolean",
+            "title": "Writer Available"
+          },
+          "chars": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Chars"
+          },
+          "remaining": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remaining",
+            "description": "字库里仍然没有的字"
+          },
+          "repeats": {
+            "type": "integer",
+            "title": "Repeats"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "pdf_url": {
+            "type": "string",
+            "title": "Pdf Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sheet_id",
+          "code",
+          "writer_id",
+          "writer_name",
+          "target_writer_id",
+          "creates_writer",
+          "writer_available",
+          "chars",
+          "remaining",
+          "repeats",
+          "page_count",
+          "created_at",
+          "pdf_url"
+        ],
+        "title": "SupplementSheet"
+      },
+      "SupplementTaskResponse": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id"
+        ],
+        "title": "SupplementTaskResponse"
       },
       "TableCell": {
         "properties": {
@@ -11116,7 +11683,8 @@
             "enum": [
               "parse",
               "compose",
-              "font_import"
+              "font_import",
+              "font_supplement"
             ],
             "title": "Kind"
           },

@@ -244,6 +244,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/font-supplements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Supplements */
+        get: operations["get_supplements_api_v1_font_supplements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-supplements/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Missing In Layout
+         * @description Characters the layout reported as missing and that this writer still lacks, most frequent first.
+         *
+         *     Taken from the composed layout and not from the document text, where a formula is LaTeX source
+         *     (`\frac` is not four missing letters) and the text of writing regions does not appear at all.
+         */
+        get: operations["get_missing_in_layout_api_v1_font_supplements_missing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-supplements/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Supplement Sheet */
+        post: operations["create_supplement_sheet_api_v1_font_supplements_sheets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-supplements/sheets/{sheet_id}/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge Supplement Scans */
+        post: operations["merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-supplements/merges/{merge_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Before Supplement
+         * @description Put back the font as it was before a supplement. Only the latest one can be undone, step by step.
+         */
+        post: operations["restore_before_supplement_api_v1_font_supplements_merges__merge_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/backgrounds": {
         parameters: {
             query?: never;
@@ -1498,6 +1592,23 @@ export interface components {
              */
             variants_per_char?: number;
         };
+        /** Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post */
+        Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
+            /** Files */
+            files: string[];
+            /**
+             * Pages
+             * @description 各文件对应的页码（从 0 起，逗号分隔）；留空时按顺序
+             * @default
+             */
+            pages?: string;
+            /**
+             * Ocr Check
+             * @default auto
+             * @enum {string}
+             */
+            ocr_check?: "auto" | "off";
+        };
         /** Body_preview_document_api_v1_documents_preview_post */
         Body_preview_document_api_v1_documents_preview_post: {
             /**
@@ -1881,6 +1992,37 @@ export interface components {
             /** Writer Id */
             writer_id?: string | null;
             config?: components["schemas"]["LayoutConfig-Input"];
+        };
+        /** CreateSupplementSheetRequest */
+        CreateSupplementSheetRequest: {
+            /** Writer Id */
+            writer_id: string;
+            /**
+             * Chars
+             * @description 要补写的字；空白、重复和字库已有的字会被去掉
+             */
+            chars: string;
+            /**
+             * Repeats
+             * @description 每字写几遍
+             * @default 2
+             */
+            repeats?: number;
+            /**
+             * Grid Color
+             * @default cyan
+             * @enum {string}
+             */
+            grid_color?: "cyan" | "red";
+        };
+        /** CreateSupplementSheetResponse */
+        CreateSupplementSheetResponse: {
+            sheet: components["schemas"]["SupplementSheet"];
+            /**
+             * Skipped
+             * @description 字库里已有、未放进采集表的字
+             */
+            skipped: string[];
         };
         /** CreateTextDocumentRequest */
         CreateTextDocumentRequest: {
@@ -3439,6 +3581,22 @@ export interface components {
              */
             policy: "blank" | "builtin_single_line" | "skip" | "box";
         };
+        /** MissingInLayout */
+        MissingInLayout: {
+            /** Char */
+            char: string;
+            /** Count */
+            count: number;
+            /** Sources */
+            sources: ("text" | "formula" | "table" | "region" | "chart")[];
+        };
+        /** MissingInLayoutResponse */
+        MissingInLayoutResponse: {
+            /** Writer Id */
+            writer_id: string;
+            /** Missing */
+            missing: components["schemas"]["MissingInLayout"][];
+        };
         /** MoveToRequest */
         MoveToRequest: {
             /**
@@ -4256,6 +4414,16 @@ export interface components {
             /** Filename */
             filename: string;
         };
+        /** RestoreSupplementResponse */
+        RestoreSupplementResponse: {
+            /**
+             * Writer Id
+             * @description 恢复后应使用的书写者
+             */
+            writer_id: string;
+            /** Removed Writer */
+            removed_writer: boolean;
+        };
         /** RuledConfig */
         "RuledConfig-Input": {
             /**
@@ -4353,6 +4521,80 @@ export interface components {
             reversible: boolean;
             /** Pts */
             pts: number[];
+        };
+        /** SupplementMerge */
+        SupplementMerge: {
+            /** Merge Id */
+            merge_id: string;
+            /** Writer Id */
+            writer_id: string;
+            /** Writer Name */
+            writer_name: string;
+            /** Added */
+            added: string[];
+            /** Created At */
+            created_at: string;
+            /**
+             * Created Writer
+             * @description 这次补写新建了该书写者，恢复时会移除它
+             */
+            created_writer: boolean;
+        };
+        /** SupplementOverview */
+        SupplementOverview: {
+            /** Sheets */
+            sheets: components["schemas"]["SupplementSheet"][];
+            /** Restorable */
+            restorable: components["schemas"]["SupplementMerge"][];
+        };
+        /** SupplementSheet */
+        SupplementSheet: {
+            /** Sheet Id */
+            sheet_id: string;
+            /**
+             * Code
+             * @description 印在采集表页眉上的编号
+             */
+            code: string;
+            /**
+             * Writer Id
+             * @description 生成采集表时选择的书写者
+             */
+            writer_id: string;
+            /** Writer Name */
+            writer_name: string;
+            /**
+             * Target Writer Id
+             * @description 补写会并入的书写者；会新建书写者或书写者已删除时为 null
+             */
+            target_writer_id: string | null;
+            /**
+             * Creates Writer
+             * @description 演示字库不可修改，补写会另存为新书写者
+             */
+            creates_writer: boolean;
+            /** Writer Available */
+            writer_available: boolean;
+            /** Chars */
+            chars: string[];
+            /**
+             * Remaining
+             * @description 字库里仍然没有的字
+             */
+            remaining: string[];
+            /** Repeats */
+            repeats: number;
+            /** Page Count */
+            page_count: number;
+            /** Created At */
+            created_at: string;
+            /** Pdf Url */
+            pdf_url: string;
+        };
+        /** SupplementTaskResponse */
+        SupplementTaskResponse: {
+            /** Task Id */
+            task_id: string;
         };
         /** TableCell */
         TableCell: {
@@ -4507,7 +4749,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "parse" | "compose" | "font_import";
+            kind: "parse" | "compose" | "font_import" | "font_supplement";
             /**
              * State
              * @enum {string}
@@ -5652,6 +5894,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_supplements_api_v1_font_supplements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplementOverview"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_missing_in_layout_api_v1_font_supplements_missing_get: {
+        parameters: {
+            query: {
+                writer_id: string;
+                layout_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingInLayoutResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_supplement_sheet_api_v1_font_supplements_sheets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplementSheetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateSupplementSheetResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplementTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    restore_before_supplement_api_v1_font_supplements_merges__merge_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreSupplementResponse"];
                 };
             };
             /** @description Request rejected */
