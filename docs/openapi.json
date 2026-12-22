@@ -3494,6 +3494,16 @@
             "type": "boolean",
             "title": "Demo Synthetic",
             "default": false
+          },
+          "ocr_check": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "title": "Ocr Check",
+            "default": "auto"
           }
         },
         "type": "object",

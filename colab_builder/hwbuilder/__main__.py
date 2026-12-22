@@ -64,6 +64,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         target_preset=args.preset,
         grid_color=args.grid_color,
         makemeahanzi_path=args.makemeahanzi,
+        ocr_check=args.ocr_check,
     )
 
     def _progress(stage: str, pct: float, msg: str) -> None:
@@ -89,6 +90,9 @@ def _cmd_build(args: argparse.Namespace) -> int:
                 "scanned_glyphs_count": res.scanned_glyphs_count,
                 "accepted_variants": res.accepted_variants,
                 "rejected_variants": res.rejected_variants,
+                "ocr_checked": res.ocr_checked,
+                "ocr_rejected_variants": res.ocr_rejected_variants,
+                "ocr_dropped_chars": res.ocr_dropped_chars,
                 "content_sha256": res.verify_report.actual_sha256,
             },
             ensure_ascii=False,
@@ -132,6 +136,12 @@ def main(argv: list[str] | None = None) -> int:
     p_bld.add_argument("--preset", choices=("quick", "standard", "scanned_only"), default="standard")
     p_bld.add_argument("--grid-color", choices=("cyan", "red"), default="cyan")
     p_bld.add_argument("--makemeahanzi", type=Path, default=None, help="Optional graphics.txt priors path.")
+    p_bld.add_argument(
+        "--ocr-check",
+        choices=("auto", "on", "off"),
+        default="auto",
+        help="Reject unreadable glyphs: auto = real scans when the `ocr` extra is installed.",
+    )
     p_bld.add_argument("--work-dir", type=Path, default=None, help="Optional persistent scratch directory.")
     p_bld.add_argument("--out", type=Path, required=True, help="Output .hwfont file path.")
     p_bld.set_defaults(func=_cmd_build)

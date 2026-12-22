@@ -403,12 +403,21 @@ dependencies = [
     { name = "pillow" },
 ]
 
+[package.optional-dependencies]
+ocr = [
+    { name = "onnxruntime" },
+    { name = "rapidocr-onnxruntime" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "hwfont-sdk", editable = "packages/hwfont_sdk" },
     { name = "numpy", specifier = ">=1.26" },
+    { name = "onnxruntime", marker = "extra == 'ocr'", specifier = ">=1.18.0" },
     { name = "pillow", specifier = ">=10.0" },
+    { name = "rapidocr-onnxruntime", marker = "extra == 'ocr'", specifier = ">=1.4.0" },
 ]
+provides-extras = ["ocr"]
 
 [[package]]
 name = "hwfont-sdk"

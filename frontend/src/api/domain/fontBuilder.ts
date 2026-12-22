@@ -18,6 +18,7 @@ export interface FontBuilderCapabilities {
   vram_mb: number | null;
   torch_available: boolean;
   cv2_available: boolean;
+  ocr_available: boolean;
   recommended_mode: FontBuilderModeId;
   modes: FontBuilderModeInfo[];
 }
