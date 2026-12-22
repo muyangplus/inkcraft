@@ -743,13 +743,13 @@ flowchart LR
 | 类别 | 命令 |
 |---|---|
 | 原子 | 数字、拉丁字母（数学斜体由书写者字形 + 额外 8° 倾斜模拟）、希腊字母 `\alpha…\Omega`、`\infty \partial \nabla \hbar` |
-| 运算/关系 | `+ - \times \div \pm \mp \cdot = \ne \approx \equiv \le \ge \ll \gg \sim \propto \in \notin \subset \subseteq \cup \cap \to \Rightarrow \Leftrightarrow` |
+| 运算/关系 | `+ - \times \div \pm \mp \cdot = \ne \approx \equiv \le \ge \ll \gg \sim \propto \in \notin \subset \subseteq \supset \supseteq \cup \cap \to \gets \leftrightarrow \Rightarrow \implies \Leftrightarrow \iff` |
 | 上下标 | `^ _`、`'` 撇号 |
 | 分式/根式 | `\frac \dfrac \tfrac \sqrt[n]{}` |
-| 大算子 | `\sum \prod \int \iint \oint \lim \max \min`（含 `\limits`/`\nolimits`） |
-| 定界符 | `( ) [ ] \{ \} | \| \langle \rangle`、`\left…\right`、`\big…\Bigg` |
+| 大算子 | `\sum \prod \bigcup \bigcap \int \iint \oint \lim \max \min \sup \inf`、`\operatorname*{}`（含 `\limits`/`\nolimits`） |
+| 定界符 | `( ) [ ] \{ \} | \| \langle \rangle \lfloor \rfloor \lceil \rceil`、`\left…\right`、`\big…\Bigg` |
 | 修饰 | `\overline \underline \hat \bar \vec \dot \ddot \tilde \overbrace \underbrace` |
-| 环境 | `matrix pmatrix bmatrix vmatrix cases aligned array` |
+| 环境 | `matrix pmatrix bmatrix vmatrix cases aligned array`（`array` 支持 `l c r`、竖线与 `\hline`） |
 | 文本与函数 | `\text{} \mathrm{} \sin \cos \tan \log \ln \exp` 等 |
 | 间距 | `\, \: \; \quad \qquad \!` |
 
@@ -798,6 +798,7 @@ class MathBox:
 | 求和/连乘 `\sum \prod` | 优先使用书写者 `Σ`/`Π` 字形按 `big_op_scale` 放大；缺字则程序化生成单笔折线 |
 | 上横线/向量箭头/帽子 | 折线；箭头为主线 + 两短笔 |
 | 矩阵定界 | 同括号/方括号，按矩阵总高度拉伸 |
+| 字库常缺的符号 `≡ ≪ ≫ ∝ ∓ ∪ ∩ ⊂ ⊆ ∉ ⇒ ⇔ ↔ ∇ ℏ` | 优先使用书写者字形；字库没有时由 `make_symbol` 程序化生成 |
 | 字符（数字/字母/运算符） | **统一调用当前书写者的单线字形**（经 §5.2 回退链），使公式与正文笔迹一致 |
 
 ### 9.5 与正文的融合
@@ -1696,7 +1697,7 @@ flowchart LR
 | P0 | 功能已实现；REST 接口的前端类型由 `openapi.json` 自动生成 | WebSocket 消息的前端类型仍为手写（OpenAPI 不描述 WebSocket） |
 | P1 | 功能已实现（仿真） | 实机单页书写与外框试跑，待实测 |
 | P2 | 功能已实现（仿真），含急停、报警、断电后的断点续写 | 实机任意位置暂停、急停、断电后不失步、不拖墨，待实测 |
-| P3 | 功能已实现 | 没有覆盖 30 个以上公式的快照测试 |
+| P3 | 功能已实现；49 个公式有快照测试（`tests/golden/`） | 图表没有快照测试；不支持的公式命令会按原文写出，但没有写入任务警告 |
 | P4 | 功能已实现；DOCX 改用内置解析器，不用 pandoc | 50 页 PDF 的显存峰值、套打四角偏差，待实测 |
 | P5 | 流程已实现 | 导出时的 OCR 回检只有接口，没有接入识别器；4 页真实扫描件产出 4000 字以上字库，待实测 |
 | P6 | 一键启动与 Windows 便携包脚本已有 | 两位书写者的实机端到端验收，待实测 |

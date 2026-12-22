@@ -41,6 +41,10 @@ class VariantSelector:
         self._lru_order: dict[str, list[int]] = {}
         self.fallback_counts: dict[str, int] = {}
 
+    def has(self, ch: str) -> bool:
+        """Whether the writer font itself contains `ch` (fallbacks excluded)."""
+        return self.reader is not None and self.reader.has(ch)
+
     def select(self, ch: str, rng: np.random.Generator) -> ResolvedGlyph | None:
         """Resolve a character into single-line strokes in 0..1000 space."""
         if not ch:
@@ -215,6 +219,9 @@ class MixedVariantSelector:
             variant_id=g.variant_id,
             is_fallback=g.is_fallback,
         )
+
+    def has(self, ch: str) -> bool:
+        return any(sel.has(ch) for sel, *_ in self.members)
 
     def select(self, ch: str, rng: np.random.Generator) -> ResolvedGlyph | None:
         if not ch:
