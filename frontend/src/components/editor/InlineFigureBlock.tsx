@@ -10,7 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { restClient } from '../../api/restClient';
-import type { DocBlock, ImageRenderMode } from '../../api/types';
+import type { DocBlock, DocBlockPatch, ImageRenderMode } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { NumericInput } from '../studio/layout/NumericInput';
@@ -30,7 +30,7 @@ export interface InlineFigureBlockProps {
   selected: boolean;
   flashLocated: boolean;
   defaultImageMode: ImageRenderMode;
-  onPatch: (blockId: string, patch: Record<string, unknown>) => Promise<boolean>;
+  onPatch: (blockId: string, patch: DocBlockPatch) => Promise<boolean>;
   onDelete: () => void;
 }
 
@@ -172,7 +172,7 @@ export const InlineFigureBlock: React.FC<InlineFigureBlockProps> = ({
               className="btn btn-xs"
               onClick={() => {
                 const nextMode = placement === 'inline' ? 'float' : 'inline';
-                const patch: Record<string, unknown> = { placement: nextMode };
+                const patch: DocBlockPatch = { placement: nextMode };
                 if (nextMode === 'float' && !block.float_box_mm) {
                   patch.float_box_mm = [
                     30,

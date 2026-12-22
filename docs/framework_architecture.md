@@ -1513,7 +1513,7 @@ flowchart LR
 
 > 视觉规范、交互细节与原型见 `docs/ui_design.md` 与 `docs/ui_prototype.html`。本节仅约定前后端工程集成规范。
 
-1. **类型强同步**：后端提供 `scripts/export_openapi.py` 导出 `openapi.json`，前端通过 `openapi-typescript` 生成 `src/api/schema.d.ts`；CI 校验无未提交的 schema 漂移。
+1. **类型强同步**：后端提供 `scripts/export_openapi.py` 导出 `openapi.json`，前端通过 `openapi-typescript`（`npm run gen:api`）生成 `src/api/schema.d.ts`；CI 校验无未提交的 schema 漂移。
 2. **零拷贝画布数据流**：预览画布请求 `/api/v1/layouts/{id}/pages/{p}/paths?format=f32`，以 `ArrayBuffer → Float32Array` 直接送入 Canvas 2D（或 Web Worker + `OffscreenCanvas`）绘制，避免 100k+ 线段反序列化 JSON 引起的 GC 卡顿。
 3. **WS 断线重连与状态同步**：
    - 前端维护 `lastSeq`，断线采用指数退避（0.5s → 1s → 2s → 5s）重连；
@@ -1693,7 +1693,7 @@ flowchart LR
 
 | 阶段 | 状态 | 尚未完成 |
 |---|---|---|
-| P0 | 功能已实现 | 前端类型仍为手写，没有从 `openapi.json` 自动生成 |
+| P0 | 功能已实现；REST 接口的前端类型由 `openapi.json` 自动生成 | WebSocket 消息的前端类型仍为手写（OpenAPI 不描述 WebSocket） |
 | P1 | 功能已实现（仿真） | 实机单页书写与外框试跑，待实测 |
 | P2 | 功能已实现（仿真），含急停、报警、断电后的断点续写 | 实机任意位置暂停、急停、断电后不失步、不拖墨，待实测 |
 | P3 | 功能已实现 | 没有覆盖 30 个以上公式的快照测试 |

@@ -10,6 +10,16 @@ import uuid
 from fastapi import APIRouter, Path as PathParam, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
+from inkcraft.api.responses import (
+    DeletedResponse,
+    LayoutDefaultsResponse,
+    LayoutDetail,
+    LayoutPresetResponse,
+    LayoutPresetsResponse,
+    LayoutTaskResponse,
+    MathPreviewResponse,
+    PagePathsJson,
+)
 from inkcraft.api.schemas import (
     ChartConfig,
     CreateLayoutRequest,
@@ -226,7 +236,7 @@ def _builtin_presets() -> list[LayoutPreset]:
     ]
 
 
-@router.get("/layout/presets")
+@router.get("/layout/presets", responses={200: {"model": LayoutPresetsResponse}})
 async def get_layout_presets(
     request: Request,
     include_builtin: bool = Query(default=True),
@@ -237,7 +247,7 @@ async def get_layout_presets(
     return {"presets": items}
 
 
-@router.put("/layout/presets/{preset_id}")
+@router.put("/layout/presets/{preset_id}", responses={200: {"model": LayoutPresetResponse}})
 async def save_layout_preset(preset_id: str, body: LayoutPreset, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     preset = body.model_copy(update={"preset_id": preset_id})
@@ -248,13 +258,13 @@ async def save_layout_preset(preset_id: str, body: LayoutPreset, request: Reques
     return {"preset": saved.model_dump()}
 
 
-@router.delete("/layout/presets/{preset_id}")
+@router.delete("/layout/presets/{preset_id}", responses={200: {"model": DeletedResponse}})
 async def delete_layout_preset(preset_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return {"deleted": ctx.presets.delete(preset_id)}
 
 
-@router.get("/layout/defaults")
+@router.get("/layout/defaults", responses={200: {"model": LayoutDefaultsResponse}})
 async def get_layout_defaults(
     request: Request,
     doc_id: str | None = Query(default=None),
@@ -281,7 +291,7 @@ async def get_layout_defaults(
     return {"config": cfg.model_dump()}
 
 
-@router.post("/layouts", status_code=202)
+@router.post("/layouts", status_code=202, responses={202: {"model": LayoutTaskResponse}})
 async def create_layout(
     body: CreateLayoutRequest,
     request: Request,
@@ -418,7 +428,7 @@ async def create_layout(
     )
 
 
-@router.get("/layouts/{layout_id}")
+@router.get("/layouts/{layout_id}", responses={200: {"model": LayoutDetail}})
 async def get_layout(layout_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     row = ctx.db.get_layout(layout_id)
@@ -434,7 +444,10 @@ async def get_layout(layout_id: str, request: Request) -> dict[str, Any]:
     }
 
 
-@router.get("/layouts/{layout_id}/pages/{page_index}/paths")
+@router.get(
+    "/layouts/{layout_id}/pages/{page_index}/paths",
+    responses={200: {"model": PagePathsJson, "content": {"application/octet-stream": {}}}},
+)
 async def get_layout_page_paths(
     layout_id: str,
     request: Request,
@@ -515,7 +528,7 @@ async def get_layout_page_gcode(
     )
 
 
-@router.post("/math/preview")
+@router.post("/math/preview", responses={200: {"model": MathPreviewResponse}})
 async def preview_math_latex(
     body: MathPreviewRequest,
     request: Request,

@@ -100,28 +100,10 @@ export const useWriterStore = create<WriterStoreState>((set, get) => ({
   uploadWriterFile: async (file) => {
     set({ uploading: true });
     try {
-      const res = await restClient.uploadWriter(file);
-      if (res.writer) {
-        await get().fetchWriters();
-        useViewportStore.getState().pushToast(`已导入笔迹字体：${res.writer.writer_name}`, 'success');
-        return res.writer;
-      }
-      if (res.task_id) {
-        // Poll task until completion
-        for (let i = 0; i < 60; i++) {
-          const t = await restClient.getTask(res.task_id);
-          if (t.state === 'done') {
-            await get().fetchWriters();
-            useViewportStore.getState().pushToast('笔迹字体导入校验完成', 'success');
-            return null;
-          }
-          if (t.state === 'failed') {
-            throw new Error(t.error || t.message || '导入失败');
-          }
-          await new Promise((r) => setTimeout(r, 400));
-        }
-      }
-      return null;
+      const { writer } = await restClient.uploadWriter(file);
+      await get().fetchWriters();
+      useViewportStore.getState().pushToast(`已导入笔迹字体：${writer.writer_name}`, 'success');
+      return writer;
     } catch (err) {
       useViewportStore
         .getState()

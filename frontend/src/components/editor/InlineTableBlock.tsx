@@ -3,11 +3,13 @@ import { Columns, Crosshair, Rows, Table2, Trash2 } from 'lucide-react';
 import {
   TABLE_STYLE_OPTIONS,
   type DocBlock,
+  type DocBlockPatch,
   type TableBorderStyle,
 } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import {
+  createCell,
   editableTextToInlines,
   inlinesToEditableText,
 } from './unifiedDocUtils';
@@ -19,7 +21,7 @@ export interface InlineTableBlockProps {
   globalTableStyle: TableBorderStyle;
   globalTableWidthRatio: number;
   globalTableAlign: 'left' | 'center' | 'right';
-  onPatch: (blockId: string, patch: Record<string, unknown>) => Promise<boolean>;
+  onPatch: (blockId: string, patch: DocBlockPatch) => Promise<boolean>;
   onDelete: () => void;
 }
 
@@ -77,7 +79,7 @@ export const InlineTableBlock: React.FC<InlineTableBlockProps> = ({
   const handleAddRow = () => {
     const nextCells = [...table.cells];
     for (let c = 0; c < table.cols; c++) {
-      nextCells.push({ r: table.rows, c, rs: 1, cs: 1, inlines: [] });
+      nextCells.push(createCell(table.rows, c));
     }
     void onPatch(block.block_id, {
       table: { ...table, rows: table.rows + 1, cells: nextCells },
@@ -87,7 +89,7 @@ export const InlineTableBlock: React.FC<InlineTableBlockProps> = ({
   const handleAddCol = () => {
     const nextCells = [...table.cells];
     for (let r = 0; r < table.rows; r++) {
-      nextCells.push({ r, c: table.cols, rs: 1, cs: 1, inlines: [] });
+      nextCells.push(createCell(r, table.cols));
     }
     void onPatch(block.block_id, {
       table: { ...table, cols: table.cols + 1, cells: nextCells },
@@ -143,13 +145,7 @@ export const InlineTableBlock: React.FC<InlineTableBlockProps> = ({
                               inlines: nextInlines,
                             };
                           } else {
-                            nextCells.push({
-                              r: rIdx,
-                              c: cIdx,
-                              rs: 1,
-                              cs: 1,
-                              inlines: nextInlines,
-                            });
+                            nextCells.push(createCell(rIdx, cIdx, nextInlines));
                           }
                           void onPatch(block.block_id, {
                             table: { ...table, cells: nextCells },
@@ -193,7 +189,7 @@ export const InlineTableBlock: React.FC<InlineTableBlockProps> = ({
                 className={`btn btn-xs ${effStyle === opt.value ? 'btn-primary' : ''}`}
                 title={opt.desc}
                 onClick={() => {
-                  const patch: Record<string, unknown> = { table_border_style: opt.value };
+                  const patch: DocBlockPatch = { table_border_style: opt.value };
                   if (opt.value === 'compact' && table.width_ratio == null) {
                     patch.table_width_ratio = 0.78;
                   }

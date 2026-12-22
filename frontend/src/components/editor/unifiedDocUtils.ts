@@ -3,6 +3,7 @@ import type {
   DocBlock,
   DocInline,
   MathPreviewResponse,
+  TableCell,
 } from '../../api/types';
 
 export type UnifiedSegment =
@@ -23,6 +24,42 @@ const HEADING_LINE_RE = /^(#{1,3})\s+(.+)$/;
 const QUOTE_LINE_RE = /^>\s*(.+)$/;
 const CAPTION_START_RE = /^(?:图|表|Table|Fig\.?)\s*\d+/i;
 
+export function textInline(text: string): DocInline {
+  return { t: 'text', text, bold: false, italic: false };
+}
+
+export function createCell(r: number, c: number, inlines: DocInline[] = []): TableCell {
+  return { r, c, rs: 1, cs: 1, bbox_mm: null, inlines };
+}
+
+/** A new block with the backend's defaults for every field not given. */
+export function createBlock(
+  fields: Partial<DocBlock> & Pick<DocBlock, 'block_id' | 'type'>,
+): DocBlock {
+  return {
+    page_index: 0,
+    reading_order: 0,
+    level: 1,
+    bbox_mm: null,
+    lines: [],
+    inlines: [],
+    latex: null,
+    table: null,
+    chart: null,
+    image_path: null,
+    asset_name: null,
+    image_render_mode: 'inherit',
+    placement: 'inline',
+    image_align: 'center',
+    image_width_mm: null,
+    image_height_mm: null,
+    float_box_mm: null,
+    alt_text: '',
+    ocr_source: null,
+    ...fields,
+  };
+}
+
 export function inlinesToEditableText(inlines?: DocInline[]): string {
   if (!inlines || inlines.length === 0) return '';
   return inlines
@@ -42,7 +79,7 @@ function parseSingleLineInlines(line: string): DocInline[] {
   while ((match = re.exec(line)) !== null) {
     if (match.index > pos) {
       const chunk = line.slice(pos, match.index);
-      if (chunk) res.push({ t: 'text', text: chunk });
+      if (chunk) res.push(textInline(chunk));
     }
     const tex = (match[1] ?? match[2] ?? '').trim();
     if (tex) res.push({ t: 'math', latex: tex });
@@ -50,7 +87,7 @@ function parseSingleLineInlines(line: string): DocInline[] {
   }
   if (pos < line.length) {
     const tail = line.slice(pos);
-    if (tail) res.push({ t: 'text', text: tail });
+    if (tail) res.push(textInline(tail));
   }
   return res;
 }
@@ -155,7 +192,7 @@ export function parseTextRunToBlocks(
 
     const hMatch = !chunk.includes('\n') ? HEADING_LINE_RE.exec(chunk) : null;
     if (hMatch) {
-      return {
+      return createBlock({
         block_id: baseId,
         page_index: pageIndex,
         type: 'heading',
@@ -163,12 +200,12 @@ export function parseTextRunToBlocks(
         level: hMatch[1].length,
         bbox_mm: bbox,
         inlines: editableTextToInlines(hMatch[2].trim()),
-      };
+      });
     }
 
     const qMatch = QUOTE_LINE_RE.exec(chunk);
     if (qMatch && !chunk.includes('\n')) {
-      return {
+      return createBlock({
         block_id: baseId,
         page_index: pageIndex,
         type: 'caption',
@@ -176,12 +213,12 @@ export function parseTextRunToBlocks(
         level: 1,
         bbox_mm: bbox,
         inlines: editableTextToInlines(qMatch[1].trim()),
-      };
+      });
     }
 
     const firstLine = chunk.split('\n')[0].trim();
     if (LIST_START_RE.test(firstLine)) {
-      return {
+      return createBlock({
         block_id: baseId,
         page_index: pageIndex,
         type: 'list_item',
@@ -189,7 +226,7 @@ export function parseTextRunToBlocks(
         level: 1,
         bbox_mm: bbox,
         inlines: editableTextToInlines(chunk),
-      };
+      });
     }
 
     if (
@@ -198,7 +235,7 @@ export function parseTextRunToBlocks(
       chunk.length <= 80 &&
       !chunk.includes('\n')
     ) {
-      return {
+      return createBlock({
         block_id: baseId,
         page_index: pageIndex,
         type: 'caption',
@@ -206,10 +243,10 @@ export function parseTextRunToBlocks(
         level: 1,
         bbox_mm: bbox,
         inlines: editableTextToInlines(chunk),
-      };
+      });
     }
 
-    return {
+    return createBlock({
       block_id: baseId,
       page_index: pageIndex,
       type: 'paragraph',
@@ -217,7 +254,7 @@ export function parseTextRunToBlocks(
       level: 1,
       bbox_mm: bbox,
       inlines: editableTextToInlines(chunk),
-    };
+    });
   });
 }
 

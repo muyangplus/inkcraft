@@ -7,6 +7,24 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 
+from inkcraft.api.responses import (
+    FrameCheckResponse,
+    GrblSettingsResponse,
+    GrblSettingsWriteResponse,
+    HomeResponse,
+    JogResponse,
+    MachineConnectResponse,
+    MachineProfileResponse,
+    MachineProfilesResponse,
+    MachineStateResponse,
+    MacroRunResponse,
+    MoveToResponse,
+    MoveToStartResponse,
+    PenResponse,
+    RawCommandResponse,
+    SerialPortsResponse,
+    ZeroResponse,
+)
 from inkcraft.api.schemas import (
     FrameCheckRequest,
     GrblSettingsWriteRequest,
@@ -27,13 +45,13 @@ from inkcraft.machine.ports import is_auto_port
 router = APIRouter()
 
 
-@router.get("/machine/ports")
+@router.get("/machine/ports", responses={200: {"model": SerialPortsResponse}})
 async def list_machine_ports(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return {"ports": ctx.machine.list_ports()}
 
 
-@router.get("/machine/profiles")
+@router.get("/machine/profiles", responses={200: {"model": MachineProfilesResponse}})
 async def list_machine_profiles(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     active_id, profiles = ctx.db.list_profiles()
@@ -43,7 +61,7 @@ async def list_machine_profiles(request: Request) -> dict[str, Any]:
     }
 
 
-@router.put("/machine/profiles/{profile_id}")
+@router.put("/machine/profiles/{profile_id}", responses={200: {"model": MachineProfileResponse}})
 async def save_machine_profile(
     profile_id: str,
     body: MachineProfile,
@@ -69,7 +87,7 @@ async def save_machine_profile(
     return {"profile": saved.model_dump()}
 
 
-@router.post("/machine/connect")
+@router.post("/machine/connect", responses={200: {"model": MachineConnectResponse}})
 async def connect_machine(
     body: MachineConnectRequest,
     request: Request,
@@ -96,13 +114,13 @@ async def connect_machine(
         raise ApiError(502, "CONNECT_FAILED", str(exc)) from exc
 
 
-@router.post("/machine/disconnect")
+@router.post("/machine/disconnect", responses={200: {"model": MachineStateResponse}})
 async def disconnect_machine(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return await asyncio.to_thread(ctx.machine.disconnect)
 
 
-@router.post("/machine/jog")
+@router.post("/machine/jog", responses={200: {"model": JogResponse}})
 async def jog_machine(body: JogRequest, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     try:
@@ -113,19 +131,19 @@ async def jog_machine(body: JogRequest, request: Request) -> dict[str, Any]:
         raise ApiError(422, "GRBL_REJECTED", str(exc)) from exc
 
 
-@router.post("/machine/jog/cancel")
+@router.post("/machine/jog/cancel", responses={200: {"model": JogResponse}})
 async def jog_cancel_machine(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return await asyncio.to_thread(ctx.machine.jog_cancel)
 
 
-@router.post("/machine/zero")
+@router.post("/machine/zero", responses={200: {"model": ZeroResponse}})
 async def zero_machine(body: ZeroRequest, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return await asyncio.to_thread(ctx.machine.zero, body.axes)
 
 
-@router.post("/machine/pen")
+@router.post("/machine/pen", responses={200: {"model": PenResponse}})
 async def set_machine_pen(body: PenRequest, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     try:
@@ -140,13 +158,13 @@ async def set_machine_pen(body: PenRequest, request: Request) -> dict[str, Any]:
         raise ApiError(422, "INVALID_PEN_CMD", str(exc)) from exc
 
 
-@router.post("/machine/goto-zero")
+@router.post("/machine/goto-zero", responses={200: {"model": MoveToResponse}})
 async def goto_zero_machine(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return await asyncio.to_thread(ctx.machine.goto_zero)
 
 
-@router.post("/machine/move-to")
+@router.post("/machine/move-to", responses={200: {"model": MoveToResponse}})
 async def move_to_machine(body: MoveToRequest, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     try:
@@ -162,7 +180,7 @@ async def move_to_machine(body: MoveToRequest, request: Request) -> dict[str, An
         raise ApiError(422, "SOFT_LIMIT", str(exc)) from exc
 
 
-@router.post("/machine/move-to-start")
+@router.post("/machine/move-to-start", responses={200: {"model": MoveToStartResponse}})
 async def move_to_start_machine(
     body: MoveToStartRequest,
     request: Request,
@@ -194,7 +212,7 @@ async def move_to_start_machine(
         raise ApiError(422, "INVALID_TARGET", str(exc)) from exc
 
 
-@router.post("/machine/home")
+@router.post("/machine/home", responses={200: {"model": HomeResponse}})
 async def home_machine(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     try:
@@ -205,7 +223,7 @@ async def home_machine(request: Request) -> dict[str, Any]:
         raise ApiError(422, "HOME_FAILED", str(exc)) from exc
 
 
-@router.post("/machine/raw")
+@router.post("/machine/raw", responses={200: {"model": RawCommandResponse}})
 async def raw_command_machine(body: RawCommandRequest, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     try:
@@ -214,7 +232,7 @@ async def raw_command_machine(body: RawCommandRequest, request: Request) -> dict
         raise ApiError(422, "INVALID_COMMAND", str(exc)) from exc
 
 
-@router.post("/machine/frame")
+@router.post("/machine/frame", responses={200: {"model": FrameCheckResponse}})
 async def frame_check_machine(
     body: FrameCheckRequest,
     request: Request,
@@ -235,19 +253,19 @@ async def frame_check_machine(
     )
 
 
-@router.post("/machine/unlock")
+@router.post("/machine/unlock", responses={200: {"model": MachineStateResponse}})
 async def unlock_machine(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return await asyncio.to_thread(ctx.machine.unlock)
 
 
-@router.post("/machine/estop")
+@router.post("/machine/estop", responses={200: {"model": MachineStateResponse}})
 async def estop_machine(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return await asyncio.to_thread(ctx.machine.estop)
 
 
-@router.get("/machine/grbl-settings")
+@router.get("/machine/grbl-settings", responses={200: {"model": GrblSettingsResponse}})
 async def get_grbl_settings(request: Request) -> dict[str, Any]:
     """Firmware `$$` values read at connect time, with names and profile checks."""
     ctx: AppContext = request.app.state.ctx
@@ -264,7 +282,7 @@ async def get_grbl_settings(request: Request) -> dict[str, Any]:
     }
 
 
-@router.put("/machine/grbl-settings")
+@router.put("/machine/grbl-settings", responses={200: {"model": GrblSettingsWriteResponse}})
 async def write_grbl_settings(body: GrblSettingsWriteRequest, request: Request) -> dict[str, Any]:
     """Write firmware parameters (`$N=value`, stored in GRBL EEPROM) and re-read `$$`."""
     ctx: AppContext = request.app.state.ctx
@@ -278,7 +296,7 @@ async def write_grbl_settings(body: GrblSettingsWriteRequest, request: Request) 
         raise ApiError(422, "GRBL_REJECTED", str(exc)) from exc
 
 
-@router.post("/machine/macros/{index}/run")
+@router.post("/machine/macros/{index}/run", responses={200: {"model": MacroRunResponse}})
 async def run_machine_macro(index: int, request: Request) -> dict[str, Any]:
     """Run user macro #index (0-based) of the active profile."""
     ctx: AppContext = request.app.state.ctx

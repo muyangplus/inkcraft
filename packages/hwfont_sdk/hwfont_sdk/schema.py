@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from typing import Literal
 import uuid
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 APPLICATION_ID: int = 0x48574654  # ASCII 'HWFT' == 1213679188
 USER_VERSION: int = 1
@@ -84,6 +84,8 @@ GROUP BY category;
 
 
 class CoverageSummary(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     cjk: int = 0
     latin: int = 0
     digit: int = 0
@@ -92,6 +94,8 @@ class CoverageSummary(BaseModel):
 
 
 class HwFontMeta(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     format_version: str = FORMAT_VERSION
     writer_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     writer_name: str

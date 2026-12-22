@@ -4,6 +4,7 @@ import type {
   CommitImportRequest,
   CustomUserPreset,
   DocBlock,
+  DocBlockPatch,
   DocumentDetail,
   ImageRenderMode,
   ImportPreviewManifest,
@@ -43,7 +44,7 @@ export interface DocumentSlice {
 
   saveDocumentMarkdown: (markdown: string) => Promise<boolean>;
   saveDocumentBlocks: (blocks: DocBlock[]) => Promise<boolean>;
-  patchDocumentBlock: (blockId: string, patch: Record<string, unknown>) => Promise<boolean>;
+  patchDocumentBlock: (blockId: string, patch: DocBlockPatch) => Promise<boolean>;
   applyGlobalImageStyle: (mode: ImageRenderMode) => Promise<void>;
   reRecognizeFormulaBlock: (blockId: string) => Promise<DocBlock | null>;
   uploadDocumentAsset: (file: File) => Promise<{

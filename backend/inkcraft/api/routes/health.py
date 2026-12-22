@@ -10,6 +10,7 @@ from typing import Any
 from fastapi import APIRouter
 
 from inkcraft import CONTRACT_VERSION, __version__
+from inkcraft.api.responses import HealthResponse
 
 router = APIRouter()
 
@@ -49,7 +50,7 @@ def _probe_gpu() -> dict[str, Any]:
     return info
 
 
-@router.get("/health")
+@router.get("/health", responses={200: {"model": HealthResponse}})
 async def get_health() -> dict[str, Any]:
     return {
         "status": "ok",

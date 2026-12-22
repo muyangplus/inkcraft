@@ -1,0 +1,533 @@
+"""Contract v1 REST response bodies, published through OpenAPI for the generated frontend types.
+
+Routes list these under ``responses=`` instead of ``response_model=``: a wrong description must never
+turn a machine command such as E-Stop into a 500. The test suite checks every JSON response it
+receives against the documented model instead (see ``tests/conftest.py``).
+
+A field with a default may be missing from the body.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel
+
+from hwfont_sdk.schema import HwFontMeta, VariantSource
+from inkcraft.api.schemas import (
+    BackgroundTemplate,
+    BoxMM,
+    ImageRenderMode,
+    JobState,
+    LayoutConfig,
+    LayoutPageSummary,
+    LayoutPreset,
+    MachineProfile,
+    MachineState,
+    PageStats,
+    StrokeItem,
+    TaskKind,
+    TaskState,
+    Vec2,
+    Vec3,
+)
+from inkcraft.docparse.docir import DocBlock, DocSource
+
+
+# ---------------------------------------------------------------------------
+# Errors, system, and tasks
+# ---------------------------------------------------------------------------
+
+class ApiErrorBody(BaseModel):
+    code: str
+    message: str
+    details: dict[str, Any] | None
+
+
+class ApiErrorEnvelope(BaseModel):
+    error: ApiErrorBody
+
+
+class GpuInfo(BaseModel):
+    available: bool
+    name: str | None
+    vram_free_mb: int | None
+
+
+class HealthResponse(BaseModel):
+    status: str
+    version: str
+    contract_version: int
+    gpu: GpuInfo
+
+
+class TaskStatus(BaseModel):
+    task_id: str
+    kind: TaskKind
+    state: TaskState
+    stage: str
+    pct: float
+    message: str
+    page: int | None = None
+    page_count: int | None = None
+    result: dict[str, Any] | None = None
+    error: str | None = None
+
+
+class DeletedResponse(BaseModel):
+    deleted: bool
+
+
+# ---------------------------------------------------------------------------
+# Writers
+# ---------------------------------------------------------------------------
+
+class WritersListResponse(BaseModel):
+    active_writer_id: str | None
+    writers: list[HwFontMeta]
+
+
+class WriterResponse(BaseModel):
+    writer: HwFontMeta
+
+
+class ActiveWriterResponse(BaseModel):
+    writer: HwFontMeta | None
+
+
+class SetActiveWriterResponse(BaseModel):
+    active_writer_id: str
+
+
+class GlyphVariantInfo(BaseModel):
+    variant_id: int
+    variant_no: int
+    source: VariantSource
+    quality: float
+    weight: float
+    advance: int
+    bbox: BoxMM  # glyph units (0..1000), not mm
+    strokes: list[list[int]]  # each stroke is flat [x0, y0, x1, y1, ...] in 0..1000
+
+
+class GlyphVariantsResponse(BaseModel):
+    char: str
+    codepoint: int
+    variants: list[GlyphVariantInfo]
+
+
+class MissingCharInfo(BaseModel):
+    char: str
+    count: int
+    fallback_available: bool
+
+
+class WriterCoverageResponse(BaseModel):
+    total_chars: int
+    unique_chars: int
+    covered: int
+    missing: list[MissingCharInfo]
+
+
+# ---------------------------------------------------------------------------
+# Font builder
+# ---------------------------------------------------------------------------
+
+FontBuilderModeId = Literal["local_gpu", "local_cpu", "colab_cloud"]
+
+
+class FontBuilderModeInfo(BaseModel):
+    id: FontBuilderModeId
+    available: bool
+    label: str
+    description: str
+
+
+class FontBuilderCapabilities(BaseModel):
+    cuda_available: bool
+    gpu_name: str | None
+    vram_mb: int | None
+    torch_available: bool
+    cv2_available: bool
+    recommended_mode: FontBuilderModeId
+    modes: list[FontBuilderModeInfo]
+
+
+class GenerateSheetResponse(BaseModel):
+    sheet_id: str
+    page_count: int
+    char_count: int
+    pdf_url: str
+    manifest_url: str
+
+
+class FontBuildResponse(BaseModel):
+    task_id: str
+    engine_selected: Literal["local_gpu", "local_cpu"]
+
+
+# ---------------------------------------------------------------------------
+# Backgrounds
+# ---------------------------------------------------------------------------
+
+class BackgroundsResponse(BaseModel):
+    backgrounds: list[BackgroundTemplate]
+
+
+class BackgroundResponse(BaseModel):
+    background: BackgroundTemplate
+
+
+class DeletedBackgroundResponse(DeletedResponse):
+    background_id: str
+
+
+# ---------------------------------------------------------------------------
+# Documents
+# ---------------------------------------------------------------------------
+
+class DocumentPageInfo(BaseModel):
+    page_index: int
+    width_mm: float
+    height_mm: float
+    image: str | None = None
+
+
+class DocumentDetail(BaseModel):
+    doc_id: str
+    is_builtin: bool = False
+    source: DocSource
+    page_count: int
+    pages: list[DocumentPageInfo]
+    status: str
+
+
+class DocumentListItem(DocumentDetail):
+    filename: str
+    file_type: str
+    created_at: str
+
+
+class DocumentsResponse(BaseModel):
+    documents: list[DocumentListItem]
+
+
+class DocumentTaskResponse(BaseModel):
+    doc_id: str
+    task_id: str
+
+
+class RenamedDocumentResponse(BaseModel):
+    doc_id: str
+    filename: str
+
+
+class DeletedDocumentResponse(DeletedResponse):
+    doc_id: str
+
+
+class DocumentBlocksResponse(BaseModel):
+    doc_id: str
+    blocks: list[DocBlock]
+
+
+class DocumentMarkdownResponse(BaseModel):
+    doc_id: str
+    sha256: str
+    markdown: str
+
+
+class DocumentEditResponse(DocumentMarkdownResponse):
+    blocks: list[DocBlock]
+
+
+class DocumentBlockEditResponse(DocumentMarkdownResponse):
+    block: DocBlock
+
+
+class ApplyImageStyleResponse(DocumentEditResponse):
+    updated_count: int
+    image_render_mode: Literal["inherit"] | ImageRenderMode
+
+
+class DocumentAssetResponse(BaseModel):
+    doc_id: str
+    asset_name: str
+    url: str
+    width_mm: float
+    height_mm: float
+
+
+class ImportPreviewPage(BaseModel):
+    page_index: int
+    width_mm: float
+    height_mm: float
+    heading: str
+    snippet: str
+    thumb_url: str
+    block_start: int | None = None
+    block_end: int | None = None
+
+
+class ImportDetectedSection(BaseModel):
+    id: str
+    title: str
+    start_page: int
+    end_page: int
+    level: int
+    confidence: float
+
+
+class ImportPreviewManifest(BaseModel):
+    preview_id: str
+    filename: str
+    file_type: Literal["pdf", "docx", "text"]
+    page_count: int
+    pages: list[ImportPreviewPage]
+    detected_sections: list[ImportDetectedSection]
+
+
+class DeletedPreviewResponse(DeletedResponse):
+    preview_id: str
+
+
+class CommittedDocument(BaseModel):
+    doc_id: str
+    title: str
+    page_count: int
+
+
+class CommitImportResponse(BaseModel):
+    task_id: str
+    documents: list[CommittedDocument]
+
+
+# ---------------------------------------------------------------------------
+# Layouts
+# ---------------------------------------------------------------------------
+
+class LayoutPresetsResponse(BaseModel):
+    presets: list[LayoutPreset]
+
+
+class LayoutPresetResponse(BaseModel):
+    preset: LayoutPreset
+
+
+class LayoutDefaultsResponse(BaseModel):
+    config: LayoutConfig
+
+
+class LayoutTaskResponse(BaseModel):
+    layout_id: str
+    task_id: str
+
+
+class LayoutDetail(BaseModel):
+    layout_id: str
+    writer_id: str
+    doc_id: str
+    page_count: int
+    config: LayoutConfig
+    pages: list[LayoutPageSummary]
+
+
+class PagePathsJson(BaseModel):
+    layout_id: str
+    page_index: int
+    width_mm: float
+    height_mm: float
+    bbox: BoxMM
+    strokes: list[StrokeItem]
+    stats: PageStats
+
+
+class MathPreviewResponse(BaseModel):
+    ok: bool
+    latex: str
+    width_mm: float
+    height_mm: float
+    strokes: list[list[float]]
+    error: str | None
+
+
+# ---------------------------------------------------------------------------
+# Machine
+# ---------------------------------------------------------------------------
+
+class SerialPortInfo(BaseModel):
+    device: str
+    description: str
+    hwid: str
+    vid: int | None
+    pid: int | None
+    adapter: str
+    recommended: bool
+
+
+class SerialPortsResponse(BaseModel):
+    ports: list[SerialPortInfo]
+
+
+class MachineProfilesResponse(BaseModel):
+    active_profile_id: str
+    profiles: list[MachineProfile]
+
+
+class MachineProfileResponse(BaseModel):
+    profile: MachineProfile
+
+
+class MachineConnectResponse(BaseModel):
+    machine_state: MachineState
+    profile_id: str
+    mock: bool
+    port: str
+    grbl_settings: dict[str, float]
+
+
+class MachineStateResponse(BaseModel):
+    machine_state: MachineState
+
+
+class JogResponse(BaseModel):
+    accepted: bool
+    legacy: bool = False
+
+
+class ZeroResponse(BaseModel):
+    wpos: Vec3
+
+
+class PenResponse(BaseModel):
+    pen: Literal["up", "down"]
+
+
+class MoveToResponse(BaseModel):
+    wpos: Vec3
+    target: Vec2
+
+
+class MoveToStartResponse(MoveToResponse):
+    source: Literal["resume_breakpoint", "page_first_stroke"]
+    stroke_index: int
+
+
+class HomeResponse(BaseModel):
+    machine_state: MachineState
+    wpos: Vec3
+    mpos: Vec3
+
+
+class RawCommandResponse(BaseModel):
+    command: str
+    ok: bool
+    responses: list[str]
+    wpos: Vec3
+
+
+class FrameCheckResponse(BaseModel):
+    machine_state: MachineState
+    bbox: BoxMM
+
+
+class GrblSettingInfo(BaseModel):
+    key: str
+    value: float
+    name: str
+
+
+class GrblSettingWarning(BaseModel):
+    code: str
+    message: str
+    severity: Literal["info", "warn"]
+
+
+class GrblSettingsResponse(BaseModel):
+    settings: list[GrblSettingInfo]
+    report_inches: bool
+    grbl_version: str
+    warnings: list[GrblSettingWarning]
+
+
+class GrblSettingsWriteResponse(BaseModel):
+    written: list[str]
+    settings: dict[str, float]
+
+
+class MacroRunResponse(BaseModel):
+    macro: str
+    lines: list[str]
+    responses: list[str]
+
+
+# ---------------------------------------------------------------------------
+# Jobs
+# ---------------------------------------------------------------------------
+
+class JobProgressData(BaseModel):
+    """Also the payload of the WebSocket ``job.progress`` message."""
+
+    job_id: str
+    job_state: JobState
+    page_index: int
+    page_count: int
+    stroke_index: int
+    stroke_total: int
+    seg_index: int
+    seg_total: int
+    line_acked: int
+    line_total: int
+    pct: float
+    pen_xy: Vec2
+    elapsed_s: float
+    eta_s: float
+    draw_mm: float
+    travel_mm: float
+
+
+class JobDetail(BaseModel):
+    job_id: str
+    layout_id: str
+    job_state: JobState
+    page_indices: list[int]
+    current_page_index: int
+    # The sheet to load next, while the job waits for paper.
+    next_page_index: int | None = None
+    progress: JobProgressData | None
+
+
+class RecoverableJob(BaseModel):
+    """An interrupted job that can be continued from its breakpoint. Indices are 0-based."""
+
+    job_id: str
+    layout_id: str
+    job_state: JobState
+    document_name: str | None
+    page_index: int
+    stroke_index: int
+    stroke_total: int
+    remaining_pages: list[int]
+    interrupted_at: str
+
+
+class CurrentJobResponse(BaseModel):
+    active: JobDetail | None
+    recoverable: RecoverableJob | None
+
+
+class JobStartedResponse(BaseModel):
+    job_id: str
+    job_state: JobState
+
+
+class JobStateResponse(BaseModel):
+    job_state: JobState
+
+
+class JobControlResponse(JobStateResponse):
+    machine_state: MachineState
+
+
+class PaperReadyResponse(JobStateResponse):
+    page_index: int

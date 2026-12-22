@@ -21,6 +21,11 @@ from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+from inkcraft.api.responses import (
+    FontBuildResponse,
+    FontBuilderCapabilities,
+    GenerateSheetResponse,
+)
 from inkcraft.api.state import ApiError
 
 router = APIRouter()
@@ -78,7 +83,7 @@ class GenerateSheetsRequest(BaseModel):
     writer_name: str = Field(default="my_writer")
 
 
-@router.get("/font-builder/capabilities")
+@router.get("/font-builder/capabilities", responses={200: {"model": FontBuilderCapabilities}})
 async def get_font_builder_capabilities(request: Request) -> dict[str, Any]:
     _writers, _tasks, settings = _get_services(request)
     _ensure_hwbuilder_importable(Path(settings.ROOT_DIR))
@@ -87,7 +92,7 @@ async def get_font_builder_capabilities(request: Request) -> dict[str, Any]:
     return probe_capabilities()
 
 
-@router.post("/font-builder/sheets")
+@router.post("/font-builder/sheets", responses={200: {"model": GenerateSheetResponse}})
 async def create_collection_sheets(
     body: GenerateSheetsRequest,
     request: Request,
@@ -155,7 +160,7 @@ async def download_sheet_manifest(sheet_id: str, request: Request) -> FileRespon
     )
 
 
-@router.post("/font-builder/build", status_code=202)
+@router.post("/font-builder/build", status_code=202, responses={202: {"model": FontBuildResponse}})
 async def start_local_font_build(
     request: Request,
     files: list[UploadFile] | None = File(default=None),

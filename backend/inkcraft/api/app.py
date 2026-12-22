@@ -26,6 +26,7 @@ from inkcraft.api.routes import (
     tasks,
     writers,
 )
+from inkcraft.api.responses import ApiErrorEnvelope
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.api.ws import router as ws_router
 from inkcraft.config import Settings
@@ -78,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=__version__,
         description=f"Standalone AI Multi-Writer Handwriting & GRBL Writing Arm Host System (Contract v{CONTRACT_VERSION})",
         lifespan=lifespan,
+        responses={"4XX": {"model": ApiErrorEnvelope, "description": "Request rejected"}},
     )
 
     app.add_middleware(OriginGuardMiddleware, allowed_origins=cfg.allowed_origins)

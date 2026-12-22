@@ -16,6 +16,16 @@ import { telemetryBus } from './telemetryBus';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
 import { useViewportStore } from './useViewportStore';
 
+const MOCK_PORT: SerialPortInfo = {
+  device: 'MOCK',
+  description: 'Mock GRBL 1.1 仿真串口',
+  hwid: '',
+  vid: null,
+  pid: null,
+  adapter: '',
+  recommended: false,
+};
+
 const FALLBACK_PROFILE: MachineProfile = {
   profile_id: 'corexy_servo_a4',
   name: 'CoreXY A4 舵机写字机 (GRBL 1.1)',
@@ -185,7 +195,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
   activeJobPageCount: 1,
   recoverableJob: null,
 
-  ports: [{ device: 'MOCK', description: 'Mock GRBL 1.1 仿真串口' }],
+  ports: [MOCK_PORT],
   selectedPort: AUTO_PORT,
   baud: 115200,
   profiles: [FALLBACK_PROFILE],
@@ -322,7 +332,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       const res = await restClient.listPorts();
       const ports = res.ports.length
         ? res.ports
-        : [{ device: 'MOCK', description: 'Mock GRBL 1.1 仿真串口' }];
+        : [MOCK_PORT];
       set((s) => ({
         ports,
         selectedPort:
