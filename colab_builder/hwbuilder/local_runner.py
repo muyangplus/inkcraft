@@ -36,6 +36,7 @@ try:
 except ImportError:  # pragma: no cover
     fitz = None  # type: ignore[assignment]
 
+from hwbuilder.glyph_size import printed_size, size_ratio
 from hwbuilder.model_sdt import (
     LocalStyleTransferAugmentor,
     SDTConfig,
@@ -333,6 +334,24 @@ class LocalBuildConfig:
 
 
 @dataclass
+class SkippedScan:
+    """A scan that was left out of the build, and why."""
+
+    index: int  # position among the uploaded scans, from 0
+    page: int | None  # sheet page from 0; only a guess when the marks are missing
+    reason: Literal["no_marks", "no_page"]
+
+    def describe(self) -> str:
+        if self.reason == "no_page":
+            return f"第 {self.index + 1} 张：看不清页码或缺少定位标记，而采集表的每一页都已有别的扫描件"
+        page = f"（可能是采集表第 {self.page + 1} 页）" if self.page is not None else ""
+        return f"第 {self.index + 1} 张{page}：没有找到完整的四角定位标记"
+
+
+RESCAN_ADVICE = "请整页重新扫描或拍摄，方向摆正，四角的黑色方块不要裁掉或遮住"
+
+
+@dataclass
 class LocalBuildResult:
     """Outputs and verification summary of a local `.hwfont` build run."""
 
@@ -347,6 +366,7 @@ class LocalBuildResult:
     ocr_checked: bool = False
     ocr_rejected_variants: int = 0
     ocr_dropped_chars: list[str] = field(default_factory=list)
+    skipped_scans: list[SkippedScan] = field(default_factory=list)
     training: StyleTrainingReport = field(default_factory=lambda: StyleTrainingReport(glyph_count=0))
     review_html_path: Path | None = None
     diagnostics: dict[str, Any] = field(default_factory=dict)
@@ -528,8 +548,10 @@ def _run_local_font_build_inner(
     _emit("segment", 8.0, "正在识别各扫描件的页码…")
     scan_pages = assign_scan_pages(active_scans, active_manifest, seg_cfg)
     total_pages = len(active_scans)
+    skipped: list[SkippedScan] = []
     for s_idx, p_idx in enumerate(scan_pages):
         if p_idx is None:
+            skipped.append(SkippedScan(s_idx, None, "no_page"))
             logger.warning("Scan %s matches no page of the sheet and is skipped", active_scans[s_idx].name)
             continue
         _emit(
@@ -544,8 +566,16 @@ def _run_local_font_build_inner(
             config=seg_cfg,
             save_crops_dir=wdir / "crops" / f"scan_{s_idx:03d}",
         )
-        all_crops.extend(crops)
         seg_diags.append(diag)
+        # Without the corner marks the cells are guesswork, and strokes could end up under wrong names
+        if diag["align_method"] == "fallback_resize":
+            logger.warning("Scan %s has no reliable corner marks and is skipped", active_scans[s_idx].name)
+            shutil.rmtree(wdir / "crops" / f"scan_{s_idx:03d}", ignore_errors=True)
+            skipped.append(SkippedScan(s_idx, p_idx, "no_marks"))
+            continue
+        all_crops.extend(crops)
+    if len(skipped) == total_pages:
+        raise RuntimeError(f"没有可用的扫描件，未生成字库。{'；'.join(s.describe() for s in skipped)}。{RESCAN_ADVICE}后重试。")
 
     review_html_path = export_review_html(all_crops, wdir / "review.html")
     kept_crops = [c for c in all_crops if c.kept]
@@ -556,6 +586,7 @@ def _run_local_font_build_inner(
     scanned_by_char: dict[str, list[tuple[list[np.ndarray], float]]] = defaultdict(list)
     method_counts: dict[str, int] = defaultdict(int)
     training_pairs: list[tuple[list[np.ndarray], list[np.ndarray]]] = []
+    as_vectorized: dict[str, list[list[np.ndarray]]] = {}  # as vectorized, which is what the style is measured on
     for idx, crop in enumerate(kept_crops):
         if idx % 20 == 0:
             _emit(
@@ -566,7 +597,9 @@ def _run_local_font_build_inner(
         res = vectorize_glyph(crop.binary, char=crop.char, priors=priors, config=vec_cfg)
         method_counts[res.method] += 1
         if res.strokes:
-            scanned_by_char[crop.char].append((res.strokes, res.quality))
+            as_vectorized.setdefault(crop.char, []).append(res.strokes)
+            # The size on paper is lost by now, and a comma would come out as large as a hanzi
+            scanned_by_char[crop.char].append((printed_size(crop.char, res.strokes), res.quality))
             if res.method == "tps_template" and _is_hanzi(crop.char) and crop.char in priors:
                 training_pairs.append((priors[crop.char], res.strokes))
 
@@ -574,7 +607,7 @@ def _run_local_font_build_inner(
     _emit("synthesize", 56.0, f"正在用 {len(training_pairs)} 个手写字训练笔迹模型…")
     augmentor = LocalStyleTransferAugmentor()
     style_profile = augmentor.fit(
-        {ch: [v[0] for v in vs] for ch, vs in scanned_by_char.items()},
+        as_vectorized,
         writer_name=config.writer_name,
     )
     style_profile.save(wdir / "writer_style_profile.json")
@@ -654,7 +687,7 @@ def _run_local_font_build_inner(
                     base,
                     n_variants=rem + 2,
                     seed=config.seed,
-                    diversity_boost=variation_strength(base),
+                    diversity_boost=variation_strength(base) * (1.0 if _is_hanzi(ch) else size_ratio(base)),
                 )
             if rem > 0:
                 for syn in synths:
@@ -735,6 +768,8 @@ def _run_local_font_build_inner(
     done_msg = f"完成！已生成 {exp.verify_report.glyph_count} 字 / {exp.verify_report.variant_count} 异形"
     if exp.ocr_rejected_variants:
         done_msg += f"，识字检查拦下 {exp.ocr_rejected_variants} 个写坏的字形"
+    if skipped:
+        done_msg += f"，跳过 {len(skipped)} 张无法使用的扫描件"
     _emit("done", 100.0, done_msg)
     return LocalBuildResult(
         out_hwfont=exp.out_path,
@@ -748,6 +783,7 @@ def _run_local_font_build_inner(
         ocr_checked=recognizer is not None,
         ocr_rejected_variants=exp.ocr_rejected_variants,
         ocr_dropped_chars=exp.ocr_dropped_chars,
+        skipped_scans=skipped,
         training=training,
         review_html_path=None if auto_tmp else review_html_path,
         diagnostics={

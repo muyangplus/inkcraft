@@ -86,6 +86,7 @@ class AppContext:
         self.writers = WriterRegistry(
             settings.FONTS_DIR,
             on_change=self._on_writer_changed,
+            on_update=self.announce_writer_update,
         )
         self.supplements = SupplementStore(settings.DATA_DIR / "font_builder", self.writers)
         self.machine = MachineController(

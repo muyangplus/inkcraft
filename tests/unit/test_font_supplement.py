@@ -8,8 +8,9 @@ from typing import Any
 import numpy as np
 import pytest
 
+from hwbuilder.glyph_size import printed_ink_box
 from hwbuilder.qc_export import VariantCandidate
-from hwbuilder.supplement import merge_glyphs, printed_ink_box, read_supplement_scans
+from hwbuilder.supplement import merge_glyphs, read_supplement_scans
 from hwfont_sdk import HwFontMeta, HwFontReader, HwFontWriter
 from inkcraft.writers.registry import WriterRegistry
 from supplement_helpers import LINE, dump, make_font, make_sheet, scan
