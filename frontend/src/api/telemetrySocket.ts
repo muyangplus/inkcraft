@@ -17,7 +17,7 @@ export interface TelemetryHandlers {
   onJobEvent?: (event: JobEventData) => void;
   onJobProgressDiscrete?: (progress: JobProgressData) => void;
   onTaskProgress?: (task: TaskProgressData) => void;
-  onWriterChanged?: (writerId: string) => void;
+  onWriterChanged?: (writerId: string, contentChanged: boolean) => void;
   onUpdateStatus?: (status: UpdateStatus) => void;
   onHandoff?: (handoff: LayoutHandoff | null) => void;
   onAlarm?: (alarm: AlarmEventData) => void;
@@ -165,7 +165,7 @@ class TelemetrySocket {
         // 1. Always push to zero-rerender transient bus (10Hz)
         telemetryBus.publishStatus(status);
         // 2. Only notify React Zustand store when low-frequency discrete state changes
-        const key = `${status.machine_state}|${status.job_state ?? ''}|${status.grbl_state}|${status.pen}|${status.mock}|${status.alarm_code ?? ''}|${status.attention?.id ?? ''}`;
+        const key = `${status.machine_state}|${status.job_state ?? ''}|${status.grbl_state}|${status.pen}|${status.mock}|${status.alarm_code ?? ''}|${status.work_zero}|${status.framing_kind ?? ''}|${status.aligned}|${status.alignment_marks}|${status.attention?.id ?? ''}`;
         if (key !== this.lastDiscreteKey) {
           this.lastDiscreteKey = key;
           this.handlers.onMachineDiscreteChange?.(status);
@@ -196,9 +196,9 @@ class TelemetrySocket {
         break;
       }
       case 'writer.changed': {
-        const d = env.data as { writer_id?: string };
+        const d = env.data as { writer_id?: string; content_changed?: boolean };
         if (d.writer_id) {
-          this.handlers.onWriterChanged?.(d.writer_id);
+          this.handlers.onWriterChanged?.(d.writer_id, d.content_changed === true);
         }
         break;
       }

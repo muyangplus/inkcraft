@@ -118,16 +118,15 @@ def test_stopping_on_purpose_calls_nobody(
     assert _kinds(seen) == ([] if when == "writing" else ["paper"])
 
 
-@pytest.mark.parametrize("fault", ["alarm", "error", "disconnect"])
+@pytest.mark.parametrize("fault", ["alarm", "error", "disconnect", "restart"])
 def test_a_fault_calls_once_and_never_reports_done(
     ctrl: MachineController, seen: list[tuple[str, str]], fault: str
 ) -> None:
     ctrl.start_job("job", "ly", {0: _bars(60, 30.0)}, [0])
     _wait(lambda: ctrl.streamer.last_acked_line > 10)
     transport: Any = ctrl.transport
-    {"alarm": transport.inject_alarm, "error": transport.inject_error, "disconnect": transport.inject_disconnect}[
-        fault
-    ]()
+    ctrl._expect_reset_until = float("-inf")  # The greeting that answered connecting is long past.
+    getattr(transport, f"inject_{fault}")()
     _wait(lambda: ctrl.machine_state in (MachineState.ALARM, MachineState.ERROR))
     _wait(lambda: ctrl.job_state == JobState.FAILED)
     time.sleep(0.3)  # Status reports and the worker describe the same fault again.
@@ -184,3 +183,29 @@ def test_estop_at_an_automatic_pen_change_ends_the_call(ctrl: MachineController)
     ctrl.estop()
     time.sleep(0.3)
     assert _attention(ctrl) is None and ctrl.machine_state == MachineState.ESTOPPED
+
+
+def test_a_restart_of_the_board_while_waiting_for_paper_is_a_new_call(
+    ctrl: MachineController, seen: list[tuple[str, str]]
+) -> None:
+    ctrl.start_job("job", "ly", {0: _bars(), 1: _bars()}, [0, 1])
+    _wait(lambda: _kinds(seen) == ["paper"])
+    ctrl._expect_reset_until = float("-inf")
+    transport: Any = ctrl.transport
+    transport.inject_restart()
+    _wait(lambda: _kinds(seen) == ["paper", "fault"])
+    assert "重启" in (_attention(ctrl) or {})["message"]
+    time.sleep(0.3)
+    assert _kinds(seen) == ["paper", "fault"]
+    ctrl.unlock()
+    assert _attention(ctrl) is None
+
+
+def test_a_failed_calibration_drawing_says_what_failed(ctrl: MachineController) -> None:
+    ctrl.zero()
+    ctrl.draw_size_lines(100.0, 100.0)
+    transport: Any = ctrl.transport
+    transport.inject_error()
+    _wait(lambda: ctrl.machine_state == MachineState.ALARM)
+    att = _attention(ctrl)
+    assert att is not None and att["kind"] == "fault" and att["message"].startswith("画尺寸校准线出错")

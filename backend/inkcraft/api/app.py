@@ -18,10 +18,14 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from inkcraft import CONTRACT_VERSION, __version__
 from inkcraft.api.origin_guard import LOOPBACK_ORIGIN_REGEX, OriginGuardMiddleware
 from inkcraft.api.routes import (
+    alignment,
     ai_writing,
     backgrounds,
+    copybook,
+    calibration,
     documents,
     font_builder,
+    font_supplement,
     handoff,
     health,
     jobs,
@@ -37,6 +41,7 @@ from inkcraft.api.ws import router as ws_router
 from inkcraft.config import Settings
 from inkcraft.gcode.optimizer import WorkspaceBoundsError
 from inkcraft.grbl.controller import MachineStateError
+from inkcraft.machine.alignment import AlignmentError
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +157,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"violations": exc.violations},
         )
 
+    @app.exception_handler(AlignmentError)
+    async def _handle_alignment_error(_request: Request, exc: AlignmentError) -> JSONResponse:
+        return _error_response(422, "ALIGNMENT_UNUSABLE", str(exc))
+
     @app.exception_handler(MachineStateError)
     async def _handle_machine_state_error(
         _request: Request, exc: MachineStateError
@@ -191,10 +200,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tasks.router, prefix=api_prefix, tags=["tasks"])
     app.include_router(writers.router, prefix=api_prefix, tags=["writers"])
     app.include_router(font_builder.router, prefix=api_prefix, tags=["font-builder"])
+    app.include_router(font_supplement.router, prefix=api_prefix, tags=["font-supplement"])
+    app.include_router(copybook.router, prefix=api_prefix, tags=["copybook"])
     app.include_router(backgrounds.router, prefix=api_prefix, tags=["backgrounds"])
     app.include_router(documents.router, prefix=api_prefix, tags=["documents"])
     app.include_router(layouts.router, prefix=api_prefix, tags=["layouts"])
     app.include_router(machine.router, prefix=api_prefix, tags=["machine"])
+    app.include_router(alignment.router, prefix=api_prefix, tags=["machine"])
+    app.include_router(calibration.router, prefix=api_prefix, tags=["machine"])
     app.include_router(jobs.router, prefix=api_prefix, tags=["jobs"])
     app.include_router(handoff.router, prefix=api_prefix, tags=["handoff"])
     app.include_router(updates.router, prefix=api_prefix, tags=["updates"])

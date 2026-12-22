@@ -37,6 +37,10 @@ class TelemetryBus {
     alarm_code: null,
     mock: true,
     attention: null,
+    work_zero: 'unknown',
+    framing_kind: null,
+    aligned: false,
+    alignment_marks: 0,
   };
 
   public latestProgress: JobProgressData | null = null;

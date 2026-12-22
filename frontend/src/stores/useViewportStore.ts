@@ -16,7 +16,7 @@ export type ThemeMode = 'dark' | 'light';
 /** What the user picked; `system` follows the operating system's light/dark setting. */
 export type ThemePreference = ThemeMode | 'system';
 export type AppMode = 'production' | 'demo';
-export type StageTool = 'pan' | 'draw_region';
+export type StageTool = 'pan' | 'draw_region' | 'pick_mark';
 export type WorkspaceView = 'canvas' | 'split' | 'editor';
 export type EditorSubMode = 'visual' | 'markdown';
 
@@ -51,9 +51,12 @@ export type ActiveModal =
   | 'history'
   | 'glyph-inspector'
   | 'machine-profile'
+  | 'calibration'
   | 'paper-change'
   | 'quick-text'
   | 'font-builder'
+  | 'font-supplement'
+  | 'copybook'
   | 'document-import';
 
 export interface ToastItem {
@@ -241,6 +244,8 @@ export interface ViewportState extends PaletteChoice {
   serialDrawerOpen: boolean;
   activeModal: ActiveModal;
   glyphInspectorChar: string;
+  /** Characters the supplement dialog was opened with, on top of those the layout lacks. */
+  supplementChars: string;
   penChangeOpen: boolean;
 
   // Paper change modal context
@@ -305,6 +310,7 @@ export interface ViewportState extends PaletteChoice {
 
   setSerialDrawerOpen: (open: boolean) => void;
   openModal: (modal: ActiveModal) => void;
+  openSupplement: (chars?: string) => void;
   openGlyphInspector: (char?: string) => void;
   setGlyphInspectorChar: (char: string) => void;
   setPenChangeOpen: (open: boolean) => void;
@@ -366,6 +372,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   serialDrawerOpen: false,
   activeModal: null,
+  supplementChars: '',
   glyphInspectorChar: '永',
   penChangeOpen: false,
 
@@ -508,6 +515,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   setSerialDrawerOpen: (serialDrawerOpen) => set({ serialDrawerOpen }),
   openModal: (activeModal) => set({ activeModal }),
+  openSupplement: (chars = '') => set({ activeModal: 'font-supplement', supplementChars: chars }),
   openGlyphInspector: (char) =>
     set((s) => ({
       activeModal: 'glyph-inspector',

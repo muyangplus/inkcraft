@@ -488,6 +488,60 @@ export const restClient = {
     return call('put', '/api/v1/machine/grbl-settings', { body: { settings } });
   },
 
+  getCalibration(paper: { width: number; height: number }, levelStep?: number) {
+    return call('get', '/api/v1/machine/calibration', {
+      query: {
+        paper_width_mm: paper.width,
+        paper_height_mm: paper.height,
+        level_step: levelStep,
+      },
+    });
+  },
+
+  drawSizeLines(body: Schemas['DrawSizeLinesRequest']) {
+    return call('post', '/api/v1/machine/calibration/size/draw', { body });
+  },
+
+  previewSteps(body: Schemas['SizeMeasurementRequest']) {
+    return call('post', '/api/v1/machine/calibration/size/preview', { body });
+  },
+
+  applySteps(body: Schemas['SizeMeasurementRequest']) {
+    return call('post', '/api/v1/machine/calibration/size/apply', { body });
+  },
+
+  restoreSteps() {
+    return call('post', '/api/v1/machine/calibration/size/restore', {});
+  },
+
+  drawPenTrial(levelStep?: number) {
+    return call('post', '/api/v1/machine/calibration/pen/draw', {
+      body: { level_step: levelStep ?? null },
+    });
+  },
+
+  applyPenTrial(levelIndex: number, feedIndex: number) {
+    return call('post', '/api/v1/machine/calibration/pen/apply', {
+      body: { level_index: levelIndex, feed_index: feedIndex },
+    });
+  },
+
+  getAlignment() {
+    return call('get', '/api/v1/machine/alignment', {});
+  },
+
+  recordAlignmentMark(index: number, body: Schemas['AlignmentMarkRequest']) {
+    return call('put', '/api/v1/machine/alignment/marks/{index}', { path: { index }, body });
+  },
+
+  confirmAlignment() {
+    return call('post', '/api/v1/machine/alignment/confirm', {});
+  },
+
+  clearAlignment() {
+    return call('delete', '/api/v1/machine/alignment', {});
+  },
+
   runMachineMacro(index: number) {
     return call('post', '/api/v1/machine/macros/{index}/run', { path: { index } });
   },
@@ -636,6 +690,52 @@ export const restClient = {
 
   startLocalFontBuild(formData: FormData) {
     return call('post', '/api/v1/font-builder/build', { body: formData });
+  },
+
+  // Adding missing characters to a font
+  getSupplements() {
+    return call('get', '/api/v1/font-supplements', {});
+  },
+
+  getMissingInLayout(writerId: string, layoutId: string) {
+    return call('get', '/api/v1/font-supplements/missing', {
+      query: { writer_id: writerId, layout_id: layoutId },
+    });
+  },
+
+  createSupplementSheet(payload: Schemas['CreateSupplementSheetRequest']) {
+    return call('post', '/api/v1/font-supplements/sheets', { body: payload });
+  },
+
+  mergeSupplementScans(sheetId: string, files: File[], pages: number[], ocrCheck: boolean) {
+    const fd = new FormData();
+    for (const f of files) fd.append('files', f);
+    fd.append('pages', pages.join(','));
+    fd.append('ocr_check', ocrCheck ? 'auto' : 'off');
+    return call('post', '/api/v1/font-supplements/sheets/{sheet_id}/scans', {
+      path: { sheet_id: sheetId },
+      body: fd,
+    });
+  },
+
+  restoreBeforeSupplement(mergeId: string) {
+    return call('post', '/api/v1/font-supplements/merges/{merge_id}/restore', {
+      path: { merge_id: mergeId },
+    });
+  },
+
+  // Copybooks
+  previewCopybook(payload: Schemas['CopybookPreviewRequest']) {
+    return call('post', '/api/v1/copybooks/preview', { body: payload });
+  },
+
+  async downloadCopybook(payload: Schemas['CopybookRequest']): Promise<Blob> {
+    const res = await send('post', '/api/v1/copybooks/pdf', { body: payload });
+    return res.blob();
+  },
+
+  createCopybookLayout(payload: Schemas['CopybookLayoutRequest']) {
+    return call('post', '/api/v1/copybooks/layout', { body: payload });
   },
 
   async downloadColabBundle(formData: FormData): Promise<Blob> {

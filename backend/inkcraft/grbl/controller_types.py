@@ -33,6 +33,7 @@ class ActiveJobContext:
     last_checkpoint_stroke: int = -1
     last_checkpoint_at: float = 0.0
     last_progress: dict[str, Any] = field(default_factory=dict)
+    aligned: bool = False
     pens: list[dict[str, Any]] = field(default_factory=list)  # empty: written with a single pen
     loaded_pen: int | None = None  # what the operator last confirmed to have put in
 
@@ -59,6 +60,10 @@ class ActiveJobContext:
 
 
 _ActiveJob = ActiveJobContext
+
+# GRBL greets again after a reset. A greeting this soon after one we caused or were told about is its
+# answer; at any other time the control board has restarted by itself.
+RESET_ANSWER_S = 3.0
 
 LIVE_JOB_STATES = frozenset(
     {
