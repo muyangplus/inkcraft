@@ -130,6 +130,7 @@ async def get_writer_glyph(
     return {
         "char": ch,
         "codepoint": ord(ch),
+        "auto_generated": ch in reader.auto_generated(),
         "variants": serialized,
     }
 

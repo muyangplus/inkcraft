@@ -13,6 +13,10 @@ APPLICATION_ID: int = 0x48574654  # ASCII 'HWFT' == 1213679188
 USER_VERSION: int = 1
 FORMAT_VERSION: str = "1.0"
 
+# `glyphs.note` of a character that was made from standard strokes, not written by hand. Variant
+# sources cannot tell: the extra variants of a handwritten character are "generated" as well.
+AUTO_GENERATED_NOTE: str = "auto_generated"
+
 GlyphCategory = Literal["cjk", "latin", "digit", "punct", "symbol", "greek", "other"]
 VariantSource = Literal["scan", "generated", "augmented", "manual", "builtin"]
 

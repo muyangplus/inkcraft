@@ -32,6 +32,7 @@ from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
 from inkcraft.grbl.controller import MachineController
 from inkcraft.update.bundle import LAUNCHER_ENV
 from inkcraft.update.service import UpdateService
+from inkcraft.writers.autofill import AutofillPreviews
 from inkcraft.writers.registry import WriterRegistry
 from inkcraft.writers.supplement import SupplementStore
 
@@ -85,6 +86,7 @@ class AppContext:
             on_change=self._on_writer_changed,
         )
         self.supplements = SupplementStore(settings.DATA_DIR / "font_builder", self.writers)
+        self.autofill = AutofillPreviews(settings.DATA_DIR / "font_builder" / "autofill")
         self.machine = MachineController(
             self.event_bus,
             self.db,

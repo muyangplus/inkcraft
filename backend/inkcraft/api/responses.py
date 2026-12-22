@@ -116,7 +116,22 @@ class GlyphVariantInfo(BaseModel):
 class GlyphVariantsResponse(BaseModel):
     char: str
     codepoint: int
+    auto_generated: bool = Field(description="由标准笔顺自动生成，不是手写的")
     variants: list[GlyphVariantInfo]
+
+
+class GlyphListItem(BaseModel):
+    char: str
+    auto_generated: bool
+    variant_count: int
+    strokes: list[list[int]] = Field(description="第一个异形，格式同 GlyphVariantInfo.strokes")
+
+
+class GlyphListResponse(BaseModel):
+    writer_id: str
+    total: int = Field(description="符合条件的字数")
+    auto_generated_total: int
+    glyphs: list[GlyphListItem]
 
 
 class MissingCharInfo(BaseModel):
@@ -205,6 +220,7 @@ class SupplementSheet(BaseModel):
 
 class SupplementMerge(BaseModel):
     merge_id: str
+    kind: Literal["scan", "autofill"] = Field(description="手写补写，或自动补缺字")
     writer_id: str
     writer_name: str
     added: list[str]
@@ -229,6 +245,60 @@ class SupplementTaskResponse(BaseModel):
 class RestoreSupplementResponse(BaseModel):
     writer_id: str = Field(description="恢复后应使用的书写者")
     removed_writer: bool
+
+
+class AutofillOptions(BaseModel):
+    writer_id: str
+    target_writer_id: str | None = Field(description="新字会加入的书写者；演示字库还没有副本时为 null")
+    common_missing: str = Field(description="字库缺少的 GB2312 一级常用字")
+    auto_generated_total: int
+    stroke_data_ready: bool
+    ocr_available: bool
+
+
+class AutofillTaskResponse(BaseModel):
+    task_id: str
+
+
+class AutofillTraining(BaseModel):
+    basis: Literal["handwriting", "font", "none"] = Field(
+        description="学习对象：手写或手动调整过的字形；字库的其他字形；可用的字不足，没有学习"
+    )
+    learned: bool = Field(description="为 false 时，新字是标准笔顺加自然变化，不带书写者的笔迹")
+    usable_chars: int
+    minimum: int
+    template_error_u: float = Field(description="标准笔顺与预留字的平均误差（字框为 1000）")
+    model_error_u: float = Field(description="学习后与预留字的平均误差")
+    improvement_pct: float
+
+
+class AutofillCharReport(BaseModel):
+    char: str
+    status: Literal["generated", "exists", "no_template", "not_hanzi", "qc_failed", "ocr_failed"]
+    variants: int
+    detail: str
+
+
+class AutofillExample(BaseModel):
+    char: str
+    strokes: list[list[int]]
+
+
+class AutofillGlyph(BaseModel):
+    char: str
+    variants: list[list[list[int]]] = Field(description="各异形的笔画，格式同 GlyphVariantInfo.strokes")
+
+
+class AutofillPreview(BaseModel):
+    preview_id: str
+    writer_id: str
+    stale: bool = Field(description="字库在生成预览后有改动，须重新生成")
+    training: AutofillTraining
+    ocr_checked: bool
+    generated_total: int
+    not_generated: list[AutofillCharReport]
+    examples: list[AutofillExample] = Field(description="字库里原有的字，供对比")
+    glyphs: list[AutofillGlyph]
 
 
 # ---------------------------------------------------------------------------

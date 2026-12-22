@@ -12,7 +12,13 @@ import threading
 import numpy as np
 
 from hwfont_sdk.codec import decode_strokes
-from hwfont_sdk.schema import APPLICATION_ID, USER_VERSION, CoverageSummary, HwFontMeta
+from hwfont_sdk.schema import (
+    APPLICATION_ID,
+    AUTO_GENERATED_NOTE,
+    USER_VERSION,
+    CoverageSummary,
+    HwFontMeta,
+)
 from hwfont_sdk.verify import VerifyReport, verify_database
 
 
@@ -62,6 +68,7 @@ class HwFontReader:
             self.meta: HwFontMeta = self._load_meta()
             self._charset: frozenset[str] = self._load_charset()
             self._kerning: dict[tuple[int, int], int] = self._load_kerning()
+            self._auto_generated: frozenset[str] = self._load_auto_generated()
         except Exception:
             self._conn.close()
             raise
@@ -79,6 +86,10 @@ class HwFontReader:
         rows = self._conn.execute("SELECT char FROM glyphs").fetchall()
         return frozenset(r[0] for r in rows)
 
+    def _load_auto_generated(self) -> frozenset[str]:
+        rows = self._conn.execute("SELECT char FROM glyphs WHERE note = ?", (AUTO_GENERATED_NOTE,))
+        return frozenset(r[0] for r in rows)
+
     def _load_kerning(self) -> dict[tuple[int, int], int]:
         rows = self._conn.execute("SELECT left_cp, right_cp, adjust FROM kerning").fetchall()
         return {(int(l), int(r)): int(adj) for l, r, adj in rows}
@@ -88,6 +99,10 @@ class HwFontReader:
 
     def charset(self) -> frozenset[str]:
         return self._charset
+
+    def auto_generated(self) -> frozenset[str]:
+        """Characters made from standard strokes and not yet replaced by handwriting."""
+        return self._auto_generated
 
     def kerning(self, left: str, right: str) -> int:
         if not left or not right:

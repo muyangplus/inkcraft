@@ -12,6 +12,7 @@ from hwfont_sdk.codec import (
 from hwfont_sdk.reader import GlyphVariant, HwFontReader, Stroke
 from hwfont_sdk.schema import (
     APPLICATION_ID,
+    AUTO_GENERATED_NOTE,
     DDL_V1,
     FORMAT_VERSION,
     USER_VERSION,
@@ -24,6 +25,7 @@ from hwfont_sdk.writer import HwFontWriter
 
 __all__ = [
     "APPLICATION_ID",
+    "AUTO_GENERATED_NOTE",
     "USER_VERSION",
     "FORMAT_VERSION",
     "DDL_V1",

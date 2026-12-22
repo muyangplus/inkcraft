@@ -13,10 +13,10 @@ import logging
 from pathlib import Path
 import shutil
 import threading
-from typing import Any
+from typing import Any, Literal
 import uuid
 
-from hwfont_sdk import HwFontMeta
+from hwfont_sdk import HwFontMeta, HwFontReader
 from inkcraft.writers.registry import WriterRegistry
 
 logger = logging.getLogger(__name__)
@@ -32,6 +32,11 @@ def _now() -> str:
 def is_demo_writer(meta: HwFontMeta) -> bool:
     """Demo fonts belong to the repository: they are never modified."""
     return DEMO_BUILDER in (meta.builder or "")
+
+
+def needs_writing(reader: HwFontReader, ch: str) -> bool:
+    """Whether a handwritten `ch` would go into this font: it lacks it, or only has a generated one."""
+    return not reader.has(ch) or ch in reader.auto_generated()
 
 
 def _write_json(path: Path, data: dict[str, Any]) -> None:
@@ -96,7 +101,7 @@ class SupplementStore:
             "target_writer_id": target_id,
             "creates_writer": target_id is None and source is not None,
             "writer_available": reader is not None,
-            "remaining": [ch for ch in record["chars"] if reader is None or not reader.has(ch)],
+            "remaining": [ch for ch in record["chars"] if reader is None or needs_writing(reader, ch)],
             "pdf_url": f"/api/v1/font-builder/sheets/{record['sheet_id']}/pdf",
         }
 
@@ -123,19 +128,25 @@ class SupplementStore:
         return self.merges_dir / f"{merge_id}.backup"
 
     def commit(
-        self, *, sheet_id: str, source_writer_id: str, merged_file: Path, base_sha: str, added: list[str]
+        self,
+        *,
+        source_writer_id: str,
+        merged_file: Path,
+        base_sha: str,
+        added: list[str],
+        kind: Literal["scan", "autofill"] = "scan",
+        sheet_id: str | None = None,
     ) -> tuple[HwFontMeta, dict[str, Any]]:
         """Back up the current font and put `merged_file` in its place (or add it as a new writer)."""
-        from hwfont_sdk import HwFontReader
-
         with HwFontReader(merged_file) as probe:
             merged = probe.meta
         current = self._writers.get(merged.writer_id)
         if current is not None and current.meta.content_sha256 != base_sha:
-            raise RuntimeError("补写期间字库被更换了，没有改动新字库，请重新并入。")
+            raise RuntimeError("补字期间字库被更换了，没有改动新字库，请重新操作。")
         merge_id = f"sup_{uuid.uuid4().hex[:10]}"
         record = {
             "merge_id": merge_id,
+            "kind": kind,
             "sheet_id": sheet_id,
             "source_writer_id": source_writer_id,
             "writer_id": merged.writer_id,
