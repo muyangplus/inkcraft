@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 from typing import Any, TypeVar
 
+from hwfont_sdk.reader import HwFontReader
 from inkcraft.ai_writing.service import AiWritingService
 from inkcraft.api.schemas import (
     ComposedPage,
@@ -251,6 +252,34 @@ class AppContext:
             ensure_ascii=False,
         )
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+    def layout_cache_key_for(
+        self, doc_id: str, doc_sha: str, reader: HwFontReader | None, config: LayoutConfig
+    ) -> str:
+        """Cache key of composing ``config`` with the writer files installed right now."""
+        rules = config.page_rules
+        overrides = [
+            rules.uniform,
+            rules.first_page,
+            rules.rest_pages,
+            rules.odd_pages,
+            rules.even_pages,
+            *rules.custom_pages.values(),
+            *(region for region in config.regions if region.enabled),
+        ]
+        extra_writer_shas: dict[str, str] = {}
+        for wid in sorted({item.writer_id for item in overrides if item.writer_id}):
+            extra_reader = self.writers.get(wid)
+            if extra_reader is not None:
+                extra_writer_shas[wid] = extra_reader.meta.content_sha256
+        return self.compute_layout_cache_key(
+            doc_id,
+            doc_sha,
+            reader.meta.writer_id if reader is not None else "builtin",
+            reader.meta.content_sha256 if reader is not None else "builtin",
+            config,
+            extra_writer_shas=extra_writer_shas or None,
+        )
 
     def save_layout_pages(
         self,

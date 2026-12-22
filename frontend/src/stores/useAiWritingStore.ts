@@ -176,7 +176,10 @@ export const useAiWritingStore = create<AiWritingState>((set, get) => ({
     set({ applying: true });
     try {
       if (!(await saveDocumentMarkdown(next))) return false;
-      const sha256 = useDocumentLayoutStore.getState().currentDoc?.source.sha256 ?? '';
+      // Another document may have been opened meanwhile, e.g. from the writing history. Without a
+      // known version, undoing asks for confirmation.
+      const now = useDocumentLayoutStore.getState().currentDoc;
+      const sha256 = now?.doc_id === currentDoc.doc_id ? now.source.sha256 : '';
       const entry: AiUndo = { docId: currentDoc.doc_id, blocks, markdown, draft, sha256 };
       set((s) => ({ run: null, undo: [...s.undo, entry].slice(-MAX_UNDO) }));
       return true;
