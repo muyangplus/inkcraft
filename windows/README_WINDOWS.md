@@ -24,14 +24,14 @@ Windows 发行包已预编译浏览器工作台（`frontend/dist/`）并内置�
 1. 安装 NVIDIA 显卡驱动（兼容 CUDA 12.x，建议显存 ≥ 8 GB）。
 2. 双击根目录 **`安装MinerU_GPU解析.bat`**
    - 在 `runtime\mineru-venv` 创建独立环境，安装 PyTorch CUDA 12.4 与 `mineru[pipeline]`（不使用高显存占用的 vLLM 后端）；
-   - 自动生成 `.env`（`MINERU_BACKEND=pipeline`、`MINERU_VIRTUAL_VRAM_SIZE=8`、10 页分块）。以 12 GB 显存为例，峰值约 8.5 GB；显存不同时请按比例调整 `MINERU_VIRTUAL_VRAM_SIZE`。
+   - 自动生成 `.env`（`MINERU_VIRTUAL_VRAM_SIZE=8`、10 页分块）。显存不同时请按比例调整 `.env` 中的 `MINERU_VIRTUAL_VRAM_SIZE`，修改后重启生效。
 
 ---
 
 ## 三、连接写字机
 
 1. 插上写字机的 USB 线。若 **设备管理器 → 端口 (COM 和 LPT)** 中出现黄色感叹号，请安装 **CH340** 或 **CP210x** USB 串口驱动。
-2. 在工作台「GRBL 连接与档案」中关闭 **Mock 仿真**，串口保持 **自动识别**（COM 号会随 USB 口变化，无需手动选择），选择机台档案后点击 **连接**。
+2. 点击右上角 **关于**，确认 **GRBL 仿真模式** 已关闭；再到「GRBL 连接与档案」，串口保持 **自动识别**（COM 号会随 USB 口变化，无需手动选择），选择机台档案后点击 **连接**。
 3. 点击 **配置** 设置笔控（舵机 / 步进 Z / 激光）与坐标方向，先用点动面板确认方向并置零，执行 **外框试跑** 确认纸张位置后再开始书写。
 
 详细说明见 [docs/machine_control.md](../docs/machine_control.md)。

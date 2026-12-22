@@ -25,12 +25,12 @@
 - **文档解析与两种排版模式**
   - 支持导入 `.docx`、`.pdf`、`.txt` / `.md`（自动识别 UTF-8 / GBK），包括正文、LaTeX 数学公式、表格与柱 / 折 / 饼 / 散点数据图表。
   - **重排（Reflow）**：重新排版书写，支持中文禁则、横线 / 方格对齐、孤寡行控制、自动分页。
-  - **套打（Overlay）**：叠加原文档半透明底图，按原位置书写；支持整页平移 / 旋转 / 缩放校准与块级 `nudge_mm` 微调，适合打印好的表格或作业纸。
+  - **套打（Overlay）**：叠加原 PDF 的半透明底图，按原位置书写（面向 PDF，DOCX 请先另存为 PDF）；支持整页平移 / 旋转 / 缩放校准与块级 `nudge_mm` 微调，适合打印好的表格或作业纸。
   - **公式与图表单线化**：内置 LaTeX 子集单线盒模型（分式、根号、积分、矩阵、上下标），图表转为手绘单线并以不同剖面线（Hatching）填充。
 - **浏览器工作台与写字机安全控制**
   - 分页矢量预览（`Float32Array` 零拷贝路径流）、空移路径显示、**外框试跑（Frame Check）**。
-  - 按纸面方向点动（`$J=`）、工作坐标置零（`G92 X0 Y0`）、**暂停 → 换笔 → 原位续写**、多页换纸提示、**带抬笔的急停（E-Stop，< 30 ms）**、断点续写。
-  - 内置 **MockGrbl 仿真器**：无需写字机即可完整联调与自动化测试。
+  - 按纸面方向点动（`$J=`）、工作坐标置零（`G92 X0 Y0`）、**暂停 → 换笔 → 原位续写**、多页换纸提示、**带抬笔的急停（E-Stop）**、断点续写。
+  - 内置 **MockGrbl 仿真器**：无需写字机即可完整联调与自动化测试，在「关于 → GRBL 仿真模式」中开启。
 - **写字机控制方案（兼容奎享雕刻式 GRBL 写字机）**，详见 [docs/machine_control.md](docs/machine_control.md)
   - 舵机 / 步进 Z / 激光三种笔控；落笔后与抬笔前暂停、开始时自动置零、完成后休眠、单步发送、自定义起止代码与宏。
   - 通用坐标换算（四角原点、机器轴向、XY 互换、偏移、旋转），支持「左上原点、向下书写为 -Y」的写字机。
@@ -64,7 +64,7 @@ flowchart LR
 
 ```text
 inkcraft/
-├── packages/hwfont_sdk/     # 前后端与 Colab 共享的 .hwfont 编解码与校验 SDK
+├── packages/hwfont_sdk/     # 后端与 Colab 共享的 .hwfont 编解码与校验 SDK
 ├── backend/inkcraft/        # FastAPI 后端：api / core / docparse / layout / writers / gcode / grbl / machine
 ├── frontend/                # React 18 + TypeScript + Vite + Zustand + Canvas 2D 工作台
 ├── colab_builder/           # 笔迹字库构建器：扫描切字、骨架笔顺恢复、SDT-LoRA 与 Colab Notebook
@@ -88,18 +88,20 @@ inkcraft/
 
 - **Python**: `>= 3.11`（推荐使用 [`uv`](https://docs.astral.sh/uv/) 管理 workspace）
 - **Node.js**: `>= 20`（用于构建浏览器工作台前端）
-- **可选系统工具**：
-  - `pandoc >= 3.1`：用于精确解析 DOCX 结构与 OMML 数学公式
-  - `LibreOffice (soffice)`：用于 DOCX 原版坐标套打模式转 PDF
-  - **NVIDIA GPU（建议显存 ≥ 8 GB）+ CUDA 12.x**：用于本地 MinerU `pipeline` PDF 解析（无 GPU 时自动回退 PyMuPDF 结构化解析器）
+- **可选**：**NVIDIA GPU（建议显存 ≥ 8 GB）+ CUDA 12.x**，用于本地 MinerU `pipeline` PDF 解析（未安装 MinerU 时自动使用 PyMuPDF 结构化解析器）
+
+DOCX（含 OMML 公式）由内置解析器处理，不需要安装 pandoc 或 LibreOffice。
 
 ### 1. 安装 Python Workspace（`uv`）
 
 ```bash
-# 在仓库根目录同步全部成员包 (hwfont_sdk, backend, colab_builder)
+# 在仓库根目录同步全部成员包 (hwfont_sdk, backend, colab_builder) 与测试依赖
 uv sync
+```
 
-# 或使用传统 venv 可编辑安装
+不使用 `uv` 时，改用 venv 可编辑安装：
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e packages/hwfont_sdk -e backend -e colab_builder
@@ -136,7 +138,41 @@ uv run python -m inkcraft
 python -m inkcraft
 ```
 
-默认监听 `http://127.0.0.1:8765`（加 `--open-browser` 自动打开浏览器），同时提供前端工作台与后端接口。内置 MockGrbl 仿真机台，未连接写字机也能体验导入、重排 / 套打、外框试跑与流式书写的完整流程。
+默认监听 `http://127.0.0.1:8765`，同时提供前端工作台与后端接口。若访问首页返回 404，说明尚未构建前端，请先执行上一节第 2 步。
+
+常用启动参数（完整列表见 `python -m inkcraft --help`）：
+
+| 参数 | 环境变量 | 说明 |
+| --- | --- | --- |
+| `--port` | `INKCRAFT_PORT` | 端口，默认 `8765` |
+| `--auto-port` | — | 端口被占用时自动顺延 |
+| `--open-browser` | — | 启动后自动打开浏览器 |
+| `--fonts-dir` | `INKCRAFT_FONTS_DIR` | 笔迹字库目录，默认 `fonts/` |
+| `--data-dir` | `INKCRAFT_DATA_DIR` | 运行数据目录（文档、排版、机台档案），默认 `data/` |
+
+环境变量也可写入仓库根目录的 `.env`；系统中已设置的同名变量优先。
+
+### 第一次使用（不需要写字机）
+
+1. 点击右上角 **关于**，打开 **演示模式**（解锁内置演示书写者、版式与样例文档）和 **GRBL 仿真模式**。
+2. 选择书写者，导入 `.docx` / `.pdf` / `.txt` / `.md` 文件或直接输入文本，等待排版预览。
+3. 在「GRBL 连接与档案」点击 **连接**，依次执行 **外框试跑** 与 **开始书写**，观察完整流程。
+4. 使用真实写字机前，先断开连接，再到 **关于** 中关闭 GRBL 仿真模式，然后按[写字机接线与安全操作](#写字机接线与安全操作)执行。
+
+### 常用快捷键
+
+| 按键 | 作用 |
+| --- | --- |
+| `Esc` | 写字机运动中：**急停**；其他情况：关闭弹窗或取消当前工具 |
+| `Shift+Space` | 暂停 / 续写 |
+| `0` / `1`、`+` / `-` | 适应窗口 / 100% 比例、放大 / 缩小 |
+| `[` / `]` | 上一页 / 下一页 |
+| `Alt+[` / `Alt+]` | 跳到上一个 / 下一个缺字 |
+| `R` / `V` | 框选书写区域 / 拖拽画布 |
+| `T` / `B` / `U` | 显示或隐藏空移 / 外框 / 底稿 |
+| `K` | 播放或暂停书写顺序预演 |
+
+快捷键只在工作台页面处于焦点时有效；真机书写时请同时准备好物理断电手段。
 
 ### 开发联调模式（前后端热重载）
 
@@ -152,17 +188,16 @@ cd frontend && npm run dev
 
 ## MinerU `pipeline` GPU 解析部署（可选）
 
-为了让排版、浏览器 Canvas 2D 与 PDF 解析共用一块显卡，墨迹工坊**只使用 MinerU `pipeline` 后端**，不使用 `vlm-vllm-engine` / `vlm-sglang-*` 等按比例预占显存的 VLM 后端。下文以 12 GB 显存为例，其他显存请按比例调整。
+为了让排版、浏览器 Canvas 2D 与 PDF 解析共用一块显卡，墨迹工坊**只使用 MinerU `pipeline` 后端**，不使用 `vlm-vllm-engine` / `vlm-sglang-*` 等按比例预占显存的 VLM 后端。下文以 12 GB 显存为例。
 
 ### 1. 创建独立 MinerU 虚拟环境（隔离 PyTorch/CUDA 依赖）
 
 ```bash
 uv venv runtime/mineru-venv --python 3.11
-source runtime/mineru-venv/bin/activate
-pip install "mineru[pipeline]"
+uv pip install --python runtime/mineru-venv/bin/python "mineru[pipeline]"
 
 # 预先下载离线模型权重到本地缓存
-mineru-models-download
+runtime/mineru-venv/bin/mineru-models-download
 ```
 
 ### 2. 配置 `config/mineru.env`
@@ -176,14 +211,21 @@ cp config/mineru.env.example config/mineru.env
 关键配置说明（见 [config/mineru.env.example](config/mineru.env.example)）：
 
 ```ini
-MINERU_BACKEND=pipeline
+# cuda 或 cpu；设为 cpu 时不再尝试 GPU
 MINERU_DEVICE_MODE=cuda
-MINERU_VIRTUAL_VRAM_SIZE=8          # 限制单批显存上限，目标峰值 <= 8.5GB，保留 >= 3.5GB 余量
-MINERU_MODEL_SOURCE=local           # 纯离线运行
-MINERU_CHUNK_PAGES=10               # PyMuPDF 每 10 页分块串行送入子进程，单块 OOM 自动拆半重试或降级 CPU
-MINERU_MAX_DPI=200
+# 单块显存预算（GB）；以 12 GB 显存为例设为 8，显存较小时请调低，最小 2
+MINERU_VIRTUAL_VRAM_SIZE=8
+# 每块页数，各块串行解析，最小 1
+MINERU_CHUNK_PAGES=10
+# 纯离线运行，使用已下载的模型
+MINERU_MODEL_SOURCE=local
+# MinerU 虚拟环境中的 Python；装在 runtime/mineru-venv 时可留空，会自动查找
 INKCRAFT_MINERU_PYTHON=/path/to/inkcraft/runtime/mineru-venv/bin/python
 ```
+
+该文件由 `python -m inkcraft` 在启动时读取，修改后需重启，优先级低于系统环境变量和 `.env`；用 `uvicorn` 直接启动后端时两个文件都不会读取，请改用系统环境变量。
+
+某一块解析失败时，自动拆半并降低显存预算重试，仍失败则改用 CPU。
 
 ### 3. 显存峰值压测（以 12 GB 显存为例）
 
@@ -203,18 +245,18 @@ uv run python scripts/bench_mineru_vram.py \
 
 支持标准 **GRBL 1.1** USB 串口固件（兼容 GRBL 0.9，波特率默认 `115200`）。写字机的全部参数保存在**机台档案**中，内置机台档案见 [config/default_profiles.json](config/default_profiles.json)，参数说明见 [docs/machine_control.md](docs/machine_control.md)。串口默认「自动识别」，连接时自动读取固件参数（`$$`）并校验关键项。
 
-1. **`kx_grbl_stepper_z` / `kx_grbl_laser`（奎享兼容控制方案）**：步进 Z（Z0 抬笔 / Z2 落笔）或激光笔控；左上原点、向下书写为 -Y；落笔后与抬笔前各停 0.2 s；开始时自动置零。步进 Z 笔控下 `$32=1` 不影响书写。
+1. **`kx_grbl_stepper_z` / `kx_grbl_laser`（奎享兼容控制方案）**：步进 Z（Z0 抬笔 / Z4.5 落笔）或激光笔控；左上原点、向下书写为 -Y；默认不加停顿，出墨不畅时再调「落笔后暂停」；开始时自动置零。步进 Z 笔控下 `$32=1` 不影响书写。
 2. **`corexy_servo_a4`（舵机笔控）**
    - **抬笔安全约定**：接线与固件须满足 **`M5`（PWM=0）= 抬笔**、**`M3 S90` = 落笔**，确保上电、报警（Alarm）或软复位（`0x18`）时笔尖自动抬起，不压断笔尖、不拖脏纸面。
    - **关闭激光模式**：连接前确认固件参数 **`$32=0`**，否则 `G0` 空移期间 PWM 会被关闭，影响舵机角度。
    - 建议 `$10=3`，状态报告包含 `MPos` 与 `Bf` 缓冲计数。
 3. **`gantry_z_a3`（步进 Z 笔控）**
-   - 抬笔 `G0 Z5.0`，落笔 `G1 Z0.0 F1200`；急停（`0x18`）后收到重启欢迎语，100 ms 内朝抬笔方向发送相对退刀指令。
+   - 抬笔 `G0 Z5.0`，落笔 `G1 Z0.0 F1200`；急停（`0x18`）后，收到固件重启欢迎语即朝抬笔方向退刀。
 4. **标准书写流程**
-   - **连接与点动**：用方向键（按纸面方向）把笔尖移到纸张左上角基准点（`$J=` 点动，`0x85` 即时取消），点击**置零**（`G92 X0 Y0`）。
+   - **连接与点动**：用方向键（按纸面方向）把笔尖移到纸张左上角基准点（`$J=` 点动，`0x85` 即时取消），点击 **设为 0 点**（`G92 X0 Y0`）。
    - **外框试跑**：正式书写前，全程抬笔沿本页内容外接矩形走一圈，核对纸张位置与工作区边界。
-   - **暂停与换笔**：点击「暂停」→ 等待 `Hold:0` 完全静止 → 点击「换笔」移至换笔位 → 更换笔芯并测试抬落笔 → 点击「续写」回到断点原位继续书写。
-   - **急停**：随时点击急停按钮或按快捷键，立即发送 `0x18` 软复位并抬笔；排查后须手动**解锁**（`$X`）才能恢复空闲状态。
+   - **暂停与换笔**：点击 **暂停** → 等待完全静止 → 点击 **换笔泊位** 移至换笔位 → 更换笔芯并测试抬落笔 → 点击 **换笔完成，回位续写**，回到断点原位继续书写。
+   - **急停**：随时点击急停按钮，或在运动中按 `Esc`，立即发送 `0x18` 软复位并抬笔；排查后须手动 **解锁**（`$X`）并重新置零，才能再次书写。
 
 ---
 
@@ -262,7 +304,7 @@ uv run python -m hwbuilder build \
   1. **[`01_generate_sheets.ipynb`](colab_builder/notebooks/01_generate_sheets.ipynb)** — 生成带 4 角 `DICT_4X4_50` ArUco 定位码与淡青/淡红色可滤除格线的 A4 PDF 与 `manifest.json`（彩色 100% 打印，0.5–0.7 mm 黑色中性笔书写，300–600 DPI 彩色扫描）。
   2. **[`02_scan_to_trajectories.ipynb`](colab_builder/notebooks/02_scan_to_trajectories.ipynb)** — 透视矫正、光照归一化、去网格切片、导出交互式 **`review.html`** 人工复核（可导出 `kept_ids.json`），再执行 Zhang-Suen 细化 + 标准笔顺先验（MakeMeAHanzi / Hershey）**TPS 非刚性配准**。
   3. **[`03_train_and_export.ipynb`](colab_builder/notebooks/03_train_and_export.ipynb)** — GPU SDT-LoRA 少样本微调，自动质检（`0..1000` 边界、RDP 点密度、Chamfer 异形差异 `≥ 18u`、可选 OCR 回检），用 `HwFontWriter` 导出并通过 `HwFontReader.verify()` 校验。
-- 下载生成的 `.hwfont`，在工作台「书写者」中导入，或复制到 `fonts/`，即可直接使用。
+- 下载生成的 `.hwfont`，在工作台「书写者」中导入，或复制到 `fonts/`，即可直接使用。导入同一书写者的新版字库会替换 `fonts/` 中的旧文件，需要保留旧版时请先备份。
 
 ---
 
@@ -275,12 +317,14 @@ uv run pytest
 # 导出 FastAPI OpenAPI 3.1 Schema 到 docs/openapi.json（供前端类型同步）
 uv run python scripts/export_openapi.py
 
-# 校验 OpenAPI 是否与代码保持同步（CI 检查）
+# 校验 OpenAPI 是否与代码保持同步（CI 会执行同样的检查）
 uv run python scripts/export_openapi.py --check
 
 # 前端 TypeScript 类型检查与生产构建
 cd frontend && npm run typecheck && npm run build
 ```
+
+用 `pip` 安装时，先执行 `pip install pytest pytest-asyncio httpx`，再去掉以上命令中的 `uv run`。测试使用 MockGrbl 仿真与合成样例，不需要写字机、GPU 或已构建的前端；依赖本地样例 PDF 的 5 项用例会自动跳过。
 
 ---
 

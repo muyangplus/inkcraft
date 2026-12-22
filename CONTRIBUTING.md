@@ -14,12 +14,12 @@
 ```bash
 # Python workspace（hwfont_sdk / backend / colab_builder）
 uv sync
-# 或：python3 -m venv .venv && .venv/bin/pip install -e packages/hwfont_sdk -e backend -e colab_builder
+# 或：python3 -m venv .venv && .venv/bin/pip install -e packages/hwfont_sdk -e backend -e colab_builder pytest pytest-asyncio httpx
 
 # 前端
 cd frontend && npm install && cd ..
 
-# 启动（内置 MockGrbl 仿真，无需真实写字机）
+# 启动（无需真实写字机：在「关于」中开启 GRBL 仿真模式）
 uv run python -m inkcraft
 ```
 
@@ -46,6 +46,8 @@ uv run python scripts/export_openapi.py --check
 ```bash
 cd frontend && npm run typecheck && npm run build
 ```
+
+以上检查会在 Pull Request 上由 GitHub Actions 自动执行（Python 3.11 与 3.13）。
 
 - 修改了 API 模型或路由时，运行 `uv run python scripts/export_openapi.py` 更新 `docs/openapi.json`，并同步 `frontend/src/api/domain/*.ts` 类型。
 - 新功能与 Bug 修复请附带测试；涉及 GRBL 行为的改动请在 `MockGrblTransport` 上覆盖。
