@@ -22,6 +22,7 @@ export const PaperChangeModal: React.FC = () => {
   const ensurePagePaths = useDocumentLayoutStore((s) => s.ensurePagePaths);
 
   const machineState = useMachineStore((s) => s.machineState);
+  const aligned = useMachineStore((s) => s.aligned);
   const jobPen = useMachineStore((s) => s.jobPen);
   const jobPenChange = useMachineStore((s) => s.jobPenChange);
   const confirmPaperReady = useMachineStore((s) => s.confirmPaperReady);
@@ -139,7 +140,7 @@ export const PaperChangeModal: React.FC = () => {
                 <div style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
                   1. 取出已书写完成的第 {completedPage + 1} 页纸张；
                   <br />
-                  2. 放好第 {nextPage + 1} 页空白新纸并对齐压紧边角；
+                  2. 放好第 {nextPage + 1} {aligned ? '页的纸，位置要和上一张完全一样；' : '页空白新纸并对齐压紧边角；'}
                   <br />
                   3. 可先点击下方“试跑外框”确认新纸未放歪，再继续书写。
                 </div>

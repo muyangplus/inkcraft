@@ -3165,6 +3165,502 @@
         }
       }
     },
+    "/api/v1/machine/alignment": {
+      "get": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Get Alignment",
+        "description": "Recorded marks, what they give, and the alignment in force.",
+        "operationId": "get_alignment_api_v1_machine_alignment_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlignmentResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Alignment Api V1 Machine Alignment Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Clear Alignment",
+        "operationId": "clear_alignment_api_v1_machine_alignment_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlignmentResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Clear Alignment Api V1 Machine Alignment Delete"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/alignment/marks/{index}": {
+      "put": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Record Mark",
+        "description": "The pen stands on this page point now: record where that is (index 0 or 1), then lift it.",
+        "operationId": "record_mark_api_v1_machine_alignment_marks__index__put",
+        "parameters": [
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlignmentMarkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Record Mark Api V1 Machine Alignment Marks  Index  Put",
+                  "$ref": "#/components/schemas/AlignmentResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/alignment/confirm": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Confirm Alignment",
+        "description": "Use the result of the two marks until the work zero changes or it is cleared.",
+        "operationId": "confirm_alignment_api_v1_machine_alignment_confirm_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlignmentResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Confirm Alignment Api V1 Machine Alignment Confirm Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration": {
+      "get": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Get Calibration",
+        "description": "What can be drawn on this machine and paper, and what has been drawn.",
+        "operationId": "get_calibration_api_v1_machine_calibration_get",
+        "parameters": [
+          {
+            "name": "paper_width_mm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 2000.0,
+              "minimum": 50.0,
+              "default": 210.0,
+              "title": "Paper Width Mm"
+            }
+          },
+          {
+            "name": "paper_height_mm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 2000.0,
+              "minimum": 50.0,
+              "default": 297.0,
+              "title": "Paper Height Mm"
+            }
+          },
+          {
+            "name": "level_step",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level Step"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Calibration Api V1 Machine Calibration Get",
+                  "$ref": "#/components/schemas/CalibrationResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/size/draw": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Draw Size Lines",
+        "description": "Draw one line along each machine axis. The pen must be zeroed on the paper corner.",
+        "operationId": "draw_size_lines_api_v1_machine_calibration_size_draw_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawSizeLinesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStateResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Draw Size Lines Api V1 Machine Calibration Size Draw Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/size/preview": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Preview Steps",
+        "description": "Old and new steps for the measured lengths. Writes nothing.",
+        "operationId": "preview_steps_api_v1_machine_calibration_size_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SizeMeasurementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepCorrectionResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Preview Steps Api V1 Machine Calibration Size Preview Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/size/apply": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Apply Steps",
+        "description": "Write the corrected steps to the firmware. The work zero has to be set again afterwards.",
+        "operationId": "apply_steps_api_v1_machine_calibration_size_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SizeMeasurementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepsWrittenResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Apply Steps Api V1 Machine Calibration Size Apply Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/size/restore": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Restore Steps",
+        "description": "Undo the last size calibration.",
+        "operationId": "restore_steps_api_v1_machine_calibration_size_restore_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepsWrittenResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Restore Steps Api V1 Machine Calibration Size Restore Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/pen/draw": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Draw Pen Trial",
+        "description": "Draw the grid of pen pressures and speeds. The pen must be zeroed on the paper corner.",
+        "operationId": "draw_pen_trial_api_v1_machine_calibration_pen_draw_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawPenTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStateResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Draw Pen Trial Api V1 Machine Calibration Pen Draw Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/pen/apply": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Apply Pen Trial",
+        "description": "Save the pen pressure and speed of the chosen cell in the active profile.",
+        "operationId": "apply_pen_trial_api_v1_machine_calibration_pen_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyPenTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineProfileResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Apply Pen Trial Api V1 Machine Calibration Pen Apply Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/jobs": {
       "post": {
         "tags": [
@@ -4607,6 +5103,168 @@
         "title": "AiStreamEvent",
         "description": "One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one."
       },
+      "AlignmentMarkRequest": {
+        "properties": {
+          "x_mm": {
+            "type": "number",
+            "title": "X Mm"
+          },
+          "y_mm": {
+            "type": "number",
+            "title": "Y Mm"
+          },
+          "page_width_mm": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "Page Width Mm"
+          },
+          "page_height_mm": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "Page Height Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x_mm",
+          "y_mm",
+          "page_width_mm",
+          "page_height_mm"
+        ],
+        "title": "AlignmentMarkRequest",
+        "description": "A point of the page (mm, from its top-left corner) the pen has been moved onto."
+      },
+      "AlignmentMarkResponse": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "page": {
+            "$ref": "#/components/schemas/Vec2-Output"
+          },
+          "machine": {
+            "$ref": "#/components/schemas/Vec2-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "page",
+          "machine"
+        ],
+        "title": "AlignmentMarkResponse"
+      },
+      "AlignmentResponse": {
+        "properties": {
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/AlignmentMarkResponse"
+            },
+            "type": "array",
+            "title": "Marks"
+          },
+          "page_mm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Vec2-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlignmentResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlignmentResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "marks",
+          "page_mm",
+          "result",
+          "error",
+          "active"
+        ],
+        "title": "AlignmentResponse",
+        "description": "``result`` or ``error`` is set once both marks are recorded; ``active`` is what is in force."
+      },
+      "AlignmentResult": {
+        "properties": {
+          "page_mm": {
+            "$ref": "#/components/schemas/Vec2-Output"
+          },
+          "offset_mm": {
+            "$ref": "#/components/schemas/Vec2-Output"
+          },
+          "rotation_deg": {
+            "type": "number",
+            "title": "Rotation Deg"
+          },
+          "turned_deg": {
+            "type": "number",
+            "title": "Turned Deg"
+          },
+          "page_distance_mm": {
+            "type": "number",
+            "title": "Page Distance Mm"
+          },
+          "measured_distance_mm": {
+            "type": "number",
+            "title": "Measured Distance Mm"
+          },
+          "residual_mm": {
+            "type": "number",
+            "title": "Residual Mm"
+          },
+          "needs_size_calibration": {
+            "type": "boolean",
+            "title": "Needs Size Calibration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_mm",
+          "offset_mm",
+          "rotation_deg",
+          "turned_deg",
+          "page_distance_mm",
+          "measured_distance_mm",
+          "residual_mm",
+          "needs_size_calibration"
+        ],
+        "title": "AlignmentResult"
+      },
       "ApiErrorBody": {
         "properties": {
           "code": {
@@ -4728,6 +5386,27 @@
           "image_render_mode"
         ],
         "title": "ApplyImageStyleResponse"
+      },
+      "ApplyPenTrialRequest": {
+        "properties": {
+          "level_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Level Index"
+          },
+          "feed_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Feed Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level_index",
+          "feed_index"
+        ],
+        "title": "ApplyPenTrialRequest",
+        "description": "The best cell of the grid drawn last (0-based row and column)."
       },
       "BackgroundResponse": {
         "properties": {
@@ -5139,6 +5818,115 @@
           "t"
         ],
         "title": "BreakInline"
+      },
+      "CalibrationAxis": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "$100",
+              "$101"
+            ],
+            "title": "Key"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
+          },
+          "default_mm": {
+            "type": "number",
+            "title": "Default Mm"
+          },
+          "max_mm": {
+            "type": "number",
+            "title": "Max Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "steps",
+          "default_mm",
+          "max_mm"
+        ],
+        "title": "CalibrationAxis",
+        "description": "One size line: which firmware setting scales it and how long it may be."
+      },
+      "CalibrationResponse": {
+        "properties": {
+          "horizontal": {
+            "$ref": "#/components/schemas/CalibrationAxis"
+          },
+          "vertical": {
+            "$ref": "#/components/schemas/CalibrationAxis"
+          },
+          "drawn_lines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SizeLines"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_steps": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Previous Steps"
+          },
+          "pen_plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PenTrialGrid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pen_plan_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pen Plan Error"
+          },
+          "drawn_pen_trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PenTrialGrid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizontal",
+          "vertical",
+          "drawn_lines",
+          "previous_steps",
+          "pen_plan",
+          "pen_plan_error",
+          "drawn_pen_trial"
+        ],
+        "title": "CalibrationResponse"
       },
       "ChangelogResponse": {
         "properties": {
@@ -6478,6 +7266,71 @@
           "documents"
         ],
         "title": "DocumentsResponse"
+      },
+      "DrawPenTrialRequest": {
+        "properties": {
+          "level_step": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Step"
+          }
+        },
+        "type": "object",
+        "title": "DrawPenTrialRequest"
+      },
+      "DrawSizeLinesRequest": {
+        "properties": {
+          "horizontal_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "minimum": 50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizontal Mm"
+          },
+          "vertical_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "minimum": 50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vertical Mm"
+          },
+          "paper_width_mm": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "Paper Width Mm",
+            "default": 210.0
+          },
+          "paper_height_mm": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "Paper Height Mm",
+            "default": 297.0
+          }
+        },
+        "type": "object",
+        "title": "DrawSizeLinesRequest",
+        "description": "Lengths default to the longest round value that fits; the paper starts at the work zero."
       },
       "FallbackConfig-Input": {
         "properties": {
@@ -9030,6 +9883,13 @@
             },
             "type": "object",
             "title": "Grbl Expected"
+          },
+          "previous_steps": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Previous Steps"
           }
         },
         "type": "object",
@@ -9206,6 +10066,13 @@
             },
             "type": "object",
             "title": "Grbl Expected"
+          },
+          "previous_steps": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Previous Steps"
           }
         },
         "type": "object",
@@ -9239,7 +10106,8 @@
           "start_gcode",
           "end_gcode",
           "macros",
-          "grbl_expected"
+          "grbl_expected",
+          "previous_steps"
         ],
         "title": "MachineProfile",
         "description": "Physical machine description.\n\nCoordinate model (see ``inkcraft.machine.geometry``): layouts are produced in\n*page space* (mm, origin at the paper's top-left corner, +y towards the bottom\nof the paper).  ``origin`` names the paper corner that coincides with the GRBL\nwork zero; ``x_axis`` / ``y_axis`` give the paper direction in which the\nmachine's +X / +Y move.  ``\"auto\"`` keeps the legacy behaviour where all work\ncoordinates stay positive.  Example: 奎享雕刻-style \"左上\" machines use\n``origin=\"top_left\", y_axis=\"up\"`` (writing down the page = negative Y).\n``rotation_deg`` rotates the drawing about the page centre (paper skew)."
@@ -9377,6 +10245,39 @@
           "grbl_version": {
             "type": "string",
             "title": "Grbl Version"
+          },
+          "work_zero": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "set",
+              "stale"
+            ],
+            "title": "Work Zero"
+          },
+          "aligned": {
+            "type": "boolean",
+            "title": "Aligned"
+          },
+          "alignment_marks": {
+            "type": "integer",
+            "title": "Alignment Marks"
+          },
+          "framing_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "frame",
+                  "size_lines",
+                  "pen_trial"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Framing Kind"
           }
         },
         "type": "object",
@@ -9394,7 +10295,11 @@
           "port",
           "page_pos",
           "report_inches",
-          "grbl_version"
+          "grbl_version",
+          "work_zero",
+          "aligned",
+          "alignment_marks",
+          "framing_kind"
         ],
         "title": "MachineStatusResponse"
       },
@@ -11235,6 +12140,73 @@
         ],
         "title": "PenResponse"
       },
+      "PenTrialGrid": {
+        "properties": {
+          "setting": {
+            "type": "string",
+            "enum": [
+              "z_down_mm",
+              "servo_down",
+              "laser_power"
+            ],
+            "title": "Setting"
+          },
+          "levels": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Levels"
+          },
+          "feeds": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Feeds"
+          },
+          "current_level": {
+            "type": "integer",
+            "title": "Current Level"
+          },
+          "current_feed": {
+            "type": "integer",
+            "title": "Current Feed"
+          },
+          "level_step": {
+            "type": "number",
+            "title": "Level Step"
+          },
+          "level_step_max": {
+            "type": "number",
+            "title": "Level Step Max"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "setting",
+          "levels",
+          "feeds",
+          "current_level",
+          "current_feed",
+          "level_step",
+          "level_step_max",
+          "note"
+        ],
+        "title": "PenTrialGrid",
+        "description": "Rows are ``levels`` (lightest first), columns are ``feeds`` (slowest first)."
+      },
       "PerturbConfig-Input": {
         "properties": {
           "seed": {
@@ -11648,6 +12620,10 @@
             "type": "string",
             "title": "Interrupted At"
           },
+          "aligned": {
+            "type": "boolean",
+            "title": "Aligned"
+          },
           "pen": {
             "anyOf": [
               {
@@ -11676,7 +12652,8 @@
           "stroke_index",
           "stroke_total",
           "remaining_pages",
-          "interrupted_at"
+          "interrupted_at",
+          "aligned"
         ],
         "title": "RecoverableJob",
         "description": "An interrupted job that can be continued from its breakpoint. Indices are 0-based."
@@ -11895,6 +12872,154 @@
           "active_writer_id"
         ],
         "title": "SetActiveWriterResponse"
+      },
+      "SizeLines": {
+        "properties": {
+          "horizontal_mm": {
+            "type": "number",
+            "title": "Horizontal Mm"
+          },
+          "vertical_mm": {
+            "type": "number",
+            "title": "Vertical Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizontal_mm",
+          "vertical_mm"
+        ],
+        "title": "SizeLines"
+      },
+      "SizeMeasurementRequest": {
+        "properties": {
+          "horizontal_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 5000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizontal Mm"
+          },
+          "vertical_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 5000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vertical Mm"
+          }
+        },
+        "type": "object",
+        "title": "SizeMeasurementRequest",
+        "description": "Ruler readings of the lines drawn last; a direction left out keeps its steps."
+      },
+      "StepCorrection": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "title": "Direction"
+          },
+          "key": {
+            "type": "string",
+            "enum": [
+              "$100",
+              "$101"
+            ],
+            "title": "Key"
+          },
+          "commanded_mm": {
+            "type": "number",
+            "title": "Commanded Mm"
+          },
+          "measured_mm": {
+            "type": "number",
+            "title": "Measured Mm"
+          },
+          "error_mm": {
+            "type": "number",
+            "title": "Error Mm"
+          },
+          "error_pct": {
+            "type": "number",
+            "title": "Error Pct"
+          },
+          "old_steps": {
+            "type": "number",
+            "title": "Old Steps"
+          },
+          "new_steps": {
+            "type": "number",
+            "title": "New Steps"
+          },
+          "needed": {
+            "type": "boolean",
+            "title": "Needed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "key",
+          "commanded_mm",
+          "measured_mm",
+          "error_mm",
+          "error_pct",
+          "old_steps",
+          "new_steps",
+          "needed"
+        ],
+        "title": "StepCorrection"
+      },
+      "StepCorrectionResponse": {
+        "properties": {
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/StepCorrection"
+            },
+            "type": "array",
+            "title": "Corrections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "corrections"
+        ],
+        "title": "StepCorrectionResponse"
+      },
+      "StepsWrittenResponse": {
+        "properties": {
+          "steps": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Steps"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/MachineProfile-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "steps",
+          "profile"
+        ],
+        "title": "StepsWrittenResponse"
       },
       "StrokeDataResponse": {
         "properties": {

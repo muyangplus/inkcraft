@@ -135,6 +135,19 @@ def page_delta_to_machine(dx: float, dy: float, profile: MachineProfile) -> tupl
     return (mx + 0.0, my + 0.0)
 
 
+def paper_offset_to_machine(profile: MachineProfile, dx: float, dy: float) -> tuple[float, float]:
+    """Machine position ``dx`` mm right and ``dy`` mm below the paper corner that is work zero.
+
+    Uses the axis directions alone. Unlike ``page_to_machine`` it ignores mirrors, offset and
+    rotation, so lines along the paper edges run along exactly one machine axis.
+    """
+    sx, sy = axis_signs(profile)
+    mx, my = dx * sx, dy * sy
+    if profile.swap_xy:
+        mx, my = my, mx
+    return (mx + 0.0, my + 0.0)
+
+
 def workspace_page_size(profile: MachineProfile) -> tuple[float, float]:
     return float(profile.workspace_mm.x), float(profile.workspace_mm.y)
 

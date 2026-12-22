@@ -5,7 +5,7 @@ import { telemetryBus } from '../../stores/telemetryBus';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
-import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState } from '../../utils/machineLabels';
+import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState, machineStateLabel } from '../../utils/machineLabels';
 import { pagePenOrder } from '../../utils/pens';
 import { PenTag } from '../common/PenTag';
 import { ConfirmButton } from '../common/ConfirmButton';
@@ -33,6 +33,8 @@ export const RunDock: React.FC = () => {
   const jobState = useMachineStore((s) => s.jobState);
   const machineState = useMachineStore((s) => s.machineState);
   const activeJobId = useMachineStore((s) => s.activeJobId);
+  const framingKind = useMachineStore((s) => s.framingKind);
+  const workZero = useMachineStore((s) => s.workZero);
   const jobPen = useMachineStore((s) => s.jobPen);
   const busyAction = useMachineStore((s) => s.busyAction);
   const profiles = useMachineStore((s) => s.profiles);
@@ -81,14 +83,23 @@ export const RunDock: React.FC = () => {
       bbox[2] > profile.workspace_mm.x ||
       bbox[3] > profile.workspace_mm.y);
 
+  // The steps changed: the old zero names another place. Auto-zeroing sets a new one anyway.
+  const zeroStale = workZero === 'stale';
+
   const canFrame =
+    !zeroStale &&
     (machineState === 'IDLE' || machineState === 'PAPER_CHANGE') &&
     Boolean(layout) &&
     strokeCount > 0 &&
     !isOutOfBounds;
 
   const canStart =
-    machineState === 'IDLE' && Boolean(layout) && pageCount > 0 && strokeCount > 0 && !isOutOfBounds;
+    machineState === 'IDLE' &&
+    Boolean(layout) &&
+    pageCount > 0 &&
+    strokeCount > 0 &&
+    !isOutOfBounds &&
+    (!zeroStale || profile.auto_zero_on_start);
 
   const canPause = machineState === 'RUNNING' && Boolean(activeJobId);
   const isResumable = machineState === 'PAUSED';
@@ -107,14 +118,20 @@ export const RunDock: React.FC = () => {
           : machineState === 'ALARM' || machineState === 'ESTOPPED'
             ? '写字机已锁定，排查后解锁并重新对零'
             : machineState === 'FRAMING'
-              ? '正在沿外框试跑…'
+              ? framingKind === 'size_lines'
+                ? '正在画标准线段…'
+                : framingKind === 'pen_trial'
+                  ? '正在画试写网格…'
+                  : '正在沿外框试跑…'
               : machineState === 'JOGGING'
                 ? '正在移动…'
                 : !layout || strokeCount === 0
                   ? '这一页还没有可书写的内容'
                   : isOutOfBounds
                     ? `内容超出写字机幅面 ${profile.workspace_mm.x}×${profile.workspace_mm.y} mm`
-                    : null;
+                    : zeroStale
+                      ? '固件步数已改变，请重新「设为 0 点」'
+                      : null;
   const needsMachinePanel =
     !machinePanelOpen &&
     (machineState === 'DISCONNECTED' ||
@@ -431,7 +448,7 @@ export const RunDock: React.FC = () => {
               ? '外框超出写字机幅面，已拦截'
               : machineState === 'IDLE'
                 ? '抬笔沿当前页外框走一圈，确认纸张位置'
-                : `当前状态（${MACHINE_STATE_LABEL[machineState]}）不能试跑外框`
+                : `当前状态（${machineStateLabel(machineState, framingKind)}）不能试跑外框`
           }
           onClick={handleFrame}
         >
@@ -444,7 +461,7 @@ export const RunDock: React.FC = () => {
           disabled={!canStart || busyAction === 'startJob'}
           title={
             machineState !== 'IDLE'
-              ? `写字机就绪后才能开始书写（当前：${MACHINE_STATE_LABEL[machineState]}）`
+              ? `写字机就绪后才能开始书写（当前：${machineStateLabel(machineState, framingKind)}）`
               : isOutOfBounds
                 ? '内容超出写字机幅面'
                 : '让写字机开始书写'
