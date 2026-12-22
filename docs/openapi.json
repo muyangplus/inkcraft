@@ -4206,7 +4206,6 @@
               {
                 "items": {
                   "type": "string",
-                  "format": "binary",
                   "contentMediaType": "application/octet-stream"
                 },
                 "type": "array"
@@ -4221,7 +4220,6 @@
             "anyOf": [
               {
                 "type": "string",
-                "format": "binary",
                 "contentMediaType": "application/octet-stream"
               },
               {
@@ -4271,7 +4269,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -4289,7 +4286,6 @@
               {
                 "items": {
                   "type": "string",
-                  "format": "binary",
                   "contentMediaType": "application/octet-stream"
                 },
                 "type": "array"
@@ -4304,7 +4300,6 @@
             "anyOf": [
               {
                 "type": "string",
-                "format": "binary",
                 "contentMediaType": "application/octet-stream"
               },
               {
@@ -4392,7 +4387,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -4442,7 +4436,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -4468,7 +4461,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -4483,7 +4475,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -6855,6 +6846,185 @@
         ],
         "title": "ImportPreviewPage"
       },
+      "InkConfig-Input": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "pens": {
+            "items": {
+              "$ref": "#/components/schemas/InkPen-Input"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Pens"
+          },
+          "text_pen": {
+            "type": "string",
+            "title": "Text Pen",
+            "default": ""
+          },
+          "heading_pen": {
+            "type": "string",
+            "title": "Heading Pen",
+            "default": ""
+          },
+          "formula_pen": {
+            "type": "string",
+            "title": "Formula Pen",
+            "default": ""
+          },
+          "table_line_pen": {
+            "type": "string",
+            "title": "Table Line Pen",
+            "default": ""
+          },
+          "chart_pen": {
+            "type": "string",
+            "title": "Chart Pen",
+            "default": ""
+          },
+          "caption_pen": {
+            "type": "string",
+            "title": "Caption Pen",
+            "default": ""
+          },
+          "ruled_pen": {
+            "type": "string",
+            "title": "Ruled Pen",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "InkConfig",
+        "description": "Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen."
+      },
+      "InkConfig-Output": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "pens": {
+            "items": {
+              "$ref": "#/components/schemas/InkPen-Output"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Pens"
+          },
+          "text_pen": {
+            "type": "string",
+            "title": "Text Pen",
+            "default": ""
+          },
+          "heading_pen": {
+            "type": "string",
+            "title": "Heading Pen",
+            "default": ""
+          },
+          "formula_pen": {
+            "type": "string",
+            "title": "Formula Pen",
+            "default": ""
+          },
+          "table_line_pen": {
+            "type": "string",
+            "title": "Table Line Pen",
+            "default": ""
+          },
+          "chart_pen": {
+            "type": "string",
+            "title": "Chart Pen",
+            "default": ""
+          },
+          "caption_pen": {
+            "type": "string",
+            "title": "Caption Pen",
+            "default": ""
+          },
+          "ruled_pen": {
+            "type": "string",
+            "title": "Ruled Pen",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "pens",
+          "text_pen",
+          "heading_pen",
+          "formula_pen",
+          "table_line_pen",
+          "chart_pen",
+          "caption_pen",
+          "ruled_pen"
+        ],
+        "title": "InkConfig",
+        "description": "Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen."
+      },
+      "InkPen-Input": {
+        "properties": {
+          "pen_id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Pen Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Name",
+            "default": ""
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "default": "#1A1A1A"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_id"
+        ],
+        "title": "InkPen"
+      },
+      "InkPen-Output": {
+        "properties": {
+          "pen_id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Pen Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Name",
+            "default": ""
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "default": "#1A1A1A"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_id",
+          "name",
+          "color"
+        ],
+        "title": "InkPen"
+      },
       "JobControlResponse": {
         "properties": {
           "job_state": {
@@ -6915,6 +7085,21 @@
                 "type": "null"
               }
             ]
+          },
+          "pen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobPen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pen_change": {
+            "type": "boolean",
+            "title": "Pen Change",
+            "default": false
           }
         },
         "type": "object",
@@ -6927,6 +7112,53 @@
           "progress"
         ],
         "title": "JobDetail"
+      },
+      "JobPen": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "pen_id": {
+            "type": "string",
+            "title": "Pen Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "pen_id",
+          "name",
+          "color"
+        ],
+        "title": "JobPen",
+        "description": "A pen of a multi-colour layout; ``index`` is its place in ``LayoutConfig.ink.pens``."
+      },
+      "JobPenRun": {
+        "properties": {
+          "first_stroke": {
+            "type": "integer",
+            "title": "First Stroke"
+          },
+          "pen": {
+            "$ref": "#/components/schemas/JobPen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_stroke",
+          "pen"
+        ],
+        "title": "JobPenRun",
+        "description": "``pen`` draws the strokes from ``first_stroke`` up to the next run."
       },
       "JobProgressData": {
         "properties": {
@@ -7168,6 +7400,9 @@
             },
             "type": "array",
             "title": "Writer Mix"
+          },
+          "ink": {
+            "$ref": "#/components/schemas/InkConfig-Input"
           }
         },
         "type": "object",
@@ -7238,6 +7473,9 @@
             },
             "type": "array",
             "title": "Writer Mix"
+          },
+          "ink": {
+            "$ref": "#/components/schemas/InkConfig-Output"
           }
         },
         "type": "object",
@@ -7255,7 +7493,8 @@
           "fallback",
           "page_rules",
           "regions",
-          "writer_mix"
+          "writer_mix",
+          "ink"
         ],
         "title": "LayoutConfig"
       },
@@ -7443,6 +7682,13 @@
             },
             "type": "array",
             "title": "Placed Blocks"
+          },
+          "pen_runs": {
+            "items": {
+              "$ref": "#/components/schemas/PagePenRun"
+            },
+            "type": "array",
+            "title": "Pen Runs"
           }
         },
         "type": "object",
@@ -7458,7 +7704,8 @@
           "background_id",
           "background_opacity",
           "writer_id",
-          "placed_blocks"
+          "placed_blocks",
+          "pen_runs"
         ],
         "title": "LayoutPageSummary"
       },
@@ -9128,6 +9375,25 @@
         ],
         "title": "PagePathsJson"
       },
+      "PagePenRun": {
+        "properties": {
+          "pen": {
+            "type": "integer",
+            "title": "Pen"
+          },
+          "strokes": {
+            "type": "integer",
+            "title": "Strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen",
+          "strokes"
+        ],
+        "title": "PagePenRun",
+        "description": "Consecutive strokes of a page drawn with one pen, in writing order."
+      },
       "PageRuleOverride-Input": {
         "properties": {
           "label": {
@@ -10471,6 +10737,23 @@
           "interrupted_at": {
             "type": "string",
             "title": "Interrupted At"
+          },
+          "pen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobPen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pen_runs": {
+            "items": {
+              "$ref": "#/components/schemas/JobPenRun"
+            },
+            "type": "array",
+            "title": "Pen Runs"
           }
         },
         "type": "object",
@@ -10764,6 +11047,11 @@
             },
             "type": "array",
             "title": "Pts"
+          },
+          "pen": {
+            "type": "integer",
+            "title": "Pen",
+            "default": 0
           }
         },
         "type": "object",
@@ -10772,7 +11060,8 @@
           "block_id",
           "kind",
           "reversible",
-          "pts"
+          "pts",
+          "pen"
         ],
         "title": "StrokeItem"
       },
@@ -12271,6 +12560,17 @@
             "type": "boolean",
             "title": "Enabled",
             "default": true
+          },
+          "pen_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pen Id"
           }
         },
         "type": "object",
@@ -12508,6 +12808,17 @@
             "type": "boolean",
             "title": "Enabled",
             "default": true
+          },
+          "pen_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pen Id"
           }
         },
         "type": "object",
@@ -12537,7 +12848,8 @@
           "auto_fit",
           "writer_id",
           "neatness",
-          "enabled"
+          "enabled",
+          "pen_id"
         ],
         "title": "WritingRegion"
       },
