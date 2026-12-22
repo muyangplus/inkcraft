@@ -1,15 +1,20 @@
-import type {
-  JobProgressData,
-  MachineState,
-  MachineStatusData,
-  MissingGlyphBox,
-  PlacedBlockBox,
-  WritingRegion,
+import {
+  isVerticalText,
+  type JobProgressData,
+  type MachineState,
+  type MachineStatusData,
+  type MissingGlyphBox,
+  type PlacedBlockBox,
+  type WritingRegion,
 } from '../api/types';
+import { withAlpha } from '../theme/color';
+import type { StageColors } from '../theme/palette';
 import type { DecodedPagePaths } from './f32PathDecoder';
+import { paintStrokes } from './penPaint';
 import { overlayLocalToWorld, type OverlayBlockBox } from './overlayHitTest';
 import { getRegionHandles } from './regionGeometry';
 import type {
+  AlignmentMarkView,
   DragBlockState,
   DrawDraftState,
   PlacedImageDragState,
@@ -17,6 +22,10 @@ import type {
   RegionDragState,
   StageSceneSnapshot,
 } from './stageTypes';
+import { verticalRuleSegments } from './verticalRules';
+
+/** Machine state colour, the same as --state-framing. No palette changes it. */
+const FRAMING_COLOR = '#0891B2';
 
 export function renderMatBackgroundLayer(
   ctx: CanvasRenderingContext2D,
@@ -25,9 +34,9 @@ export function renderMatBackgroundLayer(
   panX: number,
   panY: number,
   s: number,
-  theme: 'dark' | 'light',
+  colors: StageColors,
 ): void {
-  ctx.fillStyle = theme === 'dark' ? '#0F1B17' : '#D3DFD8';
+  ctx.fillStyle = colors.stage;
   ctx.fillRect(0, 0, w, h);
 
   const grid10 = 10 * s;
@@ -38,7 +47,7 @@ export function renderMatBackgroundLayer(
   const startY = Math.floor(-panY / (10 * s)) * 10;
   const endY = Math.ceil((h - panY) / (10 * s)) * 10;
 
-  ctx.strokeStyle = theme === 'dark' ? '#15251F' : '#C6D5CD';
+  ctx.strokeStyle = colors.gridMinor;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let mm = startX; mm <= endX; mm += 10) {
@@ -53,7 +62,7 @@ export function renderMatBackgroundLayer(
   }
   ctx.stroke();
 
-  ctx.strokeStyle = theme === 'dark' ? '#1E352C' : '#B2C6BC';
+  ctx.strokeStyle = colors.gridMajor;
   ctx.beginPath();
   for (let mm = Math.floor(startX / 50) * 50; mm <= endX; mm += 50) {
     const x = Math.round(mm * s + panX) + 0.5;
@@ -76,12 +85,13 @@ export function renderPaperSheetAndGuidesLayer(
   s: number,
   underlayImg: HTMLImageElement | null,
 ): void {
+  const accent = scene.colors.accentOnPaper;
   // Archival paper sheet with elevation shadow
   ctx.save();
-  ctx.shadowColor = scene.theme === 'dark' ? 'rgba(0, 0, 0, 0.56)' : 'rgba(16, 38, 30, 0.24)';
+  ctx.shadowColor = scene.colors.paperShadow;
   ctx.shadowBlur = 32;
   ctx.shadowOffsetY = 10;
-  ctx.fillStyle = scene.theme === 'dark' ? '#FAF8F2' : '#FFFEFA';
+  ctx.fillStyle = scene.colors.paper;
   ctx.fillRect(0, 0, pw, ph);
   ctx.restore();
 
@@ -103,7 +113,7 @@ export function renderPaperSheetAndGuidesLayer(
   const margins = scene.activeMargins;
   if (scene.config.mode === 'reflow') {
     ctx.save();
-    ctx.strokeStyle = 'rgba(42, 85, 217, 0.22)';
+    ctx.strokeStyle = withAlpha(accent, 0.22);
     ctx.lineWidth = 1 / s;
     ctx.setLineDash([4 / s, 4 / s]);
     ctx.strokeRect(
@@ -116,6 +126,7 @@ export function renderPaperSheetAndGuidesLayer(
   }
 
   // Software ruled guides when no visual page background covers them
+  const isVertical = isVerticalText(scene.config);
   const drawingBgUnderlay = Boolean(scene.hasPageBackground && scene.showUnderlay && underlayImg);
   if (!drawingBgUnderlay && scene.showRuled && scene.activeRuled.style !== 'none') {
     const pitch = Math.max(2, scene.activeRuled.pitch_mm || 9);
@@ -128,11 +139,23 @@ export function renderPaperSheetAndGuidesLayer(
     const x1 = pw - margins.right;
     const y0 = margins.top;
     const y1 = ph - margins.bottom;
-    for (let y = y0 + pitch; y <= y1 + 0.05; y += pitch) {
+    if (isVertical) {
+      const segments = verticalRuleSegments(
+        { x0, y0, x1, y1 },
+        scene.activeRuled.style,
+        pitch,
+        scene.activeGridColPitchMm ?? null,
+      );
+      for (const [ax, ay, bx, by] of segments) {
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+      }
+    }
+    for (let y = y0 + pitch; !isVertical && y <= y1 + 0.05; y += pitch) {
       ctx.moveTo(x0, y);
       ctx.lineTo(x1, y);
     }
-    if (scene.activeRuled.style === 'grid') {
+    if (!isVertical && scene.activeRuled.style === 'grid') {
       for (let x = x0; x <= x1 + 0.05; x += colPitch) {
         ctx.moveTo(x, y0);
         ctx.lineTo(x, y1);
@@ -151,14 +174,20 @@ export function renderPaperSheetAndGuidesLayer(
     const x1 = pw - margins.right;
     const y0 = margins.top;
     const y1 = ph - margins.bottom;
-    const areaH = Math.max(3, y1 - y0);
-    const pitch = areaH / scene.autoLinesPerPage;
+    const pitch = Math.max(3, isVertical ? x1 - x0 : y1 - y0) / scene.autoLinesPerPage;
     ctx.save();
-    ctx.strokeStyle = 'rgba(42, 85, 217, 0.14)';
+    ctx.strokeStyle = withAlpha(accent, 0.14);
     ctx.lineWidth = 0.7 / s;
     ctx.setLineDash([3 / s, 3 / s]);
     ctx.beginPath();
     for (let i = 1; i <= scene.autoLinesPerPage; i += 1) {
+      if (isVertical) {
+        const x = x1 - i * pitch;
+        if (x < x0 - 0.05) break;
+        ctx.moveTo(x, y0);
+        ctx.lineTo(x, y1);
+        continue;
+      }
       const y = y0 + i * pitch;
       if (y > y1 + 0.05) break;
       ctx.moveTo(x0, y);
@@ -172,7 +201,7 @@ export function renderPaperSheetAndGuidesLayer(
   const wsX = scene.profile.workspace_mm.x;
   const wsY = scene.profile.workspace_mm.y;
   ctx.save();
-  ctx.strokeStyle = 'rgba(16, 185, 129, 0.36)';
+  ctx.strokeStyle = 'rgba(120, 124, 130, 0.55)';
   ctx.lineWidth = 1.2 / s;
   ctx.setLineDash([6 / s, 4 / s]);
   ctx.strokeRect(0, 0, wsX, wsY);
@@ -216,9 +245,11 @@ export function renderTravelAndBboxLayer(
     const [bx0, by0, bx1, by1] = paths.bbox;
     if (bx1 > bx0 && by1 > by0) {
       const oob = bx0 < 0 || by0 < 0 || bx1 > wsX || by1 > wsY;
+      const framing = scene.machineState === 'FRAMING';
+      const color = oob ? '#E11D48' : framing ? FRAMING_COLOR : scene.colors.accentOnPaper;
       ctx.save();
-      ctx.strokeStyle = oob ? '#E11D48' : '#0891B2';
-      ctx.lineWidth = (scene.machineState === 'FRAMING' ? 2.2 : 1.25) / s;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = (framing ? 2.2 : 1.25) / s;
       ctx.setLineDash([5 / s, 3 / s]);
       ctx.strokeRect(bx0, by0, bx1 - bx0, by1 - by0);
 
@@ -229,7 +260,7 @@ export function renderTravelAndBboxLayer(
 
       ctx.setLineDash([]);
       ctx.font = `600 ${10 / s}px "JetBrains Mono", monospace`;
-      ctx.fillStyle = oob ? '#E11D48' : '#0891B2';
+      ctx.fillStyle = color;
       const label = `${(bx1 - bx0).toFixed(1)} × ${(by1 - by0).toFixed(1)} mm${oob ? ' [超出行程!]' : ''}`;
       ctx.fillText(label, bx0, Math.max(4, by0 - 2.2));
       ctx.restore();
@@ -260,20 +291,10 @@ export function renderProgressStrokesLayer(
 
       if (completedCount > 0) {
         ctx.save();
-        ctx.strokeStyle = scene.inkColor;
         ctx.lineWidth = Math.max(0.4, 0.85 / s);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.beginPath();
-        for (let si = 0; si < completedCount; si++) {
-          const start = strokeOffsets[si];
-          const end = strokeEnds[si];
-          ctx.moveTo(data[start * 3], data[start * 3 + 1]);
-          for (let vi = start + 1; vi <= end; vi++) {
-            ctx.lineTo(data[vi * 3], data[vi * 3 + 1]);
-          }
-        }
-        ctx.stroke();
+        paintStrokes(ctx, paths, completedCount, scene.inkColor, scene.penColors);
         ctx.restore();
       }
 
@@ -281,7 +302,7 @@ export function renderProgressStrokesLayer(
       const aStart = strokeOffsets[activeIdx];
       const aEnd = strokeEnds[activeIdx];
       ctx.save();
-      ctx.strokeStyle = '#2A55D9';
+      ctx.strokeStyle = scene.colors.accentOnPaper;
       ctx.lineWidth = Math.max(0.55, 1.35 / s);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -303,7 +324,7 @@ export function renderProgressStrokesLayer(
 
   if (penTrail.length > 1) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(8, 145, 178, 0.78)';
+    ctx.strokeStyle = withAlpha(FRAMING_COLOR, 0.78);
     ctx.lineWidth = 2.2 / s;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -324,8 +345,10 @@ export function renderOverlayBoxesLayer(
   selectedBlockId: string | null,
   hoveredBlockId: string | null,
   dragBlock: DragBlockState | null,
+  colors: StageColors,
   s: number,
 ): void {
+  const accent = colors.accentOnPaper;
   for (const box of overlayBoxes) {
     const isSelected = box.block.block_id === selectedBlockId;
     const isHovered = box.block.block_id === hoveredBlockId;
@@ -349,8 +372,8 @@ export function renderOverlayBoxesLayer(
 
     ctx.save();
     if (isSelected) {
-      ctx.strokeStyle = '#0284C7';
-      ctx.fillStyle = 'rgba(2, 132, 199, 0.10)';
+      ctx.strokeStyle = accent;
+      ctx.fillStyle = withAlpha(accent, 0.1);
       ctx.lineWidth = 1.6 / s;
       ctx.beginPath();
       ctx.moveTo(corners[0][0], corners[0][1]);
@@ -362,7 +385,7 @@ export function renderOverlayBoxesLayer(
       ctx.stroke();
 
       const hs = 4.5 / s;
-      ctx.fillStyle = '#0284C7';
+      ctx.fillStyle = accent;
       for (const [cx, cy] of corners) {
         ctx.fillRect(cx - hs * 0.5, cy - hs * 0.5, hs, hs);
       }
@@ -370,7 +393,7 @@ export function renderOverlayBoxesLayer(
       const nx = isDragging && dragBlock ? dragBlock.curNudgeX : box.nudgeX;
       const ny = isDragging && dragBlock ? dragBlock.curNudgeY : box.nudgeY;
       ctx.font = `600 ${10 / s}px "JetBrains Mono", monospace`;
-      ctx.fillStyle = '#0284C7';
+      ctx.fillStyle = accent;
       const minX = Math.min(...corners.map((c) => c[0]));
       const minY = Math.min(...corners.map((c) => c[1]));
       ctx.fillText(
@@ -381,7 +404,7 @@ export function renderOverlayBoxesLayer(
     } else if (isHovered || !box.enabled) {
       ctx.strokeStyle = !box.enabled
         ? 'rgba(148, 163, 184, 0.5)'
-        : 'rgba(2, 132, 199, 0.65)';
+        : withAlpha(accent, 0.65);
       ctx.lineWidth = 1 / s;
       ctx.setLineDash([3 / s, 3 / s]);
       ctx.beginPath();
@@ -402,8 +425,10 @@ export function renderWritingRegionsLayer(
   selectedRegionId: string | null,
   hoveredRegionId: string | null,
   regionDrag: RegionDragState | null,
+  colors: StageColors,
   s: number,
 ): void {
+  const accent = colors.accentOnPaper;
   for (const reg of activeRegions) {
     const isSel = reg.region_id === selectedRegionId;
     const isHov = reg.region_id === hoveredRegionId;
@@ -421,7 +446,7 @@ export function renderWritingRegionsLayer(
       ? 'rgba(148, 163, 184, 0.72)'
       : reg.role === 'body'
         ? '#0D9488'
-        : '#2A55D9';
+        : accent;
     const fillCol = !reg.enabled
       ? 'rgba(148, 163, 184, 0.04)'
       : reg.role === 'body'
@@ -429,8 +454,8 @@ export function renderWritingRegionsLayer(
           ? 'rgba(13, 148, 136, 0.11)'
           : 'rgba(13, 148, 136, 0.05)'
         : isSel
-          ? 'rgba(42, 85, 217, 0.12)'
-          : 'rgba(42, 85, 217, 0.05)';
+          ? withAlpha(accent, 0.12)
+          : withAlpha(accent, 0.05);
 
     ctx.save();
     ctx.fillStyle = fillCol;
@@ -477,24 +502,58 @@ export function renderWritingRegionsLayer(
 export function renderDrawDraftLayer(
   ctx: CanvasRenderingContext2D,
   drawDraft: DrawDraftState,
+  colors: StageColors,
   s: number,
 ): void {
+  const accent = colors.accentOnPaper;
   const x0 = Math.min(drawDraft.startX, drawDraft.curX);
   const y0 = Math.min(drawDraft.startY, drawDraft.curY);
   const dw = Math.abs(drawDraft.curX - drawDraft.startX);
   const dh = Math.abs(drawDraft.curY - drawDraft.startY);
   ctx.save();
-  ctx.fillStyle = 'rgba(42, 85, 217, 0.14)';
+  ctx.fillStyle = withAlpha(accent, 0.14);
   ctx.fillRect(x0, y0, dw, dh);
-  ctx.strokeStyle = '#2A55D9';
+  ctx.strokeStyle = accent;
   ctx.lineWidth = 1.8 / s;
   ctx.setLineDash([5 / s, 3 / s]);
   ctx.strokeRect(x0, y0, dw, dh);
   ctx.setLineDash([]);
   ctx.font = `700 ${10.5 / s}px "JetBrains Mono", monospace`;
-  ctx.fillStyle = '#2A55D9';
+  ctx.fillStyle = accent;
   ctx.fillText(`${dw.toFixed(1)} × ${dh.toFixed(1)} mm`, x0, Math.max(4, y0 - 4 / s));
   ctx.restore();
+}
+
+export function renderAlignmentMarksLayer(
+  ctx: CanvasRenderingContext2D,
+  marks: AlignmentMarkView[],
+  colors: StageColors,
+  s: number,
+): void {
+  const accent = colors.accentOnPaper;
+  const r = 9 / s;
+  for (const m of marks) {
+    ctx.save();
+    ctx.strokeStyle = accent;
+    ctx.fillStyle = accent;
+    ctx.lineWidth = 1.6 / s;
+    if (!m.recorded) ctx.setLineDash([3 / s, 2.4 / s]);
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1 / s;
+    ctx.beginPath();
+    ctx.moveTo(m.x - r * 1.5, m.y);
+    ctx.lineTo(m.x + r * 1.5, m.y);
+    ctx.moveTo(m.x, m.y - r * 1.5);
+    ctx.lineTo(m.x, m.y + r * 1.5);
+    ctx.stroke();
+    ctx.font = `700 ${13 / s}px sans-serif`;
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`${m.index + 1}${m.recorded ? ' ✓' : ''}`, m.x + r, m.y - r * 0.7);
+    ctx.restore();
+  }
 }
 
 export function renderPenCrosshairLayer(
@@ -502,8 +561,10 @@ export function renderPenCrosshairLayer(
   machineState: MachineState,
   status: MachineStatusData,
   simPenXY: { x: number; y: number; down: boolean } | null,
+  colors: StageColors,
   s: number,
 ): void {
+  const accent = colors.accentOnPaper;
   const penPos =
     machineState !== 'DISCONNECTED'
       ? {
@@ -520,11 +581,11 @@ export function renderPenCrosshairLayer(
   ctx.save();
   const color =
     machineState === 'FRAMING'
-      ? '#0891B2'
+      ? FRAMING_COLOR
       : machineState === 'ESTOPPED' || machineState === 'ALARM'
         ? '#E11D48'
         : penPos.down
-          ? '#2A55D9'
+          ? accent
           : '#10B981';
 
   ctx.strokeStyle = color;
@@ -538,7 +599,7 @@ export function renderPenCrosshairLayer(
 
   ctx.beginPath();
   ctx.arc(penPos.x, penPos.y, r, 0, Math.PI * 2);
-  ctx.fillStyle = penPos.down ? 'rgba(42, 85, 217, 0.22)' : 'rgba(16, 185, 129, 0.14)';
+  ctx.fillStyle = penPos.down ? withAlpha(accent, 0.22) : 'rgba(16, 185, 129, 0.14)';
   ctx.fill();
   ctx.stroke();
 
@@ -555,9 +616,11 @@ export function renderPlacedObjectsLayer(
   selectedObjectId: string | null,
   hoveredObjectId: string | null,
   imageDrag: PlacedImageDragState | null,
+  colors: StageColors,
   s: number,
 ): void {
   if (!placedBlocks.length) return;
+  const accent = colors.accentOnPaper;
 
   for (const box of placedBlocks) {
     const isMedia = box.block_type === 'figure' || box.block_type === 'chart';
@@ -571,8 +634,8 @@ export function renderPlacedObjectsLayer(
       const bw = Math.max(4, x1 - x0);
       const bh = Math.max(3, y1 - y0);
       ctx.save();
-      ctx.fillStyle = isSelected ? 'rgba(42, 85, 217, 0.08)' : 'rgba(42, 85, 217, 0.035)';
-      ctx.strokeStyle = isSelected ? '#2A55D9' : 'rgba(42, 85, 217, 0.55)';
+      ctx.fillStyle = withAlpha(accent, isSelected ? 0.08 : 0.035);
+      ctx.strokeStyle = isSelected ? accent : withAlpha(accent, 0.55);
       ctx.lineWidth = (isSelected ? 1.65 : 1.0) / s;
       ctx.setLineDash(isSelected ? [] : [4 / s, 2.8 / s]);
       ctx.fillRect(x0 - 1.2, y0 - 1, bw + 2.4, bh + 2);
@@ -581,7 +644,7 @@ export function renderPlacedObjectsLayer(
       if (isSelected) {
         const tag = box.label || box.block_type;
         ctx.font = `700 ${9.5 / s}px sans-serif`;
-        ctx.fillStyle = '#2A55D9';
+        ctx.fillStyle = accent;
         ctx.textBaseline = 'bottom';
         ctx.fillText(tag.slice(0, 24), x0, Math.max(4, y0 - 2.2 / s));
       }
@@ -617,8 +680,7 @@ export function renderPlacedObjectsLayer(
     }
 
     // Figure / Chart object (selection frame + 8 Word-like resize handles)
-    const accent = box.placement === 'float' ? '#0284C7' : '#0EA5E9';
-    ctx.fillStyle = isSelected ? 'rgba(2, 132, 199, 0.06)' : 'rgba(14, 165, 233, 0.04)';
+    ctx.fillStyle = withAlpha(accent, isSelected ? 0.06 : 0.04);
     ctx.fillRect(x0, y0, bw, bh);
 
     ctx.strokeStyle = accent;
@@ -715,6 +777,7 @@ export function renderMissingGlyphsLayer(
 export function renderPulseHighlightLayer(
   ctx: CanvasRenderingContext2D,
   pulse: PulseHighlightState | null,
+  colors: StageColors,
   s: number,
 ): boolean {
   if (!pulse) return false;
@@ -726,7 +789,7 @@ export function renderPulseHighlightLayer(
 
   ctx.save();
   ctx.globalAlpha = 0.8 * t;
-  ctx.strokeStyle = pulse.color;
+  ctx.strokeStyle = pulse.color ?? colors.accentOnPaper;
   ctx.lineWidth = (2.4 + t * 1.2) / s;
   ctx.strokeRect(
     x0 - pad,

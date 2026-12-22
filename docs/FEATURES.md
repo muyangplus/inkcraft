@@ -13,13 +13,14 @@
 | API | `backend/inkcraft/api` | FastAPI REST（`/api/v1`）+ WebSocket 遥测，Contract v1 Pydantic 模型 |
 | 持久化 | `backend/inkcraft/core` | SQLite（文档、排版、作业、断点、机台档案）、事件总线、后台任务、版式预设文件库、运行日志 |
 | 文档解析 | `backend/inkcraft/docparse` | DOCX（含 OMML 公式、表格、图表）、PDF（MinerU / PyMuPDF）、TXT/MD（UTF-8/GBK 自动识别）、公式 OCR |
-| 排版 | `backend/inkcraft/layout` | 重排、套打、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动；排版结果导出为 PDF / SVG（`vector_export.py`，接口 `GET /layouts/{id}/export`） |
+| 排版 | `backend/inkcraft/layout` | 重排（横排 / 竖排）、套打、信笺格线、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动、按内容分配多色笔；排版结果导出为 PDF / SVG，多色笔按各自颜色导出，预览用的格线辅助线不导出（`vector_export.py`，接口 `GET /layouts/{id}/export`） |
 | 书写者 | `backend/inkcraft/writers` | 笔迹字库热插拔注册表、异形选择器、多字体混写、Hershey 单线兜底 |
-| G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、舵机/步进 Z/激光笔控、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
+| G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、多色笔按笔分批、舵机/步进 Z/激光笔控、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
 | 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见 [machine_control.md](machine_control.md)） |
-| GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、急停、中断后断点续写、MockGrbl 仿真 |
+| GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、多色笔自动停机换笔、急停、中断后断点续写、MockGrbl 仿真 |
 | 更新 | `backend/inkcraft/update` | 检查、下载并校验 GitHub 发布版；由启动脚本在服务启动前安装（`python -m inkcraft.update`），失败时还原 |
 | AI 接入 | `backend/inkcraft/mcp_server` | MCP 工具（`/mcp` 与 stdio 转接），通过 REST 接口排版并送到工作台；不能启动书写（见 [mcp.md](mcp.md)） |
+| AI 写作 | `backend/inkcraft/ai_writing` | 用使用者自己的模型服务起草和修改文稿，支持 OpenAI 兼容与 Anthropic 接口；默认关闭（见 [ai_writing.md](ai_writing.md)） |
 | 前端 | `frontend/src` | React + Zustand + Canvas 2D 工作台：文稿、纸张、笔迹、精调，画布预览与预演，写字机面板与书写控制条 |
 | 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、本机笔迹训练、质检与识字检查、导出 |
 | Windows 打包 | `windows/`、`*.bat`、`scripts/package_windows_bundle.py` | 一键安装/启动、MinerU GPU 环境、便携包 |
@@ -33,6 +34,13 @@
 | GET / PUT | `/profiles`、`/profiles/{id}` | 机台档案 |
 | POST | `/connect`、`/disconnect` | `port` 为 `auto` 时自动识别 CH340/CP210x/FTDI 等；连接后读取 `$$` |
 | GET / PUT | `/grbl-settings` | 读取固件 `$$`（含版本、英寸上报、告警）/ 写入 `$N=值` |
+| GET | `/calibration` | 校准信息：线段长度范围、固件步数、试写档位、已画的图案 |
+| POST | `/calibration/size/draw`、`/calibration/size/preview`、`/calibration/size/apply`、`/calibration/size/restore` | 画标准线段、计算新步数、写入、恢复旧步数 |
+| POST | `/calibration/pen/draw`、`/calibration/pen/apply` | 画试写网格、把选中的一格保存到档案 |
+| GET | `/alignment` | 纸张对位：已记录的点、计算结果、生效中的对位 |
+| DELETE | `/alignment` | 清除对位 |
+| PUT | `/alignment/marks/{index}` | 记录笔尖所在的对位点（0 或 1），随后抬笔 |
+| POST | `/alignment/confirm` | 启用两点算出的对位 |
 | POST | `/macros/{index}/run` | 执行档案中的自定义宏 |
 | POST | `/jog`、`/jog/cancel`、`/zero`、`/goto-zero`、`/pen` | 点动（纸面方向）、取消点动、置零、回到零点、抬落笔 |
 | POST | `/move-to`、`/move-to-start`、`/frame`、`/home` | 移动到坐标、移至书写起点或续写断点、外框试跑、硬件回零 |
@@ -41,11 +49,14 @@
 版式预设：`GET /layout/presets`（代码内置 + 可选的 `config/presets/*.json` + 用户的 `data/presets/*.json`），
 `PUT/DELETE /layout/presets/{id}` 维护用户预设。
 
+书写历史：`GET /jobs` 按时间倒序列出全部作业，`GET /jobs/{id}/rewrite` 返回重写所需的排版、文稿与页码，并在原文稿、
+字库或排版数据缺失时说明原因；两者都只读，不会启动书写。
+
 ## 3. 坐标约定
 
 * **纸面坐标**：毫米，原点在纸张左上角，x 向右、y 向下。排版、预览、外框、换笔位等全部使用纸面坐标。
 * **机器坐标**：GRBL 工作坐标（`G92` 置零后的 WPos）。由机台档案（`MachineProfile`）的
   `origin`（零点所在纸角）、`x_axis` / `y_axis`（机器正方向指向纸面哪一侧）、`swap_xy`、
-  `invert_x/y`（镜像）、`offset_mm`（整体偏移）、`rotation_deg`（绕纸面中心旋转）共同决定，实现见
+  `invert_x/y`（镜像）、`offset_mm`（整体偏移）、`rotation_deg`（绕纸面中心旋转）共同决定；套打对位生效时，后两项改用对位结果。实现见
   `backend/inkcraft/machine/geometry.py`。点动与工作区边界只使用原点、轴向与对调，不受偏移和旋转影响。
 * 前端状态中的 `page_pos` 为后端换算回纸面的笔尖位置；`wpos` 保持机器原始坐标。

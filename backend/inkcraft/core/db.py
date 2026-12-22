@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     progress_json      TEXT,
     error_message      TEXT,
     created_at         TEXT NOT NULL,
-    updated_at         TEXT NOT NULL
+    updated_at         TEXT NOT NULL,
+    aligned            INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS job_checkpoints (
@@ -93,6 +94,17 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 """
 
+# Columns added after a table was first released. `CREATE TABLE IF NOT EXISTS` leaves existing
+# databases without them; rows from before keep the default; NULL means "not recorded".
+_ADDED_COLUMNS: dict[str, dict[str, str]] = {
+    "jobs": {
+        "document_name": "TEXT",
+        "writer_name": "TEXT",
+        "recovered_from": "TEXT",
+        "aligned": "INTEGER NOT NULL DEFAULT 0",
+    },
+}
+
 
 class Database:
     """Thread-safe SQLite database wrapper for app.db."""
@@ -108,9 +120,17 @@ class Database:
             self._conn.execute("PRAGMA synchronous = NORMAL")
             self._conn.execute("PRAGMA foreign_keys = ON")
             self._conn.executescript(SCHEMA_SQL)
+            self._add_missing_columns()
             self._conn.commit()
         if default_profiles_path is not None:
             self.seed_profiles(default_profiles_path)
+
+    def _add_missing_columns(self) -> None:
+        for table, columns in _ADDED_COLUMNS.items():
+            present = {row["name"] for row in self._conn.execute(f"PRAGMA table_info({table})")}
+            for name, sql_type in columns.items():
+                if name not in present:
+                    self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}")
 
     def close(self) -> None:
         with self._lock:
@@ -389,6 +409,10 @@ class Database:
         state: str,
         page_indices: list[int],
         current_page_index: int = 0,
+        aligned: bool = False,
+        document_name: str | None = None,
+        writer_name: str | None = None,
+        recovered_from: str | None = None,
     ) -> None:
         now = _utc_now()
         with self._lock:
@@ -397,8 +421,8 @@ class Database:
                 INSERT INTO jobs
                     (job_id, layout_id, profile_id, state, page_indices_json,
                      current_page_index, last_stroke_index, last_line_acked,
-                     created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+                     created_at, updated_at, aligned, document_name, writer_name, recovered_from)
+                VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job_id,
@@ -409,6 +433,10 @@ class Database:
                     current_page_index,
                     now,
                     now,
+                    int(aligned),
+                    document_name,
+                    writer_name,
+                    recovered_from,
                 ),
             )
             self._conn.commit()
@@ -483,7 +511,47 @@ class Database:
                 "error_message": row["error_message"],
                 "created_at": row["created_at"],
                 "updated_at": row["updated_at"],
+                "aligned": bool(row["aligned"]),
             }
+
+    # Joined by hand: layouts and documents may be gone, and their large JSON columns are not needed.
+    _HISTORY_SELECT = """
+        SELECT j.*,
+               l.doc_id, l.writer_id, l.cache_key,
+               l.config_json AS layout_config_json, l.page_count AS layout_page_count,
+               d.filename AS current_document_name,
+               c.page_index AS checkpoint_page, c.stroke_index AS checkpoint_stroke,
+               (SELECT n.job_id FROM jobs n WHERE n.recovered_from = j.job_id
+                ORDER BY n.rowid DESC LIMIT 1) AS continued_by
+        FROM jobs j
+        LEFT JOIN layouts l ON l.layout_id = j.layout_id
+        LEFT JOIN documents d ON d.doc_id = l.doc_id
+        LEFT JOIN job_checkpoints c ON c.checkpoint_id =
+            (SELECT MAX(checkpoint_id) FROM job_checkpoints WHERE job_id = j.job_id)
+    """
+
+    def list_job_history(self, *, limit: int, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
+        """Jobs from newest to oldest with what is still known about their content, and the total."""
+        with self._lock:
+            total = self._conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+            rows = self._conn.execute(
+                f"{self._HISTORY_SELECT} ORDER BY j.rowid DESC LIMIT ? OFFSET ?", (limit, offset)
+            ).fetchall()
+            return [self._row_to_history(row) for row in rows], int(total)
+
+    def get_job_history_row(self, job_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute(f"{self._HISTORY_SELECT} WHERE j.job_id = ?", (job_id,)).fetchone()
+            return self._row_to_history(row) if row is not None else None
+
+    @staticmethod
+    def _row_to_history(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        item["job_state"] = item.pop("state")
+        item["page_indices"] = json.loads(item.pop("page_indices_json"))
+        progress = item.pop("progress_json")
+        item["progress"] = json.loads(progress) if progress else None
+        return item
 
     def save_checkpoint(
         self,

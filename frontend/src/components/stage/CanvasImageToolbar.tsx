@@ -60,7 +60,7 @@ export const CanvasImageToolbar: React.FC = () => {
     <div className="canvas-image-toolbar" role="region" aria-label="选中插图工具栏">
       <div className="row-between" style={{ gap: 8 }}>
         <span className="cit-title">
-          <Layers size={13} style={{ color: 'var(--overlay-selected)' }} />
+          <Layers size={13} style={{ color: 'var(--accent-primary)' }} />
           插图对象 · {blk.asset_name || blk.block_id}
         </span>
         <div className="row-gap" style={{ gap: 4 }}>

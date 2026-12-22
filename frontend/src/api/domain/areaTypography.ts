@@ -14,7 +14,7 @@ export interface ResolvedAreaTypography {
   auto_char_spacing: boolean;
 }
 
-export function resolveWritingAreaTypography(params: {
+export interface AreaTypographyParams {
   areaW: number;
   areaH: number;
   fontSizeMm: number;
@@ -30,7 +30,24 @@ export function resolveWritingAreaTypography(params: {
   autoFontSize?: boolean;
   autoFontRatio?: number;
   cjkAdvanceRatio?: number;
-}): ResolvedAreaTypography {
+}
+
+/** Vertical text: "lines" are columns, so the two sides of the area and of the characters swap. */
+export function resolveDirectedTypography(
+  direction: 'horizontal' | 'vertical',
+  params: AreaTypographyParams,
+): ResolvedAreaTypography {
+  if (direction !== 'vertical') return resolveWritingAreaTypography(params);
+  return resolveWritingAreaTypography({
+    ...params,
+    areaW: params.areaH,
+    areaH: params.areaW,
+    charScaleX: params.charScaleY,
+    charScaleY: params.charScaleX,
+  });
+}
+
+export function resolveWritingAreaTypography(params: AreaTypographyParams): ResolvedAreaTypography {
   const w = Math.max(4, Number(params.areaW) || 10);
   const h = Math.max(3, Number(params.areaH) || 10);
   const sx = Math.max(0.3, params.charScaleX ?? 1.0);

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plug, RefreshCw, Settings, Unplug } from 'lucide-react';
+import { Plug, RefreshCw, Ruler, Settings, Unplug } from 'lucide-react';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 
@@ -53,6 +53,13 @@ export const ConnectionCard: React.FC = () => {
             title="配置舵机/步进Z轴抬笔、行程与速度"
           >
             <Settings size={13} /> 机器参数
+          </button>
+          <button
+            className="btn btn-xs"
+            onClick={() => openModal('calibration')}
+            title="校准书写尺寸，试写选出合适的落笔高度与速度"
+          >
+            <Ruler size={13} /> 校准
           </button>
         </div>
       </div>

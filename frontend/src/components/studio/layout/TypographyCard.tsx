@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { resolvePageRuleForIndex, resolveWritingAreaTypography } from '../../../api/types';
+import { isVerticalText, resolveDirectedTypography, resolvePageRuleForIndex } from '../../../api/types';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { NumericInput } from './NumericInput';
 import { WritingAreaAutoSection } from './WritingAreaAutoSection';
+import { WritingDirectionField } from './WritingDirectionField';
 
 export const TypographyCard: React.FC = () => {
   const [stretchOpen, setStretchOpen] = useState(false);
@@ -43,7 +44,7 @@ export const TypographyCard: React.FC = () => {
     Number((config.page.height_mm - effMargins.top - effMargins.bottom).toFixed(1)),
   );
 
-  const resolved = resolveWritingAreaTypography({
+  const resolved = resolveDirectedTypography(config.text.writing_direction, {
     areaW: writableW,
     areaH: writableH,
     fontSizeMm: config.text.font_size_mm,
@@ -60,6 +61,8 @@ export const TypographyCard: React.FC = () => {
     autoFontRatio: config.text.auto_font_ratio,
   });
 
+  const isVertical = isVerticalText(config);
+  const line = isVertical ? '列' : '行';
   const effPitch = resolved.line_pitch_mm;
   const hasAutoAreaMode = config.text.lines_per_page !== null || config.text.chars_per_line !== null;
   const lineSpacingLockedByArea = config.text.lines_per_page !== null;
@@ -129,7 +132,7 @@ export const TypographyCard: React.FC = () => {
   return (
     <div className="section-card">
       <div className="section-head">
-        <span>字号与行距</span>
+        <span>字号与{line}距</span>
         {hasAutoAreaMode && (
           <button
             type="button"
@@ -142,7 +145,10 @@ export const TypographyCard: React.FC = () => {
         )}
       </div>
 
+      <WritingDirectionField />
+
       <WritingAreaAutoSection
+        isVertical={isVertical}
         writableW={writableW}
         writableH={writableH}
         linesPerPage={config.text.lines_per_page}
@@ -231,8 +237,8 @@ export const TypographyCard: React.FC = () => {
       <div className="ctrl-row">
         <div className="ctrl-label">
           <span>
-            行距倍率 (实际行高 {effPitch.toFixed(2)} mm
-            {lineSpacingLockedByArea ? ` · 由每页 ${config.text.lines_per_page} 行锁定` : ' · 含小数/负紧缩'})
+            {line}距倍率 (实际{isVertical ? '列距' : '行高'} {effPitch.toFixed(2)} mm
+            {lineSpacingLockedByArea ? ` · 由每页 ${config.text.lines_per_page} ${line}锁定` : ' · 含小数/负紧缩'})
           </span>
           <NumericInput
             className="mono"
@@ -268,8 +274,8 @@ export const TypographyCard: React.FC = () => {
       <div className="ctrl-row">
         <div className="ctrl-label">
           <span>
-            自由行间距 (mm
-            {lineSpacingLockedByArea ? ' · 按行数自动' : ' · 正值定高/负值紧缩'})
+            自由{line}间距 (mm
+            {lineSpacingLockedByArea ? ` · 按${line}数自动` : ' · 正值定高/负值紧缩'})
           </span>
           <div className="row-gap" style={{ gap: 4 }}>
             <NumericInput
@@ -293,7 +299,7 @@ export const TypographyCard: React.FC = () => {
                 onClick={() =>
                   updateConfig((p) => ({ ...p, preset_id: null, text: { ...p.text, line_spacing_mm: null } }), true)
                 }
-                title="恢复使用行距倍率"
+                title={`恢复使用${line}距倍率`}
               >
                 ×
               </button>
@@ -356,7 +362,7 @@ export const TypographyCard: React.FC = () => {
         <div className="ctrl-label">
           <span>
             字距微调 ({(charSpacingLockedByArea ? resolved.char_spacing : config.text.char_spacing).toFixed(2)}
-            {charSpacingLockedByArea ? ` · 按每行 ${config.text.chars_per_line} 字自动` : ''})
+            {charSpacingLockedByArea ? ` · 按每${line} ${config.text.chars_per_line} 字自动` : ''})
           </span>
           <span className="ctrl-val mono">
             {(charSpacingLockedByArea ? resolved.char_spacing : config.text.char_spacing).toFixed(2)}
@@ -382,7 +388,7 @@ export const TypographyCard: React.FC = () => {
       {effRuled.style !== 'none' && (
         <div className="sync-hint-banner">
           <span>
-            当前处于{effRuled.style === 'grid' ? '方格' : '横线'}贴线 ({resolved.ruled_pitch_mm.toFixed(2)} mm)：行距低于{' '}
+            当前处于{effRuled.style === 'grid' ? '方格' : isVertical ? '界栏' : '横线'}贴线 ({resolved.ruled_pitch_mm.toFixed(2)} mm)：{line}距低于{' '}
             {resolved.ruled_pitch_mm.toFixed(2)} mm 会自动吸线。
           </span>
           <button
@@ -400,7 +406,7 @@ export const TypographyCard: React.FC = () => {
               if (isCustomStrategy) clearPageRuleOverrides(currentPageIndex);
             }}
           >
-            切为自由行距
+            切为自由{line}距
           </button>
         </div>
       )}
@@ -422,9 +428,9 @@ export const TypographyCard: React.FC = () => {
             }
           >
             <option value="justify">两端对齐</option>
-            <option value="left">左对齐</option>
+            <option value="left">{isVertical ? '顶端对齐' : '左对齐'}</option>
             <option value="center">居中对齐</option>
-            <option value="right">右对齐</option>
+            <option value="right">{isVertical ? '底端对齐' : '右对齐'}</option>
           </select>
         </div>
         <div className="mini-field">

@@ -467,7 +467,7 @@
   min-width: 440px;
   max-width: calc(100% - 28px);
   background: var(--float-bg);
-  border: 1px solid var(--overlay-selected);
+  border: 1px solid var(--accent-primary);
   border-radius: var(--radius-l);
   padding: 8px 12px;
   box-shadow: var(--shadow-md);

@@ -9,6 +9,7 @@ from typing import Any
 
 from inkcraft.core.db import Database
 from inkcraft.gcode.compiler import CompiledGcode, pen_up_commands
+from inkcraft.gcode.pens import PenRun, pen_info
 from inkcraft.grbl.controller_types import (
     LIVE_JOB_STATES,
     ActiveJobContext,
@@ -38,11 +39,16 @@ class _ControllerJobsMixin:
         start_page_index: int = 0,
         *,
         recover_from_stroke: int | None = None,
+        pens: list[dict[str, Any]] | None = None,
+        history: dict[str, str | None] | None = None,
     ) -> dict[str, Any]:
         """Start writing; ``recover_from_stroke`` continues an interrupted page.
 
+        ``history`` holds the names (and the continued job) to keep with the record of this job.
+
         Recovery never auto-zeroes: the operator has already re-zeroed on the paper corner and
-        may have moved the pen over the breakpoint since.
+        may have moved the pen over the breakpoint since. ``pens`` are those of a multi-colour
+        layout; the workbench has told the operator which one to put in first.
         """
         with self._op_lock:
             with self._state_lock:
@@ -61,6 +67,18 @@ class _ControllerJobsMixin:
                     else 0
                 )
                 prof = self._profile
+                alignment = self._alignment
+                # A new zero here would move the sheet away from where it was just measured.
+                auto_zero = (
+                    prof.auto_zero_on_start and recover_from_stroke is None and alignment is None
+                )
+                if not auto_zero:
+                    self._require_fresh_zero()
+                current = alignment.alignment_id if alignment is not None else None
+                if any(compiled_pages[p].alignment_id != current for p in page_indices):
+                    raise MachineStateError("准备过程中纸张对位发生了变化，请核对后重新开始")
+                if alignment is not None:
+                    self._require_no_offset_gcode(prof)
                 start_stroke = recover_from_stroke or 0
                 first_page = compiled_pages[page_indices[start_pos]]
                 if start_stroke != 0 and start_stroke not in first_page.stroke_to_line:
@@ -75,7 +93,10 @@ class _ControllerJobsMixin:
                     current_pos_in_list=start_pos,
                     resume_line_idx=first_page.stroke_to_line.get(start_stroke, 0) if start_stroke else 0,
                     resume_stroke_idx=start_stroke,
+                    aligned=alignment is not None,
+                    pens=list(pens or []),
                 )
+                job.loaded_pen = job.pen_at_breakpoint()
                 self._job = job
                 self._streamer.reset()  # A stale acknowledged line must not pass for this page's.
                 self._job_state = JobState.PREPARING
@@ -92,6 +113,8 @@ class _ControllerJobsMixin:
                     state=JobState.STREAMING.value,
                     page_indices=job.page_indices,
                     current_page_index=job.current_page_index,
+                    aligned=job.aligned,
+                    **(history or {}),
                 )
                 if start_stroke:
                     # A second interruption before any progress must not lose the breakpoint.
@@ -116,12 +139,15 @@ class _ControllerJobsMixin:
                         if start_stroke
                         else f"开始书写第 {job.current_page_index + 1} 页"
                     ),
+                    **self._pen_payload(job),
                 },
             )
-            if prof.auto_zero_on_start and recover_from_stroke is None:
+            if auto_zero:
                 # 自动设置原点: the pen's current position becomes the work origin.
                 try:
                     self._send_sync_lines(["G92 X0 Y0"], timeout=2.0)
+                    if not self._estop_event.is_set():
+                        self._set_work_zero("set", "开始时自动置零")
                     self._query_status_sync(timeout=0.3)
                 except Exception:
                     with self._state_lock:
@@ -162,6 +188,74 @@ class _ControllerJobsMixin:
         cmds.append(f"G0 X{x:.3f} Y{y:.3f} F{int(round(prof.feed_travel))}")
         self._send_sync_lines(cmds, timeout=5.0)
         self._wait_grbl_idle(timeout=12.0)
+
+    # ------------------------------------------------------------------
+    # Pens of a multi-colour job
+    # ------------------------------------------------------------------
+
+    def _pen_payload(self, job: ActiveJobContext) -> dict[str, Any]:
+        """The pen in use or, while the job is halted, the one it needs to go on.
+
+        ``pen_change`` tells whether that is a different pen from the one in the holder.
+        """
+        with self._state_lock:
+            if self._job_state == JobState.WAIT_PAPER:
+                needed = job.pen_of_next_page()
+            elif self._job_state in (JobState.PAUSED, JobState.PEN_CHANGE):
+                needed = job.pen_at_breakpoint()
+            else:
+                needed = job.loaded_pen
+            info = pen_info(job.pens, needed) if needed is not None else None
+            return {"pen": info, "pen_change": info is not None and needed != job.loaded_pen}
+
+    def _wait_for_next_pen(self, job: ActiveJobContext, compiled: CompiledGcode, run: PenRun) -> None:
+        """One pen has drawn all its strokes of the page and rests at the pen-change position.
+
+        Runs in the streaming thread, which must not take ``_op_lock``: whoever pauses the job
+        holds it while waiting for this thread to end.
+        """
+        line = compiled.stroke_to_line[run.first_stroke]
+        with self._state_lock:
+            if self._stream_interrupted(is_job=True):
+                return  # Whoever interrupted the job determines its breakpoint.
+            wpos = {
+                "x": round(self._wpos.x, 3),
+                "y": round(self._wpos.y, 3),
+                "z": round(self._wpos.z, 3),
+            }
+        # Written before the job can be resumed, so that it never overwrites what comes after.
+        if self._db is not None:
+            self._db.save_checkpoint(
+                job_id=job.job_id,
+                page_index=job.current_page_index,
+                stroke_index=run.first_stroke,
+                line_acked=line,
+                wpos=wpos,
+            )
+            self._db.update_job(job.job_id, state=JobState.PEN_CHANGE.value)
+        with self._state_lock:
+            if self._stream_interrupted(is_job=True):
+                return
+            job.resume_stroke_idx = run.first_stroke
+            job.resume_line_idx = line
+            job.last_checkpoint_stroke = run.first_stroke
+            job.saved_wpos = wpos
+            self._machine_state = MachineState.PEN_CHANGE
+            self._job_state = JobState.PEN_CHANGE
+            self._pen_state = "up"
+            payload = self._pen_payload(job)
+        pen = payload["pen"]
+        self._bus.publish(
+            "job.event",
+            {
+                "job_id": job.job_id,
+                "event": "pen_change_ready",
+                "page_index": job.current_page_index,
+                "message": f"请换上「{pen['name']}」笔后点击继续" if pen else "请换笔后点击继续",
+                **payload,
+            },
+        )
+        self._publish_status()
 
     # ------------------------------------------------------------------
     # Breakpoints of interrupted jobs (E-Stop, alarm, abort, lost connection)
@@ -316,6 +410,7 @@ class _ControllerJobsMixin:
                     "event": "paused",
                     "page_index": job.current_page_index,
                     "message": f"已安全暂停并抬笔（断点：第 {job.resume_stroke_idx} 笔）",
+                    **self._pen_payload(job),
                 },
             )
             self._publish_status()
@@ -340,45 +435,51 @@ class _ControllerJobsMixin:
                     raise MachineStateError(
                         f"Pen change requires PAUSED state (current: {self._machine_state.value})"
                     )
-                prof = self._profile
+            return self._move_to_pen_change(job)
 
-            pcx, pcy = self._page_to_machine(prof.pen_change_pos_mm.x, prof.pen_change_pos_mm.y)
-            cmds = list(pen_up_commands(prof))
-            cmds.append(f"G0 X{pcx:.3f} Y{pcy:.3f} F{int(round(prof.feed_travel))}")
-            self._send_sync_lines(cmds, timeout=5.0)
-            self._wait_grbl_idle(timeout=8.0)
-            self._query_status_sync(timeout=0.5)
+    def _move_to_pen_change(self, job: ActiveJobContext) -> dict[str, Any]:
+        """Take a paused job to the pen-change position. The caller holds ``_op_lock``."""
+        with self._state_lock:
+            prof = self._profile
 
-            with self._state_lock:
-                if self._is_interrupted():
-                    return {
-                        "job_state": self._job_state.value if self._job_state else JobState.ABORTED.value,
-                        "machine_state": self._machine_state.value,
-                    }
-                self._machine_state = MachineState.PEN_CHANGE
-                self._job_state = JobState.PEN_CHANGE
-                self._pen_state = "up"
+        pcx, pcy = self._parking_to_machine(prof.pen_change_pos_mm.x, prof.pen_change_pos_mm.y)
+        cmds = list(pen_up_commands(prof))
+        cmds.append(f"G0 X{pcx:.3f} Y{pcy:.3f} F{int(round(prof.feed_travel))}")
+        self._send_sync_lines(cmds, timeout=5.0)
+        self._wait_grbl_idle(timeout=8.0)
+        self._query_status_sync(timeout=0.5)
 
-            if self._db is not None:
-                self._db.update_job(job.job_id, state=JobState.PEN_CHANGE.value)
+        with self._state_lock:
+            if self._is_interrupted():
+                return {
+                    "job_state": self._job_state.value if self._job_state else JobState.ABORTED.value,
+                    "machine_state": self._machine_state.value,
+                }
+            self._machine_state = MachineState.PEN_CHANGE
+            self._job_state = JobState.PEN_CHANGE
+            self._pen_state = "up"
 
-            self._bus.publish(
-                "job.event",
-                {
-                    "job_id": job.job_id,
-                    "event": "pen_change_ready",
-                    "page_index": job.current_page_index,
-                    "message": (
-                        f"已移至换笔位 ({prof.pen_change_pos_mm.x:.1f}, {prof.pen_change_pos_mm.y:.1f})，"
-                        "请更换笔芯后点击继续"
-                    ),
-                },
-            )
-            self._publish_status()
-            return {
-                "job_state": JobState.PEN_CHANGE.value,
-                "machine_state": MachineState.PEN_CHANGE.value,
-            }
+        if self._db is not None:
+            self._db.update_job(job.job_id, state=JobState.PEN_CHANGE.value)
+
+        self._bus.publish(
+            "job.event",
+            {
+                "job_id": job.job_id,
+                "event": "pen_change_ready",
+                "page_index": job.current_page_index,
+                "message": (
+                    f"已移至换笔位 ({prof.pen_change_pos_mm.x:.1f}, {prof.pen_change_pos_mm.y:.1f})，"
+                    "请更换笔芯后点击继续"
+                ),
+                **self._pen_payload(job),
+            },
+        )
+        self._publish_status()
+        return {
+            "job_state": JobState.PEN_CHANGE.value,
+            "machine_state": MachineState.PEN_CHANGE.value,
+        }
 
     def resume_job(self, job_id: str | None = None) -> dict[str, Any]:
         with self._op_lock:
@@ -388,6 +489,10 @@ class _ControllerJobsMixin:
                     raise MachineStateError(
                         f"Cannot resume job in state {self._machine_state.value}"
                     )
+                next_pen = job.pen_at_breakpoint()
+                pen_missing = (
+                    self._machine_state == MachineState.PAUSED and next_pen != job.loaded_pen
+                )
                 prof = self._profile
                 resume_line = job.resume_line_idx
                 compiled = job.current_compiled
@@ -395,6 +500,10 @@ class _ControllerJobsMixin:
                     job.resume_stroke_idx,
                     (job.saved_wpos["x"], job.saved_wpos["y"]),
                 )
+
+            if pen_missing:
+                # Paused on the way to the pen-change position: the old pen is still in.
+                return self._move_to_pen_change(job)
 
             prep_cmds = ["G21", "G90", "G17", "G94"]
             prep_cmds.extend(pen_up_commands(prof))
@@ -413,6 +522,7 @@ class _ControllerJobsMixin:
                 self._pause_event.clear()
                 self._abort_event.clear()
                 self._streamer.reset()
+                job.loaded_pen = next_pen
                 self._machine_state = MachineState.RUNNING
                 self._job_state = JobState.STREAMING
 
@@ -426,6 +536,7 @@ class _ControllerJobsMixin:
                     "event": "resumed",
                     "page_index": job.current_page_index,
                     "message": f"从第 {job.resume_stroke_idx} 笔断点继续书写",
+                    **self._pen_payload(job),
                 },
             )
             self._publish_status()
@@ -454,6 +565,7 @@ class _ControllerJobsMixin:
                 job.resume_line_idx = 0
                 job.resume_stroke_idx = 0
                 job.last_checkpoint_stroke = -1  # Counted per page.
+                job.loaded_pen = job.pen_at_breakpoint()  # Asked for together with the paper.
                 self._pause_event.clear()
                 self._abort_event.clear()
                 self._streamer.reset()
@@ -476,6 +588,7 @@ class _ControllerJobsMixin:
                     "event": "started",
                     "page_index": page_index,
                     "message": f"换纸确认完成，开始书写第 {page_index + 1} 页",
+                    **self._pen_payload(job),
                 },
             )
             self._publish_status()
@@ -507,7 +620,7 @@ class _ControllerJobsMixin:
 
             if self._transport is not None and self._transport.is_open() and not self._estop_event.is_set():
                 try:
-                    ppx, ppy = self._page_to_machine(
+                    ppx, ppy = self._parking_to_machine(
                         prof.paper_change_pos_mm.x, prof.paper_change_pos_mm.y
                     )
                     cmds = list(pen_up_commands(prof))
@@ -581,10 +694,12 @@ class _ControllerJobsMixin:
                 return
             compiled = job.current_compiled
             page_index = job.current_page_index
+        run = next((r for r in compiled.pen_runs if r.end_line > start_line), None)
+        next_run = compiled.run_after(run.first_stroke) if run is not None else None
 
         try:
             finished = self._stream_lines(
-                compiled.lines,
+                compiled.lines[: run.end_line] if run is not None and next_run else compiled.lines,
                 is_job=True,
                 start_line=start_line,
                 compiled=compiled,
@@ -594,6 +709,11 @@ class _ControllerJobsMixin:
                 return
 
             if not self._wait_motion_done(is_job=True):
+                return
+
+            if run is not None and next_run is not None:
+                self._publish_job_progress(job, compiled, run.end_line - 1)
+                self._wait_for_next_pen(job, compiled, next_run)
                 return
 
             self._publish_job_progress(job, compiled, len(compiled.lines) - 1, force=True)
@@ -643,13 +763,20 @@ class _ControllerJobsMixin:
                         state=JobState.WAIT_PAPER.value,
                         current_page_index=next_page,
                     )
+                pen_payload = self._pen_payload(job)
+                pen_note = (
+                    f"，并换上「{pen_payload['pen']['name']}」笔" if pen_payload["pen_change"] else ""
+                )
                 self._bus.publish(
                     "job.event",
                     {
                         "job_id": job.job_id,
                         "event": "paper_change_required",
                         "page_index": next_page,
-                        "message": f"第 {page_index + 1} 页已完成，请更换新纸后确认继续第 {next_page + 1} 页",
+                        "message": (
+                            f"第 {page_index + 1} 页已完成，请更换新纸{pen_note}后确认继续第 {next_page + 1} 页"
+                        ),
+                        **pen_payload,
                     },
                 )
             else:

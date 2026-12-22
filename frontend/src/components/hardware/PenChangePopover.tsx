@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, PenLine, RotateCcw, XCircle } from 'lucide-react';
+import { PenTag } from '../common/PenTag';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -8,6 +9,8 @@ export const PenChangePopover: React.FC = () => {
   const penChangeOpen = useViewportStore((s) => s.penChangeOpen);
   const machineState = useMachineStore((s) => s.machineState);
   const pen = useMachineStore((s) => s.pen);
+  const jobPen = useMachineStore((s) => s.jobPen);
+  const jobPenChange = useMachineStore((s) => s.jobPenChange);
   const setPen = useMachineStore((s) => s.setPen);
   const resumeJob = useMachineStore((s) => s.resumeJob);
   const abortJob = useMachineStore((s) => s.abortJob);
@@ -26,8 +29,14 @@ export const PenChangePopover: React.FC = () => {
       </div>
 
       <div className="modal-body" style={{ padding: '12px 13px', gap: 10 }}>
+        {jobPen && (
+          <div className="pen-needed" role="status">
+            {jobPenChange ? '请换上' : '请装好'} <PenTag pen={jobPen} /> 笔
+          </div>
+        )}
         <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
-          写字机已记录精确断点坐标并抬笔移至换笔安全泊位。请更换新笔芯，可使用下方按钮微触验证笔尖贴纸高度：
+          写字机已记录精确断点坐标并抬笔移至换笔安全泊位。
+          {jobPen ? '换好后' : '请更换新笔芯，'}可使用下方按钮微触验证笔尖贴纸高度：
         </div>
         <div className="grid-2">
           <button className="btn btn-sm" onClick={() => void setPen('up')}>

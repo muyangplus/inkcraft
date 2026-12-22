@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+import shutil
+import time
 from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 
@@ -13,12 +15,20 @@ from PIL import Image
 import pytest
 
 from inkcraft.api.app import create_app
-from inkcraft.api.schemas import ComposedPage, LayoutConfig, StrokeItem
+from inkcraft.api.schemas import ComposedPage, InkConfig, InkPen, LayoutConfig, StrokeItem
 from inkcraft.api.state import AppContext
 from inkcraft.config import Settings
 from inkcraft.docparse.docir import DocPageInfo
 
+ROOT = Path(__file__).resolve().parents[2]
 SVG = "{http://www.w3.org/2000/svg}"
+
+
+@pytest.fixture
+def handwriting(tmp_path: Path) -> None:
+    """Makes the demo handwriting available; without it only Latin letters have glyphs."""
+    (tmp_path / "fonts").mkdir()
+    shutil.copy(ROOT / "fonts" / "lin_kaishu.hwfont", tmp_path / "fonts")
 
 
 @pytest.fixture
@@ -36,14 +46,16 @@ def _document(client: TestClient, title: str) -> str:
 
 
 def _layout(client: TestClient, doc_id: str, config: LayoutConfig | None = None, **page: object) -> str:
-    """Two saved pages, each with one stroke."""
+    """Two saved pages, each with one stroke unless ``strokes`` says otherwise."""
     pages = [
         ComposedPage(
             page_index=i,
             width_mm=100,
             height_mm=150,
-            strokes=[StrokeItem(id=0, block_id="b", kind="text", pts=[10, 10 + i, 20, 10 + i])],
-            **page,  # type: ignore[arg-type]
+            **{  # type: ignore[arg-type]
+                "strokes": [StrokeItem(id=0, block_id="b", kind="text", pts=[10, 10 + i, 20, 10 + i])],
+                **page,
+            },
         )
         for i in range(2)
     ]
@@ -99,6 +111,65 @@ def test_exports_all_pages_or_one(client: TestClient) -> None:
     assert svg.headers["content-type"].startswith("image/svg+xml")
     assert _filename(svg) == "第1.2节 兰亭集序_第1页.svg"
     assert ET.fromstring(svg.content).find(f"{SVG}g/{SVG}path").get("d") == "M10.0 10.0 20.0 10.0"
+
+
+def _colours(client: TestClient, layout_id: str) -> tuple[list[str | None], list[str]]:
+    """Stroke colours of the first page as SVG and as PDF, exported with a red ink."""
+    svg = _export(client, layout_id, format="svg", ink="#ff0000")
+    groups = ET.fromstring(svg.content).findall(f"{SVG}g")
+    pdf_file = _export(client, layout_id, format="pdf", ink="#ff0000")
+    with fitz.open(stream=pdf_file.content, filetype="pdf") as pdf:
+        drawn = pdf[0].get_drawings()
+    in_pdf = ["#" + "".join(f"{round(v * 255):02x}" for v in path["color"]) for path in drawn]
+    return [g.get("stroke") for g in groups for _ in g], in_pdf
+
+
+@pytest.mark.parametrize(
+    ("enabled", "expected"),
+    [(True, ["#1a1a1a", "#2e7d32", "#ff0000"]), (False, ["#ff0000"] * 3)],
+)
+def test_multi_colour_layouts_use_the_stored_pens(
+    client: TestClient, enabled: bool, expected: list[str]
+) -> None:
+    pens = [InkPen(pen_id="k", color="#1a1a1a"), InkPen(pen_id="g", color="#2e7d32")]
+    strokes = [
+        StrokeItem(id=i, pts=[10, 10 + i, 20, 10 + i], pen=pen)
+        for i, pen in enumerate((0, 1, 5))  # there is no sixth pen
+    ]
+    config = LayoutConfig(ink=InkConfig(enabled=enabled, pens=pens))
+    layout = _layout(client, _document(client, "t"), config, strokes=strokes)
+    assert _colours(client, layout) == (expected, expected)
+
+
+@pytest.mark.usefixtures("handwriting")
+def test_vertical_text_keeps_its_place(client: TestClient) -> None:
+    """Composed vertical text is exported stroke by stroke where the canvas draws it."""
+    doc_id = client.post(
+        "/api/v1/documents/text", json={"title": "t", "text": "永和九年永和九年"}
+    ).json()["doc_id"]
+    config = LayoutConfig()
+    config.text.writing_direction = "vertical"
+    config.text.ruled.style = "lines"  # preview guides only: not drawn by the machine
+    config.text.ruled.draw = False
+    composed = client.post(
+        "/api/v1/layouts", json={"doc_id": doc_id, "config": config.model_dump(mode="json")}
+    ).json()
+    deadline = time.monotonic() + 60
+    while client.get(f"/api/v1/tasks/{composed['task_id']}").json()["state"] != "done":
+        assert time.monotonic() < deadline, "timed out"
+        time.sleep(0.01)
+    layout = composed["layout_id"]
+    paths = client.get(f"/api/v1/layouts/{layout}/pages/0/paths", params={"format": "json"}).json()
+    canvas = [s["pts"] for s in paths["strokes"] if len(s["pts"]) >= 4]
+    xs = [x for pts in canvas for x in pts[0::2]]
+    ys = [y for pts in canvas for y in pts[1::2]]
+    # One column at the right edge of the page, not a line at the top
+    assert min(xs) > 0.75 * paths["width_mm"] and max(ys) - min(ys) > 3 * (max(xs) - min(xs))
+    svg = ET.fromstring(_export(client, layout, format="svg").content)
+    exported = [[float(v) for v in p.get("d")[1:].split()] for p in svg.iter(f"{SVG}path")]
+    assert len(exported) == len(canvas)
+    for got, want in zip(exported, canvas, strict=True):
+        assert got == pytest.approx(want, abs=0.006)
 
 
 def test_file_name_without_extension_or_document(client: TestClient) -> None:

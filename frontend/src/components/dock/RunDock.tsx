@@ -5,7 +5,9 @@ import { telemetryBus } from '../../stores/telemetryBus';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
-import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState } from '../../utils/machineLabels';
+import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState, machineStateLabel } from '../../utils/machineLabels';
+import { pagePenOrder } from '../../utils/pens';
+import { PenTag } from '../common/PenTag';
 import { ConfirmButton } from '../common/ConfirmButton';
 
 function formatDuration(sec: number): string {
@@ -31,6 +33,9 @@ export const RunDock: React.FC = () => {
   const jobState = useMachineStore((s) => s.jobState);
   const machineState = useMachineStore((s) => s.machineState);
   const activeJobId = useMachineStore((s) => s.activeJobId);
+  const framingKind = useMachineStore((s) => s.framingKind);
+  const workZero = useMachineStore((s) => s.workZero);
+  const jobPen = useMachineStore((s) => s.jobPen);
   const busyAction = useMachineStore((s) => s.busyAction);
   const profiles = useMachineStore((s) => s.profiles);
   const activeProfileId = useMachineStore((s) => s.activeProfileId);
@@ -53,7 +58,8 @@ export const RunDock: React.FC = () => {
   const pushToast = useViewportStore((s) => s.pushToast);
   const openPaperChangeModal = useViewportStore((s) => s.openPaperChangeModal);
 
-  const [writeScope, setWriteScope] = useState<'page' | 'all'>('all');
+  const writeScope = useViewportStore((s) => s.writeScope);
+  const setWriteScope = useViewportStore((s) => s.setWriteScope);
   const [liveProgress, setLiveProgress] = useState<JobProgressData | null>(
     () => telemetryBus.latestProgress,
   );
@@ -77,17 +83,26 @@ export const RunDock: React.FC = () => {
       bbox[2] > profile.workspace_mm.x ||
       bbox[3] > profile.workspace_mm.y);
 
+  // The steps changed: the old zero names another place. Auto-zeroing sets a new one anyway.
+  const zeroStale = workZero === 'stale';
+
   const canFrame =
+    !zeroStale &&
     (machineState === 'IDLE' || machineState === 'PAPER_CHANGE') &&
     Boolean(layout) &&
     strokeCount > 0 &&
     !isOutOfBounds;
 
   const canStart =
-    machineState === 'IDLE' && Boolean(layout) && pageCount > 0 && strokeCount > 0 && !isOutOfBounds;
+    machineState === 'IDLE' &&
+    Boolean(layout) &&
+    pageCount > 0 &&
+    strokeCount > 0 &&
+    !isOutOfBounds &&
+    (!zeroStale || profile.auto_zero_on_start);
 
   const canPause = machineState === 'RUNNING' && Boolean(activeJobId);
-  const isResumable = machineState === 'PAUSED' || machineState === 'PEN_CHANGE';
+  const isResumable = machineState === 'PAUSED';
   const canResume = isResumable && Boolean(activeJobId);
   const canPenChange = machineState === 'PAUSED' && Boolean(activeJobId);
   const canAbort = isLiveJob && Boolean(activeJobId);
@@ -103,14 +118,20 @@ export const RunDock: React.FC = () => {
           : machineState === 'ALARM' || machineState === 'ESTOPPED'
             ? '写字机已锁定，排查后解锁并重新对零'
             : machineState === 'FRAMING'
-              ? '正在沿外框试跑…'
+              ? framingKind === 'size_lines'
+                ? '正在画标准线段…'
+                : framingKind === 'pen_trial'
+                  ? '正在画试写网格…'
+                  : '正在沿外框试跑…'
               : machineState === 'JOGGING'
                 ? '正在移动…'
                 : !layout || strokeCount === 0
                   ? '这一页还没有可书写的内容'
                   : isOutOfBounds
                     ? `内容超出写字机幅面 ${profile.workspace_mm.x}×${profile.workspace_mm.y} mm`
-                    : null;
+                    : zeroStale
+                      ? '固件步数已改变，请重新「设为 0 点」'
+                      : null;
   const needsMachinePanel =
     !machinePanelOpen &&
     (machineState === 'DISCONNECTED' ||
@@ -191,6 +212,7 @@ export const RunDock: React.FC = () => {
 
   const isMultiPage = pageCount > 1;
   const hasMorePages = currentPageIndex + 1 < pageCount;
+  const penOrder = pagePenOrder(layout, currentPageIndex);
   const pct = Math.max(0, Math.min(100, liveProgress?.pct ?? 0));
 
   // The live controls sit on the left and the start button on the right, so a click
@@ -199,7 +221,18 @@ export const RunDock: React.FC = () => {
     return (
       <footer className="run-dock is-live" aria-label="书写控制">
         <div className="dock-actions">
-          {isResumable ? (
+          {machineState === 'PEN_CHANGE' ? (
+            // The machine stops for a pen by itself: a click aimed at "pause" in that moment must
+            // not go on writing with the old pen. Only the pen-change dialog confirms the pen.
+            <button
+              type="button"
+              className="btn btn-lg"
+              disabled
+              title="换好笔后，在上方的换笔窗口中确认"
+            >
+              <PenLine size={15} /> 等待换笔
+            </button>
+          ) : isResumable ? (
             <button
               type="button"
               className="btn btn-lg btn-primary"
@@ -234,7 +267,7 @@ export const RunDock: React.FC = () => {
               </button>
               <button
                 type="button"
-                className="btn btn-lg btn-cyan"
+                className="btn btn-lg"
                 disabled={!canFrame || busyAction === 'frame'}
                 title="抬笔沿当前页外框走一圈"
                 onClick={handleFrame}
@@ -272,6 +305,7 @@ export const RunDock: React.FC = () => {
                 ? MACHINE_STATE_LABEL.HOLDING
                 : JOB_STATE_LABEL[jobState ?? 'STREAMING']}
             </span>
+            {jobPen && <PenTag pen={jobPen} />}
             {isMultiPage && (
               <span>
                 第 <strong>{(liveProgress?.page_index ?? currentPageIndex) + 1}</strong>/{pageCount} 页
@@ -379,6 +413,15 @@ export const RunDock: React.FC = () => {
           </div>
         )}
 
+        {penOrder.length > 0 && (
+          <div className="dock-hint dock-pens">
+            <span>
+              先装 <PenTag pen={penOrder[0]} /> 笔
+            </span>
+            {penOrder.length > 1 && <span>本页顺序：{penOrder.map((p) => p.name).join(' → ')}</span>}
+          </div>
+        )}
+
         {isMultiPage && (
           <select
             className="dock-scope"
@@ -398,14 +441,14 @@ export const RunDock: React.FC = () => {
 
         <button
           type="button"
-          className="btn btn-lg btn-cyan"
+          className="btn btn-lg"
           disabled={!canFrame || busyAction === 'frame'}
           title={
             isOutOfBounds
               ? '外框超出写字机幅面，已拦截'
               : machineState === 'IDLE'
                 ? '抬笔沿当前页外框走一圈，确认纸张位置'
-                : `当前状态（${MACHINE_STATE_LABEL[machineState]}）不能试跑外框`
+                : `当前状态（${machineStateLabel(machineState, framingKind)}）不能试跑外框`
           }
           onClick={handleFrame}
         >
@@ -418,7 +461,7 @@ export const RunDock: React.FC = () => {
           disabled={!canStart || busyAction === 'startJob'}
           title={
             machineState !== 'IDLE'
-              ? `写字机就绪后才能开始书写（当前：${MACHINE_STATE_LABEL[machineState]}）`
+              ? `写字机就绪后才能开始书写（当前：${machineStateLabel(machineState, framingKind)}）`
               : isOutOfBounds
                 ? '内容超出写字机幅面'
                 : '让写字机开始书写'

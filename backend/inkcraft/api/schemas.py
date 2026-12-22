@@ -5,7 +5,8 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, WithJsonSchema, model_validator
+from pydantic_core import PydanticCustomError
 
 
 class ContractModel(BaseModel):
@@ -113,6 +114,8 @@ class RuledConfig(ContractModel):
 
 
 class TextConfig(ContractModel):
+    # Vertical text runs top to bottom in columns from right to left (reflow mode only).
+    writing_direction: Literal["horizontal", "vertical"] = "horizontal"
     font_size_mm: float = Field(default=6.0, ge=1.5, le=40.0)
     char_scale_x: float = Field(default=1.0, ge=0.5, le=2.0)
     char_scale_y: float = Field(default=1.0, ge=0.5, le=2.0)
@@ -221,6 +224,7 @@ class WritingRegion(ContractModel):
     writer_id: str | None = None
     neatness: float | None = Field(default=None, ge=0.0, le=1.0)
     enabled: bool = True
+    pen_id: str | None = None  # wins over the per-content rules of InkConfig
 
 
 class PageRuleOverride(ContractModel):
@@ -270,6 +274,42 @@ class WriterMixEntry(ContractModel):
     weight: float = Field(default=1.0, ge=0.0, le=1000.0)
 
 
+class InkPen(ContractModel):
+    pen_id: str = Field(min_length=1, max_length=40)
+    name: str = Field(default="", max_length=20)
+    color: str = Field(default="#1A1A1A", pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
+def _default_pens() -> list[InkPen]:
+    return [
+        InkPen(pen_id="black", name="黑色", color="#1A1A1A"),
+        InkPen(pen_id="red", name="红色", color="#C62828"),
+        InkPen(pen_id="blue", name="蓝色", color="#1D4ED8"),
+    ]
+
+
+class InkConfig(ContractModel):
+    """Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen."""
+
+    enabled: bool = False
+    pens: list[InkPen] = Field(default_factory=_default_pens, min_length=1, max_length=6)
+    text_pen: str = ""
+    heading_pen: str = ""
+    formula_pen: str = ""
+    table_line_pen: str = ""
+    chart_pen: str = ""
+    caption_pen: str = ""
+    ruled_pen: str = ""
+
+    @model_validator(mode="after")
+    def _pen_ids_are_unique(self) -> InkConfig:
+        ids = [p.pen_id for p in self.pens]
+        if len(set(ids)) != len(ids):
+            # A plain ValueError could not be put into the JSON of the 422 response.
+            raise PydanticCustomError("duplicate_pen_id", "pen_id 不能重复")
+        return self
+
+
 class LayoutConfig(ContractModel):
     preset_id: str | None = None
     mode: Literal["reflow", "overlay"] = "reflow"
@@ -287,6 +327,7 @@ class LayoutConfig(ContractModel):
     # When non-empty, each character of body text is drawn by a writer picked by
     # weight (only applies where no page/region writer override is set).
     writer_mix: list[WriterMixEntry] = Field(default_factory=list)
+    ink: InkConfig = Field(default_factory=InkConfig)
 
 
 class LayoutPreset(ContractModel):
@@ -376,6 +417,8 @@ class MachineProfile(ContractModel):
     end_gcode: str = ""  # extra lines before parking
     macros: list[MachineMacro] = Field(default_factory=list, max_length=8)
     grbl_expected: dict[str, float] = Field(default_factory=dict)  # "$100": 80.0 ...
+    # Firmware steps before the last size calibration, so that it can be undone.
+    previous_steps: dict[str, float] = Field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -388,6 +431,7 @@ class StrokeItem(ContractModel):
     kind: StrokeKind = "text"
     reversible: bool = False
     pts: list[float]  # flat [x0, y0, x1, y1, ...] in mm
+    pen: int = 0  # index into LayoutConfig.ink.pens
 
 
 class PageStats(ContractModel):
@@ -442,6 +486,13 @@ class ComposedPage(ContractModel):
     placed_blocks: list[PlacedBlockBox] = Field(default_factory=list)
 
 
+class PagePenRun(ContractModel):
+    """Consecutive strokes of a page drawn with one pen, in writing order."""
+
+    pen: int
+    strokes: int
+
+
 class LayoutPageSummary(ContractModel):
     page_index: int
     width_mm: float
@@ -455,6 +506,7 @@ class LayoutPageSummary(ContractModel):
     background_opacity: float = 0.72
     writer_id: str | None = None
     placed_blocks: list[PlacedBlockBox] = Field(default_factory=list)
+    pen_runs: list[PagePenRun] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -551,6 +603,34 @@ class UpdateSettings(ContractModel):
     show_notes: bool = True
 
 
+class AiSettingsRequest(ContractModel):
+    """Which language model writes, and where it is reached."""
+
+    protocol: Literal["openai", "anthropic"]
+    base_url: str = Field(min_length=1, max_length=300)
+    model: str = Field(min_length=1, max_length=200)
+    # Includes the reasoning of models that think first
+    max_output_tokens: int = Field(ge=256, le=65536)
+    # Only sent to store a new key; leave it out to keep the stored one
+    api_key: SecretStr | None = Field(default=None, max_length=1000, json_schema_extra={"writeOnly": True})
+
+
+class AiConsentRequest(ContractModel):
+    accepted: bool
+    # The address shown to the user; refused if it is no longer the one in the settings
+    request_url: str = Field(max_length=400)
+
+
+class AiGenerateRequest(ContractModel):
+    action: Literal["draft", "rewrite", "polish", "expand", "shorten", "continue", "proofread", "custom"]
+    # The part of the manuscript to work on; empty for a draft
+    text: str = Field(default="", max_length=200_000)
+    instruction: str = Field(default="", max_length=20_000)
+    # What the user sees next to the button; refused if the settings have changed since
+    request_url: str = Field(max_length=400)
+    model: str = Field(max_length=200)
+
+
 class CreateHandoffRequest(ContractModel):
     layout_id: str
     note: str = Field(default="", max_length=200)
@@ -608,6 +688,42 @@ class RawCommandRequest(ContractModel):
 class FrameCheckRequest(ContractModel):
     layout_id: str
     page_index: int = 0
+
+
+class DrawSizeLinesRequest(ContractModel):
+    """Lengths default to the longest round value that fits; the paper starts at the work zero."""
+
+    horizontal_mm: float | None = Field(default=None, ge=50.0, le=2000.0)
+    vertical_mm: float | None = Field(default=None, ge=50.0, le=2000.0)
+    paper_width_mm: float = Field(default=210.0, ge=50.0, le=2000.0)
+    paper_height_mm: float = Field(default=297.0, ge=50.0, le=2000.0)
+
+
+class SizeMeasurementRequest(ContractModel):
+    """Ruler readings of the lines drawn last; a direction left out keeps its steps."""
+
+    horizontal_mm: float | None = Field(default=None, gt=0.0, le=5000.0)
+    vertical_mm: float | None = Field(default=None, gt=0.0, le=5000.0)
+
+
+class DrawPenTrialRequest(ContractModel):
+    level_step: float | None = Field(default=None, gt=0.0)
+
+
+class ApplyPenTrialRequest(ContractModel):
+    """The best cell of the grid drawn last (0-based row and column)."""
+
+    level_index: int = Field(ge=0)
+    feed_index: int = Field(ge=0)
+
+
+class AlignmentMarkRequest(ContractModel):
+    """A point of the page (mm, from its top-left corner) the pen has been moved onto."""
+
+    x_mm: float
+    y_mm: float
+    page_width_mm: float = Field(ge=50.0, le=2000.0)
+    page_height_mm: float = Field(ge=50.0, le=2000.0)
 
 
 class CreateJobRequest(ContractModel):

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Feather,
   FileText,
+  History,
   Moon,
   NotebookPen,
   Settings2,
@@ -66,6 +67,15 @@ export const NavRail: React.FC = () => {
       </div>
 
       <div className="rail-group rail-bottom">
+        <button
+          type="button"
+          className="rail-btn"
+          title="书写历史：写过什么、用时，也可重写 (Alt+4)"
+          onClick={() => openModal('history')}
+        >
+          <History size={18} strokeWidth={1.8} />
+          <span>历史</span>
+        </button>
         <button
           type="button"
           className={`rail-btn ${serialDrawerOpen ? 'active' : ''}`}

@@ -12,6 +12,7 @@ from fastapi import APIRouter, Path as PathParam, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from inkcraft.api.downloads import attachment_header
+from inkcraft.api.job_history import REGIONS_ONLY_DOC_ID, REGIONS_ONLY_NAME, REGIONS_ONLY_SHA
 from inkcraft.api.responses import (
     DeletedResponse,
     LayoutDefaultsResponse,
@@ -32,6 +33,7 @@ from inkcraft.api.schemas import (
     LayoutPreset,
     MarginsMM,
     MathPreviewRequest,
+    OptimizeConfig,
     OverlayConfig,
     PageConfig,
     PageRuleOverride,
@@ -42,6 +44,7 @@ from inkcraft.api.schemas import (
 )
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.docparse.docir import DocIR
+from inkcraft.gcode.pens import layout_pens
 from inkcraft.layout.vector_export import Underlay, background_rect_mm, export_pdf, export_svg
 
 router = APIRouter()
@@ -212,6 +215,45 @@ def _builtin_presets() -> list[LayoutPreset]:
                 ),
             ),
         ),
+        # Letter paper: the margins hold a whole number of rules, which the preview draws.
+        LayoutPreset(
+            preset_id="letter_vertical",
+            name="竖排信笺",
+            category="letter",
+            description="文字从上到下、列从右到左，写在 12mm 竖向界栏之间；格线只在预览中显示，可另选由写字机画出",
+            tags=["竖排", "12mm 界栏", "信笺"],
+            config=LayoutConfig(
+                preset_id="letter_vertical",
+                page=PageConfig(margins_mm=MarginsMM(top=28.0, right=21.0, bottom=25.0, left=21.0)),
+                text=TextConfig(
+                    writing_direction="vertical",
+                    font_size_mm=7.0,
+                    line_spacing=1.5,
+                    char_spacing=0.08,
+                    paragraph_spacing_mm=0.0,
+                    ruled=RuledConfig(style="lines", pitch_mm=12.0, draw=False),
+                ),
+                optimize=OptimizeConfig(travel="greedy_2opt"),
+            ),
+        ),
+        LayoutPreset(
+            preset_id="letter_horizontal",
+            name="横排信笺",
+            category="letter",
+            description="文字写在 10mm 横线之间；格线只在预览中显示，可另选由写字机画出",
+            tags=["横排", "10mm 横线", "信笺"],
+            config=LayoutConfig(
+                preset_id="letter_horizontal",
+                page=PageConfig(margins_mm=MarginsMM(top=32.0, right=22.0, bottom=25.0, left=22.0)),
+                text=TextConfig(
+                    font_size_mm=6.0,
+                    line_spacing=1.25,
+                    paragraph_spacing_mm=0.0,
+                    ruled=RuledConfig(style="lines", pitch_mm=10.0, draw=False),
+                ),
+                optimize=OptimizeConfig(travel="greedy_2opt"),
+            ),
+        ),
         LayoutPreset(
             preset_id="overlay_exam",
             name="试卷 / 表格原版套打",
@@ -303,15 +345,15 @@ async def create_layout(
     request: Request,
 ) -> JSONResponse:
     ctx: AppContext = request.app.state.ctx
-    if not body.doc_id or body.doc_id == "__regions_only__":
+    if not body.doc_id or body.doc_id == REGIONS_ONLY_DOC_ID:
         from inkcraft.docparse.docir import DocIR, DocPageInfo, DocSource
 
         doc = DocIR(
-            doc_id="__regions_only__",
+            doc_id=REGIONS_ONLY_DOC_ID,
             source=DocSource(
                 type="text",
-                filename="自定义区域与字段",
-                sha256="regions_only_v1",
+                filename=REGIONS_ONLY_NAME,
+                sha256=REGIONS_ONLY_SHA,
                 parser="regions-only",
             ),
             pages=[
@@ -335,34 +377,7 @@ async def create_layout(
         raise ApiError(404, "WRITER_NOT_FOUND", f"未找到书写者: {body.writer_id}")
 
     resolved_writer_id = reader.meta.writer_id if reader is not None else "builtin"
-    writer_sha = reader.meta.content_sha256 if reader is not None else "builtin"
-
-    extra_writer_ids: set[str] = set()
-    rules = body.config.page_rules
-    for ov in (rules.uniform, rules.first_page, rules.rest_pages, rules.odd_pages, rules.even_pages):
-        if ov.writer_id:
-            extra_writer_ids.add(ov.writer_id)
-    for ov in rules.custom_pages.values():
-        if ov.writer_id:
-            extra_writer_ids.add(ov.writer_id)
-    for reg in body.config.regions:
-        if reg.enabled and reg.writer_id:
-            extra_writer_ids.add(reg.writer_id)
-
-    extra_writer_shas: dict[str, str] = {}
-    for wid in sorted(extra_writer_ids):
-        extra_reader = ctx.writers.get(wid)
-        if extra_reader is not None:
-            extra_writer_shas[wid] = extra_reader.meta.content_sha256
-
-    cache_key = ctx.compute_layout_cache_key(
-        doc.doc_id,
-        doc.source.sha256,
-        resolved_writer_id,
-        writer_sha,
-        body.config,
-        extra_writer_shas=extra_writer_shas or None,
-    )
+    cache_key = ctx.layout_cache_key_for(doc.doc_id, doc.source.sha256, reader, body.config)
 
     cached = ctx.db.find_layout_by_cache_key(cache_key)
     if cached is not None:
@@ -526,8 +541,10 @@ async def get_layout_page_gcode(
         profile,
         validate_bounds=False,
     )
+    layout = ctx.db.get_layout(layout_id)
+    pens = layout_pens(layout["config"]) if layout else []
     return PlainTextResponse(
-        content=compiled.to_text(),
+        content=compiled.to_download_text([p["color"] for p in pens]),
         headers={
             "Content-Disposition": f'attachment; filename="{layout_id}_p{page_index}.gcode"'
         },
@@ -579,6 +596,8 @@ def _render_export(
         name = Path(name).stem
     name = name or layout_id
 
+    pen_colors = [p["color"] for p in layout_pens(row["config"])]
+
     def load(index: int) -> tuple[ComposedPage, Underlay | None]:
         page = ctx.load_composed_page(layout_id, index)
         if page is None:
@@ -588,11 +607,11 @@ def _render_export(
     if fmt == "svg":
         index = page_index or 0
         page, sheet = load(index)
-        return export_svg(page, sheet, ink=ink, title=name), f"{name}_第{index + 1}页.svg"
-    if page_index is not None:
-        return export_pdf([load(page_index)], ink=ink, title=name), f"{name}_第{page_index + 1}页.pdf"
-    pages = (load(i) for i in range(row["page_count"]))
-    return export_pdf(pages, ink=ink, title=name), f"{name}.pdf"
+        data = export_svg(page, sheet, ink=ink, title=name, pen_colors=pen_colors)
+        return data, f"{name}_第{index + 1}页.svg"
+    indexes = range(row["page_count"]) if page_index is None else [page_index]
+    data = export_pdf((load(i) for i in indexes), ink=ink, title=name, pen_colors=pen_colors)
+    return data, f"{name}.pdf" if page_index is None else f"{name}_第{page_index + 1}页.pdf"
 
 
 @router.get(
@@ -615,7 +634,11 @@ async def export_layout(
     page_index: int | None = Query(
         default=None, ge=0, description="Omitted: every page (PDF) or the first page (SVG)"
     ),
-    ink: str = Query(default="#1B365D", pattern=r"^#[0-9A-Fa-f]{6}$"),
+    ink: str = Query(
+        default="#1B365D",
+        pattern=r"^#[0-9A-Fa-f]{6}$",
+        description="Multi-colour layouts use the colours of their pens instead",
+    ),
     underlay: bool = Query(default=False),
 ) -> Response:
     """Download the composed handwriting as a vector file at its physical size."""

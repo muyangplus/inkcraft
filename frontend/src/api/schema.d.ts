@@ -1072,7 +1072,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/jobs": {
+    "/api/v1/machine/alignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Alignment
+         * @description Recorded marks, what they give, and the alignment in force.
+         */
+        get: operations["get_alignment_api_v1_machine_alignment_get"];
+        put?: never;
+        post?: never;
+        /** Clear Alignment */
+        delete: operations["clear_alignment_api_v1_machine_alignment_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/alignment/marks/{index}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1080,6 +1101,190 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Record Mark
+         * @description The pen stands on this page point now: record where that is (index 0 or 1), then lift it.
+         */
+        put: operations["record_mark_api_v1_machine_alignment_marks__index__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/alignment/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Alignment
+         * @description Use the result of the two marks until the work zero changes or it is cleared.
+         */
+        post: operations["confirm_alignment_api_v1_machine_alignment_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calibration
+         * @description What can be drawn on this machine and paper, and what has been drawn.
+         */
+        get: operations["get_calibration_api_v1_machine_calibration_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Size Lines
+         * @description Draw one line along each machine axis. The pen must be zeroed on the paper corner.
+         */
+        post: operations["draw_size_lines_api_v1_machine_calibration_size_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Steps
+         * @description Old and new steps for the measured lengths. Writes nothing.
+         */
+        post: operations["preview_steps_api_v1_machine_calibration_size_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Steps
+         * @description Write the corrected steps to the firmware. The work zero has to be set again afterwards.
+         */
+        post: operations["apply_steps_api_v1_machine_calibration_size_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Steps
+         * @description Undo the last size calibration.
+         */
+        post: operations["restore_steps_api_v1_machine_calibration_size_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/pen/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Pen Trial
+         * @description Draw the grid of pen pressures and speeds. The pen must be zeroed on the paper corner.
+         */
+        post: operations["draw_pen_trial_api_v1_machine_calibration_pen_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/pen/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Pen Trial
+         * @description Save the pen pressure and speed of the chosen cell in the active profile.
+         */
+        post: operations["apply_pen_trial_api_v1_machine_calibration_pen_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Jobs
+         * @description Everything written so far, newest first.
+         */
+        get: operations["list_jobs_api_v1_jobs_get"];
         put?: never;
         /** Create Job */
         post: operations["create_job_api_v1_jobs_post"];
@@ -1125,6 +1330,26 @@ export interface paths {
          *     The sheet must not have moved and the operator must have re-zeroed on its corner.
          */
         post: operations["recover_job_api_v1_jobs__job_id__recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Job Rewrite
+         * @description What to load into the workbench to write a past job again. Starts nothing.
+         */
+        get: operations["get_job_rewrite_api_v1_jobs__job_id__rewrite_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1391,6 +1616,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ai Settings */
+        get: operations["get_ai_settings_api_v1_ai_settings_get"];
+        /**
+         * Put Ai Settings
+         * @description Changing the protocol or the address deletes the stored key and asks for consent again.
+         */
+        put: operations["put_ai_settings_api_v1_ai_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Ai Key */
+        delete: operations["delete_ai_key_api_v1_ai_key_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Ai Consent
+         * @description Record or withdraw the user's agreement to send text to the provider.
+         */
+        put: operations["put_ai_consent_api_v1_ai_consent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Text
+         * @description Write or revise text. Nothing is stored; closing the connection cancels the request upstream.
+         */
+        post: operations["generate_text_api_v1_ai_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1403,6 +1706,170 @@ export interface components {
         /** ActiveWriterResponse */
         ActiveWriterResponse: {
             writer: components["schemas"]["HwFontMeta"] | null;
+        };
+        /** AiConsentRequest */
+        AiConsentRequest: {
+            /** Accepted */
+            accepted: boolean;
+            /** Request Url */
+            request_url: string;
+        };
+        /** AiGenerateRequest */
+        AiGenerateRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "draft" | "rewrite" | "polish" | "expand" | "shorten" | "continue" | "proofread" | "custom";
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /**
+             * Instruction
+             * @default
+             */
+            instruction?: string;
+            /** Request Url */
+            request_url: string;
+            /** Model */
+            model: string;
+        };
+        /** AiPreset */
+        AiPreset: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "openai" | "anthropic";
+            /** Base Url */
+            base_url: string;
+        };
+        /**
+         * AiSettingsRequest
+         * @description Which language model writes, and where it is reached.
+         */
+        AiSettingsRequest: {
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "openai" | "anthropic";
+            /** Base Url */
+            base_url: string;
+            /** Model */
+            model: string;
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /** Api Key */
+            api_key?: string | null;
+        };
+        /**
+         * AiSettingsResponse
+         * @description The key itself, or a part of it, is never returned.
+         */
+        AiSettingsResponse: {
+            /** Protocol */
+            protocol: ("openai" | "anthropic") | null;
+            /** Base Url */
+            base_url: string;
+            /** Model */
+            model: string;
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /** Request Url */
+            request_url: string | null;
+            /** Is Local */
+            is_local: boolean;
+            /** Has Key */
+            has_key: boolean;
+            /** Key Required */
+            key_required: boolean;
+            /** Key Is Private */
+            key_is_private: boolean | null;
+            /** Confirmed */
+            confirmed: boolean;
+            /** Ready */
+            ready: boolean;
+            /** Presets */
+            presets: components["schemas"]["AiPreset"][];
+        };
+        /**
+         * AiStreamEvent
+         * @description One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one.
+         */
+        AiStreamEvent: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "thinking" | "delta" | "done" | "error";
+            /** Text */
+            text?: string | null;
+            /** Reason */
+            reason?: ("complete" | "truncated" | "filtered") | null;
+            /** Code */
+            code?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Detail */
+            detail?: string | null;
+        };
+        /**
+         * AlignmentMarkRequest
+         * @description A point of the page (mm, from its top-left corner) the pen has been moved onto.
+         */
+        AlignmentMarkRequest: {
+            /** X Mm */
+            x_mm: number;
+            /** Y Mm */
+            y_mm: number;
+            /** Page Width Mm */
+            page_width_mm: number;
+            /** Page Height Mm */
+            page_height_mm: number;
+        };
+        /** AlignmentMarkResponse */
+        AlignmentMarkResponse: {
+            /** Index */
+            index: number;
+            page: components["schemas"]["Vec2-Output"];
+            machine: components["schemas"]["Vec2-Output"];
+        };
+        /**
+         * AlignmentResponse
+         * @description ``result`` or ``error`` is set once both marks are recorded; ``active`` is what is in force.
+         */
+        AlignmentResponse: {
+            /** Marks */
+            marks: components["schemas"]["AlignmentMarkResponse"][];
+            page_mm: components["schemas"]["Vec2-Output"] | null;
+            result: components["schemas"]["AlignmentResult"] | null;
+            /** Error */
+            error: string | null;
+            active: components["schemas"]["AlignmentResult"] | null;
+        };
+        /** AlignmentResult */
+        AlignmentResult: {
+            page_mm: components["schemas"]["Vec2-Output"];
+            offset_mm: components["schemas"]["Vec2-Output"];
+            /** Rotation Deg */
+            rotation_deg: number;
+            /** Turned Deg */
+            turned_deg: number;
+            /** Page Distance Mm */
+            page_distance_mm: number;
+            /** Measured Distance Mm */
+            measured_distance_mm: number;
+            /** Residual Mm */
+            residual_mm: number;
+            /** Needs Size Calibration */
+            needs_size_calibration: boolean;
         };
         /** ApiErrorBody */
         ApiErrorBody: {
@@ -1441,6 +1908,16 @@ export interface components {
             updated_count: number;
             /** Image Render Mode */
             image_render_mode: "inherit" | ("major_outline" | "outline" | "hatch" | "crosshatch" | "sketch" | "skip");
+        };
+        /**
+         * ApplyPenTrialRequest
+         * @description The best cell of the grid drawn last (0-based row and column).
+         */
+        ApplyPenTrialRequest: {
+            /** Level Index */
+            level_index: number;
+            /** Feed Index */
+            feed_index: number;
         };
         /** BackgroundResponse */
         BackgroundResponse: {
@@ -1652,6 +2129,37 @@ export interface components {
              * @constant
              */
             t: "break";
+        };
+        /**
+         * CalibrationAxis
+         * @description One size line: which firmware setting scales it and how long it may be.
+         */
+        CalibrationAxis: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "$100" | "$101";
+            /** Steps */
+            steps: number | null;
+            /** Default Mm */
+            default_mm: number;
+            /** Max Mm */
+            max_mm: number;
+        };
+        /** CalibrationResponse */
+        CalibrationResponse: {
+            horizontal: components["schemas"]["CalibrationAxis"];
+            vertical: components["schemas"]["CalibrationAxis"];
+            drawn_lines: components["schemas"]["SizeLines"] | null;
+            /** Previous Steps */
+            previous_steps: {
+                [key: string]: number;
+            };
+            pen_plan: components["schemas"]["PenTrialGrid"] | null;
+            /** Pen Plan Error */
+            pen_plan_error: string | null;
+            drawn_pen_trial: components["schemas"]["PenTrialGrid"] | null;
         };
         /** ChangelogResponse */
         ChangelogResponse: {
@@ -2168,6 +2676,31 @@ export interface components {
             /** Documents */
             documents: components["schemas"]["DocumentListItem"][];
         };
+        /** DrawPenTrialRequest */
+        DrawPenTrialRequest: {
+            /** Level Step */
+            level_step?: number | null;
+        };
+        /**
+         * DrawSizeLinesRequest
+         * @description Lengths default to the longest round value that fits; the paper starts at the work zero.
+         */
+        DrawSizeLinesRequest: {
+            /** Horizontal Mm */
+            horizontal_mm?: number | null;
+            /** Vertical Mm */
+            vertical_mm?: number | null;
+            /**
+             * Paper Width Mm
+             * @default 210
+             */
+            paper_width_mm?: number;
+            /**
+             * Paper Height Mm
+             * @default 297
+             */
+            paper_height_mm?: number;
+        };
         /** FallbackConfig */
         "FallbackConfig-Input": {
             /**
@@ -2614,6 +3147,132 @@ export interface components {
             /** Block End */
             block_end?: number | null;
         };
+        /**
+         * InkConfig
+         * @description Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen.
+         */
+        "InkConfig-Input": {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled?: boolean;
+            /** Pens */
+            pens?: components["schemas"]["InkPen-Input"][];
+            /**
+             * Text Pen
+             * @default
+             */
+            text_pen?: string;
+            /**
+             * Heading Pen
+             * @default
+             */
+            heading_pen?: string;
+            /**
+             * Formula Pen
+             * @default
+             */
+            formula_pen?: string;
+            /**
+             * Table Line Pen
+             * @default
+             */
+            table_line_pen?: string;
+            /**
+             * Chart Pen
+             * @default
+             */
+            chart_pen?: string;
+            /**
+             * Caption Pen
+             * @default
+             */
+            caption_pen?: string;
+            /**
+             * Ruled Pen
+             * @default
+             */
+            ruled_pen?: string;
+        };
+        /**
+         * InkConfig
+         * @description Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen.
+         */
+        "InkConfig-Output": {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Pens */
+            pens: components["schemas"]["InkPen-Output"][];
+            /**
+             * Text Pen
+             * @default
+             */
+            text_pen: string;
+            /**
+             * Heading Pen
+             * @default
+             */
+            heading_pen: string;
+            /**
+             * Formula Pen
+             * @default
+             */
+            formula_pen: string;
+            /**
+             * Table Line Pen
+             * @default
+             */
+            table_line_pen: string;
+            /**
+             * Chart Pen
+             * @default
+             */
+            chart_pen: string;
+            /**
+             * Caption Pen
+             * @default
+             */
+            caption_pen: string;
+            /**
+             * Ruled Pen
+             * @default
+             */
+            ruled_pen: string;
+        };
+        /** InkPen */
+        "InkPen-Input": {
+            /** Pen Id */
+            pen_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Color
+             * @default #1A1A1A
+             */
+            color?: string;
+        };
+        /** InkPen */
+        "InkPen-Output": {
+            /** Pen Id */
+            pen_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Color
+             * @default #1A1A1A
+             */
+            color: string;
+        };
         /** JobControlResponse */
         JobControlResponse: {
             job_state: components["schemas"]["JobState"];
@@ -2633,6 +3292,80 @@ export interface components {
             /** Next Page Index */
             next_page_index?: number | null;
             progress: components["schemas"]["JobProgressData"] | null;
+            pen?: components["schemas"]["JobPen"] | null;
+            /**
+             * Pen Change
+             * @default false
+             */
+            pen_change?: boolean;
+        };
+        /**
+         * JobHistoryItem
+         * @description One past or running job. Fields that older versions did not record are null.
+         */
+        JobHistoryItem: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "completed" | "aborted" | "failed" | "interrupted";
+            /** End Reason */
+            end_reason: string | null;
+            /** Document Name */
+            document_name: string | null;
+            /** Writer Name */
+            writer_name: string | null;
+            /** Page Indices */
+            page_indices: number[];
+            /** Layout Page Count */
+            layout_page_count: number | null;
+            /** Pages Done */
+            pages_done: number;
+            stopped_at: components["schemas"]["JobStopPoint"] | null;
+            /** Started At */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Duration S */
+            duration_s: number | null;
+            /** Recovered From */
+            recovered_from: string | null;
+            /** Continued By */
+            continued_by: string | null;
+            /** Rewrite Blocker */
+            rewrite_blocker: string | null;
+        };
+        /** JobHistoryResponse */
+        JobHistoryResponse: {
+            /** Jobs */
+            jobs: components["schemas"]["JobHistoryItem"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * JobPen
+         * @description A pen of a multi-colour layout; ``index`` is its place in ``LayoutConfig.ink.pens``.
+         */
+        JobPen: {
+            /** Index */
+            index: number;
+            /** Pen Id */
+            pen_id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+        };
+        /**
+         * JobPenRun
+         * @description ``pen`` draws the strokes from ``first_stroke`` up to the next run.
+         */
+        JobPenRun: {
+            /** First Stroke */
+            first_stroke: number;
+            pen: components["schemas"]["JobPen"];
         };
         /**
          * JobProgressData
@@ -2670,6 +3403,21 @@ export interface components {
             /** Travel Mm */
             travel_mm: number;
         };
+        /** JobRewriteResponse */
+        JobRewriteResponse: {
+            /** Job Id */
+            job_id: string;
+            /** Layout Id */
+            layout_id: string;
+            /** Doc Id */
+            doc_id: string | null;
+            /** Document Name */
+            document_name: string | null;
+            /** Page Indices */
+            page_indices: number[];
+            /** Source Changed */
+            source_changed: boolean;
+        };
         /** JobStartedResponse */
         JobStartedResponse: {
             /** Job Id */
@@ -2684,6 +3432,18 @@ export interface components {
         /** JobStateResponse */
         JobStateResponse: {
             job_state: components["schemas"]["JobState"];
+        };
+        /**
+         * JobStopPoint
+         * @description Where the pen stopped, 0-based.
+         */
+        JobStopPoint: {
+            /** Page Index */
+            page_index: number;
+            /** Stroke Index */
+            stroke_index: number;
+            /** Stroke Total */
+            stroke_total: number | null;
         };
         /** JogRequest */
         JogRequest: {
@@ -2742,6 +3502,7 @@ export interface components {
             regions?: components["schemas"]["WritingRegion-Input"][];
             /** Writer Mix */
             writer_mix?: components["schemas"]["WriterMixEntry-Input"][];
+            ink?: components["schemas"]["InkConfig-Input"];
         };
         /** LayoutConfig */
         "LayoutConfig-Output": {
@@ -2767,6 +3528,7 @@ export interface components {
             regions: components["schemas"]["WritingRegion-Output"][];
             /** Writer Mix */
             writer_mix: components["schemas"]["WriterMixEntry-Output"][];
+            ink: components["schemas"]["InkConfig-Output"];
         };
         /** LayoutDefaultsResponse */
         LayoutDefaultsResponse: {
@@ -2839,6 +3601,8 @@ export interface components {
             writer_id: string | null;
             /** Placed Blocks */
             placed_blocks: components["schemas"]["PlacedBlockBox"][];
+            /** Pen Runs */
+            pen_runs: components["schemas"]["PagePenRun"][];
         };
         /** LayoutPreset */
         "LayoutPreset-Input": {
@@ -3099,6 +3863,10 @@ export interface components {
             grbl_expected?: {
                 [key: string]: number;
             };
+            /** Previous Steps */
+            previous_steps?: {
+                [key: string]: number;
+            };
         };
         /**
          * MachineProfile
@@ -3244,6 +4012,10 @@ export interface components {
             grbl_expected: {
                 [key: string]: number;
             };
+            /** Previous Steps */
+            previous_steps: {
+                [key: string]: number;
+            };
         };
         /** MachineProfileResponse */
         MachineProfileResponse: {
@@ -3292,6 +4064,17 @@ export interface components {
             report_inches: boolean;
             /** Grbl Version */
             grbl_version: string;
+            /**
+             * Work Zero
+             * @enum {string}
+             */
+            work_zero: "unknown" | "set" | "stale";
+            /** Aligned */
+            aligned: boolean;
+            /** Alignment Marks */
+            alignment_marks: number;
+            /** Framing Kind */
+            framing_kind: ("frame" | "size_lines" | "pen_trial") | null;
         };
         /** MacroRunResponse */
         MacroRunResponse: {
@@ -3729,6 +4512,16 @@ export interface components {
             strokes: components["schemas"]["StrokeItem"][];
             stats: components["schemas"]["PageStats"];
         };
+        /**
+         * PagePenRun
+         * @description Consecutive strokes of a page drawn with one pen, in writing order.
+         */
+        PagePenRun: {
+            /** Pen */
+            pen: number;
+            /** Strokes */
+            strokes: number;
+        };
         /** PageRuleOverride */
         "PageRuleOverride-Input": {
             /**
@@ -4061,6 +4854,31 @@ export interface components {
              */
             pen: "up" | "down";
         };
+        /**
+         * PenTrialGrid
+         * @description Rows are ``levels`` (lightest first), columns are ``feeds`` (slowest first).
+         */
+        PenTrialGrid: {
+            /**
+             * Setting
+             * @enum {string}
+             */
+            setting: "z_down_mm" | "servo_down" | "laser_power";
+            /** Levels */
+            levels: number[];
+            /** Feeds */
+            feeds: number[];
+            /** Current Level */
+            current_level: number;
+            /** Current Feed */
+            current_feed: number;
+            /** Level Step */
+            level_step: number;
+            /** Level Step Max */
+            level_step_max: number;
+            /** Note */
+            note: string | null;
+        };
         /** PerturbConfig */
         "PerturbConfig-Input": {
             /**
@@ -4252,6 +5070,11 @@ export interface components {
             remaining_pages: number[];
             /** Interrupted At */
             interrupted_at: string;
+            /** Aligned */
+            aligned: boolean;
+            pen?: components["schemas"]["JobPen"] | null;
+            /** Pen Runs */
+            pen_runs?: components["schemas"]["JobPenRun"][];
         };
         /** ReleaseNotes */
         ReleaseNotes: {
@@ -4341,6 +5164,63 @@ export interface components {
             /** Active Writer Id */
             active_writer_id: string;
         };
+        /** SizeLines */
+        SizeLines: {
+            /** Horizontal Mm */
+            horizontal_mm: number;
+            /** Vertical Mm */
+            vertical_mm: number;
+        };
+        /**
+         * SizeMeasurementRequest
+         * @description Ruler readings of the lines drawn last; a direction left out keeps its steps.
+         */
+        SizeMeasurementRequest: {
+            /** Horizontal Mm */
+            horizontal_mm?: number | null;
+            /** Vertical Mm */
+            vertical_mm?: number | null;
+        };
+        /** StepCorrection */
+        StepCorrection: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "horizontal" | "vertical";
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "$100" | "$101";
+            /** Commanded Mm */
+            commanded_mm: number;
+            /** Measured Mm */
+            measured_mm: number;
+            /** Error Mm */
+            error_mm: number;
+            /** Error Pct */
+            error_pct: number;
+            /** Old Steps */
+            old_steps: number;
+            /** New Steps */
+            new_steps: number;
+            /** Needed */
+            needed: boolean;
+        };
+        /** StepCorrectionResponse */
+        StepCorrectionResponse: {
+            /** Corrections */
+            corrections: components["schemas"]["StepCorrection"][];
+        };
+        /** StepsWrittenResponse */
+        StepsWrittenResponse: {
+            /** Steps */
+            steps: {
+                [key: string]: number;
+            };
+            profile: components["schemas"]["MachineProfile-Output"];
+        };
         /** StrokeDataResponse */
         StrokeDataResponse: {
             /** Ready */
@@ -4373,6 +5253,11 @@ export interface components {
             reversible: boolean;
             /** Pts */
             pts: number[];
+            /**
+             * Pen
+             * @default 0
+             */
+            pen: number;
         };
         /** TableCell */
         TableCell: {
@@ -4553,6 +5438,12 @@ export interface components {
         /** TextConfig */
         "TextConfig-Input": {
             /**
+             * Writing Direction
+             * @default horizontal
+             * @enum {string}
+             */
+            writing_direction?: "horizontal" | "vertical";
+            /**
              * Font Size Mm
              * @default 6
              */
@@ -4613,6 +5504,12 @@ export interface components {
         };
         /** TextConfig */
         "TextConfig-Output": {
+            /**
+             * Writing Direction
+             * @default horizontal
+             * @enum {string}
+             */
+            writing_direction: "horizontal" | "vertical";
             /**
              * Font Size Mm
              * @default 6
@@ -5062,6 +5959,8 @@ export interface components {
              * @default true
              */
             enabled?: boolean;
+            /** Pen Id */
+            pen_id?: string | null;
         };
         /** WritingRegion */
         "WritingRegion-Output": {
@@ -5165,6 +6064,8 @@ export interface components {
              * @default true
              */
             enabled: boolean;
+            /** Pen Id */
+            pen_id: string | null;
         };
         /** ZeroRequest */
         ZeroRequest: {
@@ -6742,6 +7643,7 @@ export interface operations {
                 format: "pdf" | "svg";
                 /** @description Omitted: every page (PDF) or the first page (SVG) */
                 page_index?: number | null;
+                /** @description Multi-colour layouts use the colours of their pens instead */
                 ink?: string;
                 underlay?: boolean;
             };
@@ -7460,6 +8362,387 @@ export interface operations {
             };
         };
     };
+    get_alignment_api_v1_machine_alignment_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    clear_alignment_api_v1_machine_alignment_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    record_mark_api_v1_machine_alignment_marks__index__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlignmentMarkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    confirm_alignment_api_v1_machine_alignment_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_calibration_api_v1_machine_calibration_get: {
+        parameters: {
+            query?: {
+                paper_width_mm?: number;
+                paper_height_mm?: number;
+                level_step?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_size_lines_api_v1_machine_calibration_size_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawSizeLinesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    preview_steps_api_v1_machine_calibration_size_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeMeasurementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepCorrectionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    apply_steps_api_v1_machine_calibration_size_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeMeasurementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepsWrittenResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    restore_steps_api_v1_machine_calibration_size_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepsWrittenResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_pen_trial_api_v1_machine_calibration_pen_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawPenTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    apply_pen_trial_api_v1_machine_calibration_pen_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyPenTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineProfileResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_jobs_api_v1_jobs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobHistoryResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     create_job_api_v1_jobs_post: {
         parameters: {
             query?: never;
@@ -7544,6 +8827,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobStartedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_job_rewrite_api_v1_jobs__job_id__rewrite_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRewriteResponse"];
                 };
             };
             /** @description Request rejected */
@@ -8007,6 +9321,163 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateRestartResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_ai_settings_api_v1_ai_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_ai_settings_api_v1_ai_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_ai_key_api_v1_ai_key_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_ai_consent_api_v1_ai_consent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    generate_text_api_v1_ai_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description JSON lines (application/x-ndjson), one object per line */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStreamEvent"];
                 };
             };
             /** @description Request rejected */

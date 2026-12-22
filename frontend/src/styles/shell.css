@@ -39,10 +39,10 @@
   place-items: center;
   border-radius: var(--radius-s);
   background:
-    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.22) 0 calc(50% + 0.5px), transparent 0),
-    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.22) 0 calc(50% + 0.5px), transparent 0),
-    #1F5A45;
-  color: #fff;
+    linear-gradient(to right, transparent calc(50% - 0.5px), color-mix(in srgb, currentColor 22%, transparent) 0 calc(50% + 0.5px), transparent 0),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), color-mix(in srgb, currentColor 22%, transparent) 0 calc(50% + 0.5px), transparent 0),
+    var(--primary-bg);
+  color: var(--on-primary);
   font-family: "Kaiti SC", "STKaiti", "KaiTi", serif;
   font-size: 22px;
   line-height: 1;
@@ -348,6 +348,22 @@ button.mock-tag {
   border-color: var(--banner-danger-border);
   background: var(--banner-danger-bg);
   color: var(--banner-danger-text);
+}
+
+.align-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Red on yellow, like the physical switch. Nothing else in the UI uses this pair. */

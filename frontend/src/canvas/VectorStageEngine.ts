@@ -14,6 +14,7 @@ import {
 import { hitTestRegionBody, hitTestRegionHandle } from './regionGeometry';
 import { renderRulers } from './rulerRenderer';
 import {
+  renderAlignmentMarksLayer,
   renderDrawDraftLayer,
   renderMatBackgroundLayer,
   renderMissingGlyphsLayer,
@@ -99,7 +100,8 @@ export class VectorStageEngine {
 
     this.unsubStatus = telemetryBus.subscribeStatus((st) => {
       if (st.machine_state === 'FRAMING') {
-        this.penTrail.push({ x: st.wpos.x, y: st.wpos.y });
+        const at = st.page_pos ?? st.wpos;
+        this.penTrail.push({ x: at.x, y: at.y });
         if (this.penTrail.length > 80) this.penTrail.shift();
       } else if (this.penTrail.length > 0) {
         this.penTrail = [];
@@ -235,7 +237,7 @@ export class VectorStageEngine {
 
     this.pulseHighlight = {
       bboxMm,
-      color: opts?.color ?? '#2A55D9',
+      color: opts?.color,
       untilMs: performance.now() + 1250,
     };
 
@@ -428,7 +430,7 @@ export class VectorStageEngine {
       return;
     }
 
-    if (this.scene?.stageTool === 'draw_region') {
+    if (this.scene?.stageTool === 'draw_region' || this.scene?.stageTool === 'pick_mark') {
       this.hoveredRegionId = null;
       this.hoveredHandle = null;
       this.setCursorStyle('crosshair');
@@ -664,6 +666,14 @@ export class VectorStageEngine {
     const pw = this.getPageWidthMm();
     const ph = this.getPageHeightMm();
 
+    if (scene.stageTool === 'pick_mark') {
+      if (w.x >= 0 && w.x <= pw && w.y >= 0 && w.y <= ph) {
+        const snap = (v: number) => Math.round(v * 10) / 10;
+        this.opts.onPickMark?.({ x: snap(w.x), y: snap(w.y) });
+      }
+      return 'none';
+    }
+
     if (scene.stageTool === 'draw_region') {
       const cx = Math.max(0, Math.min(pw, w.x));
       const cy = Math.max(0, Math.min(ph, w.y));
@@ -891,7 +901,7 @@ export class VectorStageEngine {
     const ph = this.getPageHeightMm();
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    renderMatBackgroundLayer(ctx, w, h, this.panX, this.panY, s, scene.theme);
+    renderMatBackgroundLayer(ctx, w, h, this.panX, this.panY, s, scene.colors);
 
     ctx.save();
     ctx.translate(this.panX, this.panY);
@@ -912,7 +922,13 @@ export class VectorStageEngine {
     const isPartialMode = isLiveRunning || scene.playbackProgress < 0.999;
 
     if (paths && paths.vertexCount > 0) {
-      const strokeCanvas = this.strokeCache.ensure(paths, s, scene.inkColor, isPartialMode);
+      const strokeCanvas = this.strokeCache.ensure(
+        paths,
+        s,
+        scene.inkColor,
+        scene.penColors,
+        isPartialMode,
+      );
       ctx.drawImage(strokeCanvas, 0, 0, pw, ph);
       renderTravelAndBboxLayer(
         ctx,
@@ -942,6 +958,7 @@ export class VectorStageEngine {
         scene.selectedObjectId,
         this.hoveredObjectId,
         this.imageDrag,
+        scene.colors,
         s,
       );
     }
@@ -951,7 +968,7 @@ export class VectorStageEngine {
     }
 
     if (this.pulseHighlight) {
-      const keepAnim = renderPulseHighlightLayer(ctx, this.pulseHighlight, s);
+      const keepAnim = renderPulseHighlightLayer(ctx, this.pulseHighlight, scene.colors, s);
       if (keepAnim) {
         this.scheduleRender();
       } else {
@@ -966,6 +983,7 @@ export class VectorStageEngine {
         scene.selectedBlockId,
         this.hoveredBlockId,
         this.dragBlock,
+        scene.colors,
         s,
       );
     }
@@ -977,15 +995,17 @@ export class VectorStageEngine {
         scene.selectedRegionId,
         this.hoveredRegionId,
         this.regionDrag,
+        scene.colors,
         s,
       );
     }
 
     if (this.drawDraft) {
-      renderDrawDraftLayer(ctx, this.drawDraft, s);
+      renderDrawDraftLayer(ctx, this.drawDraft, scene.colors, s);
     }
 
-    renderPenCrosshairLayer(ctx, scene.machineState, telemetryBus.latestStatus, simPenXY, s);
+    renderAlignmentMarksLayer(ctx, scene.alignmentMarks, scene.colors, s);
+    renderPenCrosshairLayer(ctx, scene.machineState, telemetryBus.latestStatus, simPenXY, scene.colors, s);
 
     ctx.restore();
 
@@ -996,7 +1016,7 @@ export class VectorStageEngine {
       offsetX: this.panX,
       offsetY: this.panY,
       cursorMm: this.cursorMm,
-      theme: scene.theme,
+      colors: scene.colors,
     });
   }
 }

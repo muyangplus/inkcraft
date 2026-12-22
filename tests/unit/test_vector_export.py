@@ -106,9 +106,51 @@ def test_svg_geometry_and_title(green: Path) -> None:
     assert points == [[10, 20, 30.13, 20], [1, 2, 3, 4, 5, 6]]
 
 
+def _pen_page(*pens: int) -> ComposedPage:
+    """One stroke per pen index at y = 10, 20, ..., and a single point that is not drawn."""
+    page = _page(*([10, 10 * (i + 1), 50, 10 * (i + 1)] for i in range(len(pens))))
+    for stroke, pen in zip(page.strokes, pens, strict=True):
+        stroke.pen = pen
+    page.strokes.insert(1, StrokeItem(id=99, pts=[1, 1], pen=2))
+    return page
+
+
+def _hex(rgb: tuple[float, ...]) -> str:
+    return "#" + "".join(f"{round(v * 255):02X}" for v in rgb)
+
+
+@pytest.mark.parametrize(
+    ("pens", "colors", "expected"),
+    [
+        ((0, 0, 1, 0), ["#112233", "#C62828"], ["#112233", "#112233", "#C62828", "#112233"]),
+        # Unknown pens fall back to the ink, like `penColors?.[pen] ?? inkColor` on the canvas
+        ((0, 2, -1, 1), ["#112233", "#C62828"], ["#112233", INK, INK, "#C62828"]),
+        ((0, 1, 1, 0), [], [INK] * 4),  # single pen
+    ],
+)
+def test_strokes_have_the_colour_of_their_pen(
+    pens: tuple[int, ...], colors: list[str], expected: list[str]
+) -> None:
+    page = _pen_page(*pens)
+    data = export_pdf([(page, None)], ink=INK, title="t", pen_colors=colors)
+    with fitz.open(stream=data, filetype="pdf") as pdf:
+        drawn = pdf[0].get_drawings()
+        content = pdf[0].read_contents()
+    # Colours change, the writing order does not
+    assert [_hex(path["color"]) for path in drawn] == expected
+    assert [round(path["rect"].y0 / MM) for path in drawn] == [10, 20, 30, 40]
+
+    root = ET.fromstring(export_svg(page, None, ink=INK, title="t", pen_colors=colors))
+    groups = root.findall(f"{SVG}g")
+    assert [g.get("stroke") for g in groups for _ in g] == expected
+    assert [p.get("d").split()[1] for g in groups for p in g] == ["10.0", "20.0", "30.0", "40.0"]
+    runs = 1 + sum(a != b for a, b in zip(expected, expected[1:]))
+    assert len(groups) == content.count(b" RG") == runs
+
+
 def test_blank_page_is_exported() -> None:
     root = ET.fromstring(export_svg(_page(), None, ink=INK, title="t"))
-    assert len(root.find(f"{SVG}g")) == 0
+    assert root.find(f"{SVG}g") is None
     with _pdf((_page(), None)) as pdf:
         assert len(pdf) == 1
 

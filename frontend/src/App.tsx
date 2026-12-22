@@ -14,11 +14,14 @@ import { ToastStack } from './components/layout/ToastStack';
 import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
+  CalibrationModal,
+  AiSettingsModal,
   DocumentEditorPane,
   DocumentImportModal,
   FontBuilderModal,
   FormulaEditorModal,
   GlyphInspectorModal,
+  HistoryModal,
   MachineProfileModal,
   QuickTextModal,
   UpdateModal,
@@ -39,8 +42,6 @@ export const App: React.FC = () => {
   const workspaceView = useViewportStore((s) => s.workspaceView);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', useViewportStore.getState().theme);
-
     let wasConnectedOnce = false;
     let recomposeAfterJob = false;
     const unsubscribeMachine = useMachineStore.subscribe((s) => {
@@ -173,13 +174,16 @@ export const App: React.FC = () => {
       {/* Modals & Safety Overlays */}
       <AboutSettingsModal />
       <UpdateModal />
+      <AiSettingsModal />
       <ShortcutsModal />
+      <HistoryModal />
       <DocumentImportModal />
       <GlyphInspectorModal />
       <FontBuilderModal />
       <FormulaEditorModal />
       <QuickTextModal />
       <MachineProfileModal />
+      <CalibrationModal />
       <PaperChangeModal />
       <PenChangePopover />
 

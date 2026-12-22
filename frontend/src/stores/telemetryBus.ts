@@ -36,6 +36,10 @@ class TelemetryBus {
     buf: { planner: 15, rx: 128 },
     alarm_code: null,
     mock: true,
+    work_zero: 'unknown',
+    framing_kind: null,
+    aligned: false,
+    alignment_marks: 0,
   };
 
   public latestProgress: JobProgressData | null = null;

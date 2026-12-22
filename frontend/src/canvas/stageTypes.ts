@@ -9,6 +9,7 @@ import type {
   RuledConfig,
   WritingRegion,
 } from '../api/types';
+import type { StageColors } from '../theme/palette';
 import type { DecodedPagePaths } from './f32PathDecoder';
 
 export interface StageEngineOptions {
@@ -34,11 +35,20 @@ export interface StageEngineOptions {
     pageIndex: number,
     bboxMm: [number, number, number, number],
   ) => void;
+  onPickMark?: (mm: { x: number; y: number }) => void;
   onCursorStyleChange?: (cursor: string) => void;
+}
+
+export interface AlignmentMarkView {
+  index: number;
+  x: number;
+  y: number;
+  recorded: boolean;
 }
 
 export interface StageSceneSnapshot {
   theme: 'dark' | 'light';
+  colors: StageColors;
   paths: DecodedPagePaths | null;
   config: LayoutConfig;
   profile: MachineProfile;
@@ -61,7 +71,11 @@ export interface StageSceneSnapshot {
   showRegions: boolean;
   showMissingGlyphs: boolean;
   inkColor: string;
-  stageTool: 'pan' | 'draw_region';
+  stageTool: 'pan' | 'draw_region' | 'pick_mark';
+  /** Page points used to locate the sheet; empty while the guide is closed. */
+  alignmentMarks: AlignmentMarkView[];
+  /** Colours of a multi-colour layout by pen index; null when `inkColor` applies to everything */
+  penColors: string[] | null;
   selectedRegionId: string | null;
   selectedBlockId: string | null;
   selectedObjectId: string | null;
@@ -132,6 +146,7 @@ export interface PlacedImageDragState {
 
 export interface PulseHighlightState {
   bboxMm: [number, number, number, number];
-  color: string;
+  /** Defaults to the accent colour. */
+  color?: string;
   untilMs: number;
 }

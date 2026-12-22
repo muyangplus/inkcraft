@@ -6,9 +6,10 @@ Only what ends up on the paper is exported: the strokes and, on request, the und
 from __future__ import annotations
 
 import base64
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 import io
+from itertools import groupby
 from pathlib import Path
 import re
 from xml.sax.saxutils import escape
@@ -16,7 +17,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 from PIL import Image
 
-from inkcraft.api.schemas import ComposedPage, PageConfig
+from inkcraft.api.schemas import ComposedPage, PageConfig, StrokeItem
 
 PT_PER_MM = 72.0 / 25.4
 LINE_WIDTH_MM = 0.4
@@ -51,12 +52,24 @@ def background_rect_mm(
     return ox, oy, page_w, page_h
 
 
-def _polylines(page: ComposedPage) -> Iterator[list[list[float]]]:
-    """Points of every drawable stroke; like the Float32 export, single points are skipped."""
-    for stroke in page.strokes:
-        n = len(stroke.pts) // 2
-        if n >= 2:
-            yield np.asarray(stroke.pts[: n * 2], dtype=np.float64).round(2).reshape(n, 2).tolist()
+def _colour_runs(
+    page: ComposedPage, ink: str, pen_colors: Sequence[str]
+) -> Iterator[tuple[str, Iterator[list[list[float]]]]]:
+    """Points of the strokes in writing order, grouped into runs of one colour.
+
+    Like on the canvas (see ``penPaint.ts``), a stroke has the colour of its pen, or ``ink`` when
+    there is no such pen. As in the Float32 export, single points are skipped.
+    """
+
+    def colour(stroke: StrokeItem) -> str:
+        return pen_colors[stroke.pen] if 0 <= stroke.pen < len(pen_colors) else ink
+
+    drawable = (s for s in page.strokes if len(s.pts) >= 4)
+    for key, strokes in groupby(drawable, colour):
+        yield key, (
+            np.asarray(s.pts[: len(s.pts) // 2 * 2], dtype=np.float64).round(2).reshape(-1, 2).tolist()
+            for s in strokes
+        )
 
 
 def _blended_png(underlay: Underlay) -> bytes | None:
@@ -82,23 +95,29 @@ def _readable_png(path: Path) -> bytes | None:
         return None
 
 
-def _pdf_strokes(page: ComposedPage, ink: str) -> bytes:
-    r, g, b = (int(ink[i : i + 2], 16) / 255 for i in (1, 3, 5))
+def _pdf_strokes(page: ComposedPage, ink: str, pen_colors: Sequence[str]) -> bytes:
     parts = [
         # Millimetres from the top left corner, y pointing down
         f"q {PT_PER_MM:.6f} 0 0 {-PT_PER_MM:.6f} 0 {page.height_mm * PT_PER_MM:.4f} cm",
-        f"1 J 1 j {LINE_WIDTH_MM} w {r:.4f} {g:.4f} {b:.4f} RG",
+        f"1 J 1 j {LINE_WIDTH_MM} w",
     ]
-    for (x0, y0), *rest in _polylines(page):
-        parts.append(f"{x0} {y0} m " + " ".join([f"{x} {y} l" for x, y in rest]) + " S")
+    for colour, polylines in _colour_runs(page, ink, pen_colors):
+        r, g, b = (int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5))
+        parts.append(f"{r:.4f} {g:.4f} {b:.4f} RG")
+        for (x0, y0), *rest in polylines:
+            parts.append(f"{x0} {y0} m " + " ".join([f"{x} {y} l" for x, y in rest]) + " S")
     parts.append("Q")
     return "\n".join(parts).encode("ascii")
 
 
 def export_pdf(
-    pages: Iterable[tuple[ComposedPage, Underlay | None]], *, ink: str, title: str
+    pages: Iterable[tuple[ComposedPage, Underlay | None]],
+    *,
+    ink: str,
+    title: str,
+    pen_colors: Sequence[str] = (),
 ) -> bytes:
-    """Render pages at their physical size. ``ink`` is ``#RRGGBB``."""
+    """Render pages at their physical size. ``ink`` is ``#RRGGBB``, as are the colours of the pens."""
     import fitz
 
     images: dict[tuple[Path, float], int | None] = {}  # xref of every embedded underlay
@@ -107,7 +126,7 @@ def export_pdf(
             sheet = pdf.new_page(width=page.width_mm * PT_PER_MM, height=page.height_mm * PT_PER_MM)
             xref = pdf.get_new_xref()
             pdf.update_object(xref, "<<>>")
-            pdf.update_stream(xref, _pdf_strokes(page, ink), compress=True)
+            pdf.update_stream(xref, _pdf_strokes(page, ink, pen_colors), compress=True)
             # Replaces the contents of the page, so the underlay has to follow
             sheet.set_contents(xref)
             if underlay is None:
@@ -124,8 +143,15 @@ def export_pdf(
         return pdf.tobytes(deflate=True)
 
 
-def export_svg(page: ComposedPage, underlay: Underlay | None, *, ink: str, title: str) -> bytes:
-    """Render one page with millimetres as user units. ``ink`` is ``#RRGGBB``."""
+def export_svg(
+    page: ComposedPage,
+    underlay: Underlay | None,
+    *,
+    ink: str,
+    title: str,
+    pen_colors: Sequence[str] = (),
+) -> bytes:
+    """Render one page with millimetres as user units; colours are given as for ``export_pdf``."""
     w, h = f"{page.width_mm:.6g}", f"{page.height_mm:.6g}"
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -139,11 +165,12 @@ def export_svg(page: ComposedPage, underlay: Underlay | None, *, ink: str, title
             f'<image x="{x}" y="{y}" width="{uw}" height="{uh}" opacity="{underlay.opacity:.4g}"'
             f' preserveAspectRatio="none" href="data:image/png;base64,{base64.b64encode(png).decode()}"/>'
         )
-    parts.append(
-        f'<g fill="none" stroke="{ink}" stroke-width="{LINE_WIDTH_MM}"'
-        ' stroke-linecap="round" stroke-linejoin="round">'
-    )
-    for points in _polylines(page):
-        parts.append(f'<path d="M{" ".join([f"{x} {y}" for x, y in points])}"/>')
-    parts.append("</g>\n</svg>\n")
+    for colour, polylines in _colour_runs(page, ink, pen_colors):
+        parts.append(
+            f'<g fill="none" stroke="{colour}" stroke-width="{LINE_WIDTH_MM}"'
+            ' stroke-linecap="round" stroke-linejoin="round">'
+        )
+        parts += [f'<path d="M{" ".join([f"{x} {y}" for x, y in points])}"/>' for points in polylines]
+        parts.append("</g>")
+    parts.append("</svg>\n")
     return "\n".join(parts).encode("utf-8")

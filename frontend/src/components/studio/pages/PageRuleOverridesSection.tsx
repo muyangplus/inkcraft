@@ -1,10 +1,12 @@
 import React from 'react';
-import type {
-  MarginsMM,
-  PageRuleOverride,
-  ResolvedAreaTypography,
-  RuledConfig,
+import {
+  isVerticalText,
+  type MarginsMM,
+  type PageRuleOverride,
+  type ResolvedAreaTypography,
+  type RuledConfig,
 } from '../../../api/types';
+import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { NumericInput } from '../layout/NumericInput';
 
 export interface PageRuleOverridesSectionProps {
@@ -44,6 +46,8 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
   globalRuled,
   onChange,
 }) => {
+  const isVertical = useDocumentLayoutStore((s) => isVerticalText(s.config));
+  const line = isVertical ? '列' : '行';
   const sideLabels = { top: '上', bottom: '下', left: '左', right: '右' } as const;
 
   return (
@@ -148,7 +152,7 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
 
       <div className="grid-2">
         <div className="mini-field">
-          <span>每页行数覆写 ({globalLinesPerPage ?? '手动'})</span>
+          <span>每页{line}数覆写 ({globalLinesPerPage ?? '手动'})</span>
           <NumericInput
             className="mono"
             allowEmpty
@@ -173,7 +177,7 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
           />
         </div>
         <div className="mini-field">
-          <span>每行字数覆写 ({globalCharsPerLine ?? '自动'})</span>
+          <span>每{line}字数覆写 ({globalCharsPerLine ?? '自动'})</span>
           <NumericInput
             className="mono"
             allowEmpty
@@ -194,7 +198,7 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
 
       {(rule.lines_per_page !== null || rule.chars_per_line !== null) && (
         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-          本规则实算 ({ruleWritableW.toFixed(0)}×{ruleWritableH.toFixed(0)} mm)：行高{' '}
+          本规则实算 ({ruleWritableW.toFixed(0)}×{ruleWritableH.toFixed(0)} mm)：{line}{isVertical ? '距' : '高'}{' '}
           <strong className="mono">{ruleResolved.line_pitch_mm.toFixed(2)} mm</strong> · 字号{' '}
           <strong className="mono">{ruleResolved.font_size_mm.toFixed(1)} mm</strong>
         </div>
@@ -215,7 +219,7 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
           />
         </div>
         <div className="mini-field">
-          <span>行距倍率覆写 ({globalLineSpacing.toFixed(2)})</span>
+          <span>{line}距倍率覆写 ({globalLineSpacing.toFixed(2)})</span>
           <NumericInput
             className="mono"
             allowEmpty
@@ -232,7 +236,7 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
       <div className="grid-2">
         <div className="mini-field">
           <span>
-            自由行间距 mm ({globalLineSpacingMm !== null ? globalLineSpacingMm.toFixed(2) : '自动'})
+            自由{line}间距 mm ({globalLineSpacingMm !== null ? globalLineSpacingMm.toFixed(2) : '自动'})
           </span>
           <NumericInput
             className="mono"
@@ -293,7 +297,7 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
               }
             >
               <option value="none">无格线</option>
-              <option value="lines">横线贴线</option>
+              <option value="lines">{isVertical ? '竖向界栏' : '横线贴线'}</option>
               <option value="grid">方格对齐</option>
             </select>
           </div>

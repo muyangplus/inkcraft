@@ -132,6 +132,7 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
         widthMm: res.widthMm,
         heightMm: res.heightMm,
         bbox: res.bbox,
+        penRuns: res.penRuns,
       });
       set((s) => {
         const nextCache: Record<string, DecodedPagePaths> = { ...s.pagePathsCache };
@@ -213,7 +214,6 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
         pageIndex: targetPage,
         bboxMm: placed.bbox_mm,
         blockId,
-        color: '#4F46E5',
         maxZoom: 2.2,
       });
       return;
@@ -228,7 +228,6 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
         pageIndex: pIdx,
         bboxMm: rawBlk.bbox_mm ?? [20, 40, 180, 60],
         blockId,
-        color: '#4F46E5',
         maxZoom: 2.0,
       });
       return;

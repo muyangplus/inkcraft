@@ -1,11 +1,22 @@
 import { create } from 'zustand';
+import {
+  DEFAULT_PALETTE,
+  PALETTE_PRESETS,
+  isPaletteSeed,
+  presetSeed,
+  resolvePalette,
+  type PaletteId,
+  type PaletteSeed,
+  type PresetId,
+  type StageColors,
+} from '../theme/palette';
 
 export type LeftStudioTab = 'document' | 'paper' | 'writer' | 'refine';
 export type ThemeMode = 'dark' | 'light';
 /** What the user picked; `system` follows the operating system's light/dark setting. */
 export type ThemePreference = ThemeMode | 'system';
 export type AppMode = 'production' | 'demo';
-export type StageTool = 'pan' | 'draw_region';
+export type StageTool = 'pan' | 'draw_region' | 'pick_mark';
 export type WorkspaceView = 'canvas' | 'split' | 'editor';
 export type EditorSubMode = 'visual' | 'markdown';
 
@@ -35,9 +46,12 @@ export type ActiveModal =
   | null
   | 'about'
   | 'update'
+  | 'ai-settings'
   | 'shortcuts'
+  | 'history'
   | 'glyph-inspector'
   | 'machine-profile'
+  | 'calibration'
   | 'paper-change'
   | 'quick-text'
   | 'font-builder'
@@ -68,7 +82,67 @@ function resolveTheme(preference: ThemePreference): ThemeMode {
   return systemDark.matches ? 'dark' : 'light';
 }
 
+const PALETTE_STORAGE_KEY = 'inkcraft_palette_v1';
+
+interface PaletteChoice {
+  paletteId: PaletteId;
+  /** The preset in use before the custom colours, and the one to go back to. */
+  basePreset: PresetId;
+  /** Kept while a preset is in use, so switching back to custom restores it. */
+  customSeed: PaletteSeed | null;
+}
+
+function isPresetId(value: unknown): value is PresetId {
+  return PALETTE_PRESETS.some((p) => p.id === value);
+}
+
+function loadPaletteChoice(): PaletteChoice {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PALETTE_STORAGE_KEY) ?? 'null');
+    if (saved && typeof saved === 'object') {
+      const basePreset = isPresetId(saved.basePreset) ? saved.basePreset : DEFAULT_PALETTE;
+      const customSeed = isPaletteSeed(saved.customSeed) ? saved.customSeed : null;
+      return {
+        paletteId: saved.paletteId === 'custom' && customSeed ? 'custom' : basePreset,
+        basePreset,
+        customSeed,
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { paletteId: DEFAULT_PALETTE, basePreset: DEFAULT_PALETTE, customSeed: null };
+}
+
+function savePaletteChoice({ paletteId, basePreset, customSeed }: PaletteChoice): void {
+  try {
+    window.localStorage.setItem(
+      PALETTE_STORAGE_KEY,
+      JSON.stringify({ paletteId, basePreset, customSeed }),
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/** Puts the theme and palette on the page. Returns the colours for the canvas. */
+function applyAppearance(theme: ThemeMode, choice: PaletteChoice): StageColors {
+  const seed =
+    choice.paletteId === 'custom' && choice.customSeed
+      ? choice.customSeed
+      : presetSeed(choice.basePreset);
+  const { css, stage } = resolvePalette(seed, theme);
+  const root = document.documentElement;
+  root.setAttribute('data-theme', theme);
+  for (const [name, value] of Object.entries(css)) root.style.setProperty(name, value);
+  return stage;
+}
+
 const initialThemePreference = loadThemePreference();
+const initialTheme = resolveTheme(initialThemePreference);
+const initialPalette = loadPaletteChoice();
+// Runs on import, before the first render, so the page never shows another palette first
+const initialStageColors = applyAppearance(initialTheme, initialPalette);
 
 const PANEL_STORAGE_KEY = 'inkcraft_panels_v1';
 /** Below this width the side panels float over the stage, so only one is open at a time. */
@@ -112,10 +186,12 @@ function savePanels(panels: PanelState): void {
   }
 }
 
-export interface ViewportState {
+export interface ViewportState extends PaletteChoice {
   /** The theme on screen, with `system` already resolved. */
   theme: ThemeMode;
   themePreference: ThemePreference;
+  /** Canvas colours of the palette and theme on screen. */
+  stageColors: StageColors;
   appMode: AppMode;
   leftTab: LeftStudioTab;
   inspectorOpen: boolean;
@@ -159,6 +235,9 @@ export interface ViewportState {
   isPlayingPreview: boolean;
   playbackSpeed: 1 | 4 | 16;
 
+  /** Whether "start" writes only the page on screen or continues to the last one. */
+  writeScope: 'page' | 'all';
+
   // Drawers & Modals
   serialDrawerOpen: boolean;
   activeModal: ActiveModal;
@@ -177,6 +256,10 @@ export interface ViewportState {
 
   setThemePreference: (preference: ThemePreference) => void;
   toggleTheme: () => void;
+  setPalette: (id: PaletteId) => void;
+  setCustomColor: (key: keyof PaletteSeed, color: string) => void;
+  /** Drops the custom colours and goes back to the preset they started from. */
+  resetCustomPalette: () => void;
   setAppMode: (mode: AppMode) => void;
   /** Shows a workflow step, opening the inspector if it is collapsed. */
   setLeftTab: (tab: LeftStudioTab) => void;
@@ -219,6 +302,8 @@ export interface ViewportState {
   setIsPlayingPreview: (playing: boolean) => void;
   setPlaybackSpeed: (speed: 1 | 4 | 16) => void;
 
+  setWriteScope: (scope: 'page' | 'all') => void;
+
   setSerialDrawerOpen: (open: boolean) => void;
   openModal: (modal: ActiveModal) => void;
   openGlyphInspector: (char?: string) => void;
@@ -239,8 +324,10 @@ let nextFocusNonce = 1;
 let nextEditorScrollNonce = 1;
 
 export const useViewportStore = create<ViewportState>((set, get) => ({
-  theme: resolveTheme(initialThemePreference),
+  theme: initialTheme,
   themePreference: initialThemePreference,
+  ...initialPalette,
+  stageColors: initialStageColors,
   appMode: 'production',
   leftTab: 'document',
   ...loadInitialPanels(),
@@ -276,6 +363,8 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   isPlayingPreview: false,
   playbackSpeed: 4,
 
+  writeScope: 'all',
+
   serialDrawerOpen: false,
   activeModal: null,
   glyphInspectorChar: '永',
@@ -289,18 +378,39 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   setThemePreference: (themePreference) => {
     const theme = resolveTheme(themePreference);
-    document.documentElement.setAttribute('data-theme', theme);
+    const stageColors = applyAppearance(theme, get());
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, themePreference);
     } catch {
       // ignore
     }
-    set({ theme, themePreference });
+    set({ theme, themePreference, stageColors });
   },
 
   toggleTheme: () => {
     const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark';
     get().setThemePreference(next);
+  },
+
+  setPalette: (paletteId) => {
+    const { basePreset, customSeed } = get();
+    changePalette(
+      paletteId === 'custom'
+        ? { paletteId, basePreset, customSeed: customSeed ?? presetSeed(basePreset) }
+        : { paletteId, basePreset: paletteId, customSeed },
+    );
+  },
+
+  setCustomColor: (key, color) => {
+    const { basePreset, customSeed } = get();
+    const customSeedNext = { ...(customSeed ?? presetSeed(basePreset)), [key]: color };
+    if (!isPaletteSeed(customSeedNext)) return;
+    changePalette({ paletteId: 'custom', basePreset, customSeed: customSeedNext });
+  },
+
+  resetCustomPalette: () => {
+    const { basePreset } = get();
+    changePalette({ paletteId: basePreset, basePreset, customSeed: null });
   },
 
   setAppMode: (appMode) => set({ appMode }),
@@ -395,6 +505,8 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   setIsPlayingPreview: (isPlayingPreview) => set({ isPlayingPreview }),
   setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
 
+  setWriteScope: (writeScope) => set({ writeScope }),
+
   setSerialDrawerOpen: (serialDrawerOpen) => set({ serialDrawerOpen }),
   openModal: (activeModal) => set({ activeModal }),
   openGlyphInspector: (char) =>
@@ -423,6 +535,12 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
+
+function changePalette(choice: PaletteChoice): void {
+  const stageColors = applyAppearance(useViewportStore.getState().theme, choice);
+  savePaletteChoice(choice);
+  useViewportStore.setState({ ...choice, stageColors });
+}
 
 systemDark.addEventListener('change', () => {
   const { themePreference, setThemePreference } = useViewportStore.getState();

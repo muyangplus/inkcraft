@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Trash2, Wand2 } from 'lucide-react';
 import { restClient } from '../../../api/restClient';
 import {
-  resolveWritingAreaTypography,
+  resolveDirectedTypography,
   type BackgroundTemplate,
   type HwFontMeta,
   type MarginsMM,
   type PageRuleOverride,
   type RuledConfig,
 } from '../../../api/types';
+import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
 import { PageRuleOverridesSection } from './PageRuleOverridesSection';
 
@@ -59,6 +60,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
   onDelete,
   onChange,
 }) => {
+  const writingDirection = useDocumentLayoutStore((s) => s.config.text.writing_direction);
   const [expanded, setExpanded] = useState(false);
   const [draftSelector, setDraftSelector] = useState(selectorKey ?? '');
 
@@ -74,7 +76,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
   const effCpl = rule.chars_per_line ?? globalCharsPerLine;
   const effAutoFont = rule.auto_font_size ?? globalAutoFontSize;
 
-  const ruleResolved = resolveWritingAreaTypography({
+  const ruleResolved = resolveDirectedTypography(writingDirection, {
     areaW: ruleWritableW,
     areaH: ruleWritableH,
     fontSizeMm: rule.font_size_mm ?? globalFontSize,
