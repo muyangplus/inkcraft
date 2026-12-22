@@ -248,6 +248,10 @@ class CreateSupplementSheetResponse(BaseModel):
     skipped: list[str] = Field(description="字库里已有、未放进采集表的字")
 
 
+class SupplementScanPagesResponse(BaseModel):
+    pages: list[int | None] = Field(description="各文件对应的页码（从 0 起），与上传顺序一致；认不出或不是图片时为 null")
+
+
 class SupplementTaskResponse(BaseModel):
     task_id: str
 
