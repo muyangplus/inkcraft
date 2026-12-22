@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from PIL import Image, ImageDraw
 import pytest
@@ -245,11 +246,11 @@ def test_editor_endpoints_markdown_blocks_image_style_and_math_preview(tmp_path:
         assert r_ly.status_code == 202
         ly_id = r_ly.json()["layout_id"]
         tid = r_ly.json()["task_id"]
-        for _ in range(100):
-            rt = client.get(f"/api/v1/tasks/{tid}")
-            if rt.json()["state"] in ("done", "failed"):
-                assert rt.json()["state"] == "done"
-                break
+        deadline = time.monotonic() + 30
+        while (state := client.get(f"/api/v1/tasks/{tid}").json()["state"]) not in ("done", "failed"):
+            assert time.monotonic() < deadline, f"layout task still {state}"
+            time.sleep(0.05)
+        assert state == "done"
         r_get_ly = client.get(f"/api/v1/layouts/{ly_id}")
         assert r_get_ly.status_code == 200
         all_placed = [pb for p in r_get_ly.json()["pages"] for pb in p.get("placed_blocks", [])]
