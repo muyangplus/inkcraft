@@ -135,7 +135,7 @@ export const InlineFigureBlock: React.FC<InlineFigureBlockProps> = ({
         >
           <div className="popover-head">
             <span className="row-gap" style={{ gap: 5, fontSize: 12, fontWeight: 700 }}>
-              <ImageIcon size={12} style={{ color: 'var(--overlay-selected)' }} />
+              <ImageIcon size={12} style={{ color: 'var(--accent-primary)' }} />
               插图设置 · {block.asset_name || '矢量图'}
             </span>
             <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>

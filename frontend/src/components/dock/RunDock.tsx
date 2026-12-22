@@ -234,7 +234,7 @@ export const RunDock: React.FC = () => {
               </button>
               <button
                 type="button"
-                className="btn btn-lg btn-cyan"
+                className="btn btn-lg"
                 disabled={!canFrame || busyAction === 'frame'}
                 title="抬笔沿当前页外框走一圈"
                 onClick={handleFrame}
@@ -398,7 +398,7 @@ export const RunDock: React.FC = () => {
 
         <button
           type="button"
-          className="btn btn-lg btn-cyan"
+          className="btn btn-lg"
           disabled={!canFrame || busyAction === 'frame'}
           title={
             isOutOfBounds
