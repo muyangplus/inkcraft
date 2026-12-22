@@ -6,9 +6,11 @@ from dataclasses import replace
 import logging
 import re
 import time
+from typing import Any
 
 from inkcraft.gcode.compiler import CompiledGcode, pen_up_commands
 from inkcraft.grbl.controller_types import (
+    RESET_ANSWER_S,
     ActiveJobContext,
     JobState,
     MachineProfile,
@@ -18,13 +20,43 @@ from inkcraft.grbl.controller_types import (
 )
 from inkcraft.grbl.parser import GrblStatus, parse_grbl_line
 from inkcraft.grbl.streamer import CharacterCountingStreamer
+from inkcraft.grbl.transport import SerialTransport
 from inkcraft.machine.geometry import machine_to_page, page_to_machine
 
 logger = logging.getLogger(__name__)
 
 # GRBL answers every `?` within milliseconds unless the link or the board is gone.
 _SILENCE_TIMEOUT_S = 30.0
+# ALARM:1 (hard limit) and ALARM:2 (soft limit) make GRBL wait for a soft reset.
+_LIMIT_ALARMS = (1, 2)
 _VERSION_RE = re.compile(r"Grbl\s+([0-9]+\.[0-9]+[a-z]?)", re.IGNORECASE)
+
+
+class _StallDetector:
+    """Notices that GRBL will never acknowledge what it was sent, e.g. after an unseen reboot.
+
+    A long line keeps GRBL in ``Run``; being idle, or silent, with lines outstanding does not end.
+    """
+
+    def __init__(self, ctrl: Any) -> None:
+        self._ctrl = ctrl
+        self._acked = -2
+        self._reports = -1
+        self._since = self._heard = time.monotonic()
+
+    def check(self) -> None:
+        ctrl = self._ctrl
+        now = time.monotonic()
+        with ctrl._state_lock:
+            acked = ctrl._streamer.last_acked_line
+            reports = ctrl._status_count
+            waiting = ctrl._grbl_state == "Idle" and not ctrl._streamer.is_drained
+        if reports != self._reports:
+            self._reports, self._heard = reports, now
+        if acked != self._acked or not waiting:
+            self._acked, self._since = acked, now
+        if now - min(self._since, self._heard) > _SILENCE_TIMEOUT_S:
+            raise TimeoutError("写字机长时间没有响应，可能已重启或断电；请检查后解锁并重新设 0 点")
 
 
 class _ControllerIOMixin:
@@ -42,7 +74,7 @@ class _ControllerIOMixin:
                 self._lost_z_offset = self._wco.z
 
         transport.clear_tx_queue()
-        transport.send_realtime(b"\x18")
+        self._send_soft_reset(transport)
         with self._rx_cond:
             self._streamer.reset()
             self._streaming_active = False
@@ -65,6 +97,76 @@ class _ControllerIOMixin:
         self._restore_z_offset()
         self._send_sync_lines(pen_up_commands(prof), timeout=3.0)
         self._wait_grbl_idle(timeout=2.0)
+
+    def _send_soft_reset(self, transport: SerialTransport) -> None:
+        with self._state_lock:
+            self._expect_reset_until = time.monotonic() + RESET_ANSWER_S
+            self._reset_required = False
+        transport.send_realtime(b"\x18")
+
+    def _reset_after_limit_alarm(self) -> None:
+        """Soft-reset GRBL if a limit alarm halted it, which `$X` alone cannot undo."""
+        transport = self._transport
+        if transport is None:
+            return
+        with self._state_lock:
+            if not self._reset_required:
+                return
+            welcome_before = self._welcome_count
+            if self._lost_z_offset is None and abs(self._wco.z) >= 1e-4:
+                self._lost_z_offset = self._wco.z
+        transport.clear_tx_queue()
+        self._send_soft_reset(transport)
+        deadline = time.monotonic() + 1.5
+        with self._rx_cond:
+            self._streamer.reset()
+            self._streaming_active = False
+            while (
+                self._welcome_count == welcome_before
+                and not self._estop_event.is_set()
+                and time.monotonic() < deadline
+            ):
+                self._rx_cond.wait(timeout=0.05)
+
+    def _handle_board_restart(self) -> None:
+        """The control board rebooted by itself (power dip, interference) and forgot everything.
+
+        Its queue, its zero point and possibly its position are gone, so a job cannot go on.
+        """
+        breakpoint_ = self._snapshot_breakpoint()
+        with self._rx_cond:
+            job = self._job if self.is_busy_with_job() else None
+            # A reboot, unlike a soft reset, also clears the machine position. The pen has not moved,
+            # so its last known work height tells where Z zero is now.
+            offset = self._wco.z if self._lost_z_offset is None else self._lost_z_offset
+            work_z = self._mpos.z - offset
+            self._lost_z_offset = -work_z if self._profile.pen.mode == "z" else None
+            self._streamer.reset()
+            self._streaming_active = False
+            self._reset_required = False
+            self._alarm_code = None
+            self._machine_state = MachineState.ALARM
+            self._rx_cond.notify_all()
+        self._save_breakpoint(breakpoint_)
+        self._set_work_zero("unknown", "控制板已重启")
+        self._fail_live_job("Control board restarted")
+        message = "写字机控制板意外重启（可能是供电不稳或干扰），零点已丢失。请检查供电后解锁，并重新设 0 点"
+        if job is not None:
+            message += "；作业已停止，之后可从断点续写"
+            self._bus.publish(
+                "job.event",
+                {
+                    "job_id": job.job_id,
+                    "event": "alarm",
+                    "page_index": job.current_page_index,
+                    "code": "BOARD_RESTART",
+                    "message": message,
+                },
+            )
+        self._bus.publish(
+            "alarm", {"code": "BOARD_RESTART", "message": message, "severity": "critical"}
+        )
+        self._publish_status()
 
     def _restore_z_offset(self) -> None:
         """Put back the work Z zero a soft reset wiped, so that pen heights mean the same again."""
@@ -117,6 +219,7 @@ class _ControllerIOMixin:
         total = len(lines)
         idx = max(0, start_line)
         last_progress_ts = 0.0
+        stall = _StallDetector(self)
 
         try:
             while idx < total:
@@ -126,6 +229,7 @@ class _ControllerIOMixin:
                     if self._sync_error is not None:
                         code, msg = self._sync_error
                         raise RuntimeError(f"GRBL error:{code} ({msg})")
+                stall.check()
 
                 cleaned = CharacterCountingStreamer.clean_line(lines[idx])
                 if not cleaned:
@@ -162,6 +266,7 @@ class _ControllerIOMixin:
                     if self._streamer.is_drained:
                         break
                     self._rx_cond.wait(timeout=0.02)
+                stall.check()
 
                 if is_job and job is not None and compiled is not None:
                     now = time.monotonic()
@@ -377,7 +482,7 @@ class _ControllerIOMixin:
 
         if parsed.kind == "welcome":
             ver = _VERSION_RE.search(parsed.raw)
-            unexpected = not self._is_resetting() and self.machine_state not in (
+            reset = not self._is_resetting() and self.machine_state not in (
                 MachineState.CONNECTING,
                 MachineState.DISCONNECTED,
             )
@@ -385,9 +490,21 @@ class _ControllerIOMixin:
                 self._welcome_count += 1
                 if ver:
                     self._grbl_version = ver.group(1)
+                restarted = (
+                    time.monotonic() > self._expect_reset_until
+                    and self._machine_state
+                    not in (
+                        MachineState.DISCONNECTED,
+                        MachineState.CONNECTING,
+                        MachineState.ESTOPPED,
+                        MachineState.ERROR,
+                    )
+                )
                 self._rx_cond.notify_all()
-            if unexpected:  # The board restarted by itself, and G92 does not survive that.
-                self._set_work_zero("unknown", "控制板已重启")
+            if restarted:
+                self._handle_board_restart()
+            elif reset:  # GRBL reset itself, as `$C` makes it do, and G92 does not survive that.
+                self._set_work_zero("unknown", "控制板已复位")
             return
 
         if parsed.kind == "error":
@@ -414,6 +531,12 @@ class _ControllerIOMixin:
             with self._rx_cond:
                 self._alarm_code = code
                 self._grbl_state = "Alarm"
+                if code in _LIMIT_ALARMS:
+                    self._reset_required = True
+                    msg += "。解锁会使零点丢失，请重新设 0 点"
+                else:
+                    # GRBL resets itself after e.g. a failed homing cycle and greets us again.
+                    self._expect_reset_until = time.monotonic() + RESET_ANSWER_S
                 if not suppressed and self._machine_state != MachineState.ESTOPPED:
                     self._machine_state = MachineState.ALARM
                 job = self._job
