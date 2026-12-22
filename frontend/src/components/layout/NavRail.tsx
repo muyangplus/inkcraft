@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { useUpdateStore } from '../../stores/useUpdateStore';
 import { useViewportStore, type LeftStudioTab } from '../../stores/useViewportStore';
 
 const STEPS: Array<{ id: LeftStudioTab; label: string; icon: LucideIcon }> = [
@@ -30,6 +31,8 @@ export const NavRail: React.FC = () => {
   const theme = useViewportStore((s) => s.theme);
   const toggleTheme = useViewportStore((s) => s.toggleTheme);
   const openModal = useViewportStore((s) => s.openModal);
+
+  const updateWaiting = useUpdateStore((s) => Boolean(s.status?.latest_version ?? s.status?.ready_version));
 
   const hasPageRules = useDocumentLayoutStore((s) => s.config.page_rules.strategy !== 'uniform');
   const hasRegions = useDocumentLayoutStore((s) => s.config.regions.length > 0);
@@ -89,11 +92,12 @@ export const NavRail: React.FC = () => {
         <button
           type="button"
           className="rail-btn"
-          title="关于本软件与高级设置（含演示模式与仿真开关）"
+          title={updateWaiting ? '设置（有新版本）' : '关于本软件与高级设置（含演示模式与仿真开关）'}
           onClick={() => openModal('about')}
         >
           <Settings2 size={18} strokeWidth={1.8} />
           <span>设置</span>
+          {updateWaiting && <span className="tab-badge" />}
         </button>
       </div>
     </nav>

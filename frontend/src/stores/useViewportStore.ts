@@ -34,6 +34,7 @@ export interface FormulaEditorTarget {
 export type ActiveModal =
   | null
   | 'about'
+  | 'update'
   | 'shortcuts'
   | 'glyph-inspector'
   | 'machine-profile'

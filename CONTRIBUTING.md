@@ -58,7 +58,7 @@ cd frontend && npm run gen:api:check && npm run typecheck && npm run build
 ## 发版
 
 1. 更新版本号（`backend/inkcraft/__init__.py`、`backend/pyproject.toml`、`frontend/package.json`）与 `CHANGELOG.md`，重新导出 OpenAPI，合并到 `main`。
-2. 在 GitHub 上发布标签为 `v版本号` 的 Release，说明写在正文中：用户会在「设置」里看到这段内容。
+2. 在 GitHub 上发布标签为 `v版本号` 的 Release，说明写在正文中：用户更新前会看到这段内容，更新后则看到 `CHANGELOG.md` 中对应版本的一节。用「### 新增」「### 变更」「### 修复」「### 安全」作小标题，更新窗口会据此分类和计数。
 3. 「发布安装包」工作流随后构建 `inkcraft-windows-portable.zip` 并上传到该 Release。没有这个附件，已安装的程序只能提示新版本，不能自动更新。
 
 勾选为预发布（pre-release）的版本，只提供给在设置中选择了「包括预发布版」的用户。

@@ -6,9 +6,9 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 
-from inkcraft.api.responses import UpdateRestartResponse, UpdateStatusResponse
+from inkcraft.api.responses import ChangelogResponse, UpdateRestartResponse, UpdateStatusResponse
 from inkcraft.api.schemas import UpdateSettings
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.update.bundle import UpdateError
@@ -37,6 +37,14 @@ async def _run(fn: Callable[[], None]) -> None:
 async def get_update_status(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     return await asyncio.to_thread(ctx.updates.status)
+
+
+@router.get("/updates/changelog", responses={200: {"model": ChangelogResponse}})
+async def get_changelog(request: Request, since: str | None = Query(default=None, max_length=64)) -> dict[str, Any]:
+    """What changed up to the running version; with ``since``, only after that version."""
+    ctx: AppContext = request.app.state.ctx
+    releases = await asyncio.to_thread(ctx.updates.changelog, since)
+    return {"current_version": ctx.updates.current_version, "releases": releases}
 
 
 @router.put("/updates/settings", responses={200: {"model": UpdateStatusResponse}})

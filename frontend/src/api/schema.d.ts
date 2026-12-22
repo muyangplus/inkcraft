@@ -1274,6 +1274,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/updates/changelog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Changelog
+         * @description What changed up to the running version; with ``since``, only after that version.
+         */
+        get: operations["get_changelog_api_v1_updates_changelog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/updates/settings": {
         parameters: {
             query?: never;
@@ -1612,6 +1632,13 @@ export interface components {
              * @constant
              */
             t: "break";
+        };
+        /** ChangelogResponse */
+        ChangelogResponse: {
+            /** Current Version */
+            current_version: string;
+            /** Releases */
+            releases: components["schemas"]["ReleaseNotes"][];
         };
         /** ChartConfig */
         "ChartConfig-Input": {
@@ -4206,6 +4233,17 @@ export interface components {
             /** Interrupted At */
             interrupted_at: string;
         };
+        /** ReleaseNotes */
+        ReleaseNotes: {
+            /** Version */
+            version: string;
+            /** Published At */
+            published_at: string | null;
+            /** Prerelease */
+            prerelease: boolean;
+            /** Notes */
+            notes: string;
+        };
         /** RenameDocumentRequest */
         RenameDocumentRequest: {
             /** Filename */
@@ -4651,16 +4689,16 @@ export interface components {
         UpdateRelease: {
             /** Version */
             version: string;
-            /** Title */
-            title: string;
             /** Published At */
             published_at: string | null;
-            /** Url */
-            url: string;
             /** Prerelease */
             prerelease: boolean;
             /** Notes */
             notes: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
         };
         /** UpdateRestartResponse */
         UpdateRestartResponse: {
@@ -4708,10 +4746,10 @@ export interface components {
             include_prerelease?: boolean;
             /**
              * Proxy Mode
-             * @default direct
+             * @default auto
              * @enum {string}
              */
-            proxy_mode?: "direct" | "mirror" | "proxy";
+            proxy_mode?: "auto" | "direct" | "mirror" | "proxy";
             /**
              * Mirror Url
              * @default https://gh-proxy.com/
@@ -4722,6 +4760,11 @@ export interface components {
              * @default
              */
             proxy_url?: string;
+            /**
+             * Show Notes
+             * @default true
+             */
+            show_notes?: boolean;
         };
         /**
          * UpdateSettings
@@ -4750,10 +4793,10 @@ export interface components {
             include_prerelease: boolean;
             /**
              * Proxy Mode
-             * @default direct
+             * @default auto
              * @enum {string}
              */
-            proxy_mode: "direct" | "mirror" | "proxy";
+            proxy_mode: "auto" | "direct" | "mirror" | "proxy";
             /**
              * Mirror Url
              * @default https://gh-proxy.com/
@@ -4764,6 +4807,11 @@ export interface components {
              * @default
              */
             proxy_url: string;
+            /**
+             * Show Notes
+             * @default true
+             */
+            show_notes: boolean;
         };
         /**
          * UpdateStatusResponse
@@ -4790,6 +4838,8 @@ export interface components {
             releases: components["schemas"]["UpdateRelease"][];
             /** Has Package */
             has_package: boolean;
+            /** Package Size */
+            package_size: number | null;
             /** Ready Version */
             ready_version: string | null;
             /** Waits For Job */
@@ -7748,6 +7798,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_changelog_api_v1_updates_changelog_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangelogResponse"];
                 };
             };
             /** @description Request rejected */
