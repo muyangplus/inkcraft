@@ -128,6 +128,11 @@ def _load_uploaded(ctx: AppContext) -> list[BackgroundTemplate]:
         return []
 
 
+def has_uploaded_backgrounds(ctx: AppContext) -> bool:
+    with _BG_INDEX_LOCK:
+        return bool(_load_uploaded(ctx))
+
+
 def background_ids(ctx: AppContext) -> set[str]:
     with _BG_INDEX_LOCK:
         return {t.background_id for t in [*_load_uploaded(ctx), *_BUILTIN_TEMPLATES]}

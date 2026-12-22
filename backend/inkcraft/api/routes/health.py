@@ -8,10 +8,13 @@ import subprocess
 import time
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from inkcraft import CONTRACT_VERSION, __version__
-from inkcraft.api.responses import HealthResponse
+from inkcraft.api.responses import HealthResponse, UsageResponse
+from inkcraft.api.routes.backgrounds import has_uploaded_backgrounds
+from inkcraft.api.state import AppContext
+from inkcraft.writers.registry import is_demo_writer
 
 router = APIRouter()
 
@@ -61,4 +64,17 @@ def get_health() -> dict[str, Any]:
         "gpu": _probe_gpu(),
         "os": f"{platform.system()} {platform.release()} ({platform.version()}) {platform.machine()}",
         "python": platform.python_version(),
+    }
+
+
+@router.get("/usage", responses={200: {"model": UsageResponse}})
+def get_usage(request: Request) -> dict[str, Any]:
+    """Whether this installation holds anything of the user's, so that only new users see the guide."""
+    ctx: AppContext = request.app.state.ctx
+    return {
+        "has_data": any(row["doc_id"] != "doc_demo" for row in ctx.db.list_documents())
+        or ctx.db.get_latest_job_id() is not None
+        or any(not is_demo_writer(meta) for meta in ctx.writers.list_writers())
+        or bool(ctx.presets.list_user())
+        or has_uploaded_backgrounds(ctx)
     }

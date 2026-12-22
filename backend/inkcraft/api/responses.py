@@ -65,6 +65,10 @@ class HealthResponse(BaseModel):
     python: str
 
 
+class UsageResponse(BaseModel):
+    has_data: bool
+
+
 class TaskStatus(BaseModel):
     task_id: str
     kind: TaskKind

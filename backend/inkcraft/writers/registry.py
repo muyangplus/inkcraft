@@ -13,6 +13,11 @@ from hwfont_sdk import HwFontMeta, HwFontReader
 logger = logging.getLogger(__name__)
 
 
+def is_demo_writer(meta: HwFontMeta) -> bool:
+    """Whether the font is one of the samples that ship with the program."""
+    return "generate_demo_writers" in (meta.builder or "")
+
+
 def _recency(path: Path) -> tuple[int, str]:
     return path.stat().st_mtime_ns, path.name
 
@@ -67,7 +72,7 @@ class WriterRegistry:
                 user_wids = [
                     wid
                     for wid, r in self._readers.items()
-                    if "generate_demo_writers" not in (r.meta.builder or "")
+                    if not is_demo_writer(r.meta)
                 ]
                 self._active_writer_id = (
                     user_wids[0] if user_wids else next(iter(self._readers.keys()), None)

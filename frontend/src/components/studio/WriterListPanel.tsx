@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Eye, Plus, Trash2, Upload } from 'lucide-react';
 import type { GlyphVariantsResponse, HwFontMeta } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { useGuideStore } from '../../stores/useGuideStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { useWriterStore } from '../../stores/useWriterStore';
@@ -101,9 +102,15 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const activeWriter = writers.find((w) => w.writer_id === activeWriterId) ?? writers[0];
   const pageFallbacks = layout?.pages[currentPageIndex]?.fallback_glyphs ?? [];
 
+  // Also when it was active already: then the user confirmed what the app had picked
+  const noteChoice = (writerId: string) => {
+    if (useWriterStore.getState().activeWriterId === writerId) useGuideStore.getState().complete('writer');
+  };
+
   const handleSelect = async (writerId: string) => {
     if (isJobLocked) return;
     await selectWriter(writerId);
+    noteChoice(writerId);
     void composeNow(writerId);
     if (currentDoc) {
       void fetchCoverage(writerId, currentDoc.doc_id);
@@ -113,7 +120,8 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const handleFiles = async (files: FileList | null) => {
     const file = files?.[0];
     if (!file) return;
-    await uploadWriterFile(file);
+    const writer = await uploadWriterFile(file);
+    if (writer) noteChoice(writer.writer_id);
   };
 
   const covItems = activeWriter
@@ -168,7 +176,15 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 key={w.writer_id}
                 className={`writer-card ${isActive ? 'active' : ''}`}
                 style={isJobLocked && !isActive ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isActive}
                 onClick={() => void handleSelect(w.writer_id)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+                  e.preventDefault();
+                  void handleSelect(w.writer_id);
+                }}
                 title={isJobLocked ? '书写作业进行中，禁止切换书写人' : `切换到 ${w.writer_name}`}
               >
                 <WriterThumbCanvas writer={w} glyphData={glyphCache[cacheKey]} />

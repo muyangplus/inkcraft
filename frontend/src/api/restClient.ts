@@ -114,6 +114,10 @@ export const restClient = {
     return call('get', '/api/v1/health', {});
   },
 
+  usage() {
+    return call('get', '/api/v1/usage', {});
+  },
+
   getUpdates() {
     return call('get', '/api/v1/updates', {});
   },

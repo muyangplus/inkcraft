@@ -40,6 +40,41 @@
         }
       }
     },
+    "/api/v1/usage": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Get Usage",
+        "description": "Whether this installation holds anything of the user's, so that only new users see the guide.",
+        "operationId": "get_usage_api_v1_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Usage Api V1 Usage Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tasks/{task_id}": {
       "get": {
         "tags": [
@@ -12406,6 +12441,19 @@
         ],
         "title": "UpdateStatusResponse",
         "description": "Also the payload of the WebSocket ``update.status`` message."
+      },
+      "UsageResponse": {
+        "properties": {
+          "has_data": {
+            "type": "boolean",
+            "title": "Has Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_data"
+        ],
+        "title": "UsageResponse"
       },
       "Vec2-Input": {
         "properties": {
