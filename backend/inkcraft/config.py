@@ -37,6 +37,12 @@ class Settings:
         )
     )
 
+    # Serve MCP tools for AI assistants at /mcp
+    mcp_enabled: bool = field(
+        default_factory=lambda: os.environ.get("INKCRAFT_MCP", "1").strip().lower()
+        not in ("0", "false", "no", "off")
+    )
+
     mock_speed_multiplier: float = field(
         default_factory=lambda: float(os.environ.get("INKCRAFT_MOCK_SPEED", "10.0"))
     )

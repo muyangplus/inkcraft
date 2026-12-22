@@ -35,6 +35,7 @@
   - 舵机 / 步进 Z / 激光三种笔控；落笔后与抬笔前暂停、开始时自动置零、完成后休眠、单步发送、自定义起止代码与宏。
   - 通用坐标换算（四角原点、机器轴向、XY 互换、偏移、旋转），支持「左上原点、向下书写为 -Y」的写字机。
   - 串口自动识别（优先 CH340），不依赖固定 COM 号；连接时读取固件参数（`$$`）并可在界面修改，`$13=1` 英寸上报自动换算；兼容 GRBL 0.9。
+- **接入 AI 助手（MCP）**：Claude、Cursor 等 AI 助手可以建文稿、排版、预览并送到工作台，由你核对后开始书写，详见 [docs/mcp.md](docs/mcp.md)
 - **笔迹字库构建器（本机 GPU / CPU 与 Google Colab 两种方式）**
   - 只需书写者 1–4 页 A4 手写扫描件，即可完成 ArUco 矫正、青 / 红格线滤除、TPS 笔顺恢复、少样本多异形生成与质检，导出 `.hwfont` 并自动加入书写者列表。
 
@@ -154,6 +155,7 @@ python -m inkcraft
 | `--auto-port` | — | 端口被占用时自动顺延 |
 | `--open-browser` | — | 启动后自动打开浏览器 |
 | `--fonts-dir` | `INKCRAFT_FONTS_DIR` | 笔迹字库目录，默认 `fonts/` |
+| `--no-mcp` | `INKCRAFT_MCP=0` | 关闭供 AI 助手使用的 MCP 服务 |
 | `--data-dir` | `INKCRAFT_DATA_DIR` | 运行数据目录（文档、排版、机台档案、日志），默认 `data/` |
 
 环境变量也可写入仓库根目录的 `.env`；系统中已设置的同名变量优先。
@@ -349,6 +351,7 @@ cd frontend && npm run typecheck && npm run build
 - 文档索引、术语表与写作口径：[docs/README.md](docs/README.md)
 - 功能梳理：[docs/FEATURES.md](docs/FEATURES.md)
 - 写字机连接与控制（含奎享雕刻兼容）：[docs/machine_control.md](docs/machine_control.md)
+- 接入 AI 助手：[docs/mcp.md](docs/mcp.md)
 - Windows 安装：[windows/README_WINDOWS.md](windows/README_WINDOWS.md)
 - 设计蓝图（历史文档）：[架构](docs/framework_architecture.md)、[UI 设计规范](docs/ui_design.md)、[视觉原型](docs/ui_prototype.html)
 

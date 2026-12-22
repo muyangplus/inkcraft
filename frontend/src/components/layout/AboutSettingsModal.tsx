@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, FlaskConical, Info, Keyboard, Radio, X } from 'lucide-react';
+import { Bot, Cpu, FlaskConical, Info, Keyboard, Radio, X } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import type { HealthResponse } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
@@ -239,6 +239,25 @@ export const AboutSettingsModal: React.FC = () => {
               />
               <span className="switch-slider amber" />
             </label>
+          </div>
+
+          {/* MCP address for AI assistants */}
+          <div className="about-switch-card">
+            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flex: 1 }}>
+              <Bot size={16} style={{ color: 'var(--text-muted)', marginTop: 2, flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                  接入 AI 助手（MCP）
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
+                  在 Claude Code、Cursor 等支持 MCP 的软件里添加地址{' '}
+                  <code className="mono" style={{ color: 'var(--text-primary)', userSelect: 'all' }}>
+                    {window.location.origin}/mcp
+                  </code>
+                  ，AI 就能帮你建文稿、排版和预览。AI 可以暂停和急停，但不能启动书写或移动写字机。
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Keyboard Shortcuts Reference */}

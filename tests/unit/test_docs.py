@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 import re
 from urllib.parse import unquote
 
+import httpx2
 import pytest
+
+from inkcraft.mcp_server.tools import build_mcp_server
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = [
@@ -17,6 +21,7 @@ DOCS = [
     "docs/README.md",
     "docs/FEATURES.md",
     "docs/machine_control.md",
+    "docs/mcp.md",
     "windows/README_WINDOWS.md",
 ]
 
@@ -41,6 +46,13 @@ def test_relative_links_resolve(doc: str) -> None:
         if not dest.exists() or (anchor and anchor not in _anchors(dest.read_text(encoding="utf-8"))):
             broken.append(target)
     assert broken == []
+
+
+def test_mcp_tools_are_documented() -> None:
+    server = build_mcp_server(httpx2.AsyncClient(), allow_local_files=True)
+    section = (ROOT / "docs/mcp.md").read_text(encoding="utf-8").split("## 3.")[1].split("## 4.")[0]
+    names = {tool.name for tool in asyncio.run(server.list_tools())}
+    assert set(re.findall(r"`([a-z]+_[a-z_]+)`", section)) == names
 
 
 def test_builtin_profiles_are_documented() -> None:

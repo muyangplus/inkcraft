@@ -336,6 +336,14 @@ export const restClient = {
     return call('get', '/api/v1/layouts/{layout_id}', { path: { layout_id: layoutId } });
   },
 
+  getHandoff() {
+    return call('get', '/api/v1/handoff', {});
+  },
+
+  dismissHandoff(handoffId: string) {
+    return call('delete', '/api/v1/handoff/{handoff_id}', { path: { handoff_id: handoffId } });
+  },
+
   previewMath(req: Schemas['MathPreviewRequest']) {
     return call('post', '/api/v1/math/preview', { body: req });
   },

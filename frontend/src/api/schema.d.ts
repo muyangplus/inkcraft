@@ -699,6 +699,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/machine/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Machine Status
+         * @description One status snapshot, for clients that do not keep the telemetry WebSocket open.
+         */
+        get: operations["get_machine_status_api_v1_machine_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/machine/profiles": {
         parameters: {
             query?: never;
@@ -1171,6 +1191,50 @@ export interface paths {
         /** Abort Job */
         post: operations["abort_job_api_v1_jobs__job_id__abort_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Handoff
+         * @description The layout waiting to be opened, for pages loaded after it was sent.
+         */
+        get: operations["get_handoff_api_v1_handoff_get"];
+        put?: never;
+        /**
+         * Create Handoff
+         * @description Offer a layout to the workbench, replacing an earlier one. Never moves the machine.
+         */
+        post: operations["create_handoff_api_v1_handoff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handoff/{handoff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Dismiss Handoff
+         * @description Clear the offer once opened or ignored; a newer one stays.
+         */
+        delete: operations["dismiss_handoff_api_v1_handoff__handoff_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1649,6 +1713,16 @@ export interface components {
              * @default 0
              */
             symbol: number;
+        };
+        /** CreateHandoffRequest */
+        CreateHandoffRequest: {
+            /** Layout Id */
+            layout_id: string;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
         };
         /** CreateJobRequest */
         CreateJobRequest: {
@@ -2207,6 +2281,10 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** HandoffResponse */
+        HandoffResponse: {
+            handoff: components["schemas"]["LayoutHandoff"] | null;
+        };
         /** HealthResponse */
         HealthResponse: {
             /** Status */
@@ -2543,6 +2621,23 @@ export interface components {
             config: components["schemas"]["LayoutConfig-Output"];
             /** Pages */
             pages: components["schemas"]["LayoutPageSummary"][];
+        };
+        /** LayoutHandoff */
+        LayoutHandoff: {
+            /** Handoff Id */
+            handoff_id: string;
+            /** Layout Id */
+            layout_id: string;
+            /** Doc Id */
+            doc_id: string;
+            /** Document Name */
+            document_name: string;
+            /** Page Count */
+            page_count: number;
+            /** Note */
+            note: string;
+            /** Created At */
+            created_at: string;
         };
         /** LayoutPageSummary */
         LayoutPageSummary: {
@@ -3005,6 +3100,34 @@ export interface components {
         /** MachineStateResponse */
         MachineStateResponse: {
             machine_state: components["schemas"]["MachineState"];
+        };
+        /** MachineStatusResponse */
+        MachineStatusResponse: {
+            machine_state: components["schemas"]["MachineState"];
+            job_state: components["schemas"]["JobState"] | null;
+            /** Grbl State */
+            grbl_state: string;
+            mpos: components["schemas"]["Vec3"];
+            wpos: components["schemas"]["Vec3"];
+            /** Feed */
+            feed: number;
+            /**
+             * Pen
+             * @enum {string}
+             */
+            pen: "up" | "down";
+            buf: components["schemas"]["PlannerBuffers"];
+            /** Alarm Code */
+            alarm_code: number | null;
+            /** Mock */
+            mock: boolean;
+            /** Port */
+            port: string;
+            page_pos: components["schemas"]["Vec2-Output"];
+            /** Report Inches */
+            report_inches: boolean;
+            /** Grbl Version */
+            grbl_version: string;
         };
         /** MacroRunResponse */
         MacroRunResponse: {
@@ -3910,6 +4033,13 @@ export interface components {
             placement: ("inline" | "float") | null;
             /** Render Mode */
             render_mode: string | null;
+        };
+        /** PlannerBuffers */
+        PlannerBuffers: {
+            /** Planner */
+            planner: number;
+            /** Rx */
+            rx: number;
         };
         /** RawCommandRequest */
         RawCommandRequest: {
@@ -6291,6 +6421,35 @@ export interface operations {
             };
         };
     };
+    get_machine_status_api_v1_machine_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     list_machine_profiles_api_v1_machine_profiles_get: {
         parameters: {
             query?: never;
@@ -7160,6 +7319,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_handoff_api_v1_handoff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_handoff_api_v1_handoff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHandoffRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    dismiss_handoff_api_v1_handoff__handoff_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handoff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedResponse"];
                 };
             };
             /** @description Request rejected */

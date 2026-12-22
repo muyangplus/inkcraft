@@ -391,6 +391,27 @@ class MachineStateResponse(BaseModel):
     machine_state: MachineState
 
 
+class PlannerBuffers(BaseModel):
+    planner: int
+    rx: int
+
+
+class MachineStatusResponse(MachineStateResponse):
+    job_state: JobState | None
+    grbl_state: str
+    mpos: Vec3
+    wpos: Vec3
+    feed: float
+    pen: Literal["up", "down"]
+    buf: PlannerBuffers
+    alarm_code: int | None
+    mock: bool
+    port: str
+    page_pos: Vec2
+    report_inches: bool
+    grbl_version: str
+
+
 class JogResponse(BaseModel):
     accepted: bool
     legacy: bool = False
@@ -532,3 +553,21 @@ class JobControlResponse(JobStateResponse):
 
 class PaperReadyResponse(JobStateResponse):
     page_index: int
+
+
+# ---------------------------------------------------------------------------
+# Handoff from an AI assistant
+# ---------------------------------------------------------------------------
+
+class LayoutHandoff(BaseModel):
+    handoff_id: str
+    layout_id: str
+    doc_id: str
+    document_name: str
+    page_count: int
+    note: str
+    created_at: str
+
+
+class HandoffResponse(BaseModel):
+    handoff: LayoutHandoff | None

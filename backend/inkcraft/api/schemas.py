@@ -532,6 +532,11 @@ class CreateLayoutRequest(ContractModel):
     config: LayoutConfig = Field(default_factory=LayoutConfig)
 
 
+class CreateHandoffRequest(ContractModel):
+    layout_id: str
+    note: str = Field(default="", max_length=200)
+
+
 class MachineConnectRequest(ContractModel):
     port: str = "MOCK"  # "auto" picks the best USB-serial port
     baud: int = 115200

@@ -2327,6 +2327,41 @@
         }
       }
     },
+    "/api/v1/machine/status": {
+      "get": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Get Machine Status",
+        "description": "One status snapshot, for clients that do not keep the telemetry WebSocket open.",
+        "operationId": "get_machine_status_api_v1_machine_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Machine Status Api V1 Machine Status Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/machine/profiles": {
       "get": {
         "tags": [
@@ -3510,6 +3545,130 @@
           }
         }
       }
+    },
+    "/api/v1/handoff": {
+      "get": {
+        "tags": [
+          "handoff"
+        ],
+        "summary": "Get Handoff",
+        "description": "The layout waiting to be opened, for pages loaded after it was sent.",
+        "operationId": "get_handoff_api_v1_handoff_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoffResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Handoff Api V1 Handoff Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "handoff"
+        ],
+        "summary": "Create Handoff",
+        "description": "Offer a layout to the workbench, replacing an earlier one. Never moves the machine.",
+        "operationId": "create_handoff_api_v1_handoff_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHandoffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoffResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Handoff Api V1 Handoff Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/handoff/{handoff_id}": {
+      "delete": {
+        "tags": [
+          "handoff"
+        ],
+        "summary": "Dismiss Handoff",
+        "description": "Clear the offer once opened or ignored; a newer one stays.",
+        "operationId": "dismiss_handoff_api_v1_handoff__handoff_id__delete",
+        "parameters": [
+          {
+            "name": "handoff_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Handoff Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Dismiss Handoff Api V1 Handoff  Handoff Id  Delete",
+                  "$ref": "#/components/schemas/DeletedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4524,6 +4683,25 @@
           "symbol"
         ],
         "title": "CoverageSummary"
+      },
+      "CreateHandoffRequest": {
+        "properties": {
+          "layout_id": {
+            "type": "string",
+            "title": "Layout Id"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "layout_id"
+        ],
+        "title": "CreateHandoffRequest"
       },
       "CreateJobRequest": {
         "properties": {
@@ -6019,6 +6197,25 @@
         ],
         "title": "GrblSettingsWriteResponse"
       },
+      "HandoffResponse": {
+        "properties": {
+          "handoff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayoutHandoff"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "handoff"
+        ],
+        "title": "HandoffResponse"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -6805,6 +7002,49 @@
           "pages"
         ],
         "title": "LayoutDetail"
+      },
+      "LayoutHandoff": {
+        "properties": {
+          "handoff_id": {
+            "type": "string",
+            "title": "Handoff Id"
+          },
+          "layout_id": {
+            "type": "string",
+            "title": "Layout Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "document_name": {
+            "type": "string",
+            "title": "Document Name"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "handoff_id",
+          "layout_id",
+          "doc_id",
+          "document_name",
+          "page_count",
+          "note",
+          "created_at"
+        ],
+        "title": "LayoutHandoff"
       },
       "LayoutPageSummary": {
         "properties": {
@@ -7602,6 +7842,96 @@
           "machine_state"
         ],
         "title": "MachineStateResponse"
+      },
+      "MachineStatusResponse": {
+        "properties": {
+          "machine_state": {
+            "$ref": "#/components/schemas/MachineState"
+          },
+          "job_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grbl_state": {
+            "type": "string",
+            "title": "Grbl State"
+          },
+          "mpos": {
+            "$ref": "#/components/schemas/Vec3"
+          },
+          "wpos": {
+            "$ref": "#/components/schemas/Vec3"
+          },
+          "feed": {
+            "type": "number",
+            "title": "Feed"
+          },
+          "pen": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Pen"
+          },
+          "buf": {
+            "$ref": "#/components/schemas/PlannerBuffers"
+          },
+          "alarm_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alarm Code"
+          },
+          "mock": {
+            "type": "boolean",
+            "title": "Mock"
+          },
+          "port": {
+            "type": "string",
+            "title": "Port"
+          },
+          "page_pos": {
+            "$ref": "#/components/schemas/Vec2-Output"
+          },
+          "report_inches": {
+            "type": "boolean",
+            "title": "Report Inches"
+          },
+          "grbl_version": {
+            "type": "string",
+            "title": "Grbl Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "machine_state",
+          "job_state",
+          "grbl_state",
+          "mpos",
+          "wpos",
+          "feed",
+          "pen",
+          "buf",
+          "alarm_code",
+          "mock",
+          "port",
+          "page_pos",
+          "report_inches",
+          "grbl_version"
+        ],
+        "title": "MachineStatusResponse"
       },
       "MacroRunResponse": {
         "properties": {
@@ -9692,6 +10022,24 @@
           "render_mode"
         ],
         "title": "PlacedBlockBox"
+      },
+      "PlannerBuffers": {
+        "properties": {
+          "planner": {
+            "type": "integer",
+            "title": "Planner"
+          },
+          "rx": {
+            "type": "integer",
+            "title": "Rx"
+          }
+        },
+        "type": "object",
+        "required": [
+          "planner",
+          "rx"
+        ],
+        "title": "PlannerBuffers"
       },
       "RawCommandRequest": {
         "properties": {

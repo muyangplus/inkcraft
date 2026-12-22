@@ -377,8 +377,11 @@ button.mock-tag {
 }
 
 /* ---- Alerts ---- */
-.alert-banner {
+.banner-area {
   grid-area: banner;
+}
+
+.alert-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -390,6 +393,12 @@ button.mock-tag {
   color: var(--banner-danger-text);
   font-size: 13px;
   z-index: 25;
+}
+
+.alert-banner.is-handoff {
+  background: var(--accent-soft);
+  border-color: var(--border-default);
+  color: var(--text-primary);
 }
 
 .alert-banner svg {

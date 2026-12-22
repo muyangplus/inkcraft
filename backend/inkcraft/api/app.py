@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 import logging
 from typing import AsyncIterator
 
@@ -12,6 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.routing import Route
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from inkcraft import CONTRACT_VERSION, __version__
 from inkcraft.api.origin_guard import LOOPBACK_ORIGIN_REGEX, OriginGuardMiddleware
@@ -19,6 +21,7 @@ from inkcraft.api.routes import (
     backgrounds,
     documents,
     font_builder,
+    handoff,
     health,
     jobs,
     layouts,
@@ -54,9 +57,23 @@ def _error_response(
     )
 
 
+_LOOPBACK_BINDS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+class _McpEndpoint:
+    """Forwards ``/mcp`` to the handler that lives for one application lifespan."""
+
+    handler: ASGIApp | None = None
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        app = self.handler or _error_response(503, "MCP_UNAVAILABLE", "MCP 服务未启用")
+        await app(scope, receive, send)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Create and configure the InkCraft FastAPI application."""
     cfg = settings or Settings.from_env()
+    mcp_endpoint = _McpEndpoint()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -70,8 +87,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.machine = ctx.machine
         ctx.startup()
         try:
-            yield
+            async with AsyncExitStack() as stack:
+                if cfg.mcp_enabled:
+                    try:
+                        from inkcraft.mcp_server.http import mcp_http_app
+                    except ImportError as exc:  # environment installed before MCP support
+                        logger.warning("MCP disabled, reinstall the backend dependencies: %s", exc)
+                    else:
+                        mcp_endpoint.handler = await stack.enter_async_context(
+                            mcp_http_app(
+                                app,
+                                allowed_origins=cfg.allowed_origins,
+                                allow_local_files=cfg.host in _LOOPBACK_BINDS,
+                            )
+                        )
+                yield
         finally:
+            mcp_endpoint.handler = None
             ctx.shutdown()
 
     app = FastAPI(
@@ -160,6 +192,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(layouts.router, prefix=api_prefix, tags=["layouts"])
     app.include_router(machine.router, prefix=api_prefix, tags=["machine"])
     app.include_router(jobs.router, prefix=api_prefix, tags=["jobs"])
+    app.include_router(handoff.router, prefix=api_prefix, tags=["handoff"])
+
+    # MCP tools for AI assistants (a protocol of its own, so not part of the OpenAPI contract)
+    app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint, include_in_schema=False))
 
     # Mount WebSocket endpoint
     app.include_router(ws_router)

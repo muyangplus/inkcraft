@@ -79,6 +79,12 @@ class AppContext:
             self.db,
             mock_speed_multiplier=settings.mock_speed_multiplier,
         )
+        # Layout an AI assistant offered to the workbench; not worth keeping across restarts.
+        self.handoff: dict[str, Any] | None = None
+
+    def set_handoff(self, handoff: dict[str, Any] | None) -> None:
+        self.handoff = handoff
+        self.event_bus.publish("layout.handoff", {"handoff": handoff})
 
     def _on_writer_changed(self, writer_id: str | None) -> None:
         if writer_id:
