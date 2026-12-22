@@ -11,7 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, WithJsonSchema
 class ContractModel(BaseModel):
     """Serialized in full, so OpenAPI marks fields with defaults as always present in responses."""
 
-    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+    # JSON has no NaN or Infinity: once stored they come back as null and the record is unreadable.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True, allow_inf_nan=False)
 
 
 # [x0, y0, x1, y1]; only the published schema fixes the length.
