@@ -71,6 +71,11 @@ export const UpdateModal = lazyPanel(
   (s) => s.activeModal === 'update',
   closeModal,
 );
+export const AiSettingsModal = lazyPanel(
+  () => import('./layout/AiSettingsModal').then((m) => m.AiSettingsModal),
+  (s) => s.activeModal === 'ai-settings',
+  closeModal,
+);
 export const ShortcutsModal = lazyPanel(
   () => import('./layout/ShortcutsModal').then((m) => m.ShortcutsModal),
   (s) => s.activeModal === 'shortcuts',
@@ -114,6 +119,11 @@ export const QuickTextModal = lazyPanel(
 export const MachineProfileModal = lazyPanel(
   () => import('./hardware/MachineProfileModal').then((m) => m.MachineProfileModal),
   (s) => s.activeModal === 'machine-profile',
+  closeModal,
+);
+export const CalibrationModal = lazyPanel(
+  () => import('./hardware/CalibrationModal').then((m) => m.CalibrationModal),
+  (s) => s.activeModal === 'calibration',
   closeModal,
 );
 export const FormulaEditorModal = lazyPanel(

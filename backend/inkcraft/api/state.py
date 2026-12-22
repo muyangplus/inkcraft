@@ -15,6 +15,7 @@ import re
 from typing import Any, TypeVar
 
 from hwfont_sdk.reader import HwFontReader
+from inkcraft.ai_writing.service import AiWritingService
 from inkcraft.api.schemas import (
     ComposedPage,
     LayoutConfig,
@@ -30,6 +31,7 @@ from inkcraft.core.tasks import TaskManager
 from inkcraft.docparse.docir import DocIR
 from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
 from inkcraft.grbl.controller import MachineController
+from inkcraft.machine.alignment import PaperAlignment
 from inkcraft.update.bundle import LAUNCHER_ENV
 from inkcraft.update.service import UpdateService
 from inkcraft.writers.autofill import AutofillPreviews
@@ -108,6 +110,7 @@ class AppContext:
             is_writing=self.machine.is_busy_with_job,
             has_launcher=bool(os.environ.get(LAUNCHER_ENV)),
         )
+        self.ai = AiWritingService(settings.DATA_DIR)
         # Layout an AI assistant offered to the workbench; not worth keeping across restarts.
         self.handoff: dict[str, Any] | None = None
 
@@ -302,7 +305,7 @@ class AppContext:
         pdir.mkdir(parents=True, exist_ok=True)
 
         active_profile = (
-            self.machine.profile
+            self.machine.base_profile
             if self.machine.machine_state.value != "DISCONNECTED"
             else self.get_active_profile()
         )
@@ -356,6 +359,7 @@ class AppContext:
         profile: MachineProfile,
         *,
         validate_bounds: bool = True,
+        alignment: PaperAlignment | None = None,
     ) -> CompiledGcode:
         page = self.load_composed_page(layout_id, page_index)
         if page is None:
@@ -364,7 +368,9 @@ class AppContext:
                 "PAGE_NOT_FOUND",
                 f"Layout '{layout_id}' page {page_index} not found",
             )
-        compiled = compile_page_gcode(page, profile, validate_bounds=validate_bounds)
+        compiled = compile_page_gcode(
+            page, profile, validate_bounds=validate_bounds, alignment=alignment
+        )
         pdir = self.layout_dir(layout_id) / "pages"
         pdir.mkdir(parents=True, exist_ok=True)
         (pdir / f"{page_index}.gcode").write_text(compiled.to_text(), encoding="utf-8")

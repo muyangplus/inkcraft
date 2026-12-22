@@ -567,6 +567,14 @@ class MachineStatusResponse(MachineStateResponse):
     page_pos: Vec2
     report_inches: bool
     grbl_version: str
+    # "stale": the steps changed, so the pen has to be zeroed again before writing
+    work_zero: Literal["unknown", "set", "stale"]
+    # Pages are placed by two marks instead of the profile's offset and rotation
+    aligned: bool
+    # How many marks of a new alignment have been recorded (0-2)
+    alignment_marks: int
+    # What a FRAMING machine is doing
+    framing_kind: Literal["frame", "size_lines", "pen_trial"] | None
 
 
 class JogResponse(BaseModel):
@@ -634,6 +642,96 @@ class GrblSettingsWriteResponse(BaseModel):
     settings: dict[str, float]
 
 
+class AlignmentMarkResponse(BaseModel):
+    index: int
+    page: Vec2
+    machine: Vec2
+
+
+class AlignmentResult(BaseModel):
+    page_mm: Vec2
+    offset_mm: Vec2
+    rotation_deg: float
+    # Rotation compared with the profile's own
+    turned_deg: float
+    page_distance_mm: float
+    measured_distance_mm: float
+    # How far each mark is missed
+    residual_mm: float
+    needs_size_calibration: bool
+
+
+class AlignmentResponse(BaseModel):
+    """``result`` or ``error`` is set once both marks are recorded; ``active`` is what is in force."""
+
+    marks: list[AlignmentMarkResponse]
+    page_mm: Vec2 | None
+    result: AlignmentResult | None
+    error: str | None
+    active: AlignmentResult | None
+
+
+class CalibrationAxis(BaseModel):
+    """One size line: which firmware setting scales it and how long it may be."""
+
+    key: Literal["$100", "$101"]
+    steps: float | None
+    default_mm: float
+    max_mm: float
+
+
+class SizeLines(BaseModel):
+    horizontal_mm: float
+    vertical_mm: float
+
+
+class PenTrialGrid(BaseModel):
+    """Rows are ``levels`` (lightest first), columns are ``feeds`` (slowest first)."""
+
+    setting: Literal["z_down_mm", "servo_down", "laser_power"]
+    levels: list[float]
+    feeds: list[float]
+    current_level: int
+    current_feed: int
+    level_step: float
+    level_step_max: float
+    note: str | None
+
+
+class CalibrationResponse(BaseModel):
+    horizontal: CalibrationAxis
+    vertical: CalibrationAxis
+    # Lines that are on the paper and not measured yet
+    drawn_lines: SizeLines | None
+    previous_steps: dict[str, float]
+    pen_plan: PenTrialGrid | None
+    pen_plan_error: str | None
+    # Grid that is on the paper
+    drawn_pen_trial: PenTrialGrid | None
+
+
+class StepCorrection(BaseModel):
+    direction: Literal["horizontal", "vertical"]
+    key: Literal["$100", "$101"]
+    commanded_mm: float
+    measured_mm: float
+    error_mm: float
+    error_pct: float
+    old_steps: float
+    new_steps: float
+    # False: within what a ruler can tell, so the steps stay
+    needed: bool
+
+
+class StepCorrectionResponse(BaseModel):
+    corrections: list[StepCorrection]
+
+
+class StepsWrittenResponse(BaseModel):
+    steps: dict[str, float]
+    profile: MachineProfile
+
+
 class MacroRunResponse(BaseModel):
     macro: str
     lines: list[str]
@@ -665,6 +763,22 @@ class JobProgressData(BaseModel):
     travel_mm: float
 
 
+class JobPen(BaseModel):
+    """A pen of a multi-colour layout; ``index`` is its place in ``LayoutConfig.ink.pens``."""
+
+    index: int
+    pen_id: str
+    name: str
+    color: str
+
+
+class JobPenRun(BaseModel):
+    """``pen`` draws the strokes from ``first_stroke`` up to the next run."""
+
+    first_stroke: int
+    pen: JobPen
+
+
 class JobDetail(BaseModel):
     job_id: str
     layout_id: str
@@ -674,6 +788,10 @@ class JobDetail(BaseModel):
     # The sheet to load next, while the job waits for paper.
     next_page_index: int | None = None
     progress: JobProgressData | None
+    # Multi-colour jobs: the pen in use or, while halted, the one needed to go on.
+    pen: JobPen | None = None
+    # Whether that is a different pen from the one in the holder.
+    pen_change: bool = False
 
 
 class RecoverableJob(BaseModel):
@@ -688,6 +806,11 @@ class RecoverableJob(BaseModel):
     stroke_total: int
     remaining_pages: list[int]
     interrupted_at: str
+    # Written with an alignment, which has to be measured again before going on
+    aligned: bool
+    # Multi-colour jobs: the pen the breakpoint needs, and those of the whole page.
+    pen: JobPen | None = None
+    pen_runs: list[JobPenRun] = Field(default_factory=list)
 
 
 class CurrentJobResponse(BaseModel):
@@ -838,3 +961,50 @@ class UpdateStatusResponse(BaseModel):
 
 class UpdateRestartResponse(BaseModel):
     restarting: bool
+
+
+# ---------------------------------------------------------------------------
+# Writing with a language model
+# ---------------------------------------------------------------------------
+
+class AiPreset(BaseModel):
+    id: str
+    label: str
+    protocol: Literal["openai", "anthropic"]
+    base_url: str
+
+
+class AiSettingsResponse(BaseModel):
+    """The key itself, or a part of it, is never returned."""
+
+    # None until a provider was chosen
+    protocol: Literal["openai", "anthropic"] | None
+    base_url: str
+    model: str
+    max_output_tokens: int
+    # The exact address that text is sent to
+    request_url: str | None
+    is_local: bool
+    has_key: bool
+    key_required: bool
+    # Whether the file mode keeps other accounts of this computer out; false on Windows, None without a key
+    key_is_private: bool | None
+    # The user agreed to sending text to this address
+    confirmed: bool
+    ready: bool
+    presets: list[AiPreset]
+
+
+class AiStreamEvent(BaseModel):
+    """One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one."""
+
+    type: Literal["thinking", "delta", "done", "error"]
+    # delta
+    text: str | None = None
+    # done; truncated: a length limit was reached; filtered: the provider broke off
+    reason: Literal["complete", "truncated", "filtered"] | None = None
+    # error
+    code: str | None = None
+    message: str | None = None
+    # The provider's own words, without anything that looks like a key
+    detail: str | None = None

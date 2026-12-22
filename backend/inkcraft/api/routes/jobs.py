@@ -27,7 +27,9 @@ from inkcraft.api.schemas import (
     RecoverJobRequest,
 )
 from inkcraft.api.state import ApiError, AppContext
-from inkcraft.gcode.compiler import CompiledGcode, page_stroke_count
+from inkcraft.gcode.compiler import CompiledGcode, page_stroke_pens
+from inkcraft.gcode.pens import group_runs, layout_pens, pen_info
+from inkcraft.machine.alignment import PaperAlignment
 
 router = APIRouter()
 
@@ -59,9 +61,8 @@ async def create_job(
                 f"页码 {idx} 超出范围 [0, {page_count - 1}]",
             )
 
-    profile = ctx.machine.profile or ctx.get_active_profile()
-
-    compiled_pages = await _compile_pages(ctx, body.layout_id, page_indices, profile)
+    profile, alignment = ctx.machine.page_mapping()
+    compiled_pages = await _compile_pages(ctx, body.layout_id, page_indices, profile, alignment)
 
     job_id = f"job_{uuid.uuid4().hex[:10]}"
     return await asyncio.to_thread(
@@ -71,17 +72,27 @@ async def create_job(
         compiled_pages,
         page_indices,
         body.start_page_index,
+        pens=layout_pens(layout["config"]),
         history=record_names(ctx, layout),
     )
 
 
 async def _compile_pages(
-    ctx: AppContext, layout_id: str, page_indices: list[int], profile: MachineProfile
+    ctx: AppContext,
+    layout_id: str,
+    page_indices: list[int],
+    profile: MachineProfile,
+    alignment: PaperAlignment | None,
 ) -> dict[int, CompiledGcode]:
     """Compile and strictly validate workspace bounds for every page before sending to hardware."""
     return {
         idx: await asyncio.to_thread(
-            ctx.compile_layout_page, layout_id, idx, profile, validate_bounds=True
+            ctx.compile_layout_page,
+            layout_id,
+            idx,
+            profile,
+            validate_bounds=True,
+            alignment=alignment,
         )
         for idx in page_indices
     }
@@ -99,27 +110,35 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
     if page_index not in page_indices:
         return None
 
-    def total(idx: int) -> int | None:
+    def pens_of(idx: int) -> list[int] | None:
         page = ctx.load_composed_page(row["layout_id"], idx)
-        return None if page is None else page_stroke_count(page)
+        return None if page is None else page_stroke_pens(page)
 
-    stroke_total = total(page_index)
-    if stroke_total is None:
+    stroke_pens = pens_of(page_index)
+    if stroke_pens is None:
         return None
-    if stroke_index >= stroke_total:
+    if stroke_index >= len(stroke_pens):
         # The page was finished; go on with the next one.
         pos = page_indices.index(page_index) + 1
         if pos >= len(page_indices):
             return None
         page_index, stroke_index = page_indices[pos], 0
-        stroke_total = total(page_index)
-        if stroke_total is None:
+        stroke_pens = pens_of(page_index)
+        if stroke_pens is None:
             return None
     elif stroke_index == 0 and page_index == page_indices[0]:
         return None
 
     layout = ctx.db.get_layout(row["layout_id"])
     doc = ctx.db.get_document(layout["doc_id"]) if layout else None
+    pens = layout_pens(layout["config"]) if layout else []
+    pen_runs: list[dict[str, Any]] = []
+    first = 0
+    for index, count in group_runs(stroke_pens):
+        info = pen_info(pens, index)
+        if info is not None:
+            pen_runs.append({"first_stroke": first, "pen": info})
+        first += count
     return {
         "job_id": row["job_id"],
         "layout_id": row["layout_id"],
@@ -127,10 +146,23 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
         "document_name": doc["filename"] if doc else None,
         "page_index": page_index,
         "stroke_index": stroke_index,
-        "stroke_total": stroke_total,
+        "stroke_total": len(stroke_pens),
         "remaining_pages": page_indices[page_indices.index(page_index) :],
         "interrupted_at": checkpoint["created_at"],
+        "aligned": row["aligned"],
+        "pen": pen_info(pens, stroke_pens[stroke_index]) if stroke_index < len(stroke_pens) else None,
+        "pen_runs": pen_runs,
     }
+
+
+def require_same_placement(row: dict[str, Any], alignment: PaperAlignment | None) -> None:
+    """The rest of a page only meets what is on the paper if both are placed the same way."""
+    if row["aligned"] and alignment is None:
+        raise ApiError(
+            409, "ALIGNMENT_REQUIRED", "这份作业使用了纸张对位：请先重新设 0 点并对位，再从断点续写"
+        )
+    if not row["aligned"] and alignment is not None:
+        raise ApiError(409, "ALIGNMENT_UNEXPECTED", "这份作业没有使用纸张对位：请先清除对位，再从断点续写")
 
 
 @router.get("/jobs/current", responses={200: {"model": CurrentJobResponse}})
@@ -169,9 +201,11 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
     else:
         stroke_index = point["stroke_index"] if page_index == point["page_index"] else 0
 
+    layout = ctx.db.get_layout(row["layout_id"])
     pages = row["page_indices"][row["page_indices"].index(page_index) :]
-    profile = ctx.machine.profile or ctx.get_active_profile()
-    compiled_pages = await _compile_pages(ctx, row["layout_id"], pages, profile)
+    profile, alignment = ctx.machine.page_mapping()
+    require_same_placement(row, alignment)
+    compiled_pages = await _compile_pages(ctx, row["layout_id"], pages, profile, alignment)
     if stroke_index != 0 and stroke_index not in compiled_pages[page_index].stroke_to_line:
         raise ApiError(422, "INVALID_STROKE_INDEX", f"第 {stroke_index + 1} 笔超出本页范围")
 
@@ -183,6 +217,7 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
         pages,
         page_index,
         recover_from_stroke=stroke_index,
+        pens=layout_pens(layout["config"]) if layout else [],
         history={**record_names(ctx, ctx.db.get_layout(row["layout_id"])), "recovered_from": job_id},
     )
 

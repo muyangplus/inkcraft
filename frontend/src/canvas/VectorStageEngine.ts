@@ -14,6 +14,7 @@ import {
 import { hitTestRegionBody, hitTestRegionHandle } from './regionGeometry';
 import { renderRulers } from './rulerRenderer';
 import {
+  renderAlignmentMarksLayer,
   renderDrawDraftLayer,
   renderMatBackgroundLayer,
   renderMissingGlyphsLayer,
@@ -99,7 +100,8 @@ export class VectorStageEngine {
 
     this.unsubStatus = telemetryBus.subscribeStatus((st) => {
       if (st.machine_state === 'FRAMING') {
-        this.penTrail.push({ x: st.wpos.x, y: st.wpos.y });
+        const at = st.page_pos ?? st.wpos;
+        this.penTrail.push({ x: at.x, y: at.y });
         if (this.penTrail.length > 80) this.penTrail.shift();
       } else if (this.penTrail.length > 0) {
         this.penTrail = [];
@@ -428,7 +430,7 @@ export class VectorStageEngine {
       return;
     }
 
-    if (this.scene?.stageTool === 'draw_region') {
+    if (this.scene?.stageTool === 'draw_region' || this.scene?.stageTool === 'pick_mark') {
       this.hoveredRegionId = null;
       this.hoveredHandle = null;
       this.setCursorStyle('crosshair');
@@ -663,6 +665,14 @@ export class VectorStageEngine {
     const w = this.screenToWorld(sx, sy);
     const pw = this.getPageWidthMm();
     const ph = this.getPageHeightMm();
+
+    if (scene.stageTool === 'pick_mark') {
+      if (w.x >= 0 && w.x <= pw && w.y >= 0 && w.y <= ph) {
+        const snap = (v: number) => Math.round(v * 10) / 10;
+        this.opts.onPickMark?.({ x: snap(w.x), y: snap(w.y) });
+      }
+      return 'none';
+    }
 
     if (scene.stageTool === 'draw_region') {
       const cx = Math.max(0, Math.min(pw, w.x));
@@ -912,7 +922,13 @@ export class VectorStageEngine {
     const isPartialMode = isLiveRunning || scene.playbackProgress < 0.999;
 
     if (paths && paths.vertexCount > 0) {
-      const strokeCanvas = this.strokeCache.ensure(paths, s, scene.inkColor, isPartialMode);
+      const strokeCanvas = this.strokeCache.ensure(
+        paths,
+        s,
+        scene.inkColor,
+        scene.penColors,
+        isPartialMode,
+      );
       ctx.drawImage(strokeCanvas, 0, 0, pw, ph);
       renderTravelAndBboxLayer(
         ctx,
@@ -988,6 +1004,7 @@ export class VectorStageEngine {
       renderDrawDraftLayer(ctx, this.drawDraft, scene.colors, s);
     }
 
+    renderAlignmentMarksLayer(ctx, scene.alignmentMarks, scene.colors, s);
     renderPenCrosshairLayer(ctx, scene.machineState, telemetryBus.latestStatus, simPenXY, scene.colors, s);
 
     ctx.restore();
