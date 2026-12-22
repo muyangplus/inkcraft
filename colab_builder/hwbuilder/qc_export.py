@@ -1,6 +1,6 @@
 """Automated quality control gate and verified `.hwfont` export via `hwfont_sdk`.
 
-Implements the §16.5 quality-control gates:
+Implements the quality-control gates described in docs/architecture.md:
   - Coordinate & bounding-box sanity (`0..1000`, non-degenerate geometry)
   - Point density & arm-friendliness (RDP simplification, `<= 120` pts/stroke, `<= 450` total pts)
   - Stroke-count sanity against optional prior (`[-35%, +20%]`)
@@ -36,7 +36,7 @@ OCR_MISS = "ocr_top_k_miss"
 
 @dataclass
 class QCConfig:
-    """Quality-control thresholds aligned with architecture blueprint §16.5."""
+    """Quality-control thresholds described in docs/architecture.md."""
 
     min_bbox_span_u: int = 20
     punct_min_bbox_span_u: int = 5

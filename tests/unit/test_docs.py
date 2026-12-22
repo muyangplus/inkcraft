@@ -16,10 +16,12 @@ from inkcraft.mcp_server.tools import build_mcp_server
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = [
     "README.md",
+    "CHANGELOG.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "docs/README.md",
     "docs/FEATURES.md",
+    "docs/architecture.md",
     "docs/machine_control.md",
     "docs/mcp.md",
     "windows/README_WINDOWS.md",
@@ -64,7 +66,7 @@ def test_builtin_profiles_are_documented() -> None:
 
 def test_machine_endpoint_table_matches_openapi() -> None:
     text = (ROOT / "docs/FEATURES.md").read_text(encoding="utf-8")
-    section = text.split("## 3.")[1].split("## 4.")[0]
+    section = text.split("## 2.")[1].split("## 3.")[0]
     rows = re.findall(r"^\| (?:GET|PUT|POST)[^|]*\|([^|]+)\|", section, flags=re.M)
     documented = {re.sub(r"\{\w+\}", "{}", p) for row in rows for p in re.findall(r"`(/[^`]+)`", row)}
 
