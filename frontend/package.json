@@ -9,7 +9,9 @@
     "dev": "vite --port 5173",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 4173",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "gen:api": "openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts --default-non-nullable=false",
+    "gen:api:check": "npm run gen:api -- --check"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",
@@ -21,6 +23,7 @@
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
+    "openapi-typescript": "^7.13.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
   }

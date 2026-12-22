@@ -9,6 +9,15 @@ from typing import Any
 
 from fastapi import APIRouter, File, Query, Request, UploadFile
 
+from inkcraft.api.responses import (
+    ActiveWriterResponse,
+    DeletedResponse,
+    GlyphVariantsResponse,
+    SetActiveWriterResponse,
+    WriterCoverageResponse,
+    WriterResponse,
+    WritersListResponse,
+)
 from inkcraft.api.schemas import ActiveWriterRequest
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.writers.fallback.hershey import BUILTIN_GLYPHS
@@ -16,7 +25,7 @@ from inkcraft.writers.fallback.hershey import BUILTIN_GLYPHS
 router = APIRouter()
 
 
-@router.get("/writers")
+@router.get("/writers", responses={200: {"model": WritersListResponse}})
 async def list_writers(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     writers = ctx.writers.list_writers()
@@ -26,7 +35,7 @@ async def list_writers(request: Request) -> dict[str, Any]:
     }
 
 
-@router.post("/writers")
+@router.post("/writers", responses={200: {"model": WriterResponse}})
 async def upload_writer(
     request: Request,
     file: UploadFile = File(...),
@@ -60,14 +69,14 @@ async def upload_writer(
     return {"writer": meta.model_dump()}
 
 
-@router.get("/writers/active")
+@router.get("/writers/active", responses={200: {"model": ActiveWriterResponse}})
 async def get_active_writer(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     reader = ctx.writers.get()
     return {"writer": reader.meta.model_dump() if reader is not None else None}
 
 
-@router.post("/writers/active")
+@router.post("/writers/active", responses={200: {"model": SetActiveWriterResponse}})
 async def set_active_writer(
     body: ActiveWriterRequest,
     request: Request,
@@ -80,7 +89,7 @@ async def set_active_writer(
     return {"active_writer_id": meta.writer_id}
 
 
-@router.get("/writers/{writer_id}/glyphs/{char}")
+@router.get("/writers/{writer_id}/glyphs/{char}", responses={200: {"model": GlyphVariantsResponse}})
 async def get_writer_glyph(
     writer_id: str,
     char: str,
@@ -125,7 +134,7 @@ async def get_writer_glyph(
     }
 
 
-@router.get("/writers/{writer_id}/coverage")
+@router.get("/writers/{writer_id}/coverage", responses={200: {"model": WriterCoverageResponse}})
 async def get_writer_coverage(
     writer_id: str,
     request: Request,
@@ -178,7 +187,7 @@ async def get_writer_coverage(
     }
 
 
-@router.delete("/writers/{writer_id}")
+@router.delete("/writers/{writer_id}", responses={200: {"model": DeletedResponse}})
 async def delete_writer(writer_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     protected: set[str] = set()

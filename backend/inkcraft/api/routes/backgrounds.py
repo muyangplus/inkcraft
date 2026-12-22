@@ -15,6 +15,11 @@ from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from PIL import Image, ImageDraw
 
+from inkcraft.api.responses import (
+    BackgroundResponse,
+    BackgroundsResponse,
+    DeletedBackgroundResponse,
+)
 from inkcraft.api.schemas import BackgroundTemplate, MarginsMM
 from inkcraft.api.state import ApiError, AppContext
 
@@ -228,7 +233,7 @@ def _render_builtin_png(bg_id: str) -> bytes:
     return buf.getvalue()
 
 
-@router.get("/backgrounds")
+@router.get("/backgrounds", responses={200: {"model": BackgroundsResponse}})
 async def list_backgrounds(
     request: Request,
     include_builtin: bool = Query(default=True),
@@ -242,7 +247,7 @@ async def list_backgrounds(
     }
 
 
-@router.post("/backgrounds", status_code=201)
+@router.post("/backgrounds", status_code=201, responses={201: {"model": BackgroundResponse}})
 async def upload_background(
     request: Request,
     file: UploadFile = File(...),
@@ -361,7 +366,7 @@ async def get_background_image(background_id: str, request: Request) -> Response
     return FileResponse(img_path, media_type="image/png")
 
 
-@router.delete("/backgrounds/{background_id}")
+@router.delete("/backgrounds/{background_id}", responses={200: {"model": DeletedBackgroundResponse}})
 async def delete_background(background_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     bg_id = _validate_bg_id(background_id)

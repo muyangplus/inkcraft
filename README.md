@@ -333,6 +333,9 @@ uv run python scripts/export_openapi.py
 # 校验 OpenAPI 是否与代码保持同步（CI 会执行同样的检查）
 uv run python scripts/export_openapi.py --check
 
+# 由 docs/openapi.json 重新生成前端接口类型（src/api/schema.d.ts）
+cd frontend && npm run gen:api && cd ..
+
 # 前端 TypeScript 类型检查与生产构建
 cd frontend && npm run typecheck && npm run build
 ```

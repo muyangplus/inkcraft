@@ -8,6 +8,14 @@ import uuid
 
 from fastapi import APIRouter, Request
 
+from inkcraft.api.responses import (
+    CurrentJobResponse,
+    JobControlResponse,
+    JobDetail,
+    JobStartedResponse,
+    JobStateResponse,
+    PaperReadyResponse,
+)
 from inkcraft.api.schemas import (
     CreateJobRequest,
     JobState,
@@ -21,7 +29,7 @@ from inkcraft.gcode.compiler import CompiledGcode, page_stroke_count
 router = APIRouter()
 
 
-@router.post("/jobs", status_code=201)
+@router.post("/jobs", status_code=201, responses={201: {"model": JobStartedResponse}})
 async def create_job(
     body: CreateJobRequest,
     request: Request,
@@ -121,7 +129,7 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
     }
 
 
-@router.get("/jobs/current")
+@router.get("/jobs/current", responses={200: {"model": CurrentJobResponse}})
 async def get_current_job(request: Request) -> dict[str, Any]:
     """The live job (to re-sync a reloaded page) or, failing that, the last interrupted one."""
     ctx: AppContext = request.app.state.ctx
@@ -133,7 +141,7 @@ async def get_current_job(request: Request) -> dict[str, Any]:
     return {"active": None, "recoverable": recoverable}
 
 
-@router.post("/jobs/{job_id}/recover", status_code=201)
+@router.post("/jobs/{job_id}/recover", status_code=201, responses={201: {"model": JobStartedResponse}})
 async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) -> dict[str, Any]:
     """Continue a job that ended early (E-Stop, alarm, power loss, restart) as a new job.
 
@@ -174,7 +182,7 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
     )
 
 
-@router.get("/jobs/{job_id}")
+@router.get("/jobs/{job_id}", responses={200: {"model": JobDetail}})
 async def get_job(job_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     live = ctx.machine.get_active_job_snapshot(job_id)
@@ -193,7 +201,7 @@ async def get_job(job_id: str, request: Request) -> dict[str, Any]:
     }
 
 
-@router.post("/jobs/{job_id}/pause")
+@router.post("/jobs/{job_id}/pause", responses={200: {"model": JobControlResponse}})
 async def pause_job(job_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     try:
@@ -202,7 +210,7 @@ async def pause_job(job_id: str, request: Request) -> dict[str, Any]:
         raise ApiError(404, "JOB_NOT_FOUND", str(exc)) from exc
 
 
-@router.post("/jobs/{job_id}/resume")
+@router.post("/jobs/{job_id}/resume", responses={200: {"model": JobControlResponse}})
 async def resume_job(job_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     try:
@@ -211,7 +219,7 @@ async def resume_job(job_id: str, request: Request) -> dict[str, Any]:
         raise ApiError(404, "JOB_NOT_FOUND", str(exc)) from exc
 
 
-@router.post("/jobs/{job_id}/pen-change")
+@router.post("/jobs/{job_id}/pen-change", responses={200: {"model": JobControlResponse}})
 async def pen_change_job(job_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     try:
@@ -220,7 +228,7 @@ async def pen_change_job(job_id: str, request: Request) -> dict[str, Any]:
         raise ApiError(404, "JOB_NOT_FOUND", str(exc)) from exc
 
 
-@router.post("/jobs/{job_id}/paper-ready")
+@router.post("/jobs/{job_id}/paper-ready", responses={200: {"model": PaperReadyResponse}})
 async def paper_ready_job(
     job_id: str,
     body: PaperReadyRequest,
@@ -235,7 +243,7 @@ async def paper_ready_job(
         raise ApiError(422, "INVALID_PAGE_INDEX", str(exc)) from exc
 
 
-@router.post("/jobs/{job_id}/abort")
+@router.post("/jobs/{job_id}/abort", responses={200: {"model": JobStateResponse}})
 async def abort_job(job_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     try:

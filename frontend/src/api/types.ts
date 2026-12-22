@@ -1,4 +1,5 @@
-// Contract v1 TypeScript Types (aligned with backend/inkcraft/api/schemas.py)
+// Contract v1 TypeScript types: aliases of the types generated from docs/openapi.json (schema.d.ts),
+// plus the WebSocket payloads, which OpenAPI does not describe.
 // Re-export barrel preserving backwards compatibility across all frontend imports.
 
 export * from './domain/common';

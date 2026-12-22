@@ -22,7 +22,7 @@ import { useViewportStore } from '../../stores/useViewportStore';
 import { InlineFigureBlock } from './InlineFigureBlock';
 import { InlineFormulaBlock } from './InlineFormulaBlock';
 import { InlineTableBlock } from './InlineTableBlock';
-import { buildDocumentSegments } from './unifiedDocUtils';
+import { buildDocumentSegments, createBlock, createCell, textInline } from './unifiedDocUtils';
 import { UnifiedTextSegment } from './UnifiedTextSegment';
 
 function createStarterTableBlock(readingOrder: number): DocBlock {
@@ -30,16 +30,10 @@ function createStarterTableBlock(readingOrder: number): DocBlock {
   const cells = [];
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
-      cells.push({
-        r,
-        c,
-        rs: 1,
-        cs: 1,
-        inlines: [{ t: 'text' as const, text: r === 0 ? headers[c] : '' }],
-      });
+      cells.push(createCell(r, c, [textInline(r === 0 ? headers[c] : '')]));
     }
   }
-  return {
+  return createBlock({
     block_id: `tbl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
     page_index: 0,
     type: 'table',
@@ -50,9 +44,13 @@ function createStarterTableBlock(readingOrder: number): DocBlock {
       rows: 3,
       cols: 3,
       col_widths_mm: [55, 55, 55],
+      row_heights_mm: [],
       cells,
+      border_style: null,
+      width_ratio: null,
+      align: null,
     },
-  };
+  });
 }
 
 export const DocumentEditorPane: React.FC = () => {
@@ -219,7 +217,7 @@ export const DocumentEditorPane: React.FC = () => {
     const newBlk: DocBlock =
       kind === 'table'
         ? createStarterTableBlock(insertIdx)
-        : {
+        : createBlock({
             block_id: `eq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
             page_index: 0,
             type: 'formula_block',
@@ -227,7 +225,7 @@ export const DocumentEditorPane: React.FC = () => {
             level: 1,
             bbox_mm: [20, 40, 180, 56],
             latex: '\\frac{a}{b}',
-          };
+          });
     copy.splice(insertIdx, 0, newBlk);
     void commitVisualBlocks(copy);
   };
@@ -242,7 +240,7 @@ export const DocumentEditorPane: React.FC = () => {
       afterIdx !== null && afterIdx >= 0
         ? Math.min(visibleBlocks.length, afterIdx + 1)
         : visibleBlocks.length;
-    const newImgBlock: DocBlock = {
+    const newImgBlock = createBlock({
       block_id: `img-${Date.now().toString(36)}`,
       page_index: 0,
       type: 'figure',
@@ -255,8 +253,19 @@ export const DocumentEditorPane: React.FC = () => {
       image_align: 'center',
       image_width_mm: uploaded.width_mm,
       image_height_mm: uploaded.height_mm,
-      chart: { chart_type: 'raster' },
-    };
+      chart: {
+        chart_type: 'raster',
+        title: '',
+        x_label: '',
+        y_label: '',
+        categories: [],
+        series: [],
+        vector_polylines: [],
+        vector_polygons: [],
+        image_path: null,
+        extra: {},
+      },
+    });
     const copy = [...visibleBlocks];
     copy.splice(insertIdx, 0, newImgBlock);
     await commitVisualBlocks(copy);

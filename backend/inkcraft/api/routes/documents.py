@@ -12,6 +12,22 @@ import uuid
 from fastapi import APIRouter, File, Form, Path as PathParam, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
+from inkcraft.api.responses import (
+    ApplyImageStyleResponse,
+    CommitImportResponse,
+    DeletedDocumentResponse,
+    DeletedPreviewResponse,
+    DocumentAssetResponse,
+    DocumentBlockEditResponse,
+    DocumentBlocksResponse,
+    DocumentDetail,
+    DocumentEditResponse,
+    DocumentMarkdownResponse,
+    DocumentTaskResponse,
+    DocumentsResponse,
+    ImportPreviewManifest,
+    RenamedDocumentResponse,
+)
 from inkcraft.api.schemas import (
     ApplyImageStyleRequest,
     CommitImportRequest,
@@ -35,7 +51,7 @@ def _attachment_header(filename: str, ascii_fallback: str) -> str:
     return f"attachment; filename=\"{ascii_fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
-@router.get("/documents")
+@router.get("/documents", responses={200: {"model": DocumentsResponse}})
 async def list_documents(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     rows = ctx.db.list_documents()
@@ -66,7 +82,7 @@ async def list_documents(request: Request) -> dict[str, Any]:
     return {"documents": items}
 
 
-@router.post("/documents", status_code=202)
+@router.post("/documents", status_code=202, responses={202: {"model": DocumentTaskResponse}})
 async def upload_document(
     request: Request,
     file: UploadFile = File(...),
@@ -157,7 +173,7 @@ async def upload_document(
     return JSONResponse(status_code=202, content={"doc_id": doc_id, "task_id": task_id})
 
 
-@router.post("/documents/text", status_code=201)
+@router.post("/documents/text", status_code=201, responses={201: {"model": DocumentDetail}})
 async def create_text_document(
     body: CreateTextDocumentRequest,
     request: Request,
@@ -187,7 +203,7 @@ async def create_text_document(
     }
 
 
-@router.post("/documents/preview")
+@router.post("/documents/preview", responses={200: {"model": ImportPreviewManifest}})
 async def preview_document(
     request: Request,
     file: UploadFile = File(...),
@@ -239,7 +255,11 @@ async def get_preview_thumb(
     return FileResponse(thumb_path, media_type="image/jpeg")
 
 
-@router.post("/documents/preview/{preview_id}/commit", status_code=202)
+@router.post(
+    "/documents/preview/{preview_id}/commit",
+    status_code=202,
+    responses={202: {"model": CommitImportResponse}},
+)
 async def commit_preview(
     preview_id: str,
     body: CommitImportRequest,
@@ -272,7 +292,7 @@ async def commit_preview(
     return JSONResponse(status_code=202, content={"task_id": task_id, "documents": created_docs})
 
 
-@router.delete("/documents/preview/{preview_id}")
+@router.delete("/documents/preview/{preview_id}", responses={200: {"model": DeletedPreviewResponse}})
 async def cancel_preview(preview_id: str, request: Request) -> dict[str, Any]:
     from inkcraft.docparse.preview import _resolve_preview_dir
 
@@ -287,7 +307,7 @@ async def cancel_preview(preview_id: str, request: Request) -> dict[str, Any]:
     return {"deleted": True, "preview_id": preview_id}
 
 
-@router.patch("/documents/{doc_id}")
+@router.patch("/documents/{doc_id}", responses={200: {"model": RenamedDocumentResponse}})
 async def rename_document(
     doc_id: str,
     body: RenameDocumentRequest,
@@ -307,7 +327,7 @@ async def rename_document(
     return {"doc_id": doc_id, "filename": new_name}
 
 
-@router.delete("/documents/{doc_id}")
+@router.delete("/documents/{doc_id}", responses={200: {"model": DeletedDocumentResponse}})
 async def delete_document(doc_id: str, request: Request) -> dict[str, Any]:
     if doc_id == "doc_demo":
         raise ApiError(400, "BUILTIN_PROTECTED", "内置示例文稿不可删除")
@@ -321,7 +341,7 @@ async def delete_document(doc_id: str, request: Request) -> dict[str, Any]:
     return {"deleted": True, "doc_id": doc_id}
 
 
-@router.get("/documents/{doc_id}")
+@router.get("/documents/{doc_id}", responses={200: {"model": DocumentDetail}})
 async def get_document(doc_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     row = ctx.db.get_document(doc_id)
@@ -369,7 +389,7 @@ async def get_document(doc_id: str, request: Request) -> dict[str, Any]:
     }
 
 
-@router.get("/documents/{doc_id}/blocks")
+@router.get("/documents/{doc_id}/blocks", responses={200: {"model": DocumentBlocksResponse}})
 async def get_document_blocks(
     doc_id: str,
     request: Request,
@@ -435,7 +455,7 @@ async def get_document_asset(
     return FileResponse(safe_path, media_type=mime)
 
 
-@router.post("/documents/{doc_id}/assets")
+@router.post("/documents/{doc_id}/assets", responses={200: {"model": DocumentAssetResponse}})
 async def upload_document_asset(
     doc_id: str,
     request: Request,
@@ -484,7 +504,10 @@ async def upload_document_asset(
     }
 
 
-@router.get("/documents/{doc_id}/markdown")
+@router.get(
+    "/documents/{doc_id}/markdown",
+    responses={200: {"model": DocumentMarkdownResponse, "content": {"text/markdown": {}}}},
+)
 async def get_document_markdown(
     doc_id: str,
     request: Request,
@@ -511,7 +534,7 @@ async def get_document_markdown(
     }
 
 
-@router.put("/documents/{doc_id}/markdown")
+@router.put("/documents/{doc_id}/markdown", responses={200: {"model": DocumentEditResponse}})
 async def update_document_markdown(
     doc_id: str,
     body: UpdateDocumentMarkdownRequest,
@@ -535,7 +558,7 @@ async def update_document_markdown(
     }
 
 
-@router.put("/documents/{doc_id}/blocks")
+@router.put("/documents/{doc_id}/blocks", responses={200: {"model": DocumentEditResponse}})
 async def replace_document_blocks(
     doc_id: str,
     body: UpdateDocumentBlocksRequest,
@@ -602,7 +625,7 @@ async def replace_document_blocks(
     }
 
 
-@router.patch("/documents/{doc_id}/blocks/{block_id}")
+@router.patch("/documents/{doc_id}/blocks/{block_id}", responses={200: {"model": DocumentBlockEditResponse}})
 async def patch_document_block(
     doc_id: str,
     block_id: str,
@@ -689,7 +712,10 @@ async def patch_document_block(
     }
 
 
-@router.post("/documents/{doc_id}/blocks/apply-image-style")
+@router.post(
+    "/documents/{doc_id}/blocks/apply-image-style",
+    responses={200: {"model": ApplyImageStyleResponse}},
+)
 async def apply_global_image_style(
     doc_id: str,
     body: ApplyImageStyleRequest,
@@ -720,7 +746,10 @@ async def apply_global_image_style(
     }
 
 
-@router.post("/documents/{doc_id}/blocks/{block_id}/recognize-formula")
+@router.post(
+    "/documents/{doc_id}/blocks/{block_id}/recognize-formula",
+    responses={200: {"model": DocumentBlockEditResponse}},
+)
 async def re_recognize_formula_block(
     doc_id: str,
     block_id: str,

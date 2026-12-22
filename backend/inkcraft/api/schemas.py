@@ -3,11 +3,24 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
 
-from hwfont_sdk.schema import HwFontMeta
+
+class ContractModel(BaseModel):
+    """Serialized in full, so OpenAPI marks fields with defaults as always present in responses."""
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+# [x0, y0, x1, y1]; only the published schema fixes the length.
+BoxMM = Annotated[
+    list[float],
+    WithJsonSchema(
+        {"type": "array", "prefixItems": [{"type": "number"}] * 4, "minItems": 4, "maxItems": 4}
+    ),
+]
 
 
 # ---------------------------------------------------------------------------
@@ -58,12 +71,12 @@ TableBorderStyle = Literal["grid", "compact", "three_line", "horizontal", "dashe
 # Basic Geometry Helpers
 # ---------------------------------------------------------------------------
 
-class Vec2(BaseModel):
+class Vec2(ContractModel):
     x: float = 0.0
     y: float = 0.0
 
 
-class Vec3(BaseModel):
+class Vec3(ContractModel):
     x: float = 0.0
     y: float = 0.0
     z: float = 0.0
@@ -73,14 +86,14 @@ class Vec3(BaseModel):
 # LayoutConfig (§12.5)
 # ---------------------------------------------------------------------------
 
-class MarginsMM(BaseModel):
+class MarginsMM(ContractModel):
     top: float = Field(default=22.0, ge=0.0)
     right: float = Field(default=20.0, ge=0.0)
     bottom: float = Field(default=22.0, ge=0.0)
     left: float = Field(default=20.0, ge=0.0)
 
 
-class PageConfig(BaseModel):
+class PageConfig(ContractModel):
     size: Literal["A4", "A5", "B5", "Letter", "custom"] = "A4"
     width_mm: float = Field(default=210.0, ge=20.0, le=1000.0)
     height_mm: float = Field(default=297.0, ge=20.0, le=1000.0)
@@ -93,13 +106,13 @@ class PageConfig(BaseModel):
     underlay_offset_y_mm: float = Field(default=0.0, ge=-500.0, le=500.0)
 
 
-class RuledConfig(BaseModel):
+class RuledConfig(ContractModel):
     style: Literal["none", "lines", "grid"] = "none"
     pitch_mm: float = Field(default=9.0, ge=5.0, le=25.0)
     draw: bool = False
 
 
-class TextConfig(BaseModel):
+class TextConfig(ContractModel):
     font_size_mm: float = Field(default=6.0, ge=1.5, le=40.0)
     char_scale_x: float = Field(default=1.0, ge=0.5, le=2.0)
     char_scale_y: float = Field(default=1.0, ge=0.5, le=2.0)
@@ -116,7 +129,7 @@ class TextConfig(BaseModel):
     ruled: RuledConfig = Field(default_factory=RuledConfig)
 
 
-class PerturbConfig(BaseModel):
+class PerturbConfig(ContractModel):
     seed: int = Field(default=42, ge=0, le=4294967295)
     neatness: float = Field(default=0.72, ge=0.0, le=1.0)
     scale_jitter: float = Field(default=0.08, ge=0.0, le=0.3)
@@ -129,14 +142,14 @@ class PerturbConfig(BaseModel):
     variant_no_repeat_window: int = Field(default=3, ge=1, le=16)
 
 
-class FormulaConfig(BaseModel):
+class FormulaConfig(ContractModel):
     scale: float = Field(default=0.95, ge=0.6, le=1.2)
     line_spacing_mm: float = Field(default=-0.8, ge=-8.0, le=8.0)
     inner_row_spacing: float = Field(default=-0.04, ge=-0.35, le=0.50)
     stroke_style: Literal["handwrite"] = "handwrite"
 
 
-class ChartConfig(BaseModel):
+class ChartConfig(ContractModel):
     image_render_mode: ImageRenderMode = "outline"
     contour_threshold: int = Field(default=185, ge=60, le=240)
     hatch_spacing_mm: float = Field(default=1.8, ge=0.8, le=5.0)
@@ -146,7 +159,7 @@ class ChartConfig(BaseModel):
     keep_caption_with_figure: bool = True
 
 
-class TableConfig(BaseModel):
+class TableConfig(ContractModel):
     draw_borders: bool = True
     border_style: TableBorderStyle = "grid"
     width_ratio: float = Field(default=1.0, ge=0.4, le=1.0)
@@ -158,12 +171,12 @@ class TableConfig(BaseModel):
     keep_caption_with_table: bool = True
 
 
-class OverlayBlockOverride(BaseModel):
+class OverlayBlockOverride(ContractModel):
     enabled: bool = True
     nudge_mm: Vec2 = Field(default_factory=Vec2)
 
 
-class OverlayConfig(BaseModel):
+class OverlayConfig(ContractModel):
     offset_mm: Vec2 = Field(default_factory=Vec2)
     scale: float = Field(default=1.0, ge=0.5, le=1.5)
     rotation_deg: float = Field(default=0.0, ge=-10.0, le=10.0)
@@ -171,17 +184,17 @@ class OverlayConfig(BaseModel):
     blocks: dict[str, OverlayBlockOverride] = Field(default_factory=dict)
 
 
-class OptimizeConfig(BaseModel):
+class OptimizeConfig(ContractModel):
     travel: Literal["min_time", "greedy_2opt", "none"] = "min_time"
     simplify_tol_mm: float = Field(default=0.08, ge=0.02, le=0.5)
     join_tol_mm: float = Field(default=0.15, ge=0.0, le=1.0)
 
 
-class FallbackConfig(BaseModel):
+class FallbackConfig(ContractModel):
     policy: Literal["blank", "builtin_single_line", "skip", "box"] = "blank"
 
 
-class WritingRegion(BaseModel):
+class WritingRegion(ContractModel):
     region_id: str
     name: str = "书写区域"
     role: Literal["field", "body"] = "field"
@@ -210,7 +223,7 @@ class WritingRegion(BaseModel):
     enabled: bool = True
 
 
-class PageRuleOverride(BaseModel):
+class PageRuleOverride(ContractModel):
     label: str = ""
     background_id: str | None = None
     background_opacity: float = Field(default=0.72, ge=0.0, le=1.0)
@@ -226,7 +239,7 @@ class PageRuleOverride(BaseModel):
     ruled: RuledConfig | None = None
 
 
-class PageRulesConfig(BaseModel):
+class PageRulesConfig(ContractModel):
     strategy: Literal["uniform", "first_and_rest", "odd_even", "custom"] = "uniform"
     uniform: PageRuleOverride = Field(default_factory=lambda: PageRuleOverride(label="统一底稿"))
     first_page: PageRuleOverride = Field(default_factory=lambda: PageRuleOverride(label="首页方案 A"))
@@ -237,7 +250,7 @@ class PageRulesConfig(BaseModel):
     custom_pages: dict[str, PageRuleOverride] = Field(default_factory=dict)
 
 
-class BackgroundTemplate(BaseModel):
+class BackgroundTemplate(ContractModel):
     background_id: str
     name: str
     kind: Literal["builtin", "uploaded"] = "uploaded"
@@ -250,14 +263,14 @@ class BackgroundTemplate(BaseModel):
     created_at: str = ""
 
 
-class WriterMixEntry(BaseModel):
+class WriterMixEntry(ContractModel):
     """One writer in a probability mix (奎享雕刻 "字体混合" equivalent)."""
 
     writer_id: str
     weight: float = Field(default=1.0, ge=0.0, le=1000.0)
 
 
-class LayoutConfig(BaseModel):
+class LayoutConfig(ContractModel):
     preset_id: str | None = None
     mode: Literal["reflow", "overlay"] = "reflow"
     page: PageConfig = Field(default_factory=PageConfig)
@@ -276,7 +289,7 @@ class LayoutConfig(BaseModel):
     writer_mix: list[WriterMixEntry] = Field(default_factory=list)
 
 
-class LayoutPreset(BaseModel):
+class LayoutPreset(ContractModel):
     preset_id: str
     name: str
     category: Literal["homework", "notes", "letter", "overlay", "draft"] = "homework"
@@ -289,7 +302,7 @@ class LayoutPreset(BaseModel):
 # MachineProfile (§12.6)
 # ---------------------------------------------------------------------------
 
-class PenConfig(BaseModel):
+class PenConfig(ContractModel):
     """Pen actuator.
 
     * ``servo``  – custom spindle commands (default ``M5`` up / ``M3 S90`` down)
@@ -313,12 +326,12 @@ class PenConfig(BaseModel):
     laser_power: int = Field(default=1000, ge=0, le=100000)
 
 
-class MachineMacro(BaseModel):
+class MachineMacro(ContractModel):
     name: str = Field(default="宏", max_length=24)
     gcode: str = Field(default="", max_length=2000)  # newline or ';' separated
 
 
-class MachineProfile(BaseModel):
+class MachineProfile(ContractModel):
     """Physical machine description.
 
     Coordinate model (see ``inkcraft.machine.geometry``): layouts are produced in
@@ -369,7 +382,7 @@ class MachineProfile(BaseModel):
 # Paths / Layout Output (§12.3)
 # ---------------------------------------------------------------------------
 
-class StrokeItem(BaseModel):
+class StrokeItem(ContractModel):
     id: int
     block_id: str = ""
     kind: StrokeKind = "text"
@@ -377,35 +390,35 @@ class StrokeItem(BaseModel):
     pts: list[float]  # flat [x0, y0, x1, y1, ...] in mm
 
 
-class PageStats(BaseModel):
+class PageStats(ContractModel):
     draw_mm: float = 0.0
     travel_mm: float = 0.0
     stroke_count: int = 0
     est_s: float = 0.0
 
 
-class FallbackGlyphInfo(BaseModel):
+class FallbackGlyphInfo(ContractModel):
     char: str
     count: int
 
 
-class MissingGlyphBox(BaseModel):
+class MissingGlyphBox(ContractModel):
     id: str = ""
     char: str
     unicode_hex: str = ""
     page_index: int = 0
     block_id: str = ""
-    bbox_mm: list[float]  # [x0, y0, x1, y1] in page mm
+    bbox_mm: BoxMM  # page mm
     context: str = ""
     source: Literal["text", "formula", "table", "region", "chart"] = "text"
     policy: Literal["blank", "builtin_single_line", "skip", "box"] = "blank"
 
 
-class PlacedBlockBox(BaseModel):
+class PlacedBlockBox(ContractModel):
     block_id: str
     block_type: str
     page_index: int
-    bbox_mm: list[float]  # [x0, y0, x1, y1]
+    bbox_mm: BoxMM
     label: str = ""
     latex: str | None = None
     inline_index: int | None = None
@@ -413,11 +426,11 @@ class PlacedBlockBox(BaseModel):
     render_mode: str | None = None
 
 
-class ComposedPage(BaseModel):
+class ComposedPage(ContractModel):
     page_index: int
     width_mm: float
     height_mm: float
-    bbox: list[float] = Field(default_factory=lambda: [0.0, 0.0, 0.0, 0.0])
+    bbox: BoxMM = Field(default_factory=lambda: [0.0, 0.0, 0.0, 0.0])
     strokes: list[StrokeItem] = Field(default_factory=list)
     stats: PageStats = Field(default_factory=PageStats)
     fallback_glyphs: list[FallbackGlyphInfo] = Field(default_factory=list)
@@ -429,11 +442,11 @@ class ComposedPage(BaseModel):
     placed_blocks: list[PlacedBlockBox] = Field(default_factory=list)
 
 
-class LayoutPageSummary(BaseModel):
+class LayoutPageSummary(ContractModel):
     page_index: int
     width_mm: float
     height_mm: float
-    bbox: list[float]
+    bbox: BoxMM
     stats: PageStats
     fallback_glyphs: list[FallbackGlyphInfo] = Field(default_factory=list)
     missing_glyphs: list[MissingGlyphBox] = Field(default_factory=list)
@@ -448,40 +461,40 @@ class LayoutPageSummary(BaseModel):
 # REST Request / Response Payloads (§12.2)
 # ---------------------------------------------------------------------------
 
-class ActiveWriterRequest(BaseModel):
+class ActiveWriterRequest(ContractModel):
     writer_id: str
 
 
-class CreateTextDocumentRequest(BaseModel):
+class CreateTextDocumentRequest(ContractModel):
     title: str = "手写文稿"
     text: str
 
 
-class RenameDocumentRequest(BaseModel):
+class RenameDocumentRequest(ContractModel):
     filename: str = Field(min_length=1, max_length=200)
 
 
-class CommitImportProjectSpec(BaseModel):
+class CommitImportProjectSpec(ContractModel):
     title: str = Field(min_length=1, max_length=200)
     page_indices: list[int] = Field(min_length=1)
-    crop_rects_mm: dict[str, list[float]] = Field(default_factory=dict)
+    crop_rects_mm: dict[str, BoxMM] = Field(default_factory=dict)
     exclude_header_footer: bool = False
 
 
-class CommitImportRequest(BaseModel):
+class CommitImportRequest(ContractModel):
     mode_hint: Literal["reflow", "overlay"] = "reflow"
     projects: list[CommitImportProjectSpec] = Field(min_length=1, max_length=24)
 
 
-class UpdateDocumentMarkdownRequest(BaseModel):
+class UpdateDocumentMarkdownRequest(ContractModel):
     markdown: str
 
 
-class UpdateDocumentBlocksRequest(BaseModel):
+class UpdateDocumentBlocksRequest(ContractModel):
     blocks: list[dict[str, Any]]
 
 
-class PatchDocumentBlockRequest(BaseModel):
+class PatchDocumentBlockRequest(ContractModel):
     type: str | None = None
     level: int | None = Field(default=None, ge=1, le=6)
     page_index: int | None = Field(default=None, ge=0)
@@ -497,14 +510,14 @@ class PatchDocumentBlockRequest(BaseModel):
     image_align: Literal["left", "center", "right"] | None = None
     image_width_mm: float | None = Field(default=None, ge=5.0, le=500.0)
     image_height_mm: float | None = Field(default=None, ge=5.0, le=500.0)
-    float_box_mm: list[float] | None = None
+    float_box_mm: BoxMM | None = None
 
 
-class ApplyImageStyleRequest(BaseModel):
+class ApplyImageStyleRequest(ContractModel):
     image_render_mode: Literal["inherit", "major_outline", "outline", "hatch", "crosshatch", "sketch", "skip"]
 
 
-class MathPreviewRequest(BaseModel):
+class MathPreviewRequest(ContractModel):
     latex: str
     writer_id: str | None = None
     font_size_mm: float = Field(default=7.5, ge=2.0, le=30.0)
@@ -513,44 +526,44 @@ class MathPreviewRequest(BaseModel):
     display: bool = True
 
 
-class CreateLayoutRequest(BaseModel):
+class CreateLayoutRequest(ContractModel):
     doc_id: str | None = None
     writer_id: str | None = None
     config: LayoutConfig = Field(default_factory=LayoutConfig)
 
 
-class MachineConnectRequest(BaseModel):
+class MachineConnectRequest(ContractModel):
     port: str = "MOCK"  # "auto" picks the best USB-serial port
     baud: int = 115200
     profile_id: str = "corexy_servo_a4"
     mock: bool = True
 
 
-class JogRequest(BaseModel):
+class JogRequest(ContractModel):
     dx: float = 0.0
     dy: float = 0.0
     dz: float = 0.0  # stepper-Z pen height jog (mm, machine Z)
     feed: float = 3000.0
 
 
-class GrblSettingsWriteRequest(BaseModel):
+class GrblSettingsWriteRequest(ContractModel):
     """Firmware parameters to write, e.g. ``{"$100": 80, "$32": 0}``."""
 
     settings: dict[str, float]
 
 
-class ZeroRequest(BaseModel):
+class ZeroRequest(ContractModel):
     axes: list[Literal["X", "Y", "Z"]] = Field(default_factory=lambda: ["X", "Y"])
 
 
-class PenRequest(BaseModel):
+class PenRequest(ContractModel):
     state: Literal["up", "down"]
     override_cmd: str | None = Field(default=None, max_length=64)
     override_z_mm: float | None = Field(default=None, ge=-30.0, le=50.0)
     override_z_feed: float | None = Field(default=None, ge=60.0, le=10000.0)
 
 
-class MoveToRequest(BaseModel):
+class MoveToRequest(ContractModel):
     x: float = 0.0
     y: float = 0.0
     feed: float | None = Field(default=None, ge=60.0, le=20000.0)
@@ -558,44 +571,39 @@ class MoveToRequest(BaseModel):
     space: Literal["machine", "page"] = "machine"
 
 
-class MoveToStartRequest(BaseModel):
+class MoveToStartRequest(ContractModel):
     layout_id: str
     page_index: int = Field(default=0, ge=0)
     stroke_index: int | None = Field(default=None, ge=0)
 
 
-class RawCommandRequest(BaseModel):
+class RawCommandRequest(ContractModel):
     command: str = Field(min_length=1, max_length=120)
 
 
-class FrameCheckRequest(BaseModel):
+class FrameCheckRequest(ContractModel):
     layout_id: str
     page_index: int = 0
 
 
-class CreateJobRequest(BaseModel):
+class CreateJobRequest(ContractModel):
     layout_id: str
     page_indices: list[int] | None = None
     start_page_index: int = 0
 
 
-class RecoverJobRequest(BaseModel):
+class RecoverJobRequest(ContractModel):
     """Where to continue an interrupted job; omitted fields use the saved breakpoint."""
 
     page_index: int | None = Field(default=None, ge=0)
     stroke_index: int | None = Field(default=None, ge=0)
 
 
-class PaperReadyRequest(BaseModel):
+class PaperReadyRequest(ContractModel):
     page_index: int
 
 
-class WritersListResponse(BaseModel):
-    active_writer_id: str | None
-    writers: list[HwFontMeta]
-
-
-class WsEnvelope(BaseModel):
+class WsEnvelope(ContractModel):
     v: int = 1
     type: str
     seq: int

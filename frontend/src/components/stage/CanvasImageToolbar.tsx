@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlignCenter, AlignLeft, AlignRight, Layers, Move, Sparkles, X } from 'lucide-react';
-import type { ImageRenderMode } from '../../api/types';
+import type { DocBlockPatch, ImageRenderMode } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { NumericInput } from '../studio/layout/NumericInput';
@@ -35,12 +35,13 @@ export const CanvasImageToolbar: React.FC = () => {
   const box = blk.placement === 'float' && blk.float_box_mm ? blk.float_box_mm : placed?.bbox_mm;
   const curW = blk.image_width_mm ?? (box ? Number((box[2] - box[0]).toFixed(1)) : 80);
   const curH = blk.image_height_mm ?? (box ? Number((box[3] - box[1]).toFixed(1)) : 52);
-  const effMode: ImageRenderMode = blk.image_render_mode || config.chart.image_render_mode;
+  const effMode: ImageRenderMode =
+    blk.image_render_mode === 'inherit' ? config.chart.image_render_mode : blk.image_render_mode;
   const placement = blk.placement ?? 'inline';
   const align = blk.image_align ?? 'center';
 
   const applyScaleMm = (nextW: number, nextH: number) => {
-    const patch: Record<string, unknown> = {
+    const patch: DocBlockPatch = {
       image_width_mm: nextW,
       image_height_mm: nextH,
     };

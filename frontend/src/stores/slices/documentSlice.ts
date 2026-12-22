@@ -434,7 +434,6 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
     }
     await get().composeNow();
     const labelMap: Record<ImageRenderMode, string> = {
-      inherit: '跟随全局',
       major_outline: '仅主要外轮廓',
       outline: '仅画轮廓',
       hatch: '单向阴影',

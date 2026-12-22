@@ -4,58 +4,60 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from inkcraft.api.schemas import BoxMM, ContractModel
 
 
-class DocSource(BaseModel):
+class DocSource(ContractModel):
     type: Literal["docx", "pdf", "text"]
     filename: str
     sha256: str
     parser: str = "builtin"
 
 
-class DocPageInfo(BaseModel):
+class DocPageInfo(ContractModel):
     page_index: int = Field(ge=0)
     width_mm: float = 210.0
     height_mm: float = 297.0
     image: str | None = None
 
 
-class TextInline(BaseModel):
+class TextInline(ContractModel):
     t: Literal["text"] = "text"
     text: str
     bold: bool = False
     italic: bool = False
 
 
-class MathInline(BaseModel):
+class MathInline(ContractModel):
     t: Literal["math"] = "math"
     latex: str
 
 
-class BreakInline(BaseModel):
+class BreakInline(ContractModel):
     t: Literal["break"] = "break"
 
 
 DocInline = TextInline | MathInline | BreakInline
 
 
-class DocLine(BaseModel):
+class DocLine(ContractModel):
     page_index: int | None = None
-    bbox_mm: list[float] | None = None  # [x0, y0, x1, y1]
+    bbox_mm: BoxMM | None = None
     inlines: list[DocInline] = Field(default_factory=list)
 
 
-class TableCell(BaseModel):
+class TableCell(ContractModel):
     r: int
     c: int
     rs: int = 1
     cs: int = 1
-    bbox_mm: list[float] | None = None
+    bbox_mm: BoxMM | None = None
     inlines: list[DocInline] = Field(default_factory=list)
 
 
-class TableData(BaseModel):
+class TableData(ContractModel):
     rows: int
     cols: int
     col_widths_mm: list[float] = Field(default_factory=list)
@@ -66,13 +68,13 @@ class TableData(BaseModel):
     align: Literal["left", "center", "right"] | None = None
 
 
-class ChartSeries(BaseModel):
+class ChartSeries(ContractModel):
     name: str = ""
     values: list[float] = Field(default_factory=list)
     x_values: list[float] | None = None
 
 
-class ChartData(BaseModel):
+class ChartData(ContractModel):
     chart_type: Literal["bar", "line", "pie", "scatter", "vector", "raster"] = "bar"
     title: str = ""
     x_label: str = ""
@@ -103,13 +105,13 @@ BlockType = Literal[
 ]
 
 
-class DocBlock(BaseModel):
+class DocBlock(ContractModel):
     block_id: str
     page_index: int | None = 0
     type: BlockType = "paragraph"
     reading_order: int = 0
     level: int = 1  # heading level 1..6 or list nesting
-    bbox_mm: list[float] | None = None  # [x0, y0, x1, y1]
+    bbox_mm: BoxMM | None = None
     lines: list[DocLine] = Field(default_factory=list)
     inlines: list[DocInline] = Field(default_factory=list)
     latex: str | None = None
@@ -122,7 +124,7 @@ class DocBlock(BaseModel):
     image_align: Literal["left", "center", "right"] = "center"
     image_width_mm: float | None = None
     image_height_mm: float | None = None
-    float_box_mm: list[float] | None = None
+    float_box_mm: BoxMM | None = None
     alt_text: str = ""
     ocr_source: str | None = None
 
@@ -147,7 +149,7 @@ class DocBlock(BaseModel):
         return "".join(parts)
 
 
-class DocIR(BaseModel):
+class DocIR(ContractModel):
     doc_id: str
     source: DocSource
     pages: list[DocPageInfo] = Field(default_factory=list)
