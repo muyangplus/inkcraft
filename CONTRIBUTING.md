@@ -19,7 +19,7 @@ uv sync
 # 前端
 cd frontend && npm install && cd ..
 
-# 启动（无需真实写字机：在「关于」中开启 GRBL 仿真模式）
+# 启动（无需真实写字机：在「设置」中开启 GRBL 仿真模式）
 uv run python -m inkcraft
 ```
 

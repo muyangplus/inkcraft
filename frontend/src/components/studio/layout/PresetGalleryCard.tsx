@@ -169,7 +169,7 @@ export const PresetGalleryCard: React.FC = () => {
           })}
 
           {visibleBuiltinPresets.length === 0 && visibleCustomPresets.length === 0 && appMode === 'demo' && (
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', padding: '10px 4px', textAlign: 'center' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '10px 4px', textAlign: 'center' }}>
               {filterCat === 'custom'
                 ? '暂无自定义模板，点击右上角「保存当前」即可保存。'
                 : '正在加载内置演示预设…'}
@@ -177,7 +177,7 @@ export const PresetGalleryCard: React.FC = () => {
           )}
         </div>
       ) : (
-        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
           当前默认为空白标准 A4，无内置预设约束。配置好自定义区域或参数后，可点击「保存当前」沉淀个人模板。
         </div>
       )}

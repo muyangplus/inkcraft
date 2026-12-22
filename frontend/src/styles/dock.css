@@ -1,0 +1,212 @@
+/* ============================================================================
+   Run dock and serial log
+   ============================================================================ */
+.bottom-area {
+  grid-area: dock;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  z-index: 20;
+}
+
+.run-dock {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  min-height: 68px;
+  padding: 10px 16px;
+  background: var(--bg-shell);
+  border-top: 1px solid var(--border-default);
+}
+
+.run-dock.is-live {
+  border-top: 2px solid var(--accent-primary);
+}
+
+.dock-actions,
+.dock-start {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-speed {
+  width: 64px;
+  height: 40px;
+}
+
+.dock-scope {
+  width: 132px;
+  height: 40px;
+}
+
+.dock-track {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dock-stats {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.dock-stats strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.dock-state {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-primary);
+}
+
+.dock-state.is-waiting {
+  color: var(--banner-warn-text);
+}
+
+.dock-state.is-preview {
+  color: var(--text-secondary);
+}
+
+.dock-progress {
+  height: 8px;
+}
+
+.dock-eta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dock-eta strong {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.dock-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 230px;
+  margin-right: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+.dock-hint.is-danger {
+  color: var(--state-danger);
+  font-weight: 600;
+}
+
+.dock-start-btn {
+  min-width: 124px;
+}
+
+@media (max-width: 1280px) {
+  .dock-stat-extra {
+    display: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  .run-dock {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 14px;
+  }
+  .dock-start {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+  .dock-hint {
+    flex: 1;
+    max-width: none;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .run-dock.is-live {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .run-dock.is-live .dock-track {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+
+/* The log is a terminal, so it stays dark in both themes */
+.serial-drawer {
+  height: 216px;
+  display: flex;
+  flex-direction: column;
+  background: #101614;
+  color: #C8D4CE;
+}
+
+.serial-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 16px;
+  border-bottom: 1px solid #26312D;
+  font-size: 12px;
+}
+
+.serial-drawer .btn:not(:disabled) {
+  background: #1F2826;
+  border-color: #34413B;
+  color: #EDF3F0;
+}
+
+.serial-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 16px;
+  font-size: 12px;
+  line-height: 1.65;
+  user-select: text;
+}
+
+.log-empty,
+.log-time {
+  color: #8A9A92;
+}
+
+.log-time {
+  margin-right: 8px;
+}
+
+.log-tx { color: #A9C0FF; }
+.log-rx { color: #6FDDAA; }
+.log-warn { color: #FFD68A; }
+.log-err { color: #FF9C92; font-weight: 700; }
+
+.serial-cmd-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid #26312D;
+}
+
+.serial-cmd-bar input {
+  background: #0A0F0D;
+  border-color: #34413B;
+  color: #EDF3F0;
+}

@@ -1,18 +1,5 @@
-import React from 'react';
-import {
-  AlertTriangle,
-  Download,
-  Frame,
-  Hand,
-  Image as ImageIcon,
-  Layers,
-  Maximize2,
-  Minus,
-  Plus,
-  Route,
-  Scan,
-  SquareDashed,
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Download, Hand, Layers, SquareDashedMousePointer } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import { resolvePageRuleForIndex } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
@@ -26,10 +13,6 @@ const INK_SWATCHES = [
 ];
 
 export const StageFloatingBar: React.FC = () => {
-  const zoom = useViewportStore((s) => s.zoom);
-  const zoomBy = useViewportStore((s) => s.zoomBy);
-  const requestFit = useViewportStore((s) => s.requestFit);
-  const setZoom100 = useViewportStore((s) => s.setZoom100);
   const showTravel = useViewportStore((s) => s.showTravel);
   const showBbox = useViewportStore((s) => s.showBbox);
   const showUnderlay = useViewportStore((s) => s.showUnderlay);
@@ -52,6 +35,25 @@ export const StageFloatingBar: React.FC = () => {
   const config = useDocumentLayoutStore((s) => s.config);
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
   const currentPageSummary = layout?.pages[currentPageIndex];
   const resolvedRule = resolvePageRuleForIndex(config.page_rules, currentPageIndex);
   const activeRuleLabel = currentPageSummary?.applied_rule_label || resolvedRule?.label || '';
@@ -73,139 +75,110 @@ export const StageFloatingBar: React.FC = () => {
     }
   };
 
+  const layers = [
+    { label: '书写外框', hint: 'B', on: showBbox, toggle: toggleBbox },
+    { label: '底稿', hint: 'U', on: showUnderlay, toggle: toggleUnderlay },
+    { label: '空移轨迹', hint: 'T', on: showTravel, toggle: toggleTravel },
+    { label: '书写区域', hint: '', on: showRegions, toggle: toggleRegions },
+    { label: '缺字标记', hint: '', on: showMissingGlyphs, toggle: toggleMissingGlyphs },
+  ];
+  const ruleTone =
+    config.page_rules.strategy === 'first_and_rest' && currentPageIndex > 0 ? 'tone-b' : 'tone-a';
+
   return (
     <div className="stage-toolbar">
-      <button className="btn btn-xs" style={{ borderRadius: 999 }} onClick={() => zoomBy(0.85)} title="缩小 (-)" aria-label="缩小">
-        <Minus size={12} />
-      </button>
       <button
-        className="btn btn-xs mono"
-        style={{ minWidth: 46, borderRadius: 999 }}
-        onClick={setZoom100}
-        title="重置 100% 物理比例 (1)"
-      >
-        {Math.round(zoom * 100)}%
-      </button>
-      <button className="btn btn-xs" style={{ borderRadius: 999 }} onClick={() => zoomBy(1.18)} title="放大 (+)" aria-label="放大">
-        <Plus size={12} />
-      </button>
-      <button className="btn btn-xs" style={{ borderRadius: 999 }} onClick={requestFit} title="适应窗口 (0)">
-        <Maximize2 size={11} /> 适应
-      </button>
-
-      <div className="divider-v" style={{ height: 16 }} />
-
-      <button
+        type="button"
         className={`tool-toggle ${stageTool === 'pan' ? 'on' : ''}`}
         aria-pressed={stageTool === 'pan'}
         onClick={() => setStageTool('pan')}
-        title="工作区左键拖拽平移 & 区域选中微调 (V)"
+        title="拖动画布，点选区域微调 (V)"
       >
-        <Hand size={12} />
-        <span className="tool-label">拖拽</span>
+        <Hand size={15} />
+        <span className="tool-label">拖动</span>
       </button>
       <button
+        type="button"
         className={`tool-toggle ${stageTool === 'draw_region' ? 'on' : ''}`}
         aria-pressed={stageTool === 'draw_region'}
         onClick={() => {
           setShowRegions(true);
           setStageTool(stageTool === 'draw_region' ? 'pan' : 'draw_region');
         }}
-        title="在画布左键拖框创建书写区域 / 自定义字段 (R)"
+        title="在纸上拖出一个书写区域 (R)"
       >
-        <Scan size={12} />
-        <span className="tool-label">拉图区域</span>
-      </button>
-      <button
-        className={`tool-toggle ${showRegions ? 'on' : ''}`}
-        aria-pressed={showRegions}
-        onClick={toggleRegions}
-        title="显隐书写区域框"
-      >
-        <SquareDashed size={12} />
-        <span className="tool-label">区域框</span>
-      </button>
-      <button
-        className={`tool-toggle ${showMissingGlyphs ? 'on-danger' : ''}`}
-        aria-pressed={showMissingGlyphs}
-        onClick={toggleMissingGlyphs}
-        title="显隐缺字红色虚线框标注"
-      >
-        <AlertTriangle size={12} />
-        <span className="tool-label">缺字框</span>
+        <SquareDashedMousePointer size={15} />
+        <span className="tool-label">画区域</span>
       </button>
 
-      <div className="divider-v" style={{ height: 16 }} />
+      <div className="divider-v" />
 
-      <button
-        className={`tool-toggle ${showTravel ? 'on-amber' : ''}`}
-        aria-pressed={showTravel}
-        onClick={toggleTravel}
-        title="显隐 G0 抬笔空移轨迹 (T)"
-      >
-        <Route size={12} />
-        <span className="tool-label">空移</span>
-      </button>
-      <button
-        className={`tool-toggle ${showBbox ? 'on-cyan' : ''}`}
-        aria-pressed={showBbox}
-        onClick={toggleBbox}
-        title="显隐 Frame Check 外框边界 (B)"
-      >
-        <Frame size={12} />
-        <span className="tool-label">外框</span>
-      </button>
-      <button
-        className={`tool-toggle ${showUnderlay ? 'on' : ''}`}
-        aria-pressed={showUnderlay}
-        onClick={toggleUnderlay}
-        title="显隐背景底稿 / PDF 套打底图 (U)"
-      >
-        <ImageIcon size={12} />
-        <span className="tool-label">底稿</span>
-      </button>
-
-      <div className="divider-v" style={{ height: 16 }} />
-
-      <div className="row-gap ink-swatches" style={{ gap: 5 }} title="预览墨水颜色">
-        {INK_SWATCHES.map((sw) => (
-          <button
-            key={sw.color}
-            type="button"
-            className={`ink-dot ${inkColor === sw.color ? 'active' : ''}`}
-            style={{ background: sw.color }}
-            title={sw.label}
-            aria-label={`预览墨水：${sw.label}`}
-            aria-pressed={inkColor === sw.color}
-            onClick={() => setInkColor(sw.color)}
-          />
-        ))}
+      <div className="tool-menu" ref={menuRef}>
+        <button
+          type="button"
+          className={`tool-toggle ${menuOpen ? 'on' : ''}`}
+          aria-expanded={menuOpen}
+          aria-haspopup="true"
+          onClick={() => setMenuOpen((v) => !v)}
+          title="选择画布上显示的内容和墨色"
+        >
+          <Layers size={15} />
+          <span className="tool-label">显示</span>
+          <span className="ink-chip" style={{ background: inkColor }} />
+          <ChevronDown size={13} />
+        </button>
+        {menuOpen && (
+          <div className="tool-popover" role="group" aria-label="显示内容">
+            {layers.map((l) => (
+              <label key={l.label} className="layer-row">
+                <input type="checkbox" checked={l.on} onChange={l.toggle} />
+                <span>{l.label}</span>
+                {l.hint && <kbd>{l.hint}</kbd>}
+              </label>
+            ))}
+            <div className="ink-row">
+              <span>预览墨色</span>
+              <div className="ink-swatches">
+                {INK_SWATCHES.map((sw) => (
+                  <button
+                    key={sw.color}
+                    type="button"
+                    className={`ink-dot ${inkColor === sw.color ? 'active' : ''}`}
+                    style={{ background: sw.color }}
+                    title={sw.label}
+                    aria-label={`预览墨水：${sw.label}`}
+                    aria-pressed={inkColor === sw.color}
+                    onClick={() => setInkColor(sw.color)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="divider-v" style={{ height: 16 }} />
-
-      {activeRuleLabel && (
+      {config.page_rules.strategy !== 'uniform' && activeRuleLabel && (
         <button
-          className={`rule-badge ${currentPageIndex === 0 && config.page_rules.strategy === 'first_and_rest' ? 'tone-a' : config.page_rules.strategy === 'first_and_rest' ? 'tone-b' : 'tone-a'}`}
-          style={{ cursor: 'pointer', maxWidth: 148, overflow: 'hidden', textOverflow: 'ellipsis' }}
+          type="button"
+          className={`rule-badge ${ruleTone}`}
           onClick={() => setLeftTab('paper')}
-          title={`当前页生效分页规则：${activeRuleLabel}（点击进入 ② 纸张与排版）`}
+          title={`当前页使用的分页规则：${activeRuleLabel}（点击修改）`}
         >
-          <Layers size={10} />
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeRuleLabel}</span>
+          <span>{activeRuleLabel}</span>
         </button>
       )}
 
-      <div className="divider-v" style={{ height: 16 }} />
+      <div className="divider-v" />
 
       <button
-        className="btn btn-xs"
-        style={{ borderRadius: 999 }}
+        type="button"
+        className="tool-toggle"
         disabled={!layout}
         onClick={() => void handleDownloadGcode()}
-        title="下载当前页标准 GRBL G-code"
+        title="导出当前页的 G-code"
       >
-        <Download size={12} /> G-code
+        <Download size={15} />
+        <span className="tool-label">G-code</span>
       </button>
     </div>
   );

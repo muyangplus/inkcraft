@@ -4,6 +4,7 @@ import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 
 function shortRuleTag(label: string | undefined, pageIndex: number, strategy: string): string {
+  if (strategy === 'uniform') return ''; // every page shares one rule
   if (label) {
     if (label.includes('A') && !label.includes('B')) return 'A';
     if (label.includes('B') && !label.includes('A')) return 'B';

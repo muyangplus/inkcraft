@@ -20,7 +20,7 @@ export const PenChangePopover: React.FC = () => {
         <div className="modal-title" style={{ color: 'var(--state-warn)', fontSize: 13 }}>
           <PenLine size={14} /> 换笔安全泊位
         </div>
-        <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+        <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
           {pen === 'down' ? '↓ 落笔' : '↑ 抬笔'}
         </span>
       </div>

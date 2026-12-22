@@ -167,14 +167,14 @@ export const InlineTableBlock: React.FC<InlineTableBlockProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="popover-head">
-            <span className="row-gap" style={{ gap: 5, fontSize: 11, fontWeight: 700 }}>
+            <span className="row-gap" style={{ gap: 5, fontSize: 12, fontWeight: 700 }}>
               <Table2 size={12} style={{ color: 'var(--accent-primary)' }} />
               表格线条与宽窄 ({table.rows}×{table.cols})
             </span>
             <button
               type="button"
               className="btn btn-xs"
-              style={{ fontSize: 10 }}
+              style={{ fontSize: 12 }}
               onClick={() => void onPatch(block.block_id, { table_border_style: 'inherit' })}
             >
               跟随全局
@@ -186,7 +186,7 @@ export const InlineTableBlock: React.FC<InlineTableBlockProps> = ({
               <button
                 key={opt.value}
                 type="button"
-                className={`btn btn-xs ${effStyle === opt.value ? 'btn-primary' : ''}`}
+                className={`btn btn-xs ${effStyle === opt.value ? 'is-on' : ''}`}
                 title={opt.desc}
                 onClick={() => {
                   const patch: DocBlockPatch = { table_border_style: opt.value };

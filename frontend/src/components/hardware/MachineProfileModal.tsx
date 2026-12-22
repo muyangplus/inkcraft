@@ -129,7 +129,7 @@ export const MachineProfileModal: React.FC = () => {
         <div className="modal-body">
           {/* Quick Hardware Presets */}
           <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 11.5, color: 'var(--text-secondary)', fontWeight: 600 }}>
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
               快捷硬件模板:
             </span>
             <div className="row-gap" style={{ gap: 5, flexWrap: 'wrap' }}>
@@ -169,7 +169,7 @@ export const MachineProfileModal: React.FC = () => {
             <div>
               <div className="ctrl-label" style={{ marginBottom: 4 }}>
                 <span>档案名称</span>
-                <span className="mono" style={{ fontSize: 10.5 }}>
+                <span className="mono" style={{ fontSize: 12 }}>
                   {draft.profile_id}
                 </span>
               </div>
@@ -242,7 +242,7 @@ export const MachineProfileModal: React.FC = () => {
                   }
                 />
               </div>
-              <div className="mono" style={{ gridColumn: 'span 2', fontSize: 10.5, color: 'var(--text-muted)', alignSelf: 'end' }}>
+              <div className="mono" style={{ gridColumn: 'span 2', fontSize: 12, color: 'var(--text-muted)', alignSelf: 'end' }}>
                 落笔 M3 S{draft.pen.laser_power} · 抬笔 M5 · 建议固件 $32=1（空移自动熄灭）
               </div>
             </div>
@@ -362,7 +362,7 @@ export const MachineProfileModal: React.FC = () => {
 
           {/* Live Pen Calibration Bar */}
           <div className="row-between" style={{ gap: 8 }}>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               {canLivePenTest
                 ? '使用当前草稿值立即实机测试舵机角度 / Z轴高度：'
                 : '连接 GRBL 并处于 IDLE 态时可直接在此实测抬落笔'}
@@ -812,7 +812,7 @@ export const MachineProfileModal: React.FC = () => {
           </div>
 
           {Object.keys(draft.grbl_expected).length > 0 && (
-            <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+            <div className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               连接时校验固件参数：
               {Object.entries(draft.grbl_expected)
                 .map(([k, v]) => `${k}=${v}`)

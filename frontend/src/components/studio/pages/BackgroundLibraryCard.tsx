@@ -64,9 +64,9 @@ export const BackgroundLibraryCard: React.FC<BackgroundLibraryCardProps> = ({
       <div className="section-head">
         <span className="section-head-title">
           <ImagePlus size={13} style={{ color: 'var(--accent-primary)' }} />
-          背景底稿库 ({visibleBackgrounds.length})
+          底稿库 ({visibleBackgrounds.length})
         </span>
-        <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>PNG / JPG / PDF</span>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>PNG / JPG / PDF</span>
       </div>
 
       <input
@@ -74,7 +74,7 @@ export const BackgroundLibraryCard: React.FC<BackgroundLibraryCardProps> = ({
         value={bgName}
         onChange={(e) => setBgName(e.target.value)}
         placeholder="可选：为即将上传的底稿命名（如：学院实验报告首页）"
-        style={{ fontSize: 11.5 }}
+        style={{ fontSize: 12 }}
       />
 
       <button
@@ -152,7 +152,7 @@ export const BackgroundLibraryCard: React.FC<BackgroundLibraryCardProps> = ({
       {visibleBackgrounds.length === 0 ? (
         <div
           style={{
-            fontSize: 11.5,
+            fontSize: 12,
             color: 'var(--text-muted)',
             padding: '10px 8px',
             background: 'var(--bg-subtle)',

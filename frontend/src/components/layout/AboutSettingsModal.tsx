@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, FlaskConical, Info, Keyboard, PenTool, Radio, X } from 'lucide-react';
+import { Cpu, FlaskConical, Info, Keyboard, Radio, X } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import type { HealthResponse } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
@@ -90,12 +90,12 @@ export const AboutSettingsModal: React.FC = () => {
 
   const handleToggleMock = (enabled: boolean) => {
     if (isConnected) {
-      pushToast('请先在右侧硬件栏断开当前 GRBL 连接后再切换仿真模式', 'warn');
+      pushToast('请先在写字机面板断开连接，再切换仿真模式', 'warn');
       return;
     }
     setMock(enabled);
     if (enabled) {
-      pushToast('已开启 GRBL 仿真模式（免硬件调试），可在右侧硬件栏直接连接内置仿真器', 'info');
+      pushToast('已开启仿真模式，可在写字机面板连接内置仿真机', 'info');
     } else {
       pushToast('已关闭 GRBL 仿真模式，切换为真实 USB 串口连接', 'success');
     }
@@ -107,7 +107,7 @@ export const AboutSettingsModal: React.FC = () => {
         <div className="modal-head">
           <div className="modal-title">
             <Info size={15} />
-            关于 · 墨迹工坊与高级开关
+            设置与关于
           </div>
           <button className="btn btn-sm" onClick={() => openModal(null)}>
             <X size={13} /> 关闭
@@ -129,22 +129,22 @@ export const AboutSettingsModal: React.FC = () => {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div className="brand-mark" style={{ width: 38, height: 38, borderRadius: 11 }}>
-                <PenTool size={18} strokeWidth={2.2} />
+                墨
               </div>
               <div>
                 <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text-primary)' }}>
                   墨迹工坊 · InkCraft
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
                   多书写者笔迹排版与 GRBL 写字机上位机
                 </div>
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div className="mono" style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--accent-primary)' }}>
+              <div className="mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-primary)' }}>
                 v{health?.version ?? '1.0.0'}
               </div>
-              <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+              <div className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 Contract v{health?.contract_version ?? 1}
               </div>
             </div>
@@ -190,7 +190,7 @@ export const AboutSettingsModal: React.FC = () => {
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
                   演示模式（Demo Mode）
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
                   默认关闭以保持纯净工作台（仅标准空白 A4 与个人笔迹/底稿）。开启后画布仍保持空白，但在左侧面板按需解锁内置演示纸张、参数预设、样例文档与 Mock 仿真机台。
                 </div>
               </div>
@@ -221,7 +221,7 @@ export const AboutSettingsModal: React.FC = () => {
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
                   GRBL 仿真模式（Mock GRBL）
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
                   免硬件仿真调试开关：开启后无需连接真实写字机串口，使用内置 GRBL 1.1 运动学仿真器测试点动、对零、外框巡边与书写流程。
                   {isConnected ? '（当前已连接机台，断开后可切换）' : ''}
                 </div>
@@ -262,7 +262,7 @@ export const AboutSettingsModal: React.FC = () => {
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
                 gap: '6px 14px',
-                fontSize: 11.5,
+                fontSize: 12,
                 color: 'var(--text-secondary)',
               }}
             >

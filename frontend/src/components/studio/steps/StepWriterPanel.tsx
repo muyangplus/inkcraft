@@ -17,7 +17,7 @@ export const StepWriterPanel: React.FC = () => {
       <div className="step-next-bar">
         <button
           type="button"
-          className="btn btn-sm btn-primary"
+          className="btn step-next"
           onClick={() => setLeftTab('refine')}
         >
           <span>下一步：精调与区域</span>

@@ -57,10 +57,10 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
       }}
     >
       <div className="row-between">
-        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
           独立四向边距 / 书写区 (mm)
         </span>
-        <label className="row-gap" style={{ fontSize: 11, cursor: 'pointer', color: 'var(--text-muted)' }}>
+        <label className="row-gap" style={{ fontSize: 12, cursor: 'pointer', color: 'var(--text-muted)' }}>
           <input
             type="checkbox"
             checked={rule.margins_mm !== null}
@@ -193,7 +193,7 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
       </div>
 
       {(rule.lines_per_page !== null || rule.chars_per_line !== null) && (
-        <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
           本规则实算 ({ruleWritableW.toFixed(0)}×{ruleWritableH.toFixed(0)} mm)：行高{' '}
           <strong className="mono">{ruleResolved.line_pitch_mm.toFixed(2)} mm</strong> · 字号{' '}
           <strong className="mono">{ruleResolved.font_size_mm.toFixed(1)} mm</strong>
@@ -261,10 +261,10 @@ export const PageRuleOverridesSection: React.FC<PageRuleOverridesSectionProps> =
       </div>
 
       <div className="row-between">
-        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
           独立贴线格距
         </span>
-        <label className="row-gap" style={{ fontSize: 11, cursor: 'pointer', color: 'var(--text-muted)' }}>
+        <label className="row-gap" style={{ fontSize: 12, cursor: 'pointer', color: 'var(--text-muted)' }}>
           <input
             type="checkbox"
             checked={rule.ruled !== null}

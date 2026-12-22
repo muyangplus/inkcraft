@@ -101,8 +101,8 @@ export const InlineFormulaBlock: React.FC<InlineFormulaBlockProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="popover-head">
-            <span className="row-gap" style={{ gap: 5, fontSize: 11, fontWeight: 700 }}>
-              <Sigma size={12} style={{ color: '#7C3AED' }} />
+            <span className="row-gap" style={{ gap: 5, fontSize: 12, fontWeight: 700 }}>
+              <Sigma size={12} style={{ color: 'var(--formula-accent)' }} />
               识别预览
             </span>
             <span className="popover-source-badge mono">

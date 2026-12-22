@@ -60,7 +60,7 @@ export const CanvasImageToolbar: React.FC = () => {
     <div className="canvas-image-toolbar" role="region" aria-label="选中插图工具栏">
       <div className="row-between" style={{ gap: 8 }}>
         <span className="cit-title">
-          <Layers size={13} style={{ color: '#0284C7' }} />
+          <Layers size={13} style={{ color: 'var(--overlay-selected)' }} />
           插图对象 · {blk.asset_name || blk.block_id}
         </span>
         <div className="row-gap" style={{ gap: 4 }}>
@@ -91,7 +91,7 @@ export const CanvasImageToolbar: React.FC = () => {
               key={opt.value}
               type="button"
               className={`seg-btn ${effMode === opt.value ? 'active' : ''}`}
-              style={{ padding: '2px 7px', fontSize: 11 }}
+              style={{ padding: '2px 7px', fontSize: 12 }}
               onClick={() =>
                 void patchDocumentBlock(blk.block_id, { image_render_mode: opt.value })
               }
@@ -108,7 +108,7 @@ export const CanvasImageToolbar: React.FC = () => {
           <button
             type="button"
             className={`seg-btn ${placement === 'inline' ? 'active' : ''}`}
-            style={{ padding: '2px 8px', fontSize: 11 }}
+            style={{ padding: '2px 8px', fontSize: 12 }}
             onClick={() =>
               void patchDocumentBlock(blk.block_id, { placement: 'inline' })
             }
@@ -118,7 +118,7 @@ export const CanvasImageToolbar: React.FC = () => {
           <button
             type="button"
             className={`seg-btn ${placement === 'float' ? 'active' : ''}`}
-            style={{ padding: '2px 8px', fontSize: 11 }}
+            style={{ padding: '2px 8px', fontSize: 12 }}
             onClick={() => {
               const fb =
                 blk.float_box_mm ??
@@ -171,20 +171,20 @@ export const CanvasImageToolbar: React.FC = () => {
             max={280}
             decimals={1}
             value={curW}
-            style={{ width: 52, padding: '2px 4px', fontSize: 11 }}
+            style={{ width: 52, padding: '2px 4px', fontSize: 12 }}
             onCommit={(val) => {
               if (val === null) return;
               applyScaleMm(val, curH);
             }}
           />
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>×</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>×</span>
           <NumericInput
             className="mono"
             min={10}
             max={350}
             decimals={1}
             value={curH}
-            style={{ width: 52, padding: '2px 4px', fontSize: 11 }}
+            style={{ width: 52, padding: '2px 4px', fontSize: 12 }}
             onCommit={(val) => {
               if (val === null) return;
               applyScaleMm(curW, val);

@@ -1,0 +1,433 @@
+import React, { useEffect, useState } from 'react';
+import { FileCheck2, Pause, PenLine, PenTool, Play, Scan, XCircle } from 'lucide-react';
+import type { JobProgressData } from '../../api/types';
+import { telemetryBus } from '../../stores/telemetryBus';
+import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { useMachineStore } from '../../stores/useMachineStore';
+import { useViewportStore } from '../../stores/useViewportStore';
+import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState } from '../../utils/machineLabels';
+import { ConfirmButton } from '../common/ConfirmButton';
+
+function formatDuration(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
+
+function toMetres(mm: number): string {
+  return `${(mm / 1000).toFixed(2)}m`;
+}
+
+/**
+ * Always-visible control strip: stroke preview and job start while idle, and
+ * pause / pen change / abort with live progress while a job is running.
+ */
+export const RunDock: React.FC = () => {
+  const layout = useDocumentLayoutStore((s) => s.layout);
+  const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
+  const activePagePaths = useDocumentLayoutStore((s) => s.activePagePaths);
+
+  const jobState = useMachineStore((s) => s.jobState);
+  const machineState = useMachineStore((s) => s.machineState);
+  const activeJobId = useMachineStore((s) => s.activeJobId);
+  const busyAction = useMachineStore((s) => s.busyAction);
+  const profiles = useMachineStore((s) => s.profiles);
+  const activeProfileId = useMachineStore((s) => s.activeProfileId);
+
+  const frameCheck = useMachineStore((s) => s.frameCheck);
+  const startJob = useMachineStore((s) => s.startJob);
+  const pauseJob = useMachineStore((s) => s.pauseJob);
+  const resumeJob = useMachineStore((s) => s.resumeJob);
+  const enterPenChange = useMachineStore((s) => s.enterPenChange);
+  const abortJob = useMachineStore((s) => s.abortJob);
+
+  const playbackProgress = useViewportStore((s) => s.playbackProgress);
+  const isPlayingPreview = useViewportStore((s) => s.isPlayingPreview);
+  const playbackSpeed = useViewportStore((s) => s.playbackSpeed);
+  const setPlaybackProgress = useViewportStore((s) => s.setPlaybackProgress);
+  const setIsPlayingPreview = useViewportStore((s) => s.setIsPlayingPreview);
+  const setPlaybackSpeed = useViewportStore((s) => s.setPlaybackSpeed);
+  const machinePanelOpen = useViewportStore((s) => s.machinePanelOpen);
+  const setMachinePanelOpen = useViewportStore((s) => s.setMachinePanelOpen);
+  const pushToast = useViewportStore((s) => s.pushToast);
+  const openPaperChangeModal = useViewportStore((s) => s.openPaperChangeModal);
+
+  const [writeScope, setWriteScope] = useState<'page' | 'all'>('all');
+  const [liveProgress, setLiveProgress] = useState<JobProgressData | null>(
+    () => telemetryBus.latestProgress,
+  );
+
+  const isLiveJob = isJobLockedState(machineState);
+
+  const profile =
+    profiles.find((p) => p.profile_id === activeProfileId) ??
+    useMachineStore.getState().getActiveProfile();
+
+  const pageCount = layout?.page_count ?? 0;
+  const currentPageSummary = layout?.pages[currentPageIndex];
+  const stats = currentPageSummary?.stats;
+  const strokeCount = activePagePaths?.strokeCount ?? stats?.stroke_count ?? 0;
+  const bbox = activePagePaths?.bbox ?? currentPageSummary?.bbox ?? [0, 0, 0, 0];
+
+  const isOutOfBounds =
+    bbox[2] > bbox[0] &&
+    (bbox[0] < 0 ||
+      bbox[1] < 0 ||
+      bbox[2] > profile.workspace_mm.x ||
+      bbox[3] > profile.workspace_mm.y);
+
+  const canFrame =
+    (machineState === 'IDLE' || machineState === 'PAPER_CHANGE') &&
+    Boolean(layout) &&
+    strokeCount > 0 &&
+    !isOutOfBounds;
+
+  const canStart =
+    machineState === 'IDLE' && Boolean(layout) && pageCount > 0 && strokeCount > 0 && !isOutOfBounds;
+
+  const canPause = machineState === 'RUNNING' && Boolean(activeJobId);
+  const isResumable = machineState === 'PAUSED' || machineState === 'PEN_CHANGE';
+  const canResume = isResumable && Boolean(activeJobId);
+  const canPenChange = machineState === 'PAUSED' && Boolean(activeJobId);
+  const canAbort = isLiveJob && Boolean(activeJobId);
+
+  // Tell the operator what is missing instead of only greying the button out
+  const blockReason =
+    machineState === 'DISCONNECTED'
+      ? '写字机还没有连接'
+      : machineState === 'CONNECTING'
+        ? '正在连接写字机…'
+        : machineState === 'ERROR'
+          ? '通信出错，请检查串口后重新连接'
+          : machineState === 'ALARM' || machineState === 'ESTOPPED'
+            ? '写字机已锁定，排查后解锁并重新对零'
+            : machineState === 'FRAMING'
+              ? '正在沿外框试跑…'
+              : machineState === 'JOGGING'
+                ? '正在移动…'
+                : !layout || strokeCount === 0
+                  ? '这一页还没有可书写的内容'
+                  : isOutOfBounds
+                    ? `内容超出写字机幅面 ${profile.workspace_mm.x}×${profile.workspace_mm.y} mm`
+                    : null;
+  const needsMachinePanel =
+    !machinePanelOpen &&
+    (machineState === 'DISCONNECTED' ||
+      machineState === 'ERROR' ||
+      machineState === 'ALARM' ||
+      machineState === 'ESTOPPED');
+
+  // Live progress arrives at 5 Hz
+  useEffect(() => {
+    if (!isLiveJob) {
+      setLiveProgress(null);
+      return;
+    }
+    setLiveProgress(telemetryBus.latestProgress);
+    return telemetryBus.subscribeProgress((prog) => {
+      setLiveProgress(prog);
+    });
+  }, [isLiveJob]);
+
+  // Animate the stroke preview while idle
+  useEffect(() => {
+    if (!isPlayingPreview || isLiveJob) return;
+    let lastTs = performance.now();
+    let rafId = 0;
+
+    const step = (now: number) => {
+      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+      const cur = useViewportStore.getState().playbackProgress;
+      const speed = useViewportStore.getState().playbackSpeed;
+      const durationSec = Math.max(4, (stats?.est_s || 24) / speed);
+      const next = cur >= 1 ? 0 : cur + dt / durationSec;
+      if (next >= 1) {
+        setPlaybackProgress(1);
+        setIsPlayingPreview(false);
+        return;
+      }
+      setPlaybackProgress(next);
+      rafId = requestAnimationFrame(step);
+    };
+
+    if (useViewportStore.getState().playbackProgress >= 0.999) {
+      setPlaybackProgress(0);
+    }
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlayingPreview, isLiveJob, stats?.est_s, setPlaybackProgress, setIsPlayingPreview]);
+
+  const handleFrame = () => {
+    if (!layout) return;
+    if (strokeCount === 0) {
+      pushToast('当前页无有效书写笔画，已拦截试跑', 'warn');
+      return;
+    }
+    if (isOutOfBounds) {
+      pushToast('当前页外框超出写字机物理工作区，请缩小纸张或调整偏移', 'error');
+      return;
+    }
+    void frameCheck(layout.layout_id, currentPageIndex);
+  };
+
+  const handleStart = () => {
+    if (!layout) return;
+    if (strokeCount === 0) {
+      pushToast('当前页无有效书写笔画（可能套打块已全部禁用）', 'warn');
+      return;
+    }
+    if (writeScope === 'page' || layout.page_count <= 1) {
+      void startJob(layout.layout_id, [currentPageIndex], currentPageIndex);
+    } else {
+      const indices = Array.from(
+        { length: Math.max(1, layout.page_count - currentPageIndex) },
+        (_, i) => currentPageIndex + i,
+      );
+      void startJob(layout.layout_id, indices, currentPageIndex);
+    }
+  };
+
+  const isMultiPage = pageCount > 1;
+  const hasMorePages = currentPageIndex + 1 < pageCount;
+  const pct = Math.max(0, Math.min(100, liveProgress?.pct ?? 0));
+
+  // The live controls sit on the left and the start button on the right, so a click
+  // aimed at "pause" just as a job ends can never land on "start".
+  if (isLiveJob) {
+    return (
+      <footer className="run-dock is-live" aria-label="书写控制">
+        <div className="dock-actions">
+          {isResumable ? (
+            <button
+              type="button"
+              className="btn btn-lg btn-primary"
+              disabled={!canResume}
+              title="从停下的位置接着写 (Shift+Space)"
+              onClick={() => void resumeJob()}
+            >
+              <Play size={15} /> 续写
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-lg btn-warn"
+              disabled={!canPause}
+              title="减速停下并抬笔 (Shift+Space)"
+              onClick={() => void pauseJob()}
+            >
+              <Pause size={15} /> {machineState === 'HOLDING' ? '减速中…' : '暂停'}
+            </button>
+          )}
+
+          {machineState === 'PAPER_CHANGE' ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-lg btn-primary"
+                onClick={() =>
+                  openPaperChangeModal(useMachineStore.getState().activeJobPageIndex)
+                }
+              >
+                <FileCheck2 size={15} /> 换纸确认
+              </button>
+              <button
+                type="button"
+                className="btn btn-lg btn-cyan"
+                disabled={!canFrame || busyAction === 'frame'}
+                title="抬笔沿当前页外框走一圈"
+                onClick={handleFrame}
+              >
+                <Scan size={15} /> 外框试跑
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-lg"
+              disabled={!canPenChange}
+              title={canPenChange ? '记下断点，抬笔移到换笔位置' : '请先暂停，停稳后再换笔'}
+              onClick={() => void enterPenChange()}
+            >
+              <PenLine size={15} /> 换笔
+            </button>
+          )}
+
+          <ConfirmButton
+            className="btn btn-lg btn-danger-outline"
+            disabled={!canAbort}
+            title="中止当前作业并抬笔归位，需点击两次；紧急情况请用急停"
+            confirmLabel="再点一次中止"
+            onConfirm={() => void abortJob()}
+          >
+            <XCircle size={15} /> 中止
+          </ConfirmButton>
+        </div>
+
+        <div className="dock-track">
+          <div className="dock-stats mono">
+            <span className={`dock-state ${machineState === 'RUNNING' ? '' : 'is-waiting'}`}>
+              {machineState === 'HOLDING'
+                ? MACHINE_STATE_LABEL.HOLDING
+                : JOB_STATE_LABEL[jobState ?? 'STREAMING']}
+            </span>
+            {isMultiPage && (
+              <span>
+                第 <strong>{(liveProgress?.page_index ?? currentPageIndex) + 1}</strong>/{pageCount} 页
+              </span>
+            )}
+            <span>
+              笔画{' '}
+              <strong>
+                {liveProgress ? `${liveProgress.stroke_index}/${liveProgress.stroke_total}` : '—'}
+              </strong>
+            </span>
+            <span className="dock-stat-extra">
+              实绘 <strong>{liveProgress ? toMetres(liveProgress.draw_mm) : '—'}</strong>
+            </span>
+            <span className="dock-stat-extra">
+              空移 <strong>{liveProgress ? toMetres(liveProgress.travel_mm) : '—'}</strong>
+            </span>
+          </div>
+          <div
+            className="bar-track dock-progress"
+            role="progressbar"
+            aria-label="书写进度"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(pct)}
+          >
+            <div className="bar-fill" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+
+        <div className="dock-eta mono">
+          <span>剩余</span>
+          <strong>{liveProgress ? formatDuration(liveProgress.eta_s) : '--:--'}</strong>
+        </div>
+      </footer>
+    );
+  }
+
+  return (
+    <footer className="run-dock" aria-label="书写控制">
+      <div className="dock-actions">
+        <button
+          type="button"
+          className="btn btn-lg btn-icon"
+          disabled={strokeCount === 0}
+          aria-label={isPlayingPreview ? '暂停预演' : '预演落笔顺序'}
+          title="在画布上预演落笔顺序，写字机不会动 (K)"
+          onClick={() => setIsPlayingPreview(!isPlayingPreview)}
+        >
+          {isPlayingPreview ? <Pause size={16} /> : <Play size={16} />}
+        </button>
+        <select
+          className="mono dock-speed"
+          aria-label="预演速度"
+          value={playbackSpeed}
+          onChange={(e) => setPlaybackSpeed(Number(e.target.value) as 1 | 4 | 16)}
+        >
+          <option value={1}>1×</option>
+          <option value={4}>4×</option>
+          <option value={16}>16×</option>
+        </select>
+      </div>
+
+      <div className="dock-track">
+        <div className="dock-stats mono">
+          <span className="dock-state is-preview">预演</span>
+          <span>
+            笔画{' '}
+            <strong>
+              {Math.round(playbackProgress * strokeCount)}/{strokeCount}
+            </strong>
+          </span>
+          <span className="dock-stat-extra">
+            实绘 <strong>{toMetres(stats?.draw_mm ?? 0)}</strong>
+          </span>
+          <span className="dock-stat-extra">
+            空移 <strong>{toMetres(stats?.travel_mm ?? 0)}</strong>
+          </span>
+          <span>
+            本页约 <strong>{formatDuration(stats?.est_s ?? 0)}</strong>
+          </span>
+        </div>
+        <input
+          type="range"
+          aria-label="预演进度"
+          min={0}
+          max={1000}
+          value={Math.round(playbackProgress * 1000)}
+          onChange={(e) => {
+            setIsPlayingPreview(false);
+            setPlaybackProgress(Number(e.target.value) / 1000);
+          }}
+        />
+      </div>
+
+      <div className="dock-start">
+        {blockReason && (
+          <div className={`dock-hint ${isOutOfBounds ? 'is-danger' : ''}`} role="status">
+            <span>{blockReason}</span>
+            {needsMachinePanel && (
+              <button type="button" className="link-btn" onClick={() => setMachinePanelOpen(true)}>
+                打开写字机面板
+              </button>
+            )}
+          </div>
+        )}
+
+        {isMultiPage && (
+          <select
+            className="dock-scope"
+            aria-label="书写范围"
+            title="连写时每写完一页会停下等待换纸"
+            value={hasMorePages ? writeScope : 'page'}
+            onChange={(e) => setWriteScope(e.target.value as 'page' | 'all')}
+          >
+            <option value="page">只写第 {currentPageIndex + 1} 页</option>
+            {hasMorePages && (
+              <option value="all">
+                第 {currentPageIndex + 1}–{pageCount} 页
+              </option>
+            )}
+          </select>
+        )}
+
+        <button
+          type="button"
+          className="btn btn-lg btn-cyan"
+          disabled={!canFrame || busyAction === 'frame'}
+          title={
+            isOutOfBounds
+              ? '外框超出写字机幅面，已拦截'
+              : machineState === 'IDLE'
+                ? '抬笔沿当前页外框走一圈，确认纸张位置'
+                : `当前状态（${MACHINE_STATE_LABEL[machineState]}）不能试跑外框`
+          }
+          onClick={handleFrame}
+        >
+          <Scan size={15} /> 外框试跑
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-lg btn-primary dock-start-btn"
+          disabled={!canStart || busyAction === 'startJob'}
+          title={
+            machineState !== 'IDLE'
+              ? `写字机就绪后才能开始书写（当前：${MACHINE_STATE_LABEL[machineState]}）`
+              : isOutOfBounds
+                ? '内容超出写字机幅面'
+                : '让写字机开始书写'
+          }
+          onClick={handleStart}
+        >
+          <PenTool size={15} /> 开始书写
+        </button>
+      </div>
+    </footer>
+  );
+};

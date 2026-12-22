@@ -4,9 +4,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.48);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: var(--scrim);
   display: grid;
   place-items: center;
   z-index: 100;
@@ -17,7 +15,7 @@
 .modal-box {
   background: var(--bg-card);
   border: 1px solid var(--border-default);
-  border-radius: 16px;
+  border-radius: var(--radius-l);
   width: 640px;
   max-width: 96vw;
   max-height: calc(100vh - 80px);
@@ -39,7 +37,7 @@
 
 .modal-title {
   font-weight: 700;
-  font-size: 14.5px;
+  font-size: 15px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -73,7 +71,7 @@
 .glyph-card {
   background: var(--bg-input);
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   padding: 9px;
   display: flex;
   flex-direction: column;
@@ -116,12 +114,12 @@
 .char-pill.active {
   background: var(--accent-primary);
   border-color: var(--accent-primary);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .toast-stack {
   position: fixed;
-  bottom: 108px;
+  bottom: 136px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -137,7 +135,7 @@
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-m);
   font-size: 12px;
   font-weight: 600;
   font-family: inherit;
@@ -162,18 +160,19 @@
 }
 
 .toast-item.success {
-  border-color: rgba(16, 185, 129, 0.45);
+  border-color: var(--ok-border);
   color: var(--state-ready-text);
 }
 
 .pen-popover {
   position: fixed;
-  right: 332px;
-  bottom: 64px;
-  width: 348px;
+  /* Next to the live controls at the left end of the dock */
+  left: 88px;
+  bottom: 84px;
+  width: 380px;
   background: var(--bg-card);
   border: 1px solid var(--banner-warn-border);
-  border-radius: 14px;
+  border-radius: var(--radius-l);
   box-shadow: var(--shadow-lg);
   /* Above .toast-stack so toasts never cover its controls */
   z-index: 121;
@@ -206,12 +205,12 @@
   gap: 6px;
   background: var(--bg-input);
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   padding: 9px 10px;
 }
 
 .formula-pane-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -245,7 +244,7 @@
 .import-modal-box {
   background: var(--bg-card);
   border: 1px solid var(--border-default);
-  border-radius: 16px;
+  border-radius: var(--radius-l);
   width: 1080px;
   max-width: 96vw;
   height: 88vh;
@@ -277,7 +276,7 @@
 .import-proj-card {
   background: var(--bg-card);
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   padding: 9px;
   display: flex;
   flex-direction: column;
@@ -288,7 +287,7 @@
 
 .import-proj-card.active {
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.35);
+  box-shadow: 0 0 0 1px var(--accent-ring);
 }
 
 .import-crop-col {
@@ -354,8 +353,8 @@
 
 .import-crop-box {
   position: absolute;
-  border: 2px solid #4F46E5;
-  background: rgba(79, 70, 229, 0.12);
+  border: 2px solid #2A55D9;
+  background: rgba(42, 85, 217, 0.12);
   box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.34);
   cursor: move;
 }
@@ -365,7 +364,7 @@
   width: 10px;
   height: 10px;
   background: #FFFFFF;
-  border: 2px solid #4F46E5;
+  border: 2px solid #2A55D9;
   border-radius: 2px;
   transform: translate(-50%, -50%);
 }
@@ -417,10 +416,10 @@
   position: absolute;
   top: 4px;
   right: 4px;
-  font-size: 9px;
+  font-size: 12px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #4F46E5;
+  background: #2A55D9;
   color: #FFFFFF;
   line-height: 14px;
 }

@@ -76,15 +76,15 @@ export const GrblFirmwarePanel: React.FC = () => {
         </div>
       </div>
       {!connected && !data && (
-        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>连接写字机并处于空闲状态后可读取 / 修改固件参数。</div>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>连接写字机并处于空闲状态后可读取 / 修改固件参数。</div>
       )}
       {data?.warnings.map((w) => (
-        <div key={w.code + w.message} style={{ fontSize: 11, color: 'var(--state-warn)' }}>
+        <div key={w.code + w.message} style={{ fontSize: 12, color: 'var(--state-warn)' }}>
           ⚠ {w.message}
         </div>
       ))}
       {data && (
-        <div style={{ maxHeight: 180, overflowY: 'auto', display: 'grid', gridTemplateColumns: '52px minmax(0,1fr) 86px', gap: '3px 6px', fontSize: 11.5 }}>
+        <div style={{ maxHeight: 180, overflowY: 'auto', display: 'grid', gridTemplateColumns: '52px minmax(0,1fr) 86px', gap: '3px 6px', fontSize: 12 }}>
           {data.settings.map((s) => (
             <React.Fragment key={s.key}>
               <span className="mono">{s.key}</span>

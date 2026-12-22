@@ -36,7 +36,7 @@ export const ConnectionCard: React.FC = () => {
   return (
     <div className="section-card">
       <div className="section-head">
-        <span>GRBL 连接与档案</span>
+        <span>连接</span>
         <div className="row-gap" style={{ gap: 5 }}>
           <button
             className="btn btn-xs"
@@ -45,25 +45,26 @@ export const ConnectionCard: React.FC = () => {
             title="刷新可用 USB 串口列表"
             aria-label="刷新串口列表"
           >
-            <RefreshCw size={11} />
+            <RefreshCw size={13} />
           </button>
           <button
             className="btn btn-xs"
             onClick={() => openModal('machine-profile')}
             title="配置舵机/步进Z轴抬笔、行程与速度"
           >
-            <Settings size={11} /> 配置
+            <Settings size={13} /> 机器参数
           </button>
         </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 90px', gap: 6 }}>
         <select
+          aria-label="串口"
           disabled={isConnected || mock}
           value={mock ? 'MOCK' : selectedPort}
           onChange={(e) => setSelectedPort(e.target.value)}
         >
-          {mock && <option value="MOCK">MOCK-GRBL-1.1 (内置仿真)</option>}
+          {mock && <option value="MOCK">内置仿真机</option>}
           {!mock && (
             <option value="auto">
               自动识别串口
@@ -84,6 +85,7 @@ export const ConnectionCard: React.FC = () => {
 
         <select
           className="mono"
+          aria-label="波特率"
           disabled={isConnected}
           value={baud}
           onChange={(e) => setBaud(Number(e.target.value))}
@@ -96,6 +98,7 @@ export const ConnectionCard: React.FC = () => {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 6 }}>
         <select
+          aria-label="机器档案"
           disabled={isConnected}
           value={activeProfileId}
           onChange={(e) => setActiveProfileId(e.target.value)}
@@ -117,7 +120,7 @@ export const ConnectionCard: React.FC = () => {
           </button>
         ) : (
           <button
-            className="btn btn-success"
+            className="btn"
             disabled={!canDisconnect || busyAction === 'disconnect'}
             title={!canDisconnect ? '运动进行中，请先停止再断开连接' : '断开串口连接'}
             onClick={() => void disconnect()}
@@ -127,7 +130,7 @@ export const ConnectionCard: React.FC = () => {
         )}
       </div>
 
-      <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+      <div className="section-subtitle mono">
         {activeProfile.pen.mode === 'servo'
           ? `舵机 ${activeProfile.pen.servo_up}/${activeProfile.pen.servo_down} · 延时 ${activeProfile.pen.dwell_ms}ms`
           : activeProfile.pen.mode === 'laser'

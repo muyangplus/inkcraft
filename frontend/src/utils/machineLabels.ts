@@ -27,3 +27,38 @@ export const JOB_STATE_LABEL: Record<JobState, string> = {
   ABORTED: '已中止',
   FAILED: '已失败',
 };
+
+export function machineLedClass(state: MachineState): string {
+  switch (state) {
+    case 'IDLE':
+      return 'led';
+    case 'RUNNING':
+    case 'CONNECTING':
+    case 'JOGGING':
+      return 'led running';
+    case 'FRAMING':
+      return 'led framing';
+    case 'HOLDING':
+    case 'PAUSED':
+    case 'PEN_CHANGE':
+    case 'PAPER_CHANGE':
+      return 'led warn';
+    case 'ALARM':
+    case 'ESTOPPED':
+    case 'ERROR':
+      return 'led danger';
+    default:
+      return 'led off';
+  }
+}
+
+/** A job owns the machine, so the document, writer and layout mode must not change. */
+export function isJobLockedState(state: MachineState): boolean {
+  return (
+    state === 'RUNNING' ||
+    state === 'HOLDING' ||
+    state === 'PAUSED' ||
+    state === 'PEN_CHANGE' ||
+    state === 'PAPER_CHANGE'
+  );
+}

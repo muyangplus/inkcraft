@@ -33,7 +33,7 @@ export const AdvancedPerturbAccordion: React.FC = () => {
       >
         <span className="section-head-title">
           <Sliders size={13} style={{ color: 'var(--accent-primary)' }} />
-          手写微扰细节（倾斜 / 抖动 / 异形）
+          抖动细节
           {modifiedCount > 0 && <span className="accordion-count-badge">{modifiedCount} 项调整</span>}
         </span>
         {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -43,7 +43,7 @@ export const AdvancedPerturbAccordion: React.FC = () => {
         <div className="accordion-body">
           <div className="ctrl-row">
             <div className="ctrl-label">
-              <span>字号大小抖动 (scale_jitter)</span>
+              <span>字号大小抖动</span>
               <span className="ctrl-val mono">{config.perturb.scale_jitter.toFixed(2)}</span>
             </div>
             <input
@@ -64,7 +64,7 @@ export const AdvancedPerturbAccordion: React.FC = () => {
 
           <div className="ctrl-row">
             <div className="ctrl-label">
-              <span>手写倾角 (slant_deg)</span>
+              <span>手写倾角</span>
               <span className="ctrl-val mono">{config.perturb.slant_deg.toFixed(1)}°</span>
             </div>
             <input
@@ -85,7 +85,7 @@ export const AdvancedPerturbAccordion: React.FC = () => {
 
           <div className="ctrl-row">
             <div className="ctrl-label">
-              <span>基线波浪振幅 (baseline_wave)</span>
+              <span>基线波浪振幅</span>
               <span className="ctrl-val mono">{config.perturb.baseline_wave_amp_mm.toFixed(2)} mm</span>
             </div>
             <input
@@ -106,7 +106,7 @@ export const AdvancedPerturbAccordion: React.FC = () => {
 
           <div className="ctrl-row">
             <div className="ctrl-label">
-              <span>基线波浪周期 (period_mm)</span>
+              <span>基线波浪周期</span>
               <span className="ctrl-val mono">{config.perturb.baseline_wave_period_mm.toFixed(0)} mm</span>
             </div>
             <input
@@ -127,7 +127,7 @@ export const AdvancedPerturbAccordion: React.FC = () => {
 
           <div className="ctrl-row">
             <div className="ctrl-label">
-              <span>字距呼吸抖动 (spacing_jitter)</span>
+              <span>字距呼吸抖动</span>
               <span className="ctrl-val mono">{config.perturb.spacing_jitter.toFixed(2)}</span>
             </div>
             <input
@@ -148,7 +148,7 @@ export const AdvancedPerturbAccordion: React.FC = () => {
 
           <div className="ctrl-row">
             <div className="ctrl-label">
-              <span>单字微旋转 (rotation_jitter)</span>
+              <span>单字微旋转</span>
               <span className="ctrl-val mono">{config.perturb.rotation_jitter_deg.toFixed(1)}°</span>
             </div>
             <input

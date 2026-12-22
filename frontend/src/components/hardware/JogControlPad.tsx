@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import {
   ArrowDown,
+  ArrowDownLeft,
+  ArrowDownRight,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
+  ArrowUpLeft,
+  ArrowUpRight,
   ChevronDown,
   ChevronRight,
   Crosshair,
@@ -22,15 +28,15 @@ import { MACHINE_STATE_LABEL } from '../../utils/machineLabels';
 const STEPS: Array<0.1 | 1 | 10 | 50> = [0.1, 1, 10, 50];
 
 const DIRS = [
-  { label: '↖', dx: -1, dy: -1 },
-  { label: '↑', dx: 0, dy: -1 },
-  { label: '↗', dx: 1, dy: -1 },
-  { label: '←', dx: -1, dy: 0 },
-  { label: '设0', dx: 0, dy: 0 },
-  { label: '→', dx: 1, dy: 0 },
-  { label: '↙', dx: -1, dy: 1 },
-  { label: '↓', dx: 0, dy: 1 },
-  { label: '↘', dx: 1, dy: 1 },
+  { label: '左上', icon: ArrowUpLeft, dx: -1, dy: -1 },
+  { label: '上', icon: ArrowUp, dx: 0, dy: -1 },
+  { label: '右上', icon: ArrowUpRight, dx: 1, dy: -1 },
+  { label: '左', icon: ArrowLeft, dx: -1, dy: 0 },
+  null, // centre cell shows the step size
+  { label: '右', icon: ArrowRight, dx: 1, dy: 0 },
+  { label: '左下', icon: ArrowDownLeft, dx: -1, dy: 1 },
+  { label: '下', icon: ArrowDown, dx: 0, dy: 1 },
+  { label: '右下', icon: ArrowDownRight, dx: 1, dy: 1 },
 ];
 
 export const JogControlPad: React.FC = () => {
@@ -114,56 +120,49 @@ export const JogControlPad: React.FC = () => {
   return (
     <div className="section-card">
       <div className="section-head">
-        <span>对零与调试 (Jog / G92)</span>
+        <span>移动与对零</span>
         <button
           type="button"
-          className={`btn btn-xs ${jogKeyboardActive ? 'btn-primary' : ''}`}
+          className={`btn btn-xs ${jogKeyboardActive ? 'is-on' : ''}`}
           aria-pressed={jogKeyboardActive}
           onClick={() => setJogKeyboardActive(!jogKeyboardActive)}
-          title="开启/关闭键盘方向键与 WASD 直接点动控制"
+          title="用方向键或 WASD 移动写字机，P 抬落笔"
         >
-          <Keyboard size={11} /> {jogKeyboardActive ? '键盘开' : '键盘'}
+          <Keyboard size={11} /> {jogKeyboardActive ? '键盘控制中' : '键盘控制'}
         </button>
       </div>
 
-      {/* D-pad + 2x2 Step Selector */}
+      {/* Direction pad and step size */}
       <div className="jog-layout">
         <div className="jog-grid">
           {DIRS.map((d) =>
-            d.label === '设0' ? (
-              <button
-                key="zero"
-                type="button"
-                className="jog-btn center mono"
-                disabled={!canZero}
-                title={canZero ? '将当前位置设为工作原点 G92 X0 Y0' : '写字机就绪后才能设为 0 点'}
-                onClick={() => void zeroXY()}
-              >
-                设0
-              </button>
+            d === null ? (
+              <span key="step" className="jog-step mono">
+                {jogStepMm}
+                <small>mm</small>
+              </span>
             ) : (
               <button
                 key={d.label}
                 type="button"
                 className="jog-btn"
                 disabled={!canJog}
+                aria-label={`向纸面${d.label}移动`}
                 title={
                   canJog
-                    ? `按纸面方向点动 ${jogStepMm}mm（→ 向右，↓ 向纸张下方）`
-                    : `写字机就绪后才能点动（当前：${MACHINE_STATE_LABEL[machineState]}）`
+                    ? `向纸面${d.label}移动 ${jogStepMm} mm`
+                    : `写字机就绪后才能移动（当前：${MACHINE_STATE_LABEL[machineState]}）`
                 }
                 onClick={() => void jog(d.dx * jogStepMm, d.dy * jogStepMm)}
               >
-                {d.label}
+                <d.icon size={17} />
               </button>
             ),
           )}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-          <div style={{ fontSize: 10.5, color: 'var(--text-secondary)', fontWeight: 600 }}>
-            步进距离 (mm)
-          </div>
+          <div className="section-subtitle">每次移动 (mm)</div>
           <div className="step-chips">
             {STEPS.map((st) => (
               <button
@@ -227,7 +226,6 @@ export const JogControlPad: React.FC = () => {
         </div>
       </div>
 
-      {/* 4 Primary Streamlined Calibration Buttons */}
       <div className="grid-2">
         <button
           type="button"
@@ -267,11 +265,9 @@ export const JogControlPad: React.FC = () => {
         </button>
       </div>
 
-      {/* Dedicated Action: Move to Next Writing Start Point */}
       <button
         type="button"
-        className="btn btn-cyan btn-sm"
-        style={{ width: '100%' }}
+        className="btn"
         disabled={!canMoveStart || busyAction === 'moveToStart'}
         title={
           isResumeStart
@@ -283,7 +279,7 @@ export const JogControlPad: React.FC = () => {
         }}
       >
         <Navigation size={12} />
-        {isResumeStart ? '移至续写断点' : `移至书写起点 (P${currentPageIndex + 1})`}
+        {isResumeStart ? '移至续写断点' : `移至第 ${currentPageIndex + 1} 页起笔处`}
       </button>
 
       {(isJogging || canUnlock) && (
@@ -307,14 +303,14 @@ export const JogControlPad: React.FC = () => {
         className="collapsible-toggle"
         onClick={() => setAdvOpen((v) => !v)}
       >
-        <span>高级调试 (坐标 / $H / 指令)</span>
+        <span>坐标、回零与指令</span>
         {advOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
       </button>
 
       {advOpen && (
         <div className="grbl-advanced-box">
-          <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontWeight: 600 }}>
-            定距抬笔定位移动 (WPos mm)
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+            抬笔移动到坐标 (mm)
           </div>
           <div className="grbl-coord-row">
             <input
@@ -324,7 +320,7 @@ export const JogControlPad: React.FC = () => {
               aria-label="目标 X 坐标"
               value={targetX}
               onChange={(e) => setTargetX(e.target.value)}
-              style={{ padding: '4px 6px', fontSize: 11 }}
+              style={{ padding: '4px 6px', fontSize: 12 }}
             />
             <input
               type="number"
@@ -333,7 +329,7 @@ export const JogControlPad: React.FC = () => {
               aria-label="目标 Y 坐标"
               value={targetY}
               onChange={(e) => setTargetY(e.target.value)}
-              style={{ padding: '4px 6px', fontSize: 11 }}
+              style={{ padding: '4px 6px', fontSize: 12 }}
             />
             <button
               type="button"
@@ -405,7 +401,7 @@ export const JogControlPad: React.FC = () => {
                   void handleExecRaw();
                 }
               }}
-              style={{ padding: '4px 6px', fontSize: 11 }}
+              style={{ padding: '4px 6px', fontSize: 12 }}
             />
             <button
               type="button"

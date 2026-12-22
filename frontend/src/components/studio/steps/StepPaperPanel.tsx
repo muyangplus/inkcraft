@@ -59,7 +59,7 @@ export const StepPaperPanel: React.FC = () => {
       <div className="step-next-bar">
         <button
           type="button"
-          className="btn btn-sm btn-primary"
+          className="btn step-next"
           onClick={() => setLeftTab('writer')}
         >
           <span>下一步：选择笔迹</span>

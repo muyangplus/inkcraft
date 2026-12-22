@@ -1,15 +1,13 @@
 import React, { useEffect } from 'react';
-import { Feather, FileText, Layers, SlidersHorizontal } from 'lucide-react';
 import { telemetrySocket } from './api/telemetrySocket';
-import { ConnectionCard } from './components/hardware/ConnectionCard';
-import { DroTelemetryCard } from './components/hardware/DroTelemetryCard';
-import { JobActionPanel } from './components/hardware/JobActionPanel';
-import { JobRecoveryCard } from './components/hardware/JobRecoveryCard';
-import { JogControlPad } from './components/hardware/JogControlPad';
+import { RunDock } from './components/dock/RunDock';
+import { SerialDrawer } from './components/dock/SerialDrawer';
+import { MachinePanel } from './components/hardware/MachinePanel';
 import { PaperChangeModal } from './components/hardware/PaperChangeModal';
 import { PenChangePopover } from './components/hardware/PenChangePopover';
-import { BottomTransportBar } from './components/layout/BottomTransportBar';
 import { EstopRecoveryBanner } from './components/layout/EstopRecoveryBanner';
+import { Inspector } from './components/layout/Inspector';
+import { NavRail } from './components/layout/NavRail';
 import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
@@ -23,22 +21,15 @@ import {
   prefetchLazyPanels,
 } from './components/lazyPanels';
 import { VectorCanvasStage } from './components/stage/VectorCanvasStage';
-import { StepDocumentPanel } from './components/studio/steps/StepDocumentPanel';
-import { StepPaperPanel } from './components/studio/steps/StepPaperPanel';
-import { StepRefinePanel } from './components/studio/steps/StepRefinePanel';
-import { StepWriterPanel } from './components/studio/steps/StepWriterPanel';
 import { useDocumentLayoutStore } from './stores/useDocumentLayoutStore';
 import { useMachineStore } from './stores/useMachineStore';
-import { useViewportStore } from './stores/useViewportStore';
+import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
 
 export const App: React.FC = () => {
-  const leftTab = useViewportStore((s) => s.leftTab);
-  const setLeftTab = useViewportStore((s) => s.setLeftTab);
+  const inspectorOpen = useViewportStore((s) => s.inspectorOpen);
   const workspaceView = useViewportStore((s) => s.workspaceView);
   const toasts = useViewportStore((s) => s.toasts);
-  const pageStrategy = useDocumentLayoutStore((s) => s.config.page_rules.strategy);
-  const regionCount = useDocumentLayoutStore((s) => s.config.regions.length);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', useViewportStore.getState().theme);
@@ -111,80 +102,36 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Floating panels would cover the whole stage if the window shrinks with both open
+  useEffect(() => {
+    const compact = window.matchMedia(`(max-width: ${COMPACT_WIDTH}px)`);
+    const onChange = () => {
+      const vp = useViewportStore.getState();
+      if (compact.matches && vp.inspectorOpen && vp.machinePanelOpen) {
+        useViewportStore.setState({ inspectorOpen: false });
+      }
+    };
+    compact.addEventListener('change', onChange);
+    return () => compact.removeEventListener('change', onChange);
+  }, []);
+
   return (
     <div className="app-shell">
+      <NavRail />
       <TopCommandBar />
       <EstopRecoveryBanner />
 
-      <div className={workspaceView === 'split' ? 'workspace view-split' : 'workspace'}>
-        {/* Left Studio Panel — Guided 4-Step Workflow */}
-        <aside className="side-panel left-panel">
-          <div className="panel-tabs" role="tablist" aria-label="4步手写工作流向导">
-            <button
-              role="tab"
-              aria-selected={leftTab === 'document'}
-              className={`panel-tab ${leftTab === 'document' ? 'active' : ''}`}
-              onClick={() => setLeftTab('document')}
-            >
-              <FileText size={14} />
-              <span>① 文稿</span>
-            </button>
-            <button
-              role="tab"
-              aria-selected={leftTab === 'paper'}
-              className={`panel-tab ${leftTab === 'paper' ? 'active' : ''}`}
-              onClick={() => setLeftTab('paper')}
-            >
-              <Layers size={14} />
-              <span>② 纸张</span>
-              {pageStrategy !== 'uniform' && <span className="tab-badge" />}
-            </button>
-            <button
-              role="tab"
-              aria-selected={leftTab === 'writer'}
-              className={`panel-tab ${leftTab === 'writer' ? 'active' : ''}`}
-              onClick={() => setLeftTab('writer')}
-            >
-              <Feather size={14} />
-              <span>③ 笔迹</span>
-            </button>
-            <button
-              role="tab"
-              aria-selected={leftTab === 'refine'}
-              className={`panel-tab ${leftTab === 'refine' ? 'active' : ''}`}
-              onClick={() => setLeftTab('refine')}
-            >
-              <SlidersHorizontal size={14} />
-              <span>④ 精调</span>
-              {regionCount > 0 && <span className="tab-badge" />}
-            </button>
-          </div>
-
-          {leftTab === 'document' && <StepDocumentPanel />}
-          {leftTab === 'paper' && <StepPaperPanel />}
-          {leftTab === 'writer' && <StepWriterPanel />}
-          {leftTab === 'refine' && <StepRefinePanel />}
-        </aside>
-
-        {/* Optional Word / Markdown Document Editor */}
+      <div className={`workspace view-${workspaceView}`}>
+        {inspectorOpen && <Inspector />}
         {(workspaceView === 'split' || workspaceView === 'editor') && <DocumentEditorPane />}
-
-        {/* Center Multi-Layer Vector Stage */}
         {workspaceView !== 'editor' && <VectorCanvasStage />}
-
-        {/* Right Hardware & Safety Console */}
-        <aside className="side-panel right-panel">
-          <div className="panel-scroll">
-            <JobRecoveryCard />
-            <ConnectionCard />
-            <DroTelemetryCard />
-            <JogControlPad />
-            <JobActionPanel />
-          </div>
-        </aside>
+        <MachinePanel />
       </div>
 
-      <BottomTransportBar />
+      <div className="bottom-area">
+        <SerialDrawer />
+        <RunDock />
+      </div>
 
       {/* Modals & Safety Overlays */}
       <AboutSettingsModal />

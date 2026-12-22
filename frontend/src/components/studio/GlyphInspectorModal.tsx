@@ -251,11 +251,11 @@ export const GlyphInspectorModal: React.FC = () => {
               {glyphResp.variants.map((v) => (
                 <div key={v.variant_id} className="glyph-card">
                   <GlyphVariantCanvas variant={v} meta={activeWriter} showOrder={showOrder} />
-                  <div className="row-between mono" style={{ width: '100%', fontSize: 11, color: 'var(--text-secondary)' }}>
+                  <div className="row-between mono" style={{ width: '100%', fontSize: 12, color: 'var(--text-secondary)' }}>
                     <span>变体 #{v.variant_no + 1}</span>
                     <span>{v.strokes.length} 笔</span>
                   </div>
-                  <div className="row-between mono" style={{ width: '100%', fontSize: 10.5, color: 'var(--text-muted)' }}>
+                  <div className="row-between mono" style={{ width: '100%', fontSize: 12, color: 'var(--text-muted)' }}>
                     <span>{v.source}</span>
                     <span>adv {v.advance} · q {v.quality.toFixed(2)}</span>
                   </div>
@@ -267,7 +267,7 @@ export const GlyphInspectorModal: React.FC = () => {
           <div
             className="row-between mono"
             style={{
-              fontSize: 11,
+              fontSize: 12,
               color: 'var(--text-muted)',
               background: 'var(--bg-input)',
               padding: '7px 10px',

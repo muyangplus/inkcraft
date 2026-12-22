@@ -134,11 +134,11 @@ export const InlineFigureBlock: React.FC<InlineFigureBlockProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="popover-head">
-            <span className="row-gap" style={{ gap: 5, fontSize: 11, fontWeight: 700 }}>
-              <ImageIcon size={12} style={{ color: '#0284C7' }} />
+            <span className="row-gap" style={{ gap: 5, fontSize: 12, fontWeight: 700 }}>
+              <ImageIcon size={12} style={{ color: 'var(--overlay-selected)' }} />
               插图设置 · {block.asset_name || '矢量图'}
             </span>
-            <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+            <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               {boxW}×{boxH}mm
             </span>
           </div>
@@ -148,7 +148,7 @@ export const InlineFigureBlock: React.FC<InlineFigureBlockProps> = ({
               <button
                 key={m.value}
                 type="button"
-                className={`btn btn-xs ${effMode === m.value ? 'btn-primary' : ''}`}
+                className={`btn btn-xs ${effMode === m.value ? 'is-on' : ''}`}
                 onClick={() =>
                   void onPatch(block.block_id, { image_render_mode: m.value })
                 }
@@ -221,19 +221,19 @@ export const InlineFigureBlock: React.FC<InlineFigureBlockProps> = ({
                 max={280}
                 decimals={1}
                 value={boxW}
-                style={{ width: 42, padding: '2px 4px', fontSize: 10 }}
+                style={{ width: 42, padding: '2px 4px', fontSize: 12 }}
                 onCommit={(val) => {
                   if (val !== null) void onPatch(block.block_id, { image_width_mm: val });
                 }}
               />
-              <span style={{ fontSize: 10 }}>×</span>
+              <span style={{ fontSize: 12 }}>×</span>
               <NumericInput
                 className="mono"
                 min={10}
                 max={350}
                 decimals={1}
                 value={boxH}
-                style={{ width: 42, padding: '2px 4px', fontSize: 10 }}
+                style={{ width: 42, padding: '2px 4px', fontSize: 12 }}
                 onCommit={(val) => {
                   if (val !== null) void onPatch(block.block_id, { image_height_mm: val });
                 }}

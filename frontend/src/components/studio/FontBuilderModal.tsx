@@ -355,7 +355,7 @@ export const FontBuilderModal: React.FC = () => {
               </button>
             </div>
 
-            <div className="status-pill mono" style={{ fontSize: 11 }}>
+            <div className="status-pill mono" style={{ fontSize: 12 }}>
               {capsLoading ? (
                 <>
                   <Loader2 size={12} className="spin" /> 检测硬件算力…
@@ -437,7 +437,7 @@ export const FontBuilderModal: React.FC = () => {
             )}
 
             {sheetResult && (
-              <div className="row-between" style={{ fontSize: 11.5, paddingTop: 2 }}>
+              <div className="row-between" style={{ fontSize: 12, paddingTop: 2 }}>
                 <span className="mono" style={{ color: 'var(--text-secondary)' }}>
                   sheet_id: {sheetResult.sheet_id}
                 </span>
@@ -475,7 +475,7 @@ export const FontBuilderModal: React.FC = () => {
                 <label
                   className="row-gap"
                   style={{
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: 'var(--state-warn)',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -577,7 +577,7 @@ export const FontBuilderModal: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="row-between" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+              <div className="row-between" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 <span>每字生成同字异形变体数 (variants_per_char)</span>
                 <input
                   type="number"
@@ -594,7 +594,7 @@ export const FontBuilderModal: React.FC = () => {
             )}
 
             {modeTab === 'local' && !demoSynthetic && caps?.ocr_available && (
-              <label className="row-gap" style={{ fontSize: 11.5, cursor: 'pointer' }}>
+              <label className="row-gap" style={{ fontSize: 12, cursor: 'pointer' }}>
                 <input
                   type="checkbox"
                   checked={ocrCheck}
@@ -662,7 +662,7 @@ export const FontBuilderModal: React.FC = () => {
 
               {currentTask && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                  <div className="row-between" style={{ fontSize: 11.5 }}>
+                  <div className="row-between" style={{ fontSize: 12 }}>
                     <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                       {currentTask.message || `阶段: ${currentTask.stage}`}
                     </span>
@@ -685,7 +685,7 @@ export const FontBuilderModal: React.FC = () => {
                       />
                     ))}
                   </div>
-                  <div className="row-between" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                  <div className="row-between" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                     {BUILD_STAGES.map((st, idx) => (
                       <span
                         key={st.key}
@@ -709,8 +709,8 @@ export const FontBuilderModal: React.FC = () => {
                 <div
                   className="row-between"
                   style={{
-                    background: 'rgba(34, 197, 94, 0.12)',
-                    border: '1px solid rgba(34, 197, 94, 0.45)',
+                    background: 'var(--ok-bg)',
+                    border: '1px solid var(--ok-border)',
                     borderRadius: 7,
                     padding: '8px 10px',
                     fontSize: 12,
@@ -719,7 +719,7 @@ export const FontBuilderModal: React.FC = () => {
                   <span className="row-gap" style={{ color: 'var(--state-ready)', fontWeight: 600 }}>
                     <CheckCircle2 size={14} /> 构建成功并已热加载！
                   </span>
-                  <span className="mono" style={{ fontSize: 11.5 }}>
+                  <span className="mono" style={{ fontSize: 12 }}>
                     {buildResult.glyph_count ?? 0} 字 · {buildResult.variant_count ?? 0} 变体 ·{' '}
                     {buildResult.engine_used ?? engineSelected}
                   </span>
@@ -727,7 +727,7 @@ export const FontBuilderModal: React.FC = () => {
               )}
 
               {buildResult?.ocr_checked && (
-                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>
                   识字检查拦下 {buildResult.ocr_rejected_variants ?? 0} 个字形
                   {buildResult.ocr_dropped_chars?.length
                     ? `；以下 ${buildResult.ocr_dropped_chars.length} 字没有可用字形，未入库，建议重写后再扫描：${buildResult.ocr_dropped_chars.join('')}`
@@ -778,7 +778,7 @@ export const FontBuilderModal: React.FC = () => {
                   border: '1px solid var(--border-subtle)',
                   borderRadius: 6,
                   padding: '8px 10px',
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: 'var(--text-secondary)',
                   lineHeight: 1.6,
                 }}

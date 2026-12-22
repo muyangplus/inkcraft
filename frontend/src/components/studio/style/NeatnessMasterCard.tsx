@@ -6,7 +6,7 @@ import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 function neatnessDescriptor(n: number): { label: string; color: string } {
   if (n >= 0.85) return { label: '一笔一画 · 工整规范', color: 'var(--accent-primary)' };
   if (n >= 0.65) return { label: '自然清晰 · 常规手写', color: 'var(--state-ready)' };
-  if (n >= 0.4) return { label: '流畅行楷 · 轻度连笔', color: '#0284C7' };
+  if (n >= 0.4) return { label: '流畅行楷 · 轻度连笔', color: 'var(--overlay-selected)' };
   if (n >= 0.2) return { label: '飘逸行书 · 牵丝连笔', color: 'var(--state-warn)' };
   return { label: '速记潦草 · 放逸连写', color: 'var(--state-danger)' };
 }
@@ -45,13 +45,13 @@ export const NeatnessMasterCard: React.FC = () => {
       <div className="section-head">
         <span className="section-head-title">
           <Sparkles size={13} style={{ color: 'var(--accent-primary)' }} />
-          手写工整度与随机种子
+          工整度
         </span>
         <div className="row-gap" style={{ gap: 5 }}>
           <input
             type="number"
             className="mono"
-            style={{ width: 64, padding: '3px 6px', fontSize: 11 }}
+            style={{ width: 64, padding: '3px 6px', fontSize: 12 }}
             min={0}
             max={4294967295}
             value={config.perturb.seed}
@@ -88,7 +88,7 @@ export const NeatnessMasterCard: React.FC = () => {
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
             书写工整度
           </span>
-          <span className="mono" style={{ fontSize: 11.5, fontWeight: 700, color: neatInfo.color }}>
+          <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: neatInfo.color }}>
             {Math.round(neatness * 100)}% · {neatInfo.label}
           </span>
         </div>
@@ -111,7 +111,7 @@ export const NeatnessMasterCard: React.FC = () => {
             <button
               key={c.label}
               type="button"
-              className={`btn btn-xs ${Math.abs(neatness - c.value) < 0.06 ? 'btn-primary' : ''}`}
+              className={`btn btn-xs ${Math.abs(neatness - c.value) < 0.06 ? 'is-on' : ''}`}
               style={{ flex: 1, justifyContent: 'center' }}
               onClick={() =>
                 updateConfig(
