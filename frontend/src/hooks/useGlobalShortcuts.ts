@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAiWritingStore } from '../stores/useAiWritingStore';
 import { useDocumentLayoutStore } from '../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../stores/useMachineStore';
 import { useViewportStore, type WorkspaceView } from '../stores/useViewportStore';
@@ -106,6 +107,14 @@ export function useGlobalShortcuts(): void {
         if (vp.activeModal !== null && vp.activeModal !== 'history') return;
         e.preventDefault();
         if (!e.repeat) vp.openModal(vp.activeModal === 'history' ? null : 'history');
+        return;
+      }
+
+      if (e.code === 'KeyA' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        const vp = useViewportStore.getState();
+        if (vp.activeModal || vp.formulaEditorTarget) return;
+        e.preventDefault();
+        if (!e.repeat) useAiWritingStore.getState().togglePanel();
         return;
       }
 

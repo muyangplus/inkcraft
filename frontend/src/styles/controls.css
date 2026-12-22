@@ -159,6 +159,7 @@ select,
 input:not([type]),
 input[type="number"],
 input[type="text"],
+input[type="password"],
 textarea {
   width: 100%;
   min-height: 32px;
@@ -188,6 +189,7 @@ textarea {
 }
 
 input[type="text"],
+input[type="password"],
 input[type="number"],
 textarea {
   user-select: text;
@@ -195,12 +197,14 @@ textarea {
 
 select:hover:not(:disabled),
 input[type="text"]:hover:not(:disabled),
+input[type="password"]:hover:not(:disabled),
 input[type="number"]:hover:not(:disabled) {
   border-color: var(--border-strong);
 }
 
 select:focus,
 input[type="text"]:focus,
+input[type="password"]:focus,
 input[type="number"]:focus,
 textarea:focus {
   border-color: var(--border-focus);
