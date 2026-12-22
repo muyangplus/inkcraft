@@ -125,7 +125,8 @@ class _ControllerJobsMixin:
                     self._query_status_sync(timeout=0.3)
                 except Exception:
                     with self._state_lock:
-                        self._machine_state = MachineState.IDLE
+                        if self._machine_state == MachineState.RUNNING:
+                            self._machine_state = MachineState.IDLE
                         self._job_state = JobState.FAILED
                         self._job = None
                     if self._db is not None:
@@ -137,7 +138,7 @@ class _ControllerJobsMixin:
                     self._approach_stroke(first_page, start_stroke, prof)
                 except Exception as exc:
                     with self._state_lock:
-                        if not self._estop_event.is_set():
+                        if self._machine_state == MachineState.RUNNING:
                             self._machine_state = MachineState.IDLE
                         self._job_state = JobState.FAILED
                         self._job = None
@@ -147,8 +148,8 @@ class _ControllerJobsMixin:
                         )
                     self._publish_status()
                     raise
-                if self._estop_event.is_set():
-                    return {"job_id": job_id, "job_state": JobState.ABORTED.value}
+            if self._estop_event.is_set():
+                return {"job_id": job_id, "job_state": JobState.ABORTED.value}
             self._publish_status()
             self._launch_job_stream_thread(start_line=job.resume_line_idx)
             return {"job_id": job_id, "job_state": JobState.STREAMING.value}
@@ -283,7 +284,7 @@ class _ControllerJobsMixin:
             self._deterministic_standstill_lift(saved_wpos, prof)
 
             with self._state_lock:
-                if self._estop_event.is_set():
+                if self._is_interrupted():
                     return {
                         "job_state": self._job_state.value if self._job_state else JobState.ABORTED.value,
                         "machine_state": self._machine_state.value,
@@ -349,7 +350,7 @@ class _ControllerJobsMixin:
             self._query_status_sync(timeout=0.5)
 
             with self._state_lock:
-                if self._estop_event.is_set():
+                if self._is_interrupted():
                     return {
                         "job_state": self._job_state.value if self._job_state else JobState.ABORTED.value,
                         "machine_state": self._machine_state.value,
@@ -404,7 +405,7 @@ class _ControllerJobsMixin:
             self._wait_grbl_idle(timeout=8.0)
 
             with self._state_lock:
-                if self._estop_event.is_set():
+                if self._is_interrupted():
                     return {
                         "job_state": self._job_state.value if self._job_state else JobState.ABORTED.value,
                         "machine_state": self._machine_state.value,
@@ -452,6 +453,7 @@ class _ControllerJobsMixin:
 
                 job.resume_line_idx = 0
                 job.resume_stroke_idx = 0
+                job.last_checkpoint_stroke = -1  # Counted per page.
                 self._pause_event.clear()
                 self._abort_event.clear()
                 self._streamer.reset()
@@ -484,27 +486,24 @@ class _ControllerJobsMixin:
         with self._op_lock:
             with self._state_lock:
                 job = self._require_job(job_id)
-                was_running = self._machine_state in (MachineState.RUNNING, MachineState.HOLDING)
+                if self._job_state is not None and self._job_state not in LIVE_JOB_STATES:
+                    return {"job_state": self._job_state.value}
+                was_running = self._machine_state in (
+                    MachineState.RUNNING,
+                    MachineState.HOLDING,
+                    MachineState.FRAMING,
+                )
                 breakpoint_ = self._snapshot_breakpoint()
                 self._abort_event.set()
-                transport = self._transport
                 prof = self._profile
 
             with self._rx_cond:
                 self._rx_cond.notify_all()
 
-            if was_running and transport is not None:
-                transport.send_realtime(b"!")
-
-            if self._worker_thread is not None and self._worker_thread.is_alive():
-                self._worker_thread.join(timeout=2.0)
-
             if was_running:
-                self._wait_grbl_states(("Hold:0", "Idle"), timeout=2.0)
-                self._query_status_sync(timeout=0.4)
-                with self._state_lock:
-                    wpos = {"x": self._wpos.x, "y": self._wpos.y, "z": self._wpos.z}
-                self._deterministic_standstill_lift(wpos, prof)
+                self._halt_motion(prof)
+            elif self._worker_thread is not None and self._worker_thread.is_alive():
+                self._worker_thread.join(timeout=2.0)
 
             if self._transport is not None and self._transport.is_open() and not self._estop_event.is_set():
                 try:
@@ -530,6 +529,8 @@ class _ControllerJobsMixin:
                     )
                 ):
                     self._machine_state = MachineState.IDLE
+                    # Left set, it would hide every later alarm until the next job.
+                    self._abort_event.clear()
                 self._pen_state = "up"
                 page_idx = job.current_page_index
 
@@ -548,6 +549,10 @@ class _ControllerJobsMixin:
             )
             self._publish_status()
             return {"job_state": JobState.ABORTED.value}
+
+    def _is_interrupted(self) -> bool:
+        """Whether an E-Stop, alarm or lost link ended the job during an operation on it."""
+        return self._estop_event.is_set() or self._job_state not in LIVE_JOB_STATES
 
     def _require_job(self, job_id: str | None) -> ActiveJobContext:
         if self._job is None:
@@ -588,11 +593,7 @@ class _ControllerJobsMixin:
             if not finished:
                 return
 
-            if not self._wait_grbl_idle(timeout=30.0):
-                if self._pause_event.is_set() or self._abort_event.is_set() or self._estop_event.is_set():
-                    return
-
-            if self._pause_event.is_set() or self._abort_event.is_set() or self._estop_event.is_set():
+            if not self._wait_motion_done(is_job=True):
                 return
 
             self._publish_job_progress(job, compiled, len(compiled.lines) - 1, force=True)
@@ -622,7 +623,7 @@ class _ControllerJobsMixin:
             )
 
             with self._state_lock:
-                if self._estop_event.is_set() or self._abort_event.is_set():
+                if self._stream_interrupted(is_job=True):
                     return
                 has_next = (job.current_pos_in_list + 1) < len(job.page_indices)
                 next_page = job.page_indices[job.current_pos_in_list + 1] if has_next else None
@@ -668,6 +669,8 @@ class _ControllerJobsMixin:
             self._publish_status()
 
         except Exception as exc:
+            if self._estop_event.is_set() or self._abort_event.is_set():
+                return  # Whoever stopped the job reports its end.
             logger.exception("Job streaming worker failed: %s", exc)
             self._save_breakpoint(self._snapshot_breakpoint())
             with self._state_lock:

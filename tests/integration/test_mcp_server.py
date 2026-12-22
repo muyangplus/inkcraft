@@ -169,8 +169,10 @@ async def test_stdio_bridge_reports_a_stopped_workbench() -> None:
         ({}, 200),
         ({"Origin": "http://localhost:6274"}, 200),
         ({"Origin": "http://evil.example"}, 403),
-        # DNS rebinding: a website's own name resolving to this computer
-        ({"Host": "evil.example:8765", "Origin": "http://evil.example:8765"}, 421),
+        # DNS rebinding: a website's own name resolving to this computer (refused app-wide)
+        ({"Host": "evil.example:8765", "Origin": "http://evil.example:8765"}, 403),
+        # A LAN name may open the workbench, but /mcp keeps its own stricter Host check
+        ({"Host": "desk.lan:8765"}, 421),
     ],
 )
 def test_websites_cannot_reach_the_tools(tmp_path: Path, headers: dict[str, str], status: int) -> None:

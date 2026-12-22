@@ -22,6 +22,8 @@ from inkcraft.machine.geometry import machine_to_page, page_to_machine
 
 logger = logging.getLogger(__name__)
 
+# GRBL answers every `?` within milliseconds unless the link or the board is gone.
+_SILENCE_TIMEOUT_S = 30.0
 _VERSION_RE = re.compile(r"Grbl\s+([0-9]+\.[0-9]+[a-z]?)", re.IGNORECASE)
 
 
@@ -36,6 +38,8 @@ class _ControllerIOMixin:
             return
         with self._state_lock:
             welcome_before = self._welcome_count
+            if abs(self._wco.z) >= 1e-4:
+                self._lost_z_offset = self._wco.z
 
         transport.clear_tx_queue()
         transport.send_realtime(b"\x18")
@@ -57,9 +61,39 @@ class _ControllerIOMixin:
             "G90",
             f"G92 X{saved_wpos['x']:.3f} Y{saved_wpos['y']:.3f}",
         ]
-        cmds.extend(pen_up_commands(prof))
         self._send_sync_lines(cmds, timeout=3.0)
+        self._restore_z_offset()
+        self._send_sync_lines(pen_up_commands(prof), timeout=3.0)
         self._wait_grbl_idle(timeout=2.0)
+
+    def _restore_z_offset(self) -> None:
+        """Put back the work Z zero a soft reset wiped, so that pen heights mean the same again."""
+        lost = self._lost_z_offset
+        if lost is None or self._estop_event.is_set():
+            return
+        # The machine position survives the reset, unlike the offset.
+        self._wait_grbl_idle(timeout=2.0)
+        self._send_sync_lines(["G21", f"G92 Z{self._mpos.z - lost:.3f}"], timeout=2.0)
+        if self._estop_event.is_set():
+            return
+        self._wait_grbl_idle(timeout=2.0)
+        self._query_status_sync(timeout=0.5)
+        self._lost_z_offset = None
+
+    def _halt_motion(self, prof: MachineProfile) -> None:
+        """Feed-hold whatever is being streamed, drop GRBL's queue, and lift the pen.
+
+        The caller has set the abort event, so the streaming thread stops feeding lines.
+        """
+        if self._transport is not None:
+            self._transport.send_realtime(b"!")
+        if self._worker_thread is not None and self._worker_thread.is_alive():
+            self._worker_thread.join(timeout=2.0)
+        self._wait_grbl_states(("Hold:0", "Idle"), timeout=2.0)
+        self._query_status_sync(timeout=0.4)
+        with self._state_lock:
+            wpos = {"x": self._wpos.x, "y": self._wpos.y, "z": self._wpos.z}
+        self._deterministic_standstill_lift(wpos, prof)
 
     def _stream_lines(
         self,
@@ -86,21 +120,12 @@ class _ControllerIOMixin:
 
         try:
             while idx < total:
-                if self._estop_event.is_set() or self._abort_event.is_set():
-                    return False
-                if is_job and self._pause_event.is_set():
+                if self._stream_interrupted(is_job):
                     return False
                 with self._state_lock:
                     if self._sync_error is not None:
                         code, msg = self._sync_error
                         raise RuntimeError(f"GRBL error:{code} ({msg})")
-                    if self._machine_state in (
-                        MachineState.ALARM,
-                        MachineState.ESTOPPED,
-                        MachineState.ERROR,
-                        MachineState.DISCONNECTED,
-                    ):
-                        return False
 
                 cleaned = CharacterCountingStreamer.clean_line(lines[idx])
                 if not cleaned:
@@ -128,9 +153,7 @@ class _ControllerIOMixin:
                         last_progress_ts = now
 
             while True:
-                if self._estop_event.is_set() or self._abort_event.is_set():
-                    return False
-                if is_job and self._pause_event.is_set():
+                if self._stream_interrupted(is_job):
                     return False
                 with self._rx_cond:
                     if self._sync_error is not None:
@@ -151,6 +174,43 @@ class _ControllerIOMixin:
         finally:
             with self._rx_cond:
                 self._streaming_active = False
+
+    def _stream_interrupted(self, is_job: bool) -> bool:
+        if self._estop_event.is_set() or self._abort_event.is_set():
+            return True
+        if is_job and self._pause_event.is_set():
+            return True
+        with self._state_lock:
+            return self._machine_state in (
+                MachineState.ALARM,
+                MachineState.ESTOPPED,
+                MachineState.ERROR,
+                MachineState.DISCONNECTED,
+            )
+
+    def _wait_motion_done(self, *, is_job: bool) -> bool:
+        """Wait until GRBL has executed everything it acknowledged, however long that takes.
+
+        Returns False when interrupted. A full planner of long, slow lines can take minutes, so
+        only silence from GRBL counts as a failure.
+        """
+        last_report = time.monotonic()
+        while not self._stream_interrupted(is_job):
+            with self._state_lock:
+                before = self._status_count
+            self._query_status_sync(timeout=0.15)
+            with self._state_lock:
+                reported = self._status_count != before
+                idle = self._grbl_state == "Idle"
+            now = time.monotonic()
+            if reported:
+                if idle:
+                    return not self._stream_interrupted(is_job)
+                last_report = now
+            elif now - last_report > _SILENCE_TIMEOUT_S:
+                raise TimeoutError("写字机长时间没有响应，无法确认是否写完")
+            time.sleep(0.02)
+        return False
 
     def _update_pen_state_from_cmd(self, cmd: str) -> None:
         upper = cmd.upper()
@@ -173,8 +233,22 @@ class _ControllerIOMixin:
                         pass
 
     def _send_sync_lines(
-        self, lines: list[str], timeout: float = 3.0, *, capture: bool = False
+        self,
+        lines: list[str],
+        timeout: float = 3.0,
+        *,
+        capture: bool = False,
+        while_estopped: bool = False,
     ) -> list[str]:
+        """Send lines one at a time, each after the previous ``ok``.
+
+        An E-Stop ends the exchange: nothing more is sent, unless ``while_estopped`` is set for
+        queries that cannot move the machine.
+        """
+
+        def stopped() -> bool:
+            return self._estop_event.is_set() and not while_estopped
+
         transport = self._transport
         if transport is None or not transport.is_open():
             raise MachineStateError("Machine is not connected")
@@ -187,6 +261,8 @@ class _ControllerIOMixin:
                 cmd = CharacterCountingStreamer.clean_line(raw)
                 if not cmd:
                     continue
+                if stopped():
+                    return []
                 with self._rx_cond:
                     before = self._sync_ok_count
                     self._sync_error = None
@@ -197,11 +273,11 @@ class _ControllerIOMixin:
                     while (
                         self._sync_ok_count == before
                         and self._sync_error is None
-                        and not self._estop_event.is_set()
+                        and not stopped()
                         and time.monotonic() < deadline
                     ):
                         self._rx_cond.wait(timeout=0.05)
-                    if self._estop_event.is_set():
+                    if stopped():
                         return []
                     if self._sync_error is not None:
                         code, msg = self._sync_error
@@ -274,6 +350,14 @@ class _ControllerIOMixin:
         )
         self._publish_status()
 
+    def _is_resetting(self) -> bool:
+        """Whether an alarm is just the side effect of our own soft reset."""
+        return (
+            self._estop_event.is_set()
+            or self._abort_event.is_set()
+            or (self._pause_event.is_set() and self._machine_state == MachineState.HOLDING)
+        )
+
     def _handle_rx_line(self, line: str) -> None:
         parsed = parse_grbl_line(line)
 
@@ -318,11 +402,7 @@ class _ControllerIOMixin:
         if parsed.kind == "alarm":
             code = parsed.code or 0
             msg = parsed.message
-            suppressed = (
-                self._estop_event.is_set()
-                or self._pause_event.is_set()
-                or self._abort_event.is_set()
-            )
+            suppressed = self._is_resetting()
             breakpoint_ = None if suppressed else self._snapshot_breakpoint()
             with self._rx_cond:
                 self._alarm_code = code
@@ -467,9 +547,7 @@ class _ControllerIOMixin:
                 state_changed = True
             elif (
                 scaled.state == "Alarm"
-                and not self._abort_event.is_set()
-                and not self._pause_event.is_set()
-                and not self._estop_event.is_set()
+                and not self._is_resetting()
                 and self._machine_state
                 not in (
                     MachineState.ALARM,

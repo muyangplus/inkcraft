@@ -178,6 +178,10 @@ class MockGrblTransport(SerialTransport):
                 self._current_feed = 0.0
                 self._hold_decel_s = 0.0
                 self._planned_mpos = list(self._mpos)
+                # Like GRBL's gc_init(): G92 offsets and modal state do not survive a reset.
+                self._wco = [0.0, 0.0, 0.0]
+                self._modal_motion = "G0"
+                self._modal_distance = "G90"
                 self._grbl_state = "Alarm"
             self._emit("Grbl 1.1h ['$' for help]")
             return

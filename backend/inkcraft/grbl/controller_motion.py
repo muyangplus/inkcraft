@@ -338,6 +338,7 @@ class _ControllerMotionMixin:
 
     def home(self) -> dict[str, Any]:
         """Run GRBL `$H` hardware homing cycle and ensure pen is lifted cleanly."""
+        self._estop_done.wait(timeout=2.0)
         with self._op_lock:
             with self._state_lock:
                 if self._machine_state not in (
@@ -356,6 +357,7 @@ class _ControllerMotionMixin:
                 was_idle = self._machine_state == MachineState.IDLE
                 self._estop_event.clear()
                 self._abort_event.clear()
+                self._pause_event.clear()
 
             if self._worker_thread is not None and self._worker_thread.is_alive():
                 self._worker_thread.join(timeout=1.5)
@@ -367,9 +369,11 @@ class _ControllerMotionMixin:
             self._send_sync_lines(pen_up_commands(prof), timeout=2.0)
             self._query_status_sync(timeout=0.5)
             with self._state_lock:
-                self._alarm_code = None
-                self._pen_state = "up"
-                self._machine_state = MachineState.IDLE
+                if not self._estop_event.is_set() and self._machine_state != MachineState.ERROR:
+                    self._alarm_code = None
+                    self._pen_state = "up"
+                    self._machine_state = MachineState.IDLE
+                    self._lost_z_offset = None  # Meaningless once the machine position is re-referenced.
                 wpos = {
                     "x": round(self._wpos.x, 3),
                     "y": round(self._wpos.y, 3),
@@ -381,7 +385,7 @@ class _ControllerMotionMixin:
                     "z": round(self._mpos.z, 3),
                 }
             self._publish_status()
-            return {"machine_state": MachineState.IDLE.value, "wpos": wpos, "mpos": mpos}
+            return {"machine_state": self.machine_state.value, "wpos": wpos, "mpos": mpos}
 
     def send_raw_command(self, command: str) -> dict[str, Any]:
         """Execute a single interactive GRBL/G-code tuning command safely and return captured lines."""
@@ -391,6 +395,11 @@ class _ControllerMotionMixin:
         cmd = CharacterCountingStreamer.clean_line(raw)
         if not cmd:
             raise ValueError("指令为空或非法")
+        if cmd.upper() == "$X" and self.machine_state == MachineState.ESTOPPED:
+            self.unlock()  # A bare `$X` would leave the E-Stop flags and the lost Z zero behind.
+            with self._state_lock:
+                wpos = {k: round(getattr(self._wpos, k), 3) for k in ("x", "y", "z")}
+            return {"command": cmd, "ok": True, "responses": [], "wpos": wpos}
 
         with self._op_lock:
             with self._state_lock:
@@ -407,8 +416,13 @@ class _ControllerMotionMixin:
                     )
                 if self._transport is None or not self._transport.is_open():
                     raise MachineStateError("Machine is not connected")
+                estopped = self._machine_state == MachineState.ESTOPPED
+                if estopped and (not cmd.startswith("$") or cmd.upper().startswith(("$J", "$H"))):
+                    raise MachineStateError("已急停：请先解锁，再发送会让写字机动作的指令")
 
-            captured = self._send_sync_lines([cmd], timeout=5.0, capture=True)
+            captured = self._send_sync_lines(
+                [cmd], timeout=5.0, capture=True, while_estopped=estopped
+            )
             if self.machine_state not in (MachineState.ALARM, MachineState.ESTOPPED):
                 self._wait_grbl_idle(timeout=6.0)
             self._query_status_sync(timeout=0.5)
@@ -471,8 +485,7 @@ class _ControllerMotionMixin:
     def _run_frame_worker(self, lines: list[str]) -> None:
         try:
             self._stream_lines(lines, is_job=False)
-            if not self._estop_event.is_set() and not self._abort_event.is_set():
-                self._wait_grbl_idle(timeout=15.0)
+            if self._wait_motion_done(is_job=False):
                 with self._state_lock:
                     if (
                         self._machine_state == MachineState.FRAMING
