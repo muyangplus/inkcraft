@@ -8,6 +8,7 @@ from inkcraft.api.schemas import PerturbConfig
 from inkcraft.layout.math_ast import (
     AccentNode,
     BigOpNode,
+    BraceNode,
     CharNode,
     DelimitedNode,
     FracNode,
@@ -52,7 +53,7 @@ def _is_compact_inline_chemical_or_script(node: MathNode) -> bool:
 
     def _walk(cur: MathNode) -> bool:
         nonlocal has_script
-        if isinstance(cur, (FracNode, BigOpNode, MatrixNode, SqrtNode)):
+        if isinstance(cur, (FracNode, BigOpNode, BraceNode, MatrixNode, SqrtNode)):
             return False
         if isinstance(cur, CharNode):
             if cur.kind in {"rel", "bin"} or cur.char in "=+-<>≤≥≠≈×÷":
