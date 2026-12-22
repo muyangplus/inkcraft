@@ -209,7 +209,7 @@ def finalize_page(
         draw_mm += float(np.sum(seg_lens))
         last_pt = (float(arr[-1, 0]), float(arr[-1, 1]))
 
-        flat_pts = [round(float(v), 2) for v in arr.reshape(-1)]
+        flat_pts = [round(v, 2) for v in arr.reshape(-1).tolist()]
         items.append(
             StrokeItem(
                 id=len(items),
