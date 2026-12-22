@@ -14,6 +14,7 @@ import { ToastStack } from './components/layout/ToastStack';
 import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
+  CopybookModal,
   DocumentEditorPane,
   DocumentImportModal,
   FontBuilderModal,
@@ -179,6 +180,7 @@ export const App: React.FC = () => {
       <GlyphInspectorModal />
       <FontBuilderModal />
       <FontSupplementModal />
+      <CopybookModal />
       <FormulaEditorModal />
       <QuickTextModal />
       <MachineProfileModal />

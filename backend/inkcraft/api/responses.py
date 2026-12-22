@@ -232,6 +232,29 @@ class RestoreSupplementResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Copybooks
+# ---------------------------------------------------------------------------
+
+class CopybookMissing(BaseModel):
+    char: str
+    count: int = Field(description="留空的处数；逐字练习中每字算一处")
+
+
+class CopybookPreviewResponse(BaseModel):
+    page_index: int
+    page_count: int
+    cols: int
+    rows: int
+    missing: list[CopybookMissing] = Field(description="字库没有的字，对应的格子留空")
+    image: str = Field(description="PNG 图片的 data URL")
+
+
+class CopybookLayoutResponse(BaseModel):
+    layout_id: str
+    page_count: int
+
+
+# ---------------------------------------------------------------------------
 # Backgrounds
 # ---------------------------------------------------------------------------
 

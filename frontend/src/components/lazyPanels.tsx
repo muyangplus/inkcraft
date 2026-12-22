@@ -96,6 +96,11 @@ export const FontSupplementModal = lazyPanel(
   (s) => s.activeModal === 'font-supplement',
   closeModal,
 );
+export const CopybookModal = lazyPanel(
+  () => import('./studio/copybook/CopybookModal').then((m) => m.CopybookModal),
+  (s) => s.activeModal === 'copybook',
+  closeModal,
+);
 export const QuickTextModal = lazyPanel(
   () => import('./studio/QuickTextModal').then((m) => m.QuickTextModal),
   (s) => s.activeModal === 'quick-text',

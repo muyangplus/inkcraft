@@ -53,6 +53,7 @@ export type ActiveModal =
   | 'quick-text'
   | 'font-builder'
   | 'font-supplement'
+  | 'copybook'
   | 'document-import';
 
 export interface ToastItem {

@@ -607,6 +607,20 @@ export const restClient = {
     });
   },
 
+  // Copybooks
+  previewCopybook(payload: Schemas['CopybookPreviewRequest']) {
+    return call('post', '/api/v1/copybooks/preview', { body: payload });
+  },
+
+  async downloadCopybook(payload: Schemas['CopybookRequest']): Promise<Blob> {
+    const res = await send('post', '/api/v1/copybooks/pdf', { body: payload });
+    return res.blob();
+  },
+
+  createCopybookLayout(payload: Schemas['CopybookLayoutRequest']) {
+    return call('post', '/api/v1/copybooks/layout', { body: payload });
+  },
+
   async downloadColabBundle(formData: FormData): Promise<Blob> {
     const res = await send('post', '/api/v1/font-builder/colab-bundle', { body: formData });
     return res.blob();

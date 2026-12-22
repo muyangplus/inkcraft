@@ -917,6 +917,132 @@
         }
       }
     },
+    "/api/v1/copybooks/preview": {
+      "post": {
+        "tags": [
+          "copybook"
+        ],
+        "summary": "Preview Copybook",
+        "operationId": "preview_copybook_api_v1_copybooks_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopybookPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopybookPreviewResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Preview Copybook Api V1 Copybooks Preview Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/copybooks/pdf": {
+      "post": {
+        "tags": [
+          "copybook"
+        ],
+        "summary": "Download Copybook",
+        "operationId": "download_copybook_api_v1_copybooks_pdf_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopybookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "A4 字帖",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/copybooks/layout": {
+      "post": {
+        "tags": [
+          "copybook"
+        ],
+        "summary": "Create Copybook Layout",
+        "description": "Save the models as an ordinary layout. Framing, writing and resuming then work as for any other.",
+        "operationId": "create_copybook_layout_api_v1_copybooks_layout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopybookLayoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopybookLayoutResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Copybook Layout Api V1 Copybooks Layout Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/backgrounds": {
       "get": {
         "tags": [
@@ -5205,6 +5331,356 @@
           "page_count"
         ],
         "title": "CommittedDocument"
+      },
+      "CopybookLayoutRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Text"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "practice",
+              "copy"
+            ],
+            "title": "Mode",
+            "description": "practice：每字一行，范字、描红、空格；copy：按原文逐格排",
+            "default": "practice"
+          },
+          "grid": {
+            "type": "string",
+            "enum": [
+              "tian",
+              "mi",
+              "square"
+            ],
+            "title": "Grid",
+            "description": "田字格、米字格、方格",
+            "default": "tian"
+          },
+          "cell_mm": {
+            "type": "number",
+            "maximum": 40.0,
+            "minimum": 8.0,
+            "title": "Cell Mm",
+            "default": 15.0
+          },
+          "grid_color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "green",
+              "blue",
+              "gray"
+            ],
+            "title": "Grid Color",
+            "default": "green"
+          },
+          "shade": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.1,
+            "title": "Shade",
+            "description": "描红与通篇临摹范字的深浅，1 为黑",
+            "default": 0.35
+          },
+          "traces": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Traces",
+            "description": "practice：每行描红几格",
+            "default": 3
+          },
+          "blank_rows": {
+            "type": "boolean",
+            "title": "Blank Rows",
+            "description": "copy：每行范字下面留一行空格",
+            "default": false
+          },
+          "print_models": {
+            "type": "boolean",
+            "title": "Print Models",
+            "description": "为 false 时只印格子，范字留给写字机写",
+            "default": true
+          },
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "with_grid": {
+            "type": "boolean",
+            "title": "With Grid",
+            "description": "连同格子的边线一起写",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "writer_id"
+        ],
+        "title": "CopybookLayoutRequest"
+      },
+      "CopybookLayoutResponse": {
+        "properties": {
+          "layout_id": {
+            "type": "string",
+            "title": "Layout Id"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "layout_id",
+          "page_count"
+        ],
+        "title": "CopybookLayoutResponse"
+      },
+      "CopybookMissing": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "留空的处数；逐字练习中每字算一处"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "count"
+        ],
+        "title": "CopybookMissing"
+      },
+      "CopybookPreviewRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Text"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "practice",
+              "copy"
+            ],
+            "title": "Mode",
+            "description": "practice：每字一行，范字、描红、空格；copy：按原文逐格排",
+            "default": "practice"
+          },
+          "grid": {
+            "type": "string",
+            "enum": [
+              "tian",
+              "mi",
+              "square"
+            ],
+            "title": "Grid",
+            "description": "田字格、米字格、方格",
+            "default": "tian"
+          },
+          "cell_mm": {
+            "type": "number",
+            "maximum": 40.0,
+            "minimum": 8.0,
+            "title": "Cell Mm",
+            "default": 15.0
+          },
+          "grid_color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "green",
+              "blue",
+              "gray"
+            ],
+            "title": "Grid Color",
+            "default": "green"
+          },
+          "shade": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.1,
+            "title": "Shade",
+            "description": "描红与通篇临摹范字的深浅，1 为黑",
+            "default": 0.35
+          },
+          "traces": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Traces",
+            "description": "practice：每行描红几格",
+            "default": 3
+          },
+          "blank_rows": {
+            "type": "boolean",
+            "title": "Blank Rows",
+            "description": "copy：每行范字下面留一行空格",
+            "default": false
+          },
+          "print_models": {
+            "type": "boolean",
+            "title": "Print Models",
+            "description": "为 false 时只印格子，范字留给写字机写",
+            "default": true
+          },
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "page_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Page Index",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "writer_id"
+        ],
+        "title": "CopybookPreviewRequest"
+      },
+      "CopybookPreviewResponse": {
+        "properties": {
+          "page_index": {
+            "type": "integer",
+            "title": "Page Index"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "cols": {
+            "type": "integer",
+            "title": "Cols"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/CopybookMissing"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "字库没有的字，对应的格子留空"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "PNG 图片的 data URL"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_index",
+          "page_count",
+          "cols",
+          "rows",
+          "missing",
+          "image"
+        ],
+        "title": "CopybookPreviewResponse"
+      },
+      "CopybookRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Text"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "practice",
+              "copy"
+            ],
+            "title": "Mode",
+            "description": "practice：每字一行，范字、描红、空格；copy：按原文逐格排",
+            "default": "practice"
+          },
+          "grid": {
+            "type": "string",
+            "enum": [
+              "tian",
+              "mi",
+              "square"
+            ],
+            "title": "Grid",
+            "description": "田字格、米字格、方格",
+            "default": "tian"
+          },
+          "cell_mm": {
+            "type": "number",
+            "maximum": 40.0,
+            "minimum": 8.0,
+            "title": "Cell Mm",
+            "default": 15.0
+          },
+          "grid_color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "green",
+              "blue",
+              "gray"
+            ],
+            "title": "Grid Color",
+            "default": "green"
+          },
+          "shade": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.1,
+            "title": "Shade",
+            "description": "描红与通篇临摹范字的深浅，1 为黑",
+            "default": 0.35
+          },
+          "traces": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Traces",
+            "description": "practice：每行描红几格",
+            "default": 3
+          },
+          "blank_rows": {
+            "type": "boolean",
+            "title": "Blank Rows",
+            "description": "copy：每行范字下面留一行空格",
+            "default": false
+          },
+          "print_models": {
+            "type": "boolean",
+            "title": "Print Models",
+            "description": "为 false 时只印格子，范字留给写字机写",
+            "default": true
+          },
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "writer_id"
+        ],
+        "title": "CopybookRequest"
       },
       "CoverageSummary": {
         "properties": {

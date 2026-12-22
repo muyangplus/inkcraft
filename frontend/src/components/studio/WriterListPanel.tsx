@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, Eye, PenLine, Plus, Trash2, Upload } from 'lucide-react';
+import { AlertCircle, Check, Eye, Grid2x2,
+  PenLine, Plus, Trash2, Upload } from 'lucide-react';
 import type { GlyphVariantsResponse, HwFontMeta } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -151,7 +152,15 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
               onClick={() => openSupplement()}
               title="把字库里没有的字打印成采集表，手写后扫描并入"
             >
-              <PenLine size={11} /> 补写缺字
+              <PenLine size={11} /> 补写
+            </button>
+            <button
+              className="btn btn-xs"
+              disabled={!activeWriterId}
+              onClick={() => openModal('copybook')}
+              title="用这套笔迹作范字，生成田字格、米字格或方格字帖"
+            >
+              <Grid2x2 size={11} /> 字帖
             </button>
             <button
               className="btn btn-xs"

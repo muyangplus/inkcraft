@@ -19,6 +19,7 @@ from inkcraft import CONTRACT_VERSION, __version__
 from inkcraft.api.origin_guard import LOOPBACK_ORIGIN_REGEX, OriginGuardMiddleware
 from inkcraft.api.routes import (
     backgrounds,
+    copybook,
     documents,
     font_builder,
     font_supplement,
@@ -190,6 +191,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(writers.router, prefix=api_prefix, tags=["writers"])
     app.include_router(font_builder.router, prefix=api_prefix, tags=["font-builder"])
     app.include_router(font_supplement.router, prefix=api_prefix, tags=["font-supplement"])
+    app.include_router(copybook.router, prefix=api_prefix, tags=["copybook"])
     app.include_router(backgrounds.router, prefix=api_prefix, tags=["backgrounds"])
     app.include_router(documents.router, prefix=api_prefix, tags=["documents"])
     app.include_router(layouts.router, prefix=api_prefix, tags=["layouts"])

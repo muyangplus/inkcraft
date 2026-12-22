@@ -2,6 +2,7 @@
 
 from inkcraft.api.routes import (
     backgrounds,
+    copybook,
     documents,
     font_builder,
     font_supplement,
@@ -15,6 +16,7 @@ from inkcraft.api.routes import (
 
 __all__ = [
     "backgrounds",
+    "copybook",
     "documents",
     "font_builder",
     "font_supplement",
