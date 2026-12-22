@@ -35,6 +35,32 @@ class HwFontWriter:
         self._variant_counts: dict[int, int] = {}
         self._finalized = False
 
+    @classmethod
+    def append_to(cls, path: str | Path, meta: HwFontMeta) -> HwFontWriter:
+        """Open an existing font to add glyphs; what is already in it stays as it is."""
+        writer = cls.__new__(cls)
+        writer.path = Path(path).resolve()
+        writer.meta = meta.model_copy(deep=True)
+        # mode=rw: a wrong path must not create an empty file
+        writer._conn = sqlite3.connect(f"{writer.path.as_uri()}?mode=rw", uri=True)
+        writer._conn.execute("PRAGMA foreign_keys = ON")
+        writer._glyph_ids = dict(writer._conn.execute("SELECT codepoint, glyph_id FROM glyphs"))
+        writer._variant_counts = dict(
+            writer._conn.execute(
+                """
+                SELECT g.codepoint, COALESCE(MAX(v.variant_no) + 1, 0)
+                FROM glyphs g LEFT JOIN variants v ON v.glyph_id = g.glyph_id
+                GROUP BY g.codepoint
+                """
+            )
+        )
+        writer._finalized = False
+        return writer
+
+    def close(self) -> None:
+        """Close without finalizing; the file is not usable as a font unless it was finalized."""
+        self._conn.close()
+
     def _ensure_glyph(self, ch: str, advance: int) -> int:
         cp = ord(ch[0])
         if cp in self._glyph_ids:
