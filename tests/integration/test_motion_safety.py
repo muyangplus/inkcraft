@@ -21,6 +21,7 @@ from inkcraft.api.schemas import (
 from inkcraft.core.db import Database
 from inkcraft.core.events import EventBus
 from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
+from inkcraft.grbl import controller_motion
 from inkcraft.grbl.controller import MachineController
 from inkcraft.grbl.controller_types import MachineStateError
 from inkcraft.grbl.resume import locate_resume_point
@@ -125,6 +126,85 @@ def test_estop_locks_out_new_motion_before_grbl_has_answered(make: Callable[...,
         ctrl.jog(5.0, 0.0)
     stopper.join(3.0)
     assert ctrl.machine_state == MachineState.ERROR  # GRBL never confirmed the reset
+
+
+def _moves_sent(ctrl: MachineController) -> list[str]:
+    transport = ctrl.transport
+    assert transport is not None
+    original = transport.send_line
+    moves: list[str] = []
+    transport.send_line = lambda line: (  # type: ignore[method-assign]
+        moves.append(line) if "X" in line and not line.startswith("$") else None, original(line))[1]
+    return moves
+
+
+@pytest.mark.parametrize("start_stroke", [None, 3], ids=["start", "recover"])
+def test_estop_while_a_job_is_being_set_up_ends_that_job(
+    make: Callable[..., MachineController], db: Database, monkeypatch: pytest.MonkeyPatch, start_stroke: int | None
+) -> None:
+    ctrl = make()
+    create = db.create_job
+
+    def create_during_estop(**kwargs: Any) -> None:
+        ctrl.estop()
+        create(**kwargs)
+
+    monkeypatch.setattr(db, "create_job", create_during_estop)
+    moves = _moves_sent(ctrl)
+    result = ctrl.start_job("job", "ly", {0: _bars(9)}, [0], recover_from_stroke=start_stroke)
+    assert result["job_state"] == "ABORTED"
+    assert ctrl.machine_state == MachineState.ESTOPPED
+    assert not ctrl.is_busy_with_job(), "a dead job would refuse every reconnect and update"
+    row = db.get_job("job")
+    assert row is not None and row["job_state"] == "ABORTED"
+    assert moves == []
+
+
+def test_estop_while_a_frame_check_is_prepared_wins(
+    make: Callable[..., MachineController], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctrl = make()
+    compile_frame = controller_motion.compile_frame_gcode
+    monkeypatch.setattr(
+        controller_motion, "compile_frame_gcode", lambda *a, **k: (ctrl.estop(), compile_frame(*a, **k))[1]
+    )
+    moves = _moves_sent(ctrl)
+    with pytest.raises(MachineStateError):
+        ctrl.frame_check([10.0, 10.0, 60.0, 60.0])
+    time.sleep(0.2)
+    assert ctrl.machine_state == MachineState.ESTOPPED
+    assert moves == []
+
+
+def test_operation_starting_at_the_same_moment_cannot_cancel_the_estop(
+    make: Callable[..., MachineController],
+) -> None:
+    """Starting an operation clears the stop flags; an E-Stop already waiting must raise them again."""
+    ctrl = make()
+    with ctrl._state_lock:
+        stopper = threading.Thread(target=ctrl.estop)
+        stopper.start()
+        _wait(ctrl._estop_event.is_set)
+        ctrl._estop_event.clear()  # as start_job, home and unlock do under this lock
+        ctrl._abort_event.clear()
+    stopper.join(3.0)
+    moves = _moves_sent(ctrl)
+    ctrl._send_sync_lines(["G0 X10"])  # the rest of that operation
+    assert moves == []
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_positions_that_are_not_numbers_are_refused(make: Callable[..., MachineController], value: float) -> None:
+    ctrl = make()
+    for action in (
+        lambda: ctrl.jog(value, 0.0),
+        lambda: ctrl.jog(0.0, 1.0, value),
+        lambda: ctrl.move_to(1.0, value),
+        lambda: ctrl.move_to(1.0, 1.0, feed=value),
+    ):
+        with pytest.raises(ValueError):
+            action()
+        assert ctrl.machine_state == MachineState.IDLE
 
 
 def test_the_two_estop_channels_of_the_workbench_reset_grbl_once(make: Callable[..., MachineController]) -> None:

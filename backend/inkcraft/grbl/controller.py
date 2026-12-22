@@ -265,6 +265,9 @@ class MachineController(
         self._abort_event.set()
 
         with self._state_lock:
+            # An operation that was just starting may have cleared these before it let go of the lock.
+            self._estop_event.set()
+            self._abort_event.set()
             transport = self._transport
             prof = self._profile
             welcome_before = self._welcome_count

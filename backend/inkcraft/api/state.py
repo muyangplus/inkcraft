@@ -113,6 +113,10 @@ class AppContext:
         """Stop the machine without waiting for any other request."""
         return await asyncio.get_running_loop().run_in_executor(self._estop_pool, self.machine.estop)
 
+    async def cancel_jog(self) -> dict[str, Any]:
+        """Stop a jog, likewise without waiting: this only writes one real-time byte."""
+        return await asyncio.get_running_loop().run_in_executor(self._estop_pool, self.machine.jog_cancel)
+
     async def run_slow(self, fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         """Run blocking work of a request without holding up the event loop."""
         return await asyncio.get_running_loop().run_in_executor(

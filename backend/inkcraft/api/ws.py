@@ -100,7 +100,7 @@ async def ws_telemetry(websocket: WebSocket) -> None:
 
             elif msg_type == "jog.cancel":
                 _drop_pending_jogs()
-                await asyncio.to_thread(ctx.machine.jog_cancel)
+                await ctx.cancel_jog()
 
             elif msg_type == "estop":
                 # Execute immediately off the event loop so 0x18 fires with minimal latency

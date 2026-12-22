@@ -134,10 +134,12 @@ def test_estop_is_not_queued_behind_requests_waiting_for_the_machine(client: Tes
         time.sleep(0.5)
         with client.websocket_connect("ws://inkcraft.lan:8765/ws/telemetry") as ws:
             ws.send_json({"type": "jog", "data": {"dx": 1, "dy": 0}})
+            ws.send_json({"type": "jog.cancel"})
             ws.send_json({"type": "estop"})
             assert called.wait(3.0), "WebSocket E-Stop is stuck"
             called.clear()
             assert client.post("/api/v1/machine/estop").json() == {"machine_state": "ESTOPPED"}
+            assert client.post("/api/v1/machine/jog/cancel").json() == {"accepted": True}
             assert called.is_set() and not release.is_set()
             release.set()
     finally:
