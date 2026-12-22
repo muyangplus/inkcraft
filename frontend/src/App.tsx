@@ -128,7 +128,7 @@ export const App: React.FC = () => {
         useMachineStore.getState().fetchProfiles(),
       ]);
       await useDocumentLayoutStore.getState().bootstrap();
-      await useMachineStore.getState().syncJob();
+      await useMachineStore.getState().syncJob(true);
       await useHandoffStore.getState().syncHandoff();
       await useUpdateStore.getState().sync();
       await useUpdateStore.getState().announceInstalled();

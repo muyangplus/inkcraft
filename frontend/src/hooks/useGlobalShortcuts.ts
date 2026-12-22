@@ -23,6 +23,7 @@ const MOVING_ACTIONS = new Set([
   'rawCmd',
   'frame',
   'startJob',
+  'paperReady',
 ]);
 
 function isMachineMoving(): boolean {

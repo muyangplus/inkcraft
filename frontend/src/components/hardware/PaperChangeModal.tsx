@@ -23,6 +23,7 @@ export const PaperChangeModal: React.FC = () => {
   const ensurePagePaths = useDocumentLayoutStore((s) => s.ensurePagePaths);
 
   const machineState = useMachineStore((s) => s.machineState);
+  const confirming = useMachineStore((s) => s.busyAction === 'paperReady');
   const aligned = useMachineStore((s) => s.aligned);
   const jobPen = useMachineStore((s) => s.jobPen);
   const jobPenChange = useMachineStore((s) => s.jobPenChange);
@@ -183,7 +184,7 @@ export const PaperChangeModal: React.FC = () => {
           </ConfirmButton>
           <button
             className="btn btn-primary"
-            disabled={machineState === 'FRAMING'}
+            disabled={confirming || machineState === 'FRAMING'}
             onClick={() => void confirmPaperReady(nextPage)}
           >
             <CheckCircle2 size={14} /> {nextPen ? `已换好纸和「${nextPen.name}」笔` : '我已换好新纸'}，开始第 {nextPage + 1} 页
