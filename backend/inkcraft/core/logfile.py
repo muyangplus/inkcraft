@@ -140,6 +140,8 @@ class RunLog:
         self._bus.add_sync_listener(self._on_event)
 
     def stop(self) -> None:
+        if not self._loggers:
+            return  # never started; QueueListener.stop() would fail on Python 3.11
         self._bus.remove_sync_listener(self._on_event)
         for target in self._loggers:
             target.removeHandler(self._handler)

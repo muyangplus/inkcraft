@@ -54,6 +54,7 @@ def test_new_file_each_day_and_old_files_pruned(tmp_path: Path) -> None:
 def test_records_messages_tracebacks_and_filtered_events(tmp_path: Path) -> None:
     bus = EventBus()
     log = RunLog(tmp_path, bus)
+    log.stop()  # harmless before start
     root_handlers = list(logging.getLogger().handlers)
     log.start()
     try:
