@@ -1,5 +1,15 @@
 import type { ApiOptions, ApiResult, Method, PathFor, Schemas } from './contract';
-import type { ApiErrorEnvelope, DocBlock, LayoutConfig, LayoutPreset, MachineProfile, UpdateSettings } from './types';
+import type {
+  AiGenerateRequest,
+  AiSettingsRequest,
+  AiStreamEvent,
+  ApiErrorEnvelope,
+  DocBlock,
+  LayoutConfig,
+  LayoutPreset,
+  MachineProfile,
+  UpdateSettings,
+} from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -55,13 +65,14 @@ async function send<M extends Method, P extends PathFor<M>>(
   method: M,
   template: P,
   options: ApiOptions<M, P>,
+  signal?: AbortSignal,
 ): Promise<Response> {
   const { path, query, body } = options as {
     path?: Record<string, string | number>;
     query?: Record<string, unknown>;
     body?: unknown;
   };
-  const init: RequestInit = { method: method.toUpperCase() };
+  const init: RequestInit = { method: method.toUpperCase(), signal };
   if (body instanceof FormData) {
     init.body = body;
   } else if (body !== undefined) {
@@ -82,6 +93,22 @@ async function call<M extends Method, P extends PathFor<M>>(
   options: ApiOptions<M, P>,
 ): Promise<ApiResult<M, P>> {
   return (await send(method, template, options)).json();
+}
+
+/** The objects of a response with one JSON document per line, as they arrive. */
+async function* jsonLines<T>(res: Response): AsyncGenerator<T[]> {
+  if (!res.body) return;
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const lines = (rest + decoder.decode(value, { stream: true })).split('\n');
+    rest = lines.pop() ?? '';
+    const items = lines.filter(Boolean).map((line) => JSON.parse(line) as T);
+    if (items.length > 0) yield items;
+  }
 }
 
 function fileForm(file: File): FormData {
@@ -138,6 +165,28 @@ export const restClient = {
 
   installUpdate() {
     return call('post', '/api/v1/updates/install', {});
+  },
+
+  // AI writing
+  getAiSettings() {
+    return call('get', '/api/v1/ai/settings', {});
+  },
+
+  putAiSettings(settings: AiSettingsRequest) {
+    return call('put', '/api/v1/ai/settings', { body: settings });
+  },
+
+  deleteAiKey() {
+    return call('delete', '/api/v1/ai/key', {});
+  },
+
+  putAiConsent(accepted: boolean, requestUrl: string) {
+    return call('put', '/api/v1/ai/consent', { body: { accepted, request_url: requestUrl } });
+  },
+
+  /** Aborting `signal` also ends the request to the provider. */
+  async *generateText(request: AiGenerateRequest, signal: AbortSignal) {
+    yield* jsonLines<AiStreamEvent>(await send('post', '/api/v1/ai/generate', { body: request }, signal));
   },
 
   getTask(taskId: string) {

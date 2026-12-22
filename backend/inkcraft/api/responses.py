@@ -713,3 +713,50 @@ class UpdateStatusResponse(BaseModel):
 
 class UpdateRestartResponse(BaseModel):
     restarting: bool
+
+
+# ---------------------------------------------------------------------------
+# Writing with a language model
+# ---------------------------------------------------------------------------
+
+class AiPreset(BaseModel):
+    id: str
+    label: str
+    protocol: Literal["openai", "anthropic"]
+    base_url: str
+
+
+class AiSettingsResponse(BaseModel):
+    """The key itself, or a part of it, is never returned."""
+
+    # None until a provider was chosen
+    protocol: Literal["openai", "anthropic"] | None
+    base_url: str
+    model: str
+    max_output_tokens: int
+    # The exact address that text is sent to
+    request_url: str | None
+    is_local: bool
+    has_key: bool
+    key_required: bool
+    # Whether the file mode keeps other accounts of this computer out; false on Windows, None without a key
+    key_is_private: bool | None
+    # The user agreed to sending text to this address
+    confirmed: bool
+    ready: bool
+    presets: list[AiPreset]
+
+
+class AiStreamEvent(BaseModel):
+    """One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one."""
+
+    type: Literal["thinking", "delta", "done", "error"]
+    # delta
+    text: str | None = None
+    # done; truncated: a length limit was reached; filtered: the provider broke off
+    reason: Literal["complete", "truncated", "filtered"] | None = None
+    # error
+    code: str | None = None
+    message: str | None = None
+    # The provider's own words, without anything that looks like a key
+    detail: str | None = None
