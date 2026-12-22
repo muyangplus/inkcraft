@@ -18,7 +18,6 @@
 
   --shadow-xs: none;
 
-  --overlay-selected: #0284C7;
   --formula-accent: #7C3AED;
 
   --rule-b-bg: #E3F4F0;
@@ -55,7 +54,6 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --overlay-selected: #38BDF8;
   --formula-accent: #B79BFF;
 
   --rule-b-bg: #17332E;

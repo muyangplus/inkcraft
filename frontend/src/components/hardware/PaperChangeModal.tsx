@@ -142,7 +142,7 @@ export const PaperChangeModal: React.FC = () => {
 
               <div className="row-gap">
                 <button
-                  className="btn btn-cyan btn-sm"
+                  className="btn btn-sm"
                   disabled={!layout || machineState === 'FRAMING'}
                   onClick={() => {
                     if (layout) void frameCheck(layout.layout_id, nextPage);

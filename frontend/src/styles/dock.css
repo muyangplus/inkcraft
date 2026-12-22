@@ -154,8 +154,8 @@
   height: 216px;
   display: flex;
   flex-direction: column;
-  background: #101614;
-  color: #C8D4CE;
+  background: var(--log-bg);
+  color: var(--log-text);
 }
 
 .serial-head {
@@ -164,14 +164,14 @@
   justify-content: space-between;
   gap: 8px;
   padding: 7px 16px;
-  border-bottom: 1px solid #26312D;
+  border-bottom: 1px solid var(--log-border);
   font-size: 12px;
 }
 
 .serial-drawer .btn:not(:disabled) {
-  background: #1F2826;
-  border-color: #34413B;
-  color: #EDF3F0;
+  background: var(--log-raised);
+  border-color: var(--log-border);
+  color: var(--log-text);
 }
 
 .serial-body {
@@ -185,14 +185,14 @@
 
 .log-empty,
 .log-time {
-  color: #8A9A92;
+  color: var(--log-muted);
 }
 
 .log-time {
   margin-right: 8px;
 }
 
-.log-tx { color: #A9C0FF; }
+.log-tx { color: var(--log-accent); }
 .log-rx { color: #6FDDAA; }
 .log-warn { color: #FFD68A; }
 .log-err { color: #FF9C92; font-weight: 700; }
@@ -202,11 +202,11 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  border-top: 1px solid #26312D;
+  border-top: 1px solid var(--log-border);
 }
 
 .serial-cmd-bar input {
-  background: #0A0F0D;
-  border-color: #34413B;
-  color: #EDF3F0;
+  background: var(--log-input);
+  border-color: var(--log-border);
+  color: var(--log-text);
 }

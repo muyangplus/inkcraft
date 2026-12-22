@@ -468,7 +468,7 @@ export const FontBuilderModal: React.FC = () => {
                 </span>
                 <div className="row-gap">
                   <a
-                    className="btn btn-xs btn-cyan"
+                    className="btn btn-xs"
                     href={sheetResult.pdf_url}
                     target="_blank"
                     rel="noreferrer"

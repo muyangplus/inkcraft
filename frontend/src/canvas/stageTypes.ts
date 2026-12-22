@@ -134,6 +134,7 @@ export interface PlacedImageDragState {
 
 export interface PulseHighlightState {
   bboxMm: [number, number, number, number];
-  color: string;
+  /** Defaults to the accent colour. */
+  color?: string;
   untilMs: number;
 }

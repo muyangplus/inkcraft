@@ -97,12 +97,6 @@
   color: var(--banner-warn-text);
 }
 
-.btn-cyan:not(:disabled) {
-  background: var(--cyan-bg);
-  border-color: var(--cyan-border);
-  color: var(--cyan-text);
-}
-
 .btn-danger-outline:not(:disabled) {
   background: transparent;
   border-color: var(--banner-danger-border);
@@ -120,7 +114,6 @@
 }
 
 .btn-warn:hover:not(:disabled),
-.btn-cyan:hover:not(:disabled),
 .btn-success:hover:not(:disabled) {
   border-color: currentColor;
 }

@@ -31,6 +31,10 @@ export const PALETTE_PRESETS: ReadonlyArray<{ id: PresetId; label: string; seed:
 
 export const DEFAULT_PALETTE: PresetId = 'clear-blue';
 
+export function presetSeed(id: PresetId): PaletteSeed {
+  return (PALETTE_PRESETS.find((p) => p.id === id) ?? PALETTE_PRESETS[0]).seed;
+}
+
 export function isPaletteSeed(value: unknown): value is PaletteSeed {
   const v = value as Partial<PaletteSeed> | null;
   return Boolean(v) && isHexColor(v?.accent) && isHexColor(v?.surface) && isHexColor(v?.stage);
@@ -75,7 +79,7 @@ export function resolvePalette(seed: PaletteSeed, mode: 'light' | 'dark'): Resol
 
   // Panels stay pale (or deep) and nearly grey, so text and the E-STOP stand out on any tint
   const surface: Oklch = light
-    ? { ...pickedSurface, l: clamp(pickedSurface.l, 0.955, 1), c: Math.min(pickedSurface.c, 0.03) }
+    ? { ...pickedSurface, l: clamp(pickedSurface.l, 0.972, 1), c: Math.min(pickedSurface.c, 0.022) }
     : { ...pickedSurface, l: 0.215, c: clamp(pickedSurface.c * 1.2, 0, 0.022) };
   const tone = (delta: number, chromaScale = 1): string =>
     oklchToHex({
@@ -91,20 +95,21 @@ export function resolvePalette(seed: PaletteSeed, mode: 'light' | 'dark'): Resol
   const subtle = light ? tone(-0.042, 1.3) : tone(0.085);
   const elevated = light ? card : tone(0.045);
 
-  const text = (l: number, ratio: number): string =>
-    readableOn(
-      { l, c: Math.min(0.02, 0.006 + surface.c * 0.6), h: surface.h },
-      [shell, card, subtle],
-      ratio,
-      light ? 'darker' : 'lighter',
-    );
-  const textMuted = text(light ? 0.54 : 0.68, 4.5);
-
   const accentSoft = oklchToHex(
     light
       ? { l: 0.95, c: Math.min(0.028, pickedAccent.c * 0.18), h: pickedAccent.h }
       : { l: 0.32, c: Math.min(0.06, pickedAccent.c * 0.4), h: pickedAccent.h },
   );
+
+  const text = (l: number, ratio: number): string =>
+    readableOn(
+      { l, c: Math.min(0.02, 0.006 + surface.c * 0.6), h: surface.h },
+      [shell, card, subtle, accentSoft],
+      ratio,
+      light ? 'darker' : 'lighter',
+    );
+  const textMuted = text(light ? 0.54 : 0.68, 4.5);
+
   const toneAccent = (paper: boolean): string => {
     if (paper) return readableOn(pickedAccent, [PAPER.light, PAPER.dark, '#F4F4F4'], 4.5, 'darker');
     if (light) return readableOn(pickedAccent, [shell, subtle, accentSoft], 4.5, 'darker');
@@ -136,6 +141,10 @@ export function resolvePalette(seed: PaletteSeed, mode: 'light' | 'dark'): Resol
   const rulerBg = light ? tone(-0.008) : tone(0.012);
   const shadowTint = oklchToHex({ l: 0.22, c: Math.min(0.03, stage.c), h: stage.h });
   const shadow = (alpha: number): string => (light ? withAlpha(shadowTint, alpha) : `rgba(0, 0, 0, ${alpha * 3})`);
+
+  // The serial log is a terminal, so it stays dark in both themes
+  const log = (l: number): string => oklchToHex({ l, c: Math.min(surface.c, 0.015), h: surface.h });
+  const logRaised = log(0.27);
 
   return {
     css: {
@@ -178,6 +187,19 @@ export function resolvePalette(seed: PaletteSeed, mode: 'light' | 'dark'): Resol
       '--accent-ring': withAlpha(accent, light ? 0.2 : 0.28),
       '--accent-on-paper': accentOnPaper,
       '--state-running': accent,
+
+      '--log-bg': log(0.19),
+      '--log-input': log(0.145),
+      '--log-raised': logRaised,
+      '--log-border': log(0.36),
+      '--log-text': log(0.9),
+      '--log-muted': log(0.7),
+      '--log-accent': readableOn(
+        { ...pickedAccent, l: Math.max(0.8, pickedAccent.l), c: Math.min(pickedAccent.c, 0.1) },
+        [logRaised],
+        4.5,
+        'lighter',
+      ),
 
       '--rule-a-bg': accentSoft,
       '--rule-a-border': withAlpha(accent, 0.4),
