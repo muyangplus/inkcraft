@@ -3,6 +3,7 @@ import { restClient } from '../api/restClient';
 import { telemetrySocket } from '../api/telemetrySocket';
 import type {
   AlarmEventData,
+  FramingKind,
   GrblState,
   JobEventData,
   JobState,
@@ -11,6 +12,7 @@ import type {
   MachineStatusData,
   RecoverableJob,
   SerialPortInfo,
+  WorkZero,
 } from '../api/types';
 import { telemetryBus } from './telemetryBus';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
@@ -68,6 +70,7 @@ const FALLBACK_PROFILE: MachineProfile = {
   end_gcode: '',
   macros: [],
   grbl_expected: {},
+  previous_steps: {},
 };
 
 /** Fill fields that older backends / stored profiles may lack. */
@@ -108,6 +111,10 @@ export interface MachineStoreState {
   mock: boolean;
   alarmCode: string | number | null;
   lastAlarmMessage: string | null;
+  /** 'stale': the firmware steps changed, so the pen has to be zeroed again. */
+  workZero: WorkZero;
+  /** What a FRAMING machine is doing: only 'frame' follows the page outline. */
+  framingKind: FramingKind | null;
 
   // Active job metadata
   activeJobId: string | null;
@@ -135,6 +142,8 @@ export interface MachineStoreState {
   fetchPorts: () => Promise<void>;
   fetchProfiles: () => Promise<void>;
   saveProfile: (profile: MachineProfile) => Promise<void>;
+  /** Take over a profile the backend has changed itself. */
+  adoptProfile: (profile: MachineProfile) => void;
   jogZ: (dz: number) => Promise<void>;
   runMacro: (index: number) => Promise<void>;
 
@@ -189,6 +198,8 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
   mock: false,
   alarmCode: null,
   lastAlarmMessage: null,
+  workZero: 'unknown',
+  framingKind: null,
 
   activeJobId: null,
   activeJobPageIndex: 0,
@@ -214,6 +225,8 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       pen: status.pen,
       mock: status.mock,
       alarmCode: status.alarm_code,
+      workZero: status.work_zero,
+      framingKind: status.framing_kind,
       lastAlarmMessage:
         status.machine_state === 'IDLE' ? null : s.lastAlarmMessage,
     }));
@@ -384,6 +397,13 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       );
       throw err;
     }
+  },
+
+  adoptProfile: (profile) => {
+    const saved = normalizeMachineProfile(profile);
+    set((s) => ({
+      profiles: s.profiles.map((p) => (p.profile_id === saved.profile_id ? saved : p)),
+    }));
   },
 
   jogZ: async (dz) => {
@@ -627,7 +647,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     set({ busyAction: 'frame' });
     try {
       const res = await restClient.frameCheck(layoutId, pageIndex);
-      set({ machineState: res.machine_state });
+      set({ machineState: res.machine_state, framingKind: 'frame' });
       useViewportStore.getState().pushToast(`正在试跑第 ${pageIndex + 1} 页外框边界 (强制抬笔)`, 'info');
     } catch (err) {
       useViewportStore

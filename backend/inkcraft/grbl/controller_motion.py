@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import threading
 from typing import Any, Literal
 
 from inkcraft.api.schemas import ComposedPage
@@ -39,9 +38,16 @@ class _ControllerMotionMixin:
             raise ValueError(f"宏「{macros[index].name}」为空")
         with self._op_lock:
             prof = self._require_idle_connected("执行宏")
-            captured = self._send_sync_lines(
-                pen_up_commands(prof, include_dwell=False) + lines, timeout=10.0, capture=True
-            )
+            try:
+                captured = self._send_sync_lines(
+                    pen_up_commands(prof, include_dwell=False) + lines, timeout=10.0, capture=True
+                )
+            except Exception:
+                for line in lines:  # Unknown how far it got: assume the worst.
+                    self._note_operator_command(line, accepted=False)
+                raise
+            for line in lines:
+                self._note_operator_command(line)
             self._wait_grbl_idle(timeout=30.0)
             self._query_status_sync(timeout=0.5)
         self._publish_status()
@@ -138,6 +144,8 @@ class _ControllerMotionMixin:
             if not parts:
                 parts = ["X0", "Y0"]
             self._send_sync_lines([f"G92 {' '.join(parts)}"], timeout=2.0)
+            if not self._estop_event.is_set():
+                self._note_operator_command(f"G92 {' '.join(parts)}")
             self._wait_grbl_idle(timeout=1.5)
             self._query_status_sync(timeout=0.5)
             with self._state_lock:
@@ -364,6 +372,7 @@ class _ControllerMotionMixin:
 
             if was_idle:
                 self._send_sync_lines(pen_up_commands(prof), timeout=2.0)
+            self._set_work_zero("unknown", "回零会改变 0 点")
             self._send_sync_lines(["$H"], timeout=20.0)
             self._wait_grbl_idle(timeout=20.0)
             self._send_sync_lines(pen_up_commands(prof), timeout=2.0)
@@ -420,9 +429,17 @@ class _ControllerMotionMixin:
                 if estopped and (not cmd.startswith("$") or cmd.upper().startswith(("$J", "$H"))):
                     raise MachineStateError("已急停：请先解锁，再发送会让写字机动作的指令")
 
-            captured = self._send_sync_lines(
-                [cmd], timeout=5.0, capture=True, while_estopped=estopped
-            )
+            try:
+                captured = self._send_sync_lines(
+                    [cmd], timeout=5.0, capture=True, while_estopped=estopped
+                )
+            except TimeoutError:
+                self._note_operator_command(cmd, accepted=False)
+                raise
+            if estopped or not self._estop_event.is_set():
+                self._note_operator_command(cmd)
+            if cmd.upper().startswith("$RST"):
+                self._read_grbl_settings(self._profile)
             if self.machine_state not in (MachineState.ALARM, MachineState.ESTOPPED):
                 self._wait_grbl_idle(timeout=6.0)
             self._query_status_sync(timeout=0.5)
@@ -451,10 +468,8 @@ class _ControllerMotionMixin:
                     raise MachineStateError(
                         f"Frame check requires IDLE or PAPER_CHANGE state (current: {self._machine_state.value})"
                     )
-                if self._worker_thread is not None and self._worker_thread.is_alive():
-                    raise MachineStateError("Previous motion worker is still active")
                 prof = self._profile
-                return_state = self._machine_state
+            self._require_fresh_zero()
 
             lines = compile_frame_gcode(
                 bbox,
@@ -462,41 +477,5 @@ class _ControllerMotionMixin:
                 page_width_mm=page_width_mm,
                 page_height_mm=page_height_mm,
             )
-
-            with self._state_lock:
-                self._framing_return_state = return_state
-                self._machine_state = MachineState.FRAMING
-                self._pen_state = "up"
-                self._estop_event.clear()
-                self._abort_event.clear()
-            self._publish_status()
-
-            if self._worker_thread is not None:
-                self._worker_thread.join(timeout=0.1)
-            self._worker_thread = threading.Thread(
-                target=self._run_frame_worker,
-                args=(lines,),
-                name="grbl-frame-worker",
-                daemon=True,
-            )
-            self._worker_thread.start()
+            self._launch_framing(lines, "frame", (MachineState.IDLE, MachineState.PAPER_CHANGE))
             return {"machine_state": MachineState.FRAMING.value, "bbox": list(bbox)}
-
-    def _run_frame_worker(self, lines: list[str]) -> None:
-        try:
-            self._stream_lines(lines, is_job=False)
-            if self._wait_motion_done(is_job=False):
-                with self._state_lock:
-                    if (
-                        self._machine_state == MachineState.FRAMING
-                        and not self._estop_event.is_set()
-                        and not self._abort_event.is_set()
-                    ):
-                        self._machine_state = self._framing_return_state
-                self._publish_status()
-        except Exception as exc:
-            logger.exception("Frame check worker failed: %s", exc)
-            with self._state_lock:
-                if self._machine_state == MachineState.FRAMING and not self._estop_event.is_set():
-                    self._machine_state = MachineState.ALARM
-            self._publish_status()

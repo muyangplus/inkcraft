@@ -1052,6 +1052,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/machine/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calibration
+         * @description What can be drawn on this machine and paper, and what has been drawn.
+         */
+        get: operations["get_calibration_api_v1_machine_calibration_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Size Lines
+         * @description Draw one line along each machine axis. The pen must be zeroed on the paper corner.
+         */
+        post: operations["draw_size_lines_api_v1_machine_calibration_size_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Steps
+         * @description Old and new steps for the measured lengths. Writes nothing.
+         */
+        post: operations["preview_steps_api_v1_machine_calibration_size_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Steps
+         * @description Write the corrected steps to the firmware. The work zero has to be set again afterwards.
+         */
+        post: operations["apply_steps_api_v1_machine_calibration_size_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Steps
+         * @description Undo the last size calibration.
+         */
+        post: operations["restore_steps_api_v1_machine_calibration_size_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/pen/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Pen Trial
+         * @description Draw the grid of pen pressures and speeds. The pen must be zeroed on the paper corner.
+         */
+        post: operations["draw_pen_trial_api_v1_machine_calibration_pen_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/pen/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Pen Trial
+         * @description Save the pen pressure and speed of the chosen cell in the active profile.
+         */
+        post: operations["apply_pen_trial_api_v1_machine_calibration_pen_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -1422,6 +1562,16 @@ export interface components {
             /** Image Render Mode */
             image_render_mode: "inherit" | ("major_outline" | "outline" | "hatch" | "crosshatch" | "sketch" | "skip");
         };
+        /**
+         * ApplyPenTrialRequest
+         * @description The best cell of the grid drawn last (0-based row and column).
+         */
+        ApplyPenTrialRequest: {
+            /** Level Index */
+            level_index: number;
+            /** Feed Index */
+            feed_index: number;
+        };
         /** BackgroundResponse */
         BackgroundResponse: {
             background: components["schemas"]["BackgroundTemplate"];
@@ -1632,6 +1782,37 @@ export interface components {
              * @constant
              */
             t: "break";
+        };
+        /**
+         * CalibrationAxis
+         * @description One size line: which firmware setting scales it and how long it may be.
+         */
+        CalibrationAxis: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "$100" | "$101";
+            /** Steps */
+            steps: number | null;
+            /** Default Mm */
+            default_mm: number;
+            /** Max Mm */
+            max_mm: number;
+        };
+        /** CalibrationResponse */
+        CalibrationResponse: {
+            horizontal: components["schemas"]["CalibrationAxis"];
+            vertical: components["schemas"]["CalibrationAxis"];
+            drawn_lines: components["schemas"]["SizeLines"] | null;
+            /** Previous Steps */
+            previous_steps: {
+                [key: string]: number;
+            };
+            pen_plan: components["schemas"]["PenTrialGrid"] | null;
+            /** Pen Plan Error */
+            pen_plan_error: string | null;
+            drawn_pen_trial: components["schemas"]["PenTrialGrid"] | null;
         };
         /** ChangelogResponse */
         ChangelogResponse: {
@@ -2147,6 +2328,31 @@ export interface components {
         DocumentsResponse: {
             /** Documents */
             documents: components["schemas"]["DocumentListItem"][];
+        };
+        /** DrawPenTrialRequest */
+        DrawPenTrialRequest: {
+            /** Level Step */
+            level_step?: number | null;
+        };
+        /**
+         * DrawSizeLinesRequest
+         * @description Lengths default to the longest round value that fits; the paper starts at the work zero.
+         */
+        DrawSizeLinesRequest: {
+            /** Horizontal Mm */
+            horizontal_mm?: number | null;
+            /** Vertical Mm */
+            vertical_mm?: number | null;
+            /**
+             * Paper Width Mm
+             * @default 210
+             */
+            paper_width_mm?: number;
+            /**
+             * Paper Height Mm
+             * @default 297
+             */
+            paper_height_mm?: number;
         };
         /** FallbackConfig */
         "FallbackConfig-Input": {
@@ -3079,6 +3285,10 @@ export interface components {
             grbl_expected?: {
                 [key: string]: number;
             };
+            /** Previous Steps */
+            previous_steps?: {
+                [key: string]: number;
+            };
         };
         /**
          * MachineProfile
@@ -3224,6 +3434,10 @@ export interface components {
             grbl_expected: {
                 [key: string]: number;
             };
+            /** Previous Steps */
+            previous_steps: {
+                [key: string]: number;
+            };
         };
         /** MachineProfileResponse */
         MachineProfileResponse: {
@@ -3272,6 +3486,13 @@ export interface components {
             report_inches: boolean;
             /** Grbl Version */
             grbl_version: string;
+            /**
+             * Work Zero
+             * @enum {string}
+             */
+            work_zero: "unknown" | "set" | "stale";
+            /** Framing Kind */
+            framing_kind: ("frame" | "size_lines" | "pen_trial") | null;
         };
         /** MacroRunResponse */
         MacroRunResponse: {
@@ -4041,6 +4262,31 @@ export interface components {
              */
             pen: "up" | "down";
         };
+        /**
+         * PenTrialGrid
+         * @description Rows are ``levels`` (lightest first), columns are ``feeds`` (slowest first).
+         */
+        PenTrialGrid: {
+            /**
+             * Setting
+             * @enum {string}
+             */
+            setting: "z_down_mm" | "servo_down" | "laser_power";
+            /** Levels */
+            levels: number[];
+            /** Feeds */
+            feeds: number[];
+            /** Current Level */
+            current_level: number;
+            /** Current Feed */
+            current_feed: number;
+            /** Level Step */
+            level_step: number;
+            /** Level Step Max */
+            level_step_max: number;
+            /** Note */
+            note: string | null;
+        };
         /** PerturbConfig */
         "PerturbConfig-Input": {
             /**
@@ -4320,6 +4566,63 @@ export interface components {
         SetActiveWriterResponse: {
             /** Active Writer Id */
             active_writer_id: string;
+        };
+        /** SizeLines */
+        SizeLines: {
+            /** Horizontal Mm */
+            horizontal_mm: number;
+            /** Vertical Mm */
+            vertical_mm: number;
+        };
+        /**
+         * SizeMeasurementRequest
+         * @description Ruler readings of the lines drawn last; a direction left out keeps its steps.
+         */
+        SizeMeasurementRequest: {
+            /** Horizontal Mm */
+            horizontal_mm?: number | null;
+            /** Vertical Mm */
+            vertical_mm?: number | null;
+        };
+        /** StepCorrection */
+        StepCorrection: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "horizontal" | "vertical";
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "$100" | "$101";
+            /** Commanded Mm */
+            commanded_mm: number;
+            /** Measured Mm */
+            measured_mm: number;
+            /** Error Mm */
+            error_mm: number;
+            /** Error Pct */
+            error_pct: number;
+            /** Old Steps */
+            old_steps: number;
+            /** New Steps */
+            new_steps: number;
+            /** Needed */
+            needed: boolean;
+        };
+        /** StepCorrectionResponse */
+        StepCorrectionResponse: {
+            /** Corrections */
+            corrections: components["schemas"]["StepCorrection"][];
+        };
+        /** StepsWrittenResponse */
+        StepsWrittenResponse: {
+            /** Steps */
+            steps: {
+                [key: string]: number;
+            };
+            profile: components["schemas"]["MachineProfile-Output"];
         };
         /** StrokeDataResponse */
         StrokeDataResponse: {
@@ -7389,6 +7692,233 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MacroRunResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_calibration_api_v1_machine_calibration_get: {
+        parameters: {
+            query?: {
+                paper_width_mm?: number;
+                paper_height_mm?: number;
+                level_step?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_size_lines_api_v1_machine_calibration_size_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawSizeLinesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    preview_steps_api_v1_machine_calibration_size_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeMeasurementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepCorrectionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    apply_steps_api_v1_machine_calibration_size_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeMeasurementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepsWrittenResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    restore_steps_api_v1_machine_calibration_size_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepsWrittenResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_pen_trial_api_v1_machine_calibration_pen_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawPenTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    apply_pen_trial_api_v1_machine_calibration_pen_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyPenTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineProfileResponse"];
                 };
             };
             /** @description Request rejected */

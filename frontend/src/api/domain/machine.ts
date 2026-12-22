@@ -20,6 +20,12 @@ export type JobDetail = Schemas['JobDetail'];
 /** An interrupted job that can be continued from its breakpoint. Indices are 0-based. */
 export type RecoverableJob = Schemas['RecoverableJob'];
 
+export type FramingKind = NonNullable<Schemas['MachineStatusResponse']['framing_kind']>;
+export type WorkZero = Schemas['MachineStatusResponse']['work_zero'];
+export type CalibrationState = Schemas['CalibrationResponse'];
+export type PenTrialGrid = Schemas['PenTrialGrid'];
+export type StepCorrection = Schemas['StepCorrection'];
+
 export interface WsEnvelope<T extends string = string, D = unknown> {
   v: 1;
   type: T;
@@ -43,6 +49,8 @@ export interface MachineStatusData {
   /** Pen position in page coordinates (mm, top-left origin). */
   page_pos?: Vec2;
   report_inches?: boolean;
+  work_zero: WorkZero;
+  framing_kind: FramingKind | null;
 }
 
 export type JobProgressData = Schemas['JobProgressData'];

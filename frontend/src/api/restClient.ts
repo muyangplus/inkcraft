@@ -433,6 +433,44 @@ export const restClient = {
     return call('put', '/api/v1/machine/grbl-settings', { body: { settings } });
   },
 
+  getCalibration(paper: { width: number; height: number }, levelStep?: number) {
+    return call('get', '/api/v1/machine/calibration', {
+      query: {
+        paper_width_mm: paper.width,
+        paper_height_mm: paper.height,
+        level_step: levelStep,
+      },
+    });
+  },
+
+  drawSizeLines(body: Schemas['DrawSizeLinesRequest']) {
+    return call('post', '/api/v1/machine/calibration/size/draw', { body });
+  },
+
+  previewSteps(body: Schemas['SizeMeasurementRequest']) {
+    return call('post', '/api/v1/machine/calibration/size/preview', { body });
+  },
+
+  applySteps(body: Schemas['SizeMeasurementRequest']) {
+    return call('post', '/api/v1/machine/calibration/size/apply', { body });
+  },
+
+  restoreSteps() {
+    return call('post', '/api/v1/machine/calibration/size/restore', {});
+  },
+
+  drawPenTrial(levelStep?: number) {
+    return call('post', '/api/v1/machine/calibration/pen/draw', {
+      body: { level_step: levelStep ?? null },
+    });
+  },
+
+  applyPenTrial(levelIndex: number, feedIndex: number) {
+    return call('post', '/api/v1/machine/calibration/pen/apply', {
+      body: { level_index: levelIndex, feed_index: feedIndex },
+    });
+  },
+
   runMachineMacro(index: number) {
     return call('post', '/api/v1/machine/macros/{index}/run', { path: { index } });
   },

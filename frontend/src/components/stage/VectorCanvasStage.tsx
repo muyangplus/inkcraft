@@ -75,7 +75,10 @@ export const VectorCanvasStage: React.FC = () => {
   const openImportPreview = useDocumentLayoutStore((s) => s.openImportPreview);
   const openModal = useViewportStore((s) => s.openModal);
 
-  const machineState = useMachineStore((s) => s.machineState);
+  // Calibration drawings do not follow the page outline, so do not light it up for them.
+  const machineState = useMachineStore((s) =>
+    s.machineState === 'FRAMING' && s.framingKind !== 'frame' ? 'IDLE' : s.machineState,
+  );
   const profiles = useMachineStore((s) => s.profiles);
   const activeProfileId = useMachineStore((s) => s.activeProfileId);
   const profile =

@@ -10,6 +10,13 @@ from typing import Any, Literal
 from inkcraft.core.db import Database
 from inkcraft.core.events import EventBus
 from inkcraft.gcode.compiler import pen_up_commands
+from inkcraft.grbl.controller_calibration import (
+    FramingKind,
+    PenDrawing,
+    SizeDrawing,
+    WorkZero,
+    _ControllerCalibrationMixin,
+)
 from inkcraft.grbl.controller_connect import _ControllerConnectMixin
 from inkcraft.grbl.controller_io import _ControllerIOMixin
 from inkcraft.grbl.controller_jobs import _ControllerJobsMixin
@@ -37,6 +44,7 @@ _ESTOP_REPEAT_S = 0.3
 class MachineController(
     _ControllerJobsMixin,
     _ControllerMotionMixin,
+    _ControllerCalibrationMixin,
     _ControllerConnectMixin,
     _ControllerIOMixin,
 ):
@@ -58,6 +66,10 @@ class MachineController(
 
         self._machine_state: MachineState = MachineState.DISCONNECTED
         self._framing_return_state: MachineState = MachineState.IDLE
+        self._framing_kind: FramingKind = "frame"
+        self._work_zero: WorkZero = "unknown"
+        self._size_drawing: SizeDrawing | None = None
+        self._pen_drawing: PenDrawing | None = None
         self._job_state: JobState | None = None
         self._grbl_state: str = "Idle"
         self._profile: MachineProfile = MachineProfile()
@@ -179,6 +191,10 @@ class MachineController(
                 "page_pos": self._page_pos_snapshot(),
                 "report_inches": self._report_scale != 1.0,
                 "grbl_version": self._grbl_version,
+                "work_zero": self._work_zero,
+                "framing_kind": (
+                    self._framing_kind if self._machine_state == MachineState.FRAMING else None
+                ),
             }
 
     def get_active_job_snapshot(self, job_id: str | None = None) -> dict[str, Any] | None:
@@ -283,6 +299,7 @@ class MachineController(
             if job_was_live:
                 self._job_state = JobState.ABORTED
 
+        self._set_work_zero("unknown", "急停会清除 0 点")
         transport.clear_tx_queue()
         transport.send_realtime(b"\x18")
 

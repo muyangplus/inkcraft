@@ -61,6 +61,9 @@ class _ControllerJobsMixin:
                     else 0
                 )
                 prof = self._profile
+                auto_zero = prof.auto_zero_on_start and recover_from_stroke is None
+                if not auto_zero:
+                    self._require_fresh_zero()
                 start_stroke = recover_from_stroke or 0
                 first_page = compiled_pages[page_indices[start_pos]]
                 if start_stroke != 0 and start_stroke not in first_page.stroke_to_line:
@@ -118,10 +121,12 @@ class _ControllerJobsMixin:
                     ),
                 },
             )
-            if prof.auto_zero_on_start and recover_from_stroke is None:
+            if auto_zero:
                 # 自动设置原点: the pen's current position becomes the work origin.
                 try:
                     self._send_sync_lines(["G92 X0 Y0"], timeout=2.0)
+                    if not self._estop_event.is_set():
+                        self._set_work_zero("set", "开始时自动置零")
                     self._query_status_sync(timeout=0.3)
                 except Exception:
                     with self._state_lock:

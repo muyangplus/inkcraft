@@ -18,6 +18,7 @@ from inkcraft.grbl.controller_types import (
 from inkcraft.grbl.parser import parse_build_info
 from inkcraft.grbl.streamer import CharacterCountingStreamer
 from inkcraft.grbl.transport import list_serial_ports
+from inkcraft.machine.calibration import STEP_KEYS
 from inkcraft.machine.grbl_settings import (
     check_settings,
     infer_report_scale_from_probe,
@@ -172,14 +173,22 @@ class _ControllerConnectMixin:
         settings = parse_settings(lines)
         scale = self._detect_report_scale(settings)
         with self._state_lock:
+            before = self._grbl_settings
             self._grbl_settings = settings
             self._report_scale = scale
+        if any(k in before and before[k] != settings.get(k) for k in STEP_KEYS):
+            self._steps_changed()
         self._query_status_sync(timeout=0.5)
         for warn in check_settings(profile, settings):
             self._bus.publish("alarm", warn)
 
-    def write_grbl_settings(self, values: dict[str, float]) -> dict[str, Any]:
-        """Write firmware ``$N=value`` parameters (EEPROM), then re-read ``$$``."""
+    def write_grbl_settings(
+        self, values: dict[str, float], *, profile: MachineProfile | None = None
+    ) -> dict[str, Any]:
+        """Write firmware ``$N=value`` parameters (EEPROM), then re-read ``$$``.
+
+        ``profile`` checks the result against another profile than the active one.
+        """
         cmds: list[str] = []
         for key, val in values.items():
             k = str(key).strip().lstrip("$")
@@ -193,7 +202,7 @@ class _ControllerConnectMixin:
         with self._op_lock:
             prof = self._require_idle_connected("写入固件参数")
             self._send_sync_lines(cmds, timeout=3.0)
-            self._read_grbl_settings(prof)
+            self._read_grbl_settings(profile or prof)
         return {
             "written": cmds,
             "settings": {f"${k}": v for k, v in sorted(self.grbl_settings.items())},
@@ -226,6 +235,9 @@ class _ControllerConnectMixin:
                 self._report_scale = 1.0
                 self._report_scale_pending = False
                 self._lost_z_offset = None
+                self._work_zero = "unknown"
+                self._size_drawing = None
+                self._pen_drawing = None
                 self._mpos = Vec3()
                 self._wpos = Vec3()
                 self._wco = Vec3()
@@ -382,6 +394,7 @@ class _ControllerConnectMixin:
                 self._job = None
                 self._job_state = None
                 self._alarm_code = None
+            self._set_work_zero("unknown", "连接已断开")
             self._publish_status()
             return {"machine_state": MachineState.DISCONNECTED.value}
 

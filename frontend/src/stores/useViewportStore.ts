@@ -49,6 +49,7 @@ export type ActiveModal =
   | 'shortcuts'
   | 'glyph-inspector'
   | 'machine-profile'
+  | 'calibration'
   | 'paper-change'
   | 'quick-text'
   | 'font-builder'

@@ -199,3 +199,118 @@
   word-break: break-all;
   user-select: text;
 }
+
+/* ---- Calibration guides ---- */
+.calibration-box {
+  width: 600px;
+}
+
+.calibration-step {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.calibration-step h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.calibration-step p {
+  color: var(--text-secondary);
+}
+
+.calibration-step > .btn {
+  align-self: flex-start;
+}
+
+.calibration-zero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.calibration-zero-side {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 190px;
+}
+
+.calibration-note {
+  padding: 8px 11px;
+  border: 1px solid var(--banner-warn-border);
+  border-radius: var(--radius-m);
+  background: var(--banner-warn-bg);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.calibration-ok {
+  font-size: 12px;
+  color: var(--state-ready-text);
+}
+
+.calibration-warn,
+.calibration-step p.calibration-warn {
+  font-size: 12px;
+  color: var(--banner-warn-text);
+}
+
+.calibration-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.calibration-table th,
+.calibration-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  font-weight: 400;
+}
+
+.calibration-table thead th {
+  color: var(--text-secondary);
+}
+
+.trial-grid td {
+  padding: 3px;
+}
+
+.trial-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-s);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.trial-cell small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.trial-cell:hover {
+  border-color: var(--accent-primary);
+}
+
+.trial-cell.active {
+  border-color: var(--accent-primary);
+  box-shadow: inset 0 0 0 1px var(--accent-primary);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-weight: 600;
+}

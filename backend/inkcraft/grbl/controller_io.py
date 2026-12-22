@@ -324,6 +324,7 @@ class _ControllerIOMixin:
 
     def _handle_disconnect(self, reason: str) -> None:
         self._save_breakpoint(self._snapshot_breakpoint())
+        self._set_work_zero("unknown", "连接已断开")
         with self._state_lock:
             self._machine_state = MachineState.ERROR
             if self._job is not None and self._job_state not in (
@@ -413,6 +414,7 @@ class _ControllerIOMixin:
                 self._rx_cond.notify_all()
             if suppressed:
                 return
+            self._set_work_zero("unknown", "报警后位置可能不准")
             self._save_breakpoint(breakpoint_)
             self._fail_live_job(f"GRBL ALARM:{code}")
             self._bus.publish(
@@ -564,6 +566,7 @@ class _ControllerIOMixin:
 
         if state_changed:
             if self.machine_state == MachineState.ALARM:
+                self._set_work_zero("unknown", "报警后位置可能不准")
                 self._save_breakpoint(breakpoint_)
                 self._fail_live_job("GRBL reported Alarm state")
             self._publish_status()

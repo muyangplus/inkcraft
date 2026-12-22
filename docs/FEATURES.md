@@ -33,6 +33,9 @@
 | GET / PUT | `/profiles`、`/profiles/{id}` | 机台档案 |
 | POST | `/connect`、`/disconnect` | `port` 为 `auto` 时自动识别 CH340/CP210x/FTDI 等；连接后读取 `$$` |
 | GET / PUT | `/grbl-settings` | 读取固件 `$$`（含版本、英寸上报、告警）/ 写入 `$N=值` |
+| GET | `/calibration` | 校准信息：线段长度范围、固件步数、试写档位、已画的图案 |
+| POST | `/calibration/size/draw`、`/preview`、`/apply`、`/restore` | 画标准线段、计算新步数、写入、恢复旧步数 |
+| POST | `/calibration/pen/draw`、`/apply` | 画试写网格、把选中的一格保存到档案 |
 | POST | `/macros/{index}/run` | 执行档案中的自定义宏 |
 | POST | `/jog`、`/jog/cancel`、`/zero`、`/goto-zero`、`/pen` | 点动（纸面方向）、取消点动、置零、回到零点、抬落笔 |
 | POST | `/move-to`、`/move-to-start`、`/frame`、`/home` | 移动到坐标、移至书写起点或续写断点、外框试跑、硬件回零 |
