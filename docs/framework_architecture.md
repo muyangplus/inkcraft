@@ -1371,7 +1371,7 @@ data/
   documents/<doc_id>/     # source.(docx|pdf), docir.json, pages/<n>.png
   layouts/<layout_id>/    # meta.json, pages/<n>.f32, pages/<n>.json, pages/<n>.gcode, pages/<n>.lmap
   cache/mineru/           # 按 sha256 缓存的 MinerU 输出
-  logs/                   # 结构化 JSON 日志（按天轮转）
+  logs/                   # 结构化 JSON 日志，每天一个 inkcraft-YYYY-MM-DD.jsonl，保留最近 14 个
 ```
 
 ### 15.2 `app.db` 核心表
@@ -1702,4 +1702,4 @@ flowchart LR
 | P5 | 流程已实现 | 导出时的 OCR 回检只有接口，没有接入识别器；4 页真实扫描件产出 4000 字以上字库，待实测 |
 | P6 | 一键启动与 Windows 便携包脚本已有 | 两位书写者的实机端到端验收，待实测 |
 
-其他未实现的设计：`data/logs/` 结构化日志（目前只输出到终端）、`hypothesis` 属性测试。
+其他未实现的设计：`hypothesis` 属性测试。
