@@ -108,6 +108,7 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
     underlay_offset_y_mm: 0,
   },
   text: {
+    writing_direction: 'horizontal',
     font_size_mm: 6.0,
     char_scale_x: 1.0,
     char_scale_y: 1.0,
@@ -169,6 +170,11 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
   regions: [],
   writer_mix: [],
 };
+
+/** Vertical text applies to reflow only; overlay mode writes where the original document has its text. */
+export function isVerticalText(config: LayoutConfig): boolean {
+  return config.mode === 'reflow' && config.text.writing_direction === 'vertical';
+}
 
 export function normalizeWritingRegion(
   raw: Partial<WritingRegion> | undefined,
@@ -266,6 +272,7 @@ export function normalizeLayoutConfig(raw?: Partial<LayoutConfig> | null): Layou
     text: {
       ...base.text,
       ...raw.text,
+      writing_direction: raw.text?.writing_direction === 'vertical' ? 'vertical' : 'horizontal',
       char_scale_x: typeof raw.text?.char_scale_x === 'number' ? raw.text.char_scale_x : 1.0,
       char_scale_y: typeof raw.text?.char_scale_y === 'number' ? raw.text.char_scale_y : 1.0,
       line_spacing_mm:
@@ -408,4 +415,4 @@ export function resolvePageRuleForIndex(
   }
 }
 
-export { resolveWritingAreaTypography, type ResolvedAreaTypography } from './areaTypography';
+export { resolveDirectedTypography, resolveWritingAreaTypography, type ResolvedAreaTypography } from './areaTypography';

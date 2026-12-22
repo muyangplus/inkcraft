@@ -8,13 +8,16 @@ type FilterKey = 'all' | PresetCategory | 'custom';
 
 const FILTER_TABS: Array<{ key: FilterKey; label: string }> = [
   { key: 'all', label: '全部' },
-  { key: 'letter', label: '首页A+续页B' },
+  { key: 'letter', label: '信笺/抬头' },
   { key: 'homework', label: '作业/稿纸' },
   { key: 'notes', label: '笔记' },
   { key: 'overlay', label: '套打' },
   { key: 'draft', label: '快写' },
   { key: 'custom', label: '我的' },
 ];
+
+// Practical paper styles, offered outside demo mode too.
+const LETTER_PRESET_IDS = new Set(['letter_vertical', 'letter_horizontal']);
 
 export const PresetGalleryCard: React.FC = () => {
   const [filterCat, setFilterCat] = useState<FilterKey>('all');
@@ -31,7 +34,7 @@ export const PresetGalleryCard: React.FC = () => {
   const appMode = useViewportStore((s) => s.appMode);
 
   const visibleBuiltinPresets = useMemo(() => {
-    if (appMode !== 'demo') return [];
+    if (appMode !== 'demo') return presets.filter((p) => LETTER_PRESET_IDS.has(p.preset_id));
     if (filterCat === 'custom') return [];
     if (filterCat === 'all') return presets;
     return presets.filter((p) => p.category === filterCat);
@@ -55,7 +58,7 @@ export const PresetGalleryCard: React.FC = () => {
       <div className="section-head">
         <span className="section-head-title">
           <Sparkles size={13} style={{ color: 'var(--accent-primary)' }} />
-          {appMode === 'demo' ? '内置与自定义参数预设' : `我的配置模板 (${customPresets.length})`}
+          {appMode === 'demo' ? '内置与自定义参数预设' : `信笺与我的模板 (${customPresets.length})`}
         </span>
         <button
           className="btn btn-xs btn-soft"
@@ -178,7 +181,7 @@ export const PresetGalleryCard: React.FC = () => {
         </div>
       ) : (
         <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
-          当前默认为空白标准 A4，无内置预设约束。配置好自定义区域或参数后，可点击「保存当前」沉淀个人模板。
+          配置好自定义区域或参数后，可点击「保存当前」沉淀个人模板。
         </div>
       )}
 

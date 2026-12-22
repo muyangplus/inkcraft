@@ -38,8 +38,11 @@ class _ControllerJobsMixin:
         start_page_index: int = 0,
         *,
         recover_from_stroke: int | None = None,
+        history: dict[str, str | None] | None = None,
     ) -> dict[str, Any]:
         """Start writing; ``recover_from_stroke`` continues an interrupted page.
+
+        ``history`` holds the names (and the continued job) to keep with the record of this job.
 
         Recovery never auto-zeroes: the operator has already re-zeroed on the paper corner and
         may have moved the pen over the breakpoint since.
@@ -106,6 +109,7 @@ class _ControllerJobsMixin:
                     page_indices=job.page_indices,
                     current_page_index=job.current_page_index,
                     aligned=job.aligned,
+                    **(history or {}),
                 )
                 if start_stroke:
                     # A second interruption before any progress must not lose the breakpoint.

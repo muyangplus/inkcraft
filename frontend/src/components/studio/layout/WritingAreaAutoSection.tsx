@@ -8,6 +8,7 @@ const QUICK_LINES_PRESETS = [15, 18, 20, 22, 25, 30];
 export interface WritingAreaAutoSectionProps {
   writableW: number;
   writableH: number;
+  isVertical: boolean;
   linesPerPage: number | null;
   charsPerLine: number | null;
   autoFontSize: boolean;
@@ -22,6 +23,7 @@ export interface WritingAreaAutoSectionProps {
 export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
   writableW,
   writableH,
+  isVertical,
   linesPerPage,
   charsPerLine,
   autoFontSize,
@@ -32,6 +34,8 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
   onToggleAutoFont,
   onChangeAutoFontRatio,
 }) => {
+  const line = isVertical ? '列' : '行';
+  const pitchLabel = isVertical ? '列距' : '行高';
   const hasAutoAreaMode = linesPerPage !== null || charsPerLine !== null;
 
   return (
@@ -56,16 +60,16 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
             type="button"
             className="btn btn-xs btn-soft"
             onClick={() => onSetLinesPerPage(resolved.estimated_lines)}
-            title="按当前书写区可排估算行数锁定自动行距"
+            title={`按当前书写区可排估算${line}数锁定自动${line}距`}
           >
-            锁定 {resolved.estimated_lines} 行
+            锁定 {resolved.estimated_lines} {line}
           </button>
         )}
       </div>
 
       <div className="grid-2">
         <div className="mini-field">
-          <span>每页行数（自动行高）</span>
+          <span>每页{line}数（自动{pitchLabel}）</span>
           <div className="row-gap" style={{ gap: 4 }}>
             <NumericInput
               className="mono"
@@ -73,7 +77,7 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
               min={1}
               max={120}
               decimals={0}
-              placeholder={`约 ${resolved.estimated_lines} 行`}
+              placeholder={`约 ${resolved.estimated_lines} ${line}`}
               value={linesPerPage}
               style={{ flex: 1 }}
               onCommit={onSetLinesPerPage}
@@ -83,7 +87,7 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
                 type="button"
                 className="btn btn-xs"
                 onClick={() => onSetLinesPerPage(null)}
-                title="取消按每页行数锁定"
+                title={`取消按每页${line}数锁定`}
               >
                 ×
               </button>
@@ -92,7 +96,7 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
         </div>
 
         <div className="mini-field">
-          <span>每行字数（自动字距）</span>
+          <span>每{line}字数（自动字距）</span>
           <div className="row-gap" style={{ gap: 4 }}>
             <NumericInput
               className="mono"
@@ -110,7 +114,7 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
                 type="button"
                 className="btn btn-xs"
                 onClick={() => onSetCharsPerLine(null)}
-                title="取消按每行字数锁定"
+                title={`取消按每${line}字数锁定`}
               >
                 ×
               </button>
@@ -127,7 +131,7 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
             className={`filter-pill mono ${linesPerPage === n ? 'active' : ''}`}
             onClick={() => onSetLinesPerPage(linesPerPage === n ? null : n)}
           >
-            {n}行/页
+            {n}{line}/页
           </button>
         ))}
       </div>
@@ -149,7 +153,7 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
           {autoFontSize && (
             <div className="ctrl-row" style={{ gap: 2 }}>
               <div className="ctrl-label">
-                <span>字高占行高比例</span>
+                <span>{isVertical ? '字宽占列距比例' : '字高占行高比例'}</span>
                 <span className="ctrl-val mono">{Math.round(autoFontRatio * 100)}%</span>
               </div>
               <input
@@ -166,10 +170,11 @@ export const WritingAreaAutoSection: React.FC<WritingAreaAutoSectionProps> = ({
       )}
 
       <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
-        实算结果：行高 <strong className="mono">{resolved.line_pitch_mm.toFixed(2)} mm</strong> · 字号{' '}
+        实算结果：{pitchLabel}{' '}
+        <strong className="mono">{resolved.line_pitch_mm.toFixed(2)} mm</strong> · 字号{' '}
         <strong className="mono">{resolved.font_size_mm.toFixed(1)} mm</strong> · 约{' '}
         <strong className="mono">
-          {resolved.estimated_lines} 行 × {resolved.estimated_chars_per_line} 字/行
+          {resolved.estimated_lines} {line} × {resolved.estimated_chars_per_line} 字/{line}
         </strong>
       </div>
     </div>
