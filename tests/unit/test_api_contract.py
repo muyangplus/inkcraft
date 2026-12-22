@@ -62,3 +62,36 @@ def test_remaining_endpoints_match_their_models(tmp_path: Path) -> None:
         frame = client.post("/api/v1/machine/frame", json={"layout_id": created["layout_id"]})
         assert frame.status_code == 200, frame.text
         client.post("/api/v1/machine/estop")
+
+
+def test_uploaded_text_is_titled_with_the_users_file_name(tmp_path: Path) -> None:
+    """Uploads are stored as ``source.txt``; that name must not end up written on the paper."""
+    with TestClient(_app(tmp_path)) as client:
+
+        def finished(task_id: str) -> None:
+            deadline = time.monotonic() + 20.0
+            while (state := client.get(f"/api/v1/tasks/{task_id}").json()["state"]) != "done":
+                assert state != "failed" and time.monotonic() < deadline
+                time.sleep(0.05)
+
+        def first_block_text(doc_id: str) -> str:
+            doc = client.app.state.ctx.load_docir(doc_id)  # type: ignore[attr-defined]
+            return doc.blocks[0].plain_text()
+
+        for name, text, expected in (
+            ("家书.txt", "永和九年", "家书"),
+            ("家书.md", "永和九年", "家书"),
+            ("家书.md", "# 兰亭集序\n\n永和九年", "兰亭集序"),
+        ):
+            file = {"file": (name, text.encode(), "text/plain")}
+            direct = client.post("/api/v1/documents", files=file).json()
+            finished(direct["task_id"])
+            assert first_block_text(direct["doc_id"]) == expected
+
+            preview = client.post("/api/v1/documents/preview", files=file).json()
+            committed = client.post(
+                f"/api/v1/documents/preview/{preview['preview_id']}/commit",
+                json={"projects": [{"title": "家书", "page_indices": [0]}]},
+            ).json()
+            finished(committed["task_id"])
+            assert first_block_text(committed["documents"][0]["doc_id"]) == expected
