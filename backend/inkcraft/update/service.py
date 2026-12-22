@@ -45,7 +45,12 @@ WAKE_INTERVAL_S = 600.0
 CHECK_INTERVAL_S = 24 * 3600.0
 RETRY_INTERVAL_S = 6 * 3600.0
 # Tried in this order after GitHub in "auto" mode
-MIRRORS = ("https://gh-proxy.com/", "https://gh-proxy.org/", "https://ghfast.top/")
+MIRRORS = (
+    "https://gh-proxy.com/",
+    "https://gh-proxy.org/",
+    "https://github.ednovas.xyz/",
+    "https://ghfast.top/",
+)
 # A source this slow is given up for the next one
 SOURCE_TIMEOUT_S = 300.0
 MAX_PACKAGE_BYTES = 512 * 1024**2
@@ -62,8 +67,8 @@ def _now() -> datetime:
 
 def check_urls(settings: UpdateSettings) -> None:
     """Raise when the address that the chosen proxy mode needs is unusable."""
-    if settings.proxy_mode in ("auto", "mirror"):
-        _require_plain_url(settings.mirror_url, ("https",), "加速代理地址")
+    if settings.proxy_mode == "mirror":
+        _require_plain_url(settings.mirror_url, ("https",), "镜像源地址")
     elif settings.proxy_mode == "proxy":
         _require_plain_url(settings.proxy_url, ("http", "https"), "HTTP 代理地址")
 
@@ -361,7 +366,7 @@ class UpdateService:
                 raw = response.json()
         except (httpx2.HTTPError, ValueError) as exc:
             logger.info("Could not read releases: %s", exc)
-            raise UpdateError("无法连接 GitHub 检查更新，请检查网络，或在下载线路中填写 HTTP 代理") from exc
+            raise UpdateError("无法连接 GitHub 检查更新，请检查网络，或在下载源中选择并填写 HTTP 代理") from exc
 
         found = []
         for release in raw if isinstance(raw, list) else []:
@@ -403,7 +408,7 @@ class UpdateService:
                     if index == len(urls) - 1:
                         if isinstance(exc, UpdateError):
                             raise
-                        raise UpdateError("下载更新失败，请检查网络，或更换下载线路") from exc
+                        raise UpdateError("下载更新失败，请检查网络，或更换下载源") from exc
             try:
                 with zipfile.ZipFile(part) as zf:
                     manifest = read_package(zf)
@@ -451,11 +456,9 @@ def _download_urls(settings: UpdateSettings, url: str) -> list[str]:
     """Addresses to try in turn. A mirror takes the GitHub address appended to its own."""
     if settings.proxy_mode in ("direct", "proxy"):
         return [url]
-    mirrors = [settings.mirror_url]
-    if settings.proxy_mode == "auto":
-        mirrors += [mirror for mirror in MIRRORS if mirror != settings.mirror_url]
-    through_mirrors = [f"{mirror.rstrip('/')}/{url}" for mirror in mirrors]
-    return through_mirrors if settings.proxy_mode == "mirror" else [url, *through_mirrors]
+    if settings.proxy_mode == "mirror":
+        return [f"{settings.mirror_url.rstrip('/')}/{url}"]
+    return [url, *(mirror + url for mirror in MIRRORS)]
 
 
 def _package_of(version: str, release: dict[str, Any]) -> dict[str, Any] | None:

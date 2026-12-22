@@ -168,14 +168,13 @@ def test_mirror_delivers_only_what_github_vouches_for(client: TestClient, github
 
 
 def test_automatic_route_tries_github_first_then_the_mirrors(client: TestClient, github: FakeGitHub) -> None:
-    _put(client, mirror_url=MIRROR)
     del github.served[DOWNLOAD]
     github.served["https://ghfast.top/" + DOWNLOAD] = github.package
     client.post("/api/v1/updates/check")
     assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
     assert github.requests[1:] == [
         prefix + DOWNLOAD
-        for prefix in ("", MIRROR, "https://gh-proxy.com/", "https://gh-proxy.org/", "https://ghfast.top/")
+        for prefix in ("", *service.MIRRORS)
     ]
 
 
@@ -194,7 +193,6 @@ def test_slow_source_is_given_up_for_the_next(
     client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(service, "SOURCE_TIMEOUT_S", -1.0)
-    _put(client, mirror_url=MIRROR)
     client.post("/api/v1/updates/check")
     assert client.post("/api/v1/updates/download").status_code == 409  # only the last has no limit
     assert len(github.requests) == 6
