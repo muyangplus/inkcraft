@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from typing import Any, Literal
 
 from inkcraft.api.schemas import ComposedPage
@@ -14,7 +15,7 @@ from inkcraft.gcode.compiler import (
     pen_up_commands,
     split_custom_gcode,
 )
-from inkcraft.grbl.controller_types import MachineState, MachineStateError
+from inkcraft.grbl.controller_types import RESET_ANSWER_S, MachineState, MachineStateError
 from inkcraft.grbl.streamer import CharacterCountingStreamer
 from inkcraft.machine.geometry import (
     check_machine_target,
@@ -362,6 +363,7 @@ class _ControllerMotionMixin:
             if self._worker_thread is not None and self._worker_thread.is_alive():
                 self._worker_thread.join(timeout=1.5)
 
+            self._reset_after_limit_alarm()
             if was_idle:
                 self._send_sync_lines(pen_up_commands(prof), timeout=2.0)
             self._send_sync_lines(["$H"], timeout=20.0)
@@ -395,8 +397,10 @@ class _ControllerMotionMixin:
         cmd = CharacterCountingStreamer.clean_line(raw)
         if not cmd:
             raise ValueError("指令为空或非法")
-        if cmd.upper() == "$X" and self.machine_state == MachineState.ESTOPPED:
-            self.unlock()  # A bare `$X` would leave the E-Stop flags and the lost Z zero behind.
+        if cmd.upper() == "$X" and (self.machine_state == MachineState.ESTOPPED or self._reset_required):
+            # A bare `$X` would leave the E-Stop flags and the lost Z zero behind, and GRBL does not
+            # even read it after a limit alarm.
+            self.unlock()
             with self._state_lock:
                 wpos = {k: round(getattr(self._wpos, k), 3) for k in ("x", "y", "z")}
             return {"command": cmd, "ok": True, "responses": [], "wpos": wpos}
@@ -420,6 +424,10 @@ class _ControllerMotionMixin:
                 if estopped and (not cmd.startswith("$") or cmd.upper().startswith(("$J", "$H"))):
                     raise MachineStateError("已急停：请先解锁，再发送会让写字机动作的指令")
 
+            self._reset_after_limit_alarm()
+            if cmd.upper().startswith(("$RST", "$C")):
+                with self._state_lock:  # GRBL restarts itself on these.
+                    self._expect_reset_until = time.monotonic() + RESET_ANSWER_S
             captured = self._send_sync_lines(
                 [cmd], timeout=5.0, capture=True, while_estopped=estopped
             )

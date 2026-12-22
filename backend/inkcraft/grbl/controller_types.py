@@ -44,6 +44,10 @@ class ActiveJobContext:
 
 _ActiveJob = ActiveJobContext
 
+# GRBL greets again after a reset. A greeting this soon after one we caused or were told about is its
+# answer; at any other time the control board has restarted by itself.
+RESET_ANSWER_S = 3.0
+
 LIVE_JOB_STATES = frozenset(
     {
         JobState.QUEUED,

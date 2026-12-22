@@ -9,6 +9,7 @@ from typing import Any
 
 from inkcraft.gcode.compiler import pen_up_commands
 from inkcraft.grbl.controller_types import (
+    RESET_ANSWER_S,
     JobState,
     MachineProfile,
     MachineState,
@@ -226,6 +227,7 @@ class _ControllerConnectMixin:
                 self._report_scale = 1.0
                 self._report_scale_pending = False
                 self._lost_z_offset = None
+                self._reset_required = False
                 self._mpos = Vec3()
                 self._wpos = Vec3()
                 self._wco = Vec3()
@@ -317,6 +319,8 @@ class _ControllerConnectMixin:
             self._read_grbl_settings(profile)
             self._query_status_sync(timeout=0.5)
             with self._state_lock:
+                # Opening the port reboots many boards, and some greet more than once.
+                self._expect_reset_until = time.monotonic() + RESET_ANSWER_S
                 if self._estop_event.is_set():
                     self._machine_state = MachineState.ESTOPPED
                 elif self._machine_state == MachineState.CONNECTING:

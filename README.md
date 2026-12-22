@@ -329,8 +329,8 @@ uv run python -m hwbuilder build \
 - **打包任务**：在 **`+ 构建新笔迹`** 中切换到 **Google Colab 构建**，上传扫描件后点击「打包下载 Colab 任务包（.zip）」（接口 `POST /api/v1/font-builder/colab-bundle`），得到包含 3 份 Notebook、`hwbuilder` 与 `hwfont_sdk` 源码、配置文件、`manifest.json` 和扫描件的 `inkcraft_colab_bundle.zip`。扫描件会随任务包上传到你自己的 Google Drive。
 - **运行 Notebook**：解压到 Google Drive 后在 Colab 依次运行：
   1. **[`01_generate_sheets.ipynb`](colab_builder/notebooks/01_generate_sheets.ipynb)** — 生成带 4 角 `DICT_4X4_50` ArUco 定位码与淡青/淡红色可滤除格线的 A4 PDF 与 `manifest.json`（彩色 100% 打印，0.5–0.7 mm 黑色中性笔书写，300–600 DPI 彩色扫描）。
-  2. **[`02_scan_to_trajectories.ipynb`](colab_builder/notebooks/02_scan_to_trajectories.ipynb)** — 透视矫正、光照归一化、去网格切片、导出交互式 **`review.html`** 人工复核（可导出 `kept_ids.json`），再执行 Zhang-Suen 细化 + 标准笔顺先验（MakeMeAHanzi / Hershey）**TPS 非刚性配准**。
-  3. **[`03_train_and_export.ipynb`](colab_builder/notebooks/03_train_and_export.ipynb)** — 学习书写风格参数并生成同字异形，自动质检（`0..1000` 边界、RDP 点密度、Chamfer 异形差异 `≥ 18u`、识字检查），导出并校验 `.hwfont`。样本足够时还会训练并保存 SDT-LoRA 模型（实验性），但生成字形时不使用它。
+  2. **[`02_scan_to_trajectories.ipynb`](colab_builder/notebooks/02_scan_to_trajectories.ipynb)** — 按印好的页码条识别扫描页（文件顺序不限）、透视矫正、光照归一化、去网格切片、导出交互式 **`review.html`** 人工复核（可导出 `kept_ids.json`），再执行 Zhang-Suen 细化 + 标准笔顺先验（MakeMeAHanzi / Hershey）**TPS 非刚性配准**。
+  3. **[`03_train_and_export.ipynb`](colab_builder/notebooks/03_train_and_export.ipynb)** — 学习书写风格参数并生成同字异形，自动质检（`0..1000` 边界、RDP 点密度、Chamfer 异形差异 `≥ 18u`、识字检查），导出并校验 `.hwfont`。样本足够时还会尝试 SDT-LoRA 微调（实验性），只有在没参与训练的字上优于标准笔顺时才用于生成字形。
 - 下载生成的 `.hwfont`，在工作台「笔迹」中导入，或复制到 `fonts/`，即可直接使用。导入同一书写者的新版字库会替换 `fonts/` 中的旧文件，需要保留旧版时请先备份。
 
 ---
