@@ -135,7 +135,7 @@ export function resolvePalette(seed: PaletteSeed, mode: 'light' | 'dark'): Resol
 
   const stage: Oklch = light
     ? { ...pickedStage, l: clamp(pickedStage.l, 0.72, 0.96), c: Math.min(pickedStage.c, 0.09) }
-    : { ...pickedStage, l: 0.165, c: Math.min(pickedStage.c, 0.022) };
+    : { ...pickedStage, l: 0.165, c: Math.min(pickedStage.c * 0.5, 0.012) };
   const stageHex = oklchToHex(stage);
   const gridStep = light ? -1 : 1;
   const rulerBg = light ? tone(-0.008) : tone(0.012);
