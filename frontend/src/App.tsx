@@ -30,6 +30,7 @@ import { useDocumentLayoutStore } from './stores/useDocumentLayoutStore';
 import { useHandoffStore } from './stores/useHandoffStore';
 import { useUpdateStore } from './stores/useUpdateStore';
 import { useMachineStore } from './stores/useMachineStore';
+import { useReminderStore } from './stores/useReminderStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
 import { isJobLockedState } from './utils/machineLabels';
@@ -64,6 +65,7 @@ export const App: React.FC = () => {
       },
       onMachineDiscreteChange: (status) => {
         useMachineStore.getState().applyDiscreteStatus(status);
+        void useReminderStore.getState().handleAttention(status.attention);
       },
       onJobEvent: (ev) => {
         useMachineStore.getState().handleJobEvent(ev);
@@ -111,6 +113,7 @@ export const App: React.FC = () => {
     });
 
     telemetrySocket.connect();
+    const stopReminders = useReminderStore.getState().start();
 
     // Boot initial data (writers, presets, backgrounds, demo doc, ports/profiles)
     void (async () => {
@@ -121,6 +124,7 @@ export const App: React.FC = () => {
       ]);
       await useDocumentLayoutStore.getState().bootstrap();
       await useMachineStore.getState().syncJob();
+      useReminderStore.getState().warnIfSoundLocked();
       await useHandoffStore.getState().syncHandoff();
       await useUpdateStore.getState().sync();
       await useUpdateStore.getState().announceInstalled();
@@ -129,6 +133,7 @@ export const App: React.FC = () => {
 
     return () => {
       unsubscribeMachine();
+      stopReminders();
       telemetrySocket.disconnect();
     };
   }, []);

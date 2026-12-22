@@ -222,6 +222,7 @@ class _ControllerConnectMixin:
                 self._job_state = None
                 self._job = None
                 self._alarm_code = None
+                self._attention = None
                 self._grbl_settings = {}
                 self._report_scale = 1.0
                 self._report_scale_pending = False
@@ -382,6 +383,7 @@ class _ControllerConnectMixin:
                 self._job = None
                 self._job_state = None
                 self._alarm_code = None
+                self._attention = None
             self._publish_status()
             return {"machine_state": MachineState.DISCONNECTED.value}
 

@@ -16,6 +16,8 @@ export type MachineProfile = Schemas['MachineProfile-Output'];
 export type MachineMacro = Schemas['MachineMacro-Output'];
 export type GrblSettingsResponse = Schemas['GrblSettingsResponse'];
 export type SerialPortInfo = Schemas['SerialPortInfo'];
+/** What the operator is needed for; `id` is unique per occurrence. */
+export type MachineAttention = Schemas['MachineAttention'];
 export type JobDetail = Schemas['JobDetail'];
 /** An interrupted job that can be continued from its breakpoint. Indices are 0-based. */
 export type RecoverableJob = Schemas['RecoverableJob'];
@@ -43,6 +45,7 @@ export interface MachineStatusData {
   /** Pen position in page coordinates (mm, top-left origin). */
   page_pos?: Vec2;
   report_inches?: boolean;
+  attention: MachineAttention | null;
 }
 
 export type JobProgressData = Schemas['JobProgressData'];

@@ -498,5 +498,6 @@ class _ControllerMotionMixin:
             logger.exception("Frame check worker failed: %s", exc)
             with self._state_lock:
                 if self._machine_state == MachineState.FRAMING and not self._estop_event.is_set():
+                    self._raise_attention("fault", f"外框试跑出错：{exc}")
                     self._machine_state = MachineState.ALARM
             self._publish_status()

@@ -357,6 +357,7 @@ class _ControllerJobsMixin:
                     }
                 self._machine_state = MachineState.PEN_CHANGE
                 self._job_state = JobState.PEN_CHANGE
+                self._raise_attention("pen", "已移到换笔位，请更换笔芯")
                 self._pen_state = "up"
 
             if self._db is not None:
@@ -630,10 +631,14 @@ class _ControllerJobsMixin:
                 if has_next and next_page is not None:
                     self._machine_state = MachineState.PAPER_CHANGE
                     self._job_state = JobState.WAIT_PAPER
+                    self._raise_attention(
+                        "paper", f"第 {page_index + 1} 页已写完，请换上第 {next_page + 1} 页的纸"
+                    )
                     self._pen_state = "up"
                 else:
                     self._machine_state = MachineState.IDLE
                     self._job_state = JobState.COMPLETED
+                    self._raise_attention("done", "全部页面已写完")
                     self._pen_state = "up"
 
             if has_next and next_page is not None:
@@ -676,6 +681,7 @@ class _ControllerJobsMixin:
             with self._state_lock:
                 self._job_state = JobState.FAILED
                 if self._machine_state == MachineState.RUNNING and not self._estop_event.is_set():
+                    self._raise_attention("fault", f"书写中断：{exc}")
                     self._machine_state = MachineState.ALARM
             if self._db is not None:
                 self._db.update_job(

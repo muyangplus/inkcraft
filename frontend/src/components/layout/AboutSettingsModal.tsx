@@ -9,6 +9,7 @@ import { UpdateCard } from './UpdateCard';
 import { useWriterStore } from '../../stores/useWriterStore';
 import { AppearanceCard } from './AppearanceCard';
 import { HelpCard } from './HelpCard';
+import { ReminderCard } from './ReminderCard';
 
 export const AboutSettingsModal: React.FC = () => {
   const activeModal = useViewportStore((s) => s.activeModal);
@@ -265,6 +266,7 @@ export const AboutSettingsModal: React.FC = () => {
             </div>
           </div>
 
+          <ReminderCard />
           <AppearanceCard />
           <HelpCard health={health} />
         </div>

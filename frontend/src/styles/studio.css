@@ -792,6 +792,39 @@
   cursor: pointer;
 }
 
+.reminder-card {
+  display: block;
+}
+
+.reminder-head,
+.reminder-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.reminder-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.reminder-note {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.reminder-row {
+  justify-content: space-between;
+  margin: 10px 0 0 26px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
 .sync-hint-banner {
   display: flex;
   align-items: center;

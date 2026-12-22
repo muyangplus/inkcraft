@@ -325,6 +325,7 @@ class _ControllerIOMixin:
     def _handle_disconnect(self, reason: str) -> None:
         self._save_breakpoint(self._snapshot_breakpoint())
         with self._state_lock:
+            self._raise_attention("fault", "与写字机的连接断开了，请检查 USB 线和电源")
             self._machine_state = MachineState.ERROR
             if self._job is not None and self._job_state not in (
                 JobState.COMPLETED,
@@ -408,6 +409,7 @@ class _ControllerIOMixin:
                 self._alarm_code = code
                 self._grbl_state = "Alarm"
                 if not suppressed and self._machine_state != MachineState.ESTOPPED:
+                    self._raise_attention("fault", f"写字机报警 ALARM:{code}，{msg}")
                     self._machine_state = MachineState.ALARM
                 job = self._job
                 self._rx_cond.notify_all()
@@ -556,6 +558,7 @@ class _ControllerIOMixin:
                     MachineState.HOLDING,
                 )
             ):
+                self._raise_attention("fault", "写字机报警并已锁定，请到机器旁检查")
                 self._machine_state = MachineState.ALARM
                 state_changed = True
 

@@ -405,6 +405,15 @@ class PlannerBuffers(BaseModel):
     rx: int
 
 
+class MachineAttention(BaseModel):
+    """What the operator is needed for. ``id`` is unique per occurrence, so clients can remind once."""
+
+    id: str
+    kind: Literal["paper", "pen", "done", "fault"]
+    message: str
+    age_s: float
+
+
 class MachineStatusResponse(MachineStateResponse):
     job_state: JobState | None
     grbl_state: str
@@ -419,6 +428,7 @@ class MachineStatusResponse(MachineStateResponse):
     page_pos: Vec2
     report_inches: bool
     grbl_version: str
+    attention: MachineAttention | None
 
 
 class JogResponse(BaseModel):

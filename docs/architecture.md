@@ -111,6 +111,8 @@ G-code 使用毫米、绝对坐标、XY 平面（`G21 G90 G17 G94`），每页�
   | 前端 → 服务端 | `ping`、`subscribe`、`jog`、`jog.cancel`、`estop` |
 
 - **类型同步**：REST 类型由 `docs/openapi.json` 生成；WebSocket 类型在 `frontend/src/api/domain/machine.ts` 中手工维护。
+- **书写提醒**：`machine.status` 的 `attention` 表示正在等人处理的事（换纸、换笔、写完、故障），`id` 每次发生时重新生成，原因消除后变为 `null`。
+  前端按 `id` 去重并记在浏览器中，所以刷新、重连和多个标签页都不会重复提醒，断线期间发生的事在重连后补上。急停和中止不产生 `attention`。
 - **来源检查**：拒绝其他网站发起的写操作和 WebSocket 连接。需要从别的地址访问时，用 `INKCRAFT_ALLOWED_ORIGINS` 添加来源。未登记的公网域名作为 Host 时一律返回 403（防 DNS 重绑定）；IP、单段主机名和局域网后缀放行。
 - **更新**：运行中的服务只检查和下载，文件由启动脚本在服务启动前替换，所以不会打断作业；服务以退出码 75 请求「安装后重新启动」。
   版本信息与 SHA-256 只取自 `api.github.com`，镜像源只传输安装包。便携包内的 `bundle.json` 记录版本与各文件的校验值，据此保留用户改过的
