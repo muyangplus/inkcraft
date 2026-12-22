@@ -3,33 +3,36 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import hashlib
 import json
 import logging
 from pathlib import Path
 import re
-from typing import Any
+from typing import Any, TypeVar
 
 from inkcraft.api.schemas import (
     ComposedPage,
     LayoutConfig,
-    LayoutPageSummary,
     MachineProfile,
 )
 from inkcraft.config import Settings
 from inkcraft.core.db import Database
 from inkcraft.core.events import EventBus
 from inkcraft.core.logfile import RunLog
+from inkcraft.core.page_export import PageExporter
 from inkcraft.core.presets import PresetStore
 from inkcraft.core.tasks import TaskManager
 from inkcraft.docparse.docir import DocIR
 from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
-from inkcraft.gcode.optimizer import optimize_page
 from inkcraft.grbl.controller import MachineController
 from inkcraft.writers.registry import WriterRegistry
 
 logger = logging.getLogger(__name__)
+
+T = TypeVar("T")
 
 _SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 
@@ -84,12 +87,23 @@ class AppContext:
         # Threads of its own: requests waiting for the machine (say, moves clicked while it is
         # homing) can fill the shared pool, and an E-Stop must never queue behind them.
         self._estop_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="estop")
+        # Requests that take long but do not involve the machine run here, one at a time: on the
+        # event loop they would hold up everything else, the E-Stop request included. A single
+        # thread because PyMuPDF is not thread-safe.
+        self._slow_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slow-request")
+        self.page_exporter = PageExporter()
         # Layout an AI assistant offered to the workbench; not worth keeping across restarts.
         self.handoff: dict[str, Any] | None = None
 
     async def estop(self) -> dict[str, Any]:
         """Stop the machine without waiting for any other request."""
         return await asyncio.get_running_loop().run_in_executor(self._estop_pool, self.machine.estop)
+
+    async def run_slow(self, fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
+        """Run blocking work of a request without holding up the event loop."""
+        return await asyncio.get_running_loop().run_in_executor(
+            self._slow_pool, partial(fn, *args, **kwargs)
+        )
 
     def set_handoff(self, handoff: dict[str, Any] | None) -> None:
         self.handoff = handoff
@@ -110,10 +124,12 @@ class AppContext:
         except Exception:
             pass
         self._estop_pool.shutdown(wait=False)
+        self._slow_pool.shutdown(wait=False, cancel_futures=True)
         try:
             self.tasks.shutdown()
         except Exception:
             pass
+        self.page_exporter.close()
         try:
             self.writers.close()
         except Exception:
@@ -230,57 +246,16 @@ class AppContext:
         config: LayoutConfig,
         pages: list[ComposedPage],
     ) -> dict[str, Any]:
-        from inkcraft.layout.export import export_page_f32, export_page_json
-
         ldir = self.layout_dir(layout_id)
         pdir = ldir / "pages"
         pdir.mkdir(parents=True, exist_ok=True)
-
-        summaries: list[dict[str, Any]] = []
-        optimized_pages: list[ComposedPage] = []
 
         active_profile = (
             self.machine.profile
             if self.machine.machine_state.value != "DISCONNECTED"
             else self.get_active_profile()
         )
-        for page in pages:
-            opt_page = optimize_page(page, config.optimize, profile=active_profile)
-            optimized_pages.append(opt_page)
-
-            idx = opt_page.page_index
-            # 1. Full ComposedPage model for G-code compilation & framing
-            (pdir / f"{idx}.page.json").write_text(
-                opt_page.model_dump_json(), encoding="utf-8"
-            )
-            # 2. Contract v1 paths JSON
-            exported_json = export_page_json(layout_id, opt_page)
-            (pdir / f"{idx}.json").write_text(
-                json.dumps(exported_json, ensure_ascii=False), encoding="utf-8"
-            )
-            # 3. Contract v1 binary Float32 path buffer + headers
-            f32_bytes, f32_headers = export_page_f32(opt_page)
-            (pdir / f"{idx}.f32").write_bytes(f32_bytes)
-            (pdir / f"{idx}.f32.headers.json").write_text(
-                json.dumps(f32_headers, ensure_ascii=False), encoding="utf-8"
-            )
-
-            summaries.append(
-                LayoutPageSummary(
-                    page_index=opt_page.page_index,
-                    width_mm=opt_page.width_mm,
-                    height_mm=opt_page.height_mm,
-                    bbox=opt_page.bbox,
-                    stats=opt_page.stats,
-                    fallback_glyphs=opt_page.fallback_glyphs,
-                    missing_glyphs=opt_page.missing_glyphs,
-                    applied_rule_label=opt_page.applied_rule_label,
-                    background_id=opt_page.background_id,
-                    background_opacity=opt_page.background_opacity,
-                    writer_id=opt_page.writer_id,
-                    placed_blocks=opt_page.placed_blocks,
-                ).model_dump()
-            )
+        summaries = self.page_exporter.export(pdir, layout_id, pages, config.optimize, active_profile)
 
         config_dict = config.model_dump(mode="json")
         (ldir / "meta.json").write_text(
@@ -289,7 +264,7 @@ class AppContext:
                     "layout_id": layout_id,
                     "doc_id": doc_id,
                     "writer_id": writer_id,
-                    "page_count": len(optimized_pages),
+                    "page_count": len(summaries),
                     "config": config_dict,
                     "pages": summaries,
                 },
@@ -305,14 +280,14 @@ class AppContext:
             writer_id=writer_id,
             cache_key=cache_key,
             config_dict=config_dict,
-            page_count=len(optimized_pages),
+            page_count=len(summaries),
             summary_pages=summaries,
         )
         return {
             "layout_id": layout_id,
             "doc_id": doc_id,
             "writer_id": writer_id,
-            "page_count": len(optimized_pages),
+            "page_count": len(summaries),
             "config": config_dict,
             "pages": summaries,
         }

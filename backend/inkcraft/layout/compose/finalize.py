@@ -189,13 +189,11 @@ def finalize_page(
         arr = np.asarray(st.pts, dtype=np.float64)
         if arr.ndim != 2 or len(arr) < 2:
             continue
-        if not np.all(np.isfinite(arr)):
+        if not np.isfinite(arr).all():
             continue
 
-        x_lo = float(np.min(arr[:, 0]))
-        y_lo = float(np.min(arr[:, 1]))
-        x_hi = float(np.max(arr[:, 0]))
-        y_hi = float(np.max(arr[:, 1]))
+        x_lo, y_lo = arr.min(axis=0).tolist()
+        x_hi, y_hi = arr.max(axis=0).tolist()
         min_x = min(min_x, x_lo)
         min_y = min(min_y, y_lo)
         max_x = max(max_x, x_hi)
@@ -204,9 +202,8 @@ def finalize_page(
         sx, sy = float(arr[0, 0]), float(arr[0, 1])
         travel_mm += math.hypot(sx - last_pt[0], sy - last_pt[1])
 
-        diffs = np.diff(arr, axis=0)
-        seg_lens = np.hypot(diffs[:, 0], diffs[:, 1])
-        draw_mm += float(np.sum(seg_lens))
+        diffs = arr[1:] - arr[:-1]
+        draw_mm += float(np.hypot(diffs[:, 0], diffs[:, 1]).sum())
         last_pt = (float(arr[-1, 0]), float(arr[-1, 1]))
 
         flat_pts = [round(v, 2) for v in arr.reshape(-1).tolist()]

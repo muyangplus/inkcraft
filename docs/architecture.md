@@ -14,7 +14,7 @@ DOCX / PDF / TXT / MD ──(docparse)──▶ DocIR ──(layout)──▶ �
 ```
 
 - 后端是单个 FastAPI 进程，默认监听 `127.0.0.1:8765`，同时提供前端页面、REST 接口（`/api/v1`）、WebSocket（`/ws/telemetry`）和 MCP（`/mcp`）。
-- 耗时操作不占用接口线程：排版在 4 个工作线程中执行；MinerU 在独立子进程中执行，同一时间只有一个；GRBL 收发使用专用线程。
+- 耗时操作不占用接口线程：排版在 4 个工作线程中执行，4 页及以上的文稿再由最多 4 个工作进程（CPU 核数减一）按页优化路径，进程不可用时退回单进程，结果相同；导入预览、公式识别、采集表生成等请求在单独的一个线程中依次执行，不会挡住急停；MinerU 在独立子进程中执行，同一时间只有一个；GRBL 收发使用专用线程。
 - 依赖方向为 `api → core / layout / gcode / grbl / machine → hwfont_sdk`，下层不导入 `inkcraft.api.app`。
 
 ## 2. 笔迹字库 `.hwfont`

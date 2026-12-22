@@ -247,36 +247,10 @@ async def list_backgrounds(
     }
 
 
-@router.post("/backgrounds", status_code=201, responses={201: {"model": BackgroundResponse}})
-async def upload_background(
-    request: Request,
-    file: UploadFile = File(...),
-    name: str = Form(default=""),
-    width_mm: float = Form(default=210.0),
-    height_mm: float = Form(default=297.0),
-    margin_top: float = Form(default=22.0),
-    margin_right: float = Form(default=20.0),
-    margin_bottom: float = Form(default=22.0),
-    margin_left: float = Form(default=20.0),
-) -> dict[str, Any]:
-    ctx: AppContext = request.app.state.ctx
-    raw = await file.read()
-    if not raw:
-        raise ApiError(400, "EMPTY_FILE", "上传的背景底稿文件为空")
-    if len(raw) > MAX_UPLOAD_BYTES:
-        raise ApiError(413, "FILE_TOO_LARGE", "上传的背景底稿文件超过 100MB 限制")
-
-    orig_name = Path(file.filename or "background.png").name
-    ext = Path(orig_name).suffix.lower()
-    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".pdf"}:
-        raise ApiError(400, "UNSUPPORTED_FORMAT", "背景底稿仅支持 PNG / JPG / WEBP / PDF 格式")
-
-    bg_id = f"bg_u_{uuid.uuid4().hex[:10]}"
-    out_png = _bg_dir(ctx) / f"{bg_id}.png"
-
-    eff_w = float(width_mm)
-    eff_h = float(height_mm)
-
+def _store_background(
+    raw: bytes, ext: str, out_png: Path, eff_w: float, eff_h: float
+) -> tuple[float, float]:
+    """Convert an upload to PNG and return the sheet size in mm derived from it."""
     if ext == ".pdf":
         try:
             import fitz
@@ -319,6 +293,40 @@ async def upload_background(
             im.save(out_png, format="PNG", optimize=True)
         except Exception as exc:
             raise ApiError(400, "IMAGE_DECODE_FAILED", f"背景底稿图片解码失败: {exc}") from exc
+    return eff_w, eff_h
+
+
+@router.post("/backgrounds", status_code=201, responses={201: {"model": BackgroundResponse}})
+async def upload_background(
+    request: Request,
+    file: UploadFile = File(...),
+    name: str = Form(default=""),
+    width_mm: float = Form(default=210.0),
+    height_mm: float = Form(default=297.0),
+    margin_top: float = Form(default=22.0),
+    margin_right: float = Form(default=20.0),
+    margin_bottom: float = Form(default=22.0),
+    margin_left: float = Form(default=20.0),
+) -> dict[str, Any]:
+    ctx: AppContext = request.app.state.ctx
+    raw = await file.read()
+    if not raw:
+        raise ApiError(400, "EMPTY_FILE", "上传的背景底稿文件为空")
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise ApiError(413, "FILE_TOO_LARGE", "上传的背景底稿文件超过 100MB 限制")
+
+    orig_name = Path(file.filename or "background.png").name
+    ext = Path(orig_name).suffix.lower()
+    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".pdf"}:
+        raise ApiError(400, "UNSUPPORTED_FORMAT", "背景底稿仅支持 PNG / JPG / WEBP / PDF 格式")
+
+    bg_id = f"bg_u_{uuid.uuid4().hex[:10]}"
+    out_png = _bg_dir(ctx) / f"{bg_id}.png"
+
+    eff_w = float(width_mm)
+    eff_h = float(height_mm)
+
+    eff_w, eff_h = await ctx.run_slow(_store_background, raw, ext, out_png, eff_w, eff_h)
 
     display_name = name.strip() or Path(orig_name).stem
     tpl = BackgroundTemplate(
@@ -354,7 +362,7 @@ async def get_background_image(background_id: str, request: Request) -> Response
         cache_dir.mkdir(parents=True, exist_ok=True)
         cached_png = cache_dir / f"{bg_id}.png"
         if not cached_png.is_file():
-            cached_png.write_bytes(_render_builtin_png(bg_id))
+            cached_png.write_bytes(await ctx.run_slow(_render_builtin_png, bg_id))
         return FileResponse(cached_png, media_type="image/png")
 
     bg_root = _bg_dir(ctx).resolve()
