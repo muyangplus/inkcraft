@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import logging
 from pathlib import Path
 import threading
+import time
 from typing import Any
 from urllib.parse import urlsplit
 import zipfile
@@ -34,13 +35,19 @@ from inkcraft.update.bundle import (
     version_key,
     write_json,
 )
+from inkcraft.update.changelog import read_changelog
 
 logger = logging.getLogger(__name__)
 
 API_ROOT = "https://api.github.com"
-FIRST_CHECK_DELAY_S = 15.0
+FIRST_CHECK_DELAY_S = 60.0
 WAKE_INTERVAL_S = 600.0
-CHECK_INTERVAL_S = 6 * 3600.0
+CHECK_INTERVAL_S = 24 * 3600.0
+RETRY_INTERVAL_S = 6 * 3600.0
+# Tried in this order after GitHub in "auto" mode
+MIRRORS = ("https://gh-proxy.com/", "https://gh-proxy.org/", "https://ghfast.top/")
+# A source this slow is given up for the next one
+SOURCE_TIMEOUT_S = 300.0
 MAX_PACKAGE_BYTES = 512 * 1024**2
 MAX_RELEASES_SHOWN = 10
 
@@ -55,8 +62,8 @@ def _now() -> datetime:
 
 def check_urls(settings: UpdateSettings) -> None:
     """Raise when the address that the chosen proxy mode needs is unusable."""
-    if settings.proxy_mode == "mirror":
-        _require_plain_url(settings.mirror_url, ("https",), "加速镜像地址")
+    if settings.proxy_mode in ("auto", "mirror"):
+        _require_plain_url(settings.mirror_url, ("https",), "加速代理地址")
     elif settings.proxy_mode == "proxy":
         _require_plain_url(settings.proxy_url, ("http", "https"), "HTTP 代理地址")
 
@@ -148,6 +155,7 @@ class UpdateService:
                 "latest_version": latest["version"] if latest else None,
                 "releases": list(self._releases),
                 "has_package": self._package is not None,
+                "package_size": self._package["size"] if self._package else None,
                 "ready_version": ready,
                 "waits_for_job": waiting,
                 "install_blocked": self._blocked,
@@ -173,6 +181,10 @@ class UpdateService:
                 setattr(self, f"_{name}", value)
         self._publish()
 
+    def changelog(self, since: str | None = None) -> list[dict[str, Any]]:
+        """Notes of the running version and earlier ones, from the shipped changelog."""
+        return read_changelog(self._root / "CHANGELOG.md", current=self.current_version, since=since)
+
     # ------------------------------------------------------------------
     # Background check
     # ------------------------------------------------------------------
@@ -186,15 +198,16 @@ class UpdateService:
 
     def _run(self) -> None:
         delay = FIRST_CHECK_DELAY_S
-        last_try: datetime | None = None
+        next_check = 0.0
         while not self._stop.wait(delay):
             delay = WAKE_INTERVAL_S
             if self._is_writing() or not self.settings.check_enabled:
                 continue
             try:
-                if last_try is None or (_now() - last_try).total_seconds() >= CHECK_INTERVAL_S:
-                    last_try = _now()
+                if time.monotonic() >= next_check:
+                    next_check = time.monotonic() + RETRY_INTERVAL_S
                     self.check()
+                    next_check = time.monotonic() + CHECK_INTERVAL_S
                 if self._wants_auto_download():
                     self.download()
             except DownloadPostponed:
@@ -251,6 +264,19 @@ class UpdateService:
             (self._folder / "pending.json").unlink(missing_ok=True)
             (self._folder / "pending.zip").unlink(missing_ok=True)
 
+    def _withdraw_pending(self, offered: set[str], package: dict[str, Any] | None) -> None:
+        """Drop a download whose release was taken back or got a different package."""
+        pending = self._pending()
+        if pending is None:
+            return
+        version = pending.get("version")
+        replaced = (
+            package is not None and package["version"] == version and package["sha256"] != pending.get("sha256")
+        )
+        if version not in offered or replaced:
+            logger.warning("Update %s was withdrawn; dropping the download", version)
+            self._discard_pending()
+
     def _set_install_mode(self, mode: str) -> None:
         pending = self._pending()
         if pending is not None:
@@ -261,13 +287,14 @@ class UpdateService:
         with self._exclusive():
             self._set(phase="checking", error=None)
             try:
-                releases, package = self._fetch_releases()
+                releases, package, offered = self._fetch_releases()
             except UpdateError as exc:
                 self._set(phase="idle", error=str(exc))
                 raise
             except Exception:
                 self._set(phase="idle", error="检查更新时出错，详见运行日志")
                 raise
+            self._withdraw_pending(offered, package)
             self._set(phase="idle", releases=releases, package=package, checked_at=_now())
 
     def download(self) -> None:
@@ -316,7 +343,8 @@ class UpdateService:
             headers={"User-Agent": "InkCraft-Updater"},
         )
 
-    def _fetch_releases(self) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    def _fetch_releases(self) -> tuple[list[dict[str, Any]], dict[str, Any] | None, set[str]]:
+        """Newer releases to show, the package of the newest, and every version still offered."""
         settings = self.settings
         try:
             with self._client() as client:
@@ -333,7 +361,7 @@ class UpdateService:
                 raw = response.json()
         except (httpx2.HTTPError, ValueError) as exc:
             logger.info("Could not read releases: %s", exc)
-            raise UpdateError("无法连接 GitHub 检查更新，请检查网络，或在代理源中填写 HTTP 代理") from exc
+            raise UpdateError("无法连接 GitHub 检查更新，请检查网络，或在下载线路中填写 HTTP 代理") from exc
 
         found = []
         for release in raw if isinstance(raw, list) else []:
@@ -357,19 +385,16 @@ class UpdateService:
             for _, version, is_pre, release in found[:MAX_RELEASES_SHOWN]
         ]
         package = _package_of(found[0][1], found[0][3]) if found else None
-        return releases, package
+        return releases, package, {version for _, version, _, _ in found}
 
     def _download(self, package: dict[str, Any]) -> None:
-        settings = self.settings
-        urls = [package["url"]]
-        if settings.proxy_mode == "mirror":
-            urls.insert(0, f"{settings.mirror_url.rstrip('/')}/{package['url']}")
+        urls = _download_urls(self.settings, package["url"])
         self._folder.mkdir(parents=True, exist_ok=True)
         part = self._folder / "download.part"
         try:
             for index, url in enumerate(urls):
                 try:
-                    self._fetch_package(url, package, part)
+                    self._fetch_package(url, package, part, is_last=index == len(urls) - 1)
                     break
                 except DownloadPostponed:
                     raise
@@ -378,7 +403,7 @@ class UpdateService:
                     if index == len(urls) - 1:
                         if isinstance(exc, UpdateError):
                             raise
-                        raise UpdateError("下载更新失败，请检查网络，或更换代理源") from exc
+                        raise UpdateError("下载更新失败，请检查网络，或更换下载线路") from exc
             try:
                 with zipfile.ZipFile(part) as zf:
                     manifest = read_package(zf)
@@ -400,13 +425,17 @@ class UpdateService:
         finally:
             part.unlink(missing_ok=True)
 
-    def _fetch_package(self, url: str, package: dict[str, Any], target: Path) -> None:
+    def _fetch_package(self, url: str, package: dict[str, Any], target: Path, *, is_last: bool) -> None:
         size, done, shown = package["size"], 0, 0.0
+        deadline = time.monotonic() + SOURCE_TIMEOUT_S
+        self._set(progress=0.0)
         with self._client() as client, client.stream("GET", url) as response, target.open("wb") as fh:
             response.raise_for_status()
             for chunk in response.iter_bytes(256 * 1024):
                 if self._stop.is_set() or self._is_writing():
                     raise DownloadPostponed("正在书写，更新稍后再下载")
+                if not is_last and time.monotonic() > deadline:
+                    raise UpdateError("下载太慢，已换用其他线路")
                 done += len(chunk)
                 if done > size:
                     break
@@ -416,6 +445,17 @@ class UpdateService:
                     self._set(progress=round(shown, 2))
         if done != size or file_sha256(target) != package["sha256"]:
             raise UpdateError("下载的更新包与 GitHub 公布的校验值不一致，已丢弃")
+
+
+def _download_urls(settings: UpdateSettings, url: str) -> list[str]:
+    """Addresses to try in turn. A mirror takes the GitHub address appended to its own."""
+    if settings.proxy_mode in ("direct", "proxy"):
+        return [url]
+    mirrors = [settings.mirror_url]
+    if settings.proxy_mode == "auto":
+        mirrors += [mirror for mirror in MIRRORS if mirror != settings.mirror_url]
+    through_mirrors = [f"{mirror.rstrip('/')}/{url}" for mirror in mirrors]
+    return through_mirrors if settings.proxy_mode == "mirror" else [url, *through_mirrors]
 
 
 def _package_of(version: str, release: dict[str, Any]) -> dict[str, Any] | None:

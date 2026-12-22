@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import { restClient } from '../api/restClient';
-import type { UpdateSettings, UpdateStatus } from '../api/types';
+import type { ReleaseNotesEntry, UpdateSettings, UpdateStatus } from '../api/types';
+import { useMachineStore } from './useMachineStore';
 import { useViewportStore } from './useViewportStore';
 
+const LAST_VERSION_KEY = 'inkcraft.update.lastVersion';
 const DISMISSED_KEY = 'inkcraft.update.dismissed';
 
 interface UpdateStoreState {
@@ -10,6 +12,8 @@ interface UpdateStoreState {
   /** The server is restarting to install the update this page asked for. */
   installing: boolean;
   dismissedVersion: string | null;
+  /** Notes of versions already installed, shown by the update window instead of the offer. */
+  installedNotes: { from: string | null; releases: ReleaseNotesEntry[] } | null;
 
   applyStatus: (status: UpdateStatus) => void;
   sync: () => Promise<void>;
@@ -18,6 +22,10 @@ interface UpdateStoreState {
   download: () => Promise<void>;
   install: () => Promise<void>;
   dismiss: (version: string) => void;
+  openOffer: () => void;
+  openInstalledNotes: () => Promise<void>;
+  /** After an update, show once what changed since the version this browser saw last. */
+  announceInstalled: () => Promise<void>;
 }
 
 const toast = (message: string, tone: 'info' | 'success' | 'warn' | 'error') =>
@@ -28,6 +36,7 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
   status: null,
   installing: false,
   dismissedVersion: localStorage.getItem(DISMISSED_KEY),
+  installedNotes: null,
 
   applyStatus: (status) => set({ status }),
 
@@ -64,7 +73,8 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
     try {
       const status = await restClient.checkUpdates();
       set({ status });
-      if (!status.latest_version) toast('没有可用的新版本', 'success');
+      if (status.latest_version) get().openOffer();
+      else toast('没有可用的新版本', 'success');
     } catch (err) {
       toast(messageOf(err), 'error');
     }
@@ -91,5 +101,45 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
   dismiss: (version) => {
     localStorage.setItem(DISMISSED_KEY, version);
     set({ dismissedVersion: version });
+  },
+
+  openOffer: () => {
+    set({ installedNotes: null });
+    useViewportStore.getState().openModal('update');
+  },
+
+  openInstalledNotes: async () => {
+    try {
+      const { releases } = await restClient.getChangelog();
+      set({ installedNotes: { from: null, releases: releases.slice(0, 1) } });
+      useViewportStore.getState().openModal('update');
+    } catch (err) {
+      toast(messageOf(err), 'error');
+    }
+  },
+
+  announceInstalled: async () => {
+    const { status } = get();
+    if (!status) return;
+    const from = localStorage.getItem(LAST_VERSION_KEY);
+    const current = status.current_version;
+    localStorage.setItem(LAST_VERSION_KEY, current);
+    if (!from || from === current) return;
+    try {
+      const { releases } = await restClient.getChangelog(from);
+      if (releases.length === 0) return; // an older version was installed
+      const canShow =
+        status.settings.show_notes &&
+        useViewportStore.getState().activeModal === null &&
+        useMachineStore.getState().activeJobId === null;
+      if (!canShow) {
+        toast(`已更新到 ${current}`, 'success');
+        return;
+      }
+      set({ installedNotes: { from, releases } });
+      useViewportStore.getState().openModal('update');
+    } catch {
+      // Only a courtesy; the notes stay available in the settings.
+    }
   },
 }));

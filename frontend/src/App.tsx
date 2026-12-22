@@ -20,6 +20,7 @@ import {
   GlyphInspectorModal,
   MachineProfileModal,
   QuickTextModal,
+  UpdateModal,
   prefetchLazyPanels,
 } from './components/lazyPanels';
 import { VectorCanvasStage } from './components/stage/VectorCanvasStage';
@@ -123,6 +124,7 @@ export const App: React.FC = () => {
       await useMachineStore.getState().syncJob();
       await useHandoffStore.getState().syncHandoff();
       await useUpdateStore.getState().sync();
+      await useUpdateStore.getState().announceInstalled();
       prefetchLazyPanels();
     })();
 
@@ -169,6 +171,7 @@ export const App: React.FC = () => {
 
       {/* Modals & Safety Overlays */}
       <AboutSettingsModal />
+      <UpdateModal />
       <DocumentImportModal />
       <GlyphInspectorModal />
       <FontBuilderModal />

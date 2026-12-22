@@ -3738,6 +3738,60 @@
         }
       }
     },
+    "/api/v1/updates/changelog": {
+      "get": {
+        "tags": [
+          "updates"
+        ],
+        "summary": "Get Changelog",
+        "description": "What changed up to the running version; with ``since``, only after that version.",
+        "operationId": "get_changelog_api_v1_updates_changelog_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Changelog Api V1 Updates Changelog Get",
+                  "$ref": "#/components/schemas/ChangelogResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/updates/settings": {
       "put": {
         "tags": [
@@ -4454,6 +4508,27 @@
           "t"
         ],
         "title": "BreakInline"
+      },
+      "ChangelogResponse": {
+        "properties": {
+          "current_version": {
+            "type": "string",
+            "title": "Current Version"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseNotes"
+            },
+            "type": "array",
+            "title": "Releases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_version",
+          "releases"
+        ],
+        "title": "ChangelogResponse"
       },
       "ChartConfig-Input": {
         "properties": {
@@ -10403,6 +10478,41 @@
         "title": "RecoverableJob",
         "description": "An interrupted job that can be continued from its breakpoint. Indices are 0-based."
       },
+      "ReleaseNotes": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "prerelease": {
+            "type": "boolean",
+            "title": "Prerelease"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "published_at",
+          "prerelease",
+          "notes"
+        ],
+        "title": "ReleaseNotes"
+      },
       "RenameDocumentRequest": {
         "properties": {
           "filename": {
@@ -11403,10 +11513,6 @@
             "type": "string",
             "title": "Version"
           },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
           "published_at": {
             "anyOf": [
               {
@@ -11418,10 +11524,6 @@
             ],
             "title": "Published At"
           },
-          "url": {
-            "type": "string",
-            "title": "Url"
-          },
           "prerelease": {
             "type": "boolean",
             "title": "Prerelease"
@@ -11429,16 +11531,24 @@
           "notes": {
             "type": "string",
             "title": "Notes"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
           }
         },
         "type": "object",
         "required": [
           "version",
-          "title",
           "published_at",
-          "url",
           "prerelease",
-          "notes"
+          "notes",
+          "title",
+          "url"
         ],
         "title": "UpdateRelease"
       },
@@ -11511,12 +11621,13 @@
           "proxy_mode": {
             "type": "string",
             "enum": [
+              "auto",
               "direct",
               "mirror",
               "proxy"
             ],
             "title": "Proxy Mode",
-            "default": "direct"
+            "default": "auto"
           },
           "mirror_url": {
             "type": "string",
@@ -11529,6 +11640,11 @@
             "maxLength": 200,
             "title": "Proxy Url",
             "default": ""
+          },
+          "show_notes": {
+            "type": "boolean",
+            "title": "Show Notes",
+            "default": true
           }
         },
         "type": "object",
@@ -11562,12 +11678,13 @@
           "proxy_mode": {
             "type": "string",
             "enum": [
+              "auto",
               "direct",
               "mirror",
               "proxy"
             ],
             "title": "Proxy Mode",
-            "default": "direct"
+            "default": "auto"
           },
           "mirror_url": {
             "type": "string",
@@ -11580,6 +11697,11 @@
             "maxLength": 200,
             "title": "Proxy Url",
             "default": ""
+          },
+          "show_notes": {
+            "type": "boolean",
+            "title": "Show Notes",
+            "default": true
           }
         },
         "type": "object",
@@ -11590,7 +11712,8 @@
           "include_prerelease",
           "proxy_mode",
           "mirror_url",
-          "proxy_url"
+          "proxy_url",
+          "show_notes"
         ],
         "title": "UpdateSettings",
         "description": "Where new versions come from and what happens when there is one."
@@ -11661,6 +11784,17 @@
             "type": "boolean",
             "title": "Has Package"
           },
+          "package_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package Size"
+          },
           "ready_version": {
             "anyOf": [
               {
@@ -11713,6 +11847,7 @@
           "latest_version",
           "releases",
           "has_package",
+          "package_size",
           "ready_version",
           "waits_for_job",
           "install_blocked",

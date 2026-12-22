@@ -60,5 +60,5 @@ export const ReleaseNotes: React.FC<{ markdown: string }> = ({ markdown }) => {
   }
   flushItems();
 
-  return <div className="release-notes">{blocks.length > 0 ? blocks : <p>这个版本没有填写更新内容。</p>}</div>;
+  return <div className="release-notes">{blocks}</div>;
 };

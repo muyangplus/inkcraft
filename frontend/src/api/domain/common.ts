@@ -26,5 +26,6 @@ export type HealthResponse = Schemas['HealthResponse'];
 export type UpdateStatus = Schemas['UpdateStatusResponse'];
 export type UpdateSettings = UpdateStatus['settings'];
 export type UpdateRelease = UpdateStatus['releases'][number];
+export type ReleaseNotesEntry = Schemas['ReleaseNotes'];
 export type TaskStatus = Schemas['TaskStatus'];
 export type ApiErrorEnvelope = Schemas['ApiErrorEnvelope'];

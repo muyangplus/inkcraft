@@ -2,7 +2,6 @@ import React from 'react';
 import { Download } from 'lucide-react';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useUpdateStore } from '../../stores/useUpdateStore';
-import { useViewportStore } from '../../stores/useViewportStore';
 
 /** Tells about a new version once. Hidden while writing, so it never moves the controls then. */
 export const UpdateBanner: React.FC = () => {
@@ -10,7 +9,7 @@ export const UpdateBanner: React.FC = () => {
   const installing = useUpdateStore((s) => s.installing);
   const dismissedVersion = useUpdateStore((s) => s.dismissedVersion);
   const dismiss = useUpdateStore((s) => s.dismiss);
-  const openModal = useViewportStore((s) => s.openModal);
+  const openOffer = useUpdateStore((s) => s.openOffer);
   const jobActive = useMachineStore((s) => s.activeJobId !== null);
 
   if (installing) {
@@ -41,11 +40,11 @@ export const UpdateBanner: React.FC = () => {
         </span>
       </div>
       <div className="row-gap">
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => openModal('about')}>
+        <button type="button" className="btn btn-sm btn-primary" onClick={openOffer}>
           查看更新内容
         </button>
         <button type="button" className="btn btn-sm" onClick={() => dismiss(version)}>
-          知道了
+          此版本不再提醒
         </button>
       </div>
     </div>
