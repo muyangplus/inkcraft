@@ -167,6 +167,7 @@ export interface MachineStoreState {
   jog: (dx: number, dy: number) => Promise<void>;
   cancelJog: () => Promise<void>;
   zeroXY: () => Promise<void>;
+  zeroZ: () => Promise<void>;
   gotoZero: () => Promise<void>;
   moveTo: (x: number, y: number, feed?: number, space?: 'machine' | 'page') => Promise<void>;
   moveToStart: (layoutId: string, pageIndex: number) => Promise<void>;
@@ -547,6 +548,17 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       useViewportStore
         .getState()
         .pushToast(`归零失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+    }
+  },
+
+  zeroZ: async () => {
+    try {
+      await restClient.zeroMachine(['Z']);
+      useViewportStore.getState().pushToast('已把当前笔尖高度设为 Z 0 点', 'success');
+    } catch (err) {
+      useViewportStore
+        .getState()
+        .pushToast(`设 Z 0 点失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
     }
   },
 
