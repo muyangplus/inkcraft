@@ -235,7 +235,7 @@ export class VectorStageEngine {
 
     this.pulseHighlight = {
       bboxMm,
-      color: opts?.color ?? '#2A55D9',
+      color: opts?.color,
       untilMs: performance.now() + 1250,
     };
 
@@ -891,7 +891,7 @@ export class VectorStageEngine {
     const ph = this.getPageHeightMm();
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    renderMatBackgroundLayer(ctx, w, h, this.panX, this.panY, s, scene.theme);
+    renderMatBackgroundLayer(ctx, w, h, this.panX, this.panY, s, scene.colors);
 
     ctx.save();
     ctx.translate(this.panX, this.panY);
@@ -942,6 +942,7 @@ export class VectorStageEngine {
         scene.selectedObjectId,
         this.hoveredObjectId,
         this.imageDrag,
+        scene.colors,
         s,
       );
     }
@@ -951,7 +952,7 @@ export class VectorStageEngine {
     }
 
     if (this.pulseHighlight) {
-      const keepAnim = renderPulseHighlightLayer(ctx, this.pulseHighlight, s);
+      const keepAnim = renderPulseHighlightLayer(ctx, this.pulseHighlight, scene.colors, s);
       if (keepAnim) {
         this.scheduleRender();
       } else {
@@ -966,6 +967,7 @@ export class VectorStageEngine {
         scene.selectedBlockId,
         this.hoveredBlockId,
         this.dragBlock,
+        scene.colors,
         s,
       );
     }
@@ -977,15 +979,16 @@ export class VectorStageEngine {
         scene.selectedRegionId,
         this.hoveredRegionId,
         this.regionDrag,
+        scene.colors,
         s,
       );
     }
 
     if (this.drawDraft) {
-      renderDrawDraftLayer(ctx, this.drawDraft, s);
+      renderDrawDraftLayer(ctx, this.drawDraft, scene.colors, s);
     }
 
-    renderPenCrosshairLayer(ctx, scene.machineState, telemetryBus.latestStatus, simPenXY, s);
+    renderPenCrosshairLayer(ctx, scene.machineState, telemetryBus.latestStatus, simPenXY, scene.colors, s);
 
     ctx.restore();
 
@@ -996,7 +999,7 @@ export class VectorStageEngine {
       offsetX: this.panX,
       offsetY: this.panY,
       cursorMm: this.cursorMm,
-      theme: scene.theme,
+      colors: scene.colors,
     });
   }
 }

@@ -6,7 +6,7 @@ import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 function neatnessDescriptor(n: number): { label: string; color: string } {
   if (n >= 0.85) return { label: '一笔一画 · 工整规范', color: 'var(--accent-primary)' };
   if (n >= 0.65) return { label: '自然清晰 · 常规手写', color: 'var(--state-ready)' };
-  if (n >= 0.4) return { label: '流畅行楷 · 轻度连笔', color: 'var(--overlay-selected)' };
+  if (n >= 0.4) return { label: '流畅行楷 · 轻度连笔', color: 'var(--text-secondary)' };
   if (n >= 0.2) return { label: '飘逸行书 · 牵丝连笔', color: 'var(--state-warn)' };
   return { label: '速记潦草 · 放逸连写', color: 'var(--state-danger)' };
 }

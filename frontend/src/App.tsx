@@ -39,8 +39,6 @@ export const App: React.FC = () => {
   const workspaceView = useViewportStore((s) => s.workspaceView);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', useViewportStore.getState().theme);
-
     let wasConnectedOnce = false;
     let recomposeAfterJob = false;
     const unsubscribeMachine = useMachineStore.subscribe((s) => {

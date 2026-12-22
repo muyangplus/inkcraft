@@ -9,6 +9,7 @@ import type {
   RuledConfig,
   WritingRegion,
 } from '../api/types';
+import type { StageColors } from '../theme/palette';
 import type { DecodedPagePaths } from './f32PathDecoder';
 
 export interface StageEngineOptions {
@@ -39,6 +40,7 @@ export interface StageEngineOptions {
 
 export interface StageSceneSnapshot {
   theme: 'dark' | 'light';
+  colors: StageColors;
   paths: DecodedPagePaths | null;
   config: LayoutConfig;
   profile: MachineProfile;
@@ -132,6 +134,7 @@ export interface PlacedImageDragState {
 
 export interface PulseHighlightState {
   bboxMm: [number, number, number, number];
-  color: string;
+  /** Defaults to the accent colour. */
+  color?: string;
   untilMs: number;
 }

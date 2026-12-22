@@ -39,6 +39,7 @@ export const VectorCanvasStage: React.FC = () => {
   const [hoverCursor, setHoverCursor] = useState<string>('grab');
 
   const theme = useViewportStore((s) => s.theme);
+  const colors = useViewportStore((s) => s.stageColors);
   const zoom = useViewportStore((s) => s.zoom);
   const lastSyncedZoomRef = useRef<number>(zoom);
   const fitNonce = useViewportStore((s) => s.fitNonce);
@@ -286,6 +287,7 @@ export const VectorCanvasStage: React.FC = () => {
 
     engine.updateScene({
       theme,
+      colors,
       paths: activePagePaths,
       config,
       profile,
@@ -318,6 +320,7 @@ export const VectorCanvasStage: React.FC = () => {
     });
   }, [
     theme,
+    colors,
     activePagePaths,
     config,
     backgrounds,
