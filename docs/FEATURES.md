@@ -41,6 +41,9 @@
 版式预设：`GET /layout/presets`（代码内置 + 可选的 `config/presets/*.json` + 用户的 `data/presets/*.json`），
 `PUT/DELETE /layout/presets/{id}` 维护用户预设。
 
+书写历史：`GET /jobs` 按时间倒序列出全部作业，`GET /jobs/{id}/rewrite` 返回重写所需的排版、文稿与页码，并在原文稿、
+字库或排版数据缺失时说明原因；两者都只读，不会启动书写。
+
 ## 3. 坐标约定
 
 * **纸面坐标**：毫米，原点在纸张左上角，x 向右、y 向下。排版、预览、外框、换笔位等全部使用纸面坐标。

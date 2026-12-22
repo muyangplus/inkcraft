@@ -27,6 +27,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     note: '所有视图下都有效',
     items: [
       { keys: [['Alt', '1'], ['Alt', '2'], ['Alt', '3']], label: '画布 / 分屏 / 文稿' },
+      { keys: [['Alt', '4']], label: '打开或关闭书写历史' },
       { keys: [['?']], label: '打开或关闭本说明' },
       { keys: [['Esc']], label: '写字机静止时：关闭弹窗、取消当前工具' },
     ],
