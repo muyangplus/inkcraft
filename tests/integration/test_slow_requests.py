@@ -104,3 +104,53 @@ def test_formula_recognition_keeps_edits_made_meanwhile(
     blocks = {b.block_id: b for b in ctx.load_docir(doc_id).blocks}
     assert blocks[formula].latex == "x^2"
     assert blocks[other].alt_text == "新内容"
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("GET", "", None),
+        ("GET", "/blocks", None),
+        ("GET", "/markdown", None),
+        ("PUT", "/markdown", {"markdown": "新"}),
+        ("PUT", "/blocks", {"blocks": []}),
+        ("PATCH", "", {"filename": "新名称"}),
+        ("POST", "/blocks/apply-image-style", {"image_render_mode": "outline"}),
+    ],
+)
+def test_estop_is_served_while_a_long_document_is_processed(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, method: str, path: str, body: object
+) -> None:
+    url = f"/api/v1/documents/{client.post('/api/v1/documents/text', json={'title': 't', 'text': '正文'}).json()['doc_id']}{path}"
+    ctx = client.app.state.ctx  # type: ignore[attr-defined]
+    load, gate = ctx.load_docir, _Gate(None)
+    monkeypatch.setattr(ctx, "load_docir", lambda doc_id: (gate(), load(doc_id))[1])
+    results = []
+    request = threading.Thread(target=lambda: results.append(client.request(method, url, json=body)))
+    request.start()
+    assert gate.running.wait(20)
+    assert client.post("/api/v1/machine/estop").status_code == 200
+    assert not results
+    gate.release.set()
+    request.join(20)
+    assert results[0].status_code == 200, results[0].text
+
+
+def test_edits_that_arrive_together_are_all_kept(client: TestClient) -> None:
+    text = "\n\n".join(f"第 {i} 段" for i in range(12))
+    doc_id = client.post("/api/v1/documents/text", json={"title": "t", "text": text}).json()["doc_id"]
+    ctx = client.app.state.ctx  # type: ignore[attr-defined]
+    ids = [b.block_id for b in ctx.load_docir(doc_id).blocks]
+    edits = [
+        threading.Thread(
+            target=client.patch,
+            args=(f"/api/v1/documents/{doc_id}/blocks/{block_id}",),
+            kwargs={"json": {"alt_text": block_id}},
+        )
+        for block_id in ids
+    ]
+    for t in edits:
+        t.start()
+    for t in edits:
+        t.join(20)
+    assert [b.alt_text for b in ctx.load_docir(doc_id).blocks] == ids

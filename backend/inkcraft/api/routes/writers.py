@@ -147,7 +147,7 @@ async def get_writer_coverage(
 
     counts: Counter[str] = Counter()
     if doc_id:
-        doc = ctx.load_docir(doc_id)
+        doc = await ctx.run_document(ctx.load_docir, doc_id)
         if doc is None:
             raise ApiError(404, "DOCUMENT_NOT_FOUND", f"文档不存在: {doc_id}")
         for blk in doc.blocks:

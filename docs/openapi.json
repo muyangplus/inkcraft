@@ -1846,9 +1846,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Re Recognize Formula Block Api V1 Documents  Doc Id  Blocks  Block Id  Recognize Formula Post",
                   "$ref": "#/components/schemas/DocumentBlockEditResponse"
                 }
               }

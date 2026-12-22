@@ -313,7 +313,7 @@ async def get_layout_defaults(
     ctx: AppContext = request.app.state.ctx
     cfg = LayoutConfig()
     if doc_id:
-        doc = ctx.load_docir(doc_id)
+        doc = await ctx.run_document(ctx.load_docir, doc_id)
         if doc is not None and doc.pages:
             p0 = doc.pages[0]
             if 20.0 <= p0.width_mm <= 1000.0 and 20.0 <= p0.height_mm <= 1000.0:
@@ -360,7 +360,7 @@ async def create_layout(
             blocks=[],
         )
     else:
-        doc = ctx.load_docir(body.doc_id)
+        doc = await ctx.run_document(ctx.load_docir, body.doc_id)
         if doc is None:
             raise ApiError(404, "DOCUMENT_NOT_FOUND", f"文档不存在或尚未解析完成: {body.doc_id}")
 

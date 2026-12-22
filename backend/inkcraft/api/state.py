@@ -96,6 +96,9 @@ class AppContext:
         # event loop they would hold up everything else, the E-Stop request included. A single
         # thread because PyMuPDF is not thread-safe.
         self._slow_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slow-request")
+        # Reading and changing documents. Apart from the slow requests, so that editing goes on while
+        # a formula is recognized; a single thread, so that two edits never overwrite each other.
+        self._document_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="document")
         self.page_exporter = PageExporter()
         self.updates = UpdateService(
             root_dir=settings.ROOT_DIR,
@@ -123,6 +126,10 @@ class AppContext:
             self._slow_pool, partial(fn, *args, **kwargs)
         )
 
+    async def run_document(self, fn: Callable[..., T], *args: Any) -> T:
+        """Read or change a document without holding up the event loop, in the order of arrival."""
+        return await asyncio.get_running_loop().run_in_executor(self._document_pool, fn, *args)
+
     def set_handoff(self, handoff: dict[str, Any] | None) -> None:
         self.handoff = handoff
         self.event_bus.publish("layout.handoff", {"handoff": handoff})
@@ -146,6 +153,7 @@ class AppContext:
             pass
         self._estop_pool.shutdown(wait=False)
         self._slow_pool.shutdown(wait=False, cancel_futures=True)
+        self._document_pool.shutdown()  # an edit that was accepted is still written
         try:
             self.tasks.shutdown()
         except Exception:
