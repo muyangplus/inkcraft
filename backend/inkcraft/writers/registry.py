@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 import shutil
 import threading
@@ -150,13 +151,13 @@ class WriterRegistry:
         dest = self.fonts_dir / safe_name
         with self._lock:
             replaced = self._files_of(wid)
-            # Close existing reader if overwriting same writer_id or filename
+            # Release the file if overwriting same writer_id or filename; a layout may still be using it
             if wid in self._readers:
                 old = self._readers.pop(wid)
-                old.close()
+                old.detach()
             for k, r in list(self._readers.items()):
                 if r.path == dest.resolve():
-                    r.close()
+                    r.detach()
                     del self._readers[k]
 
             shutil.copy2(temp_path, dest)
@@ -169,6 +170,32 @@ class WriterRegistry:
             if self._active_writer_id is None:
                 self._active_writer_id = reader.meta.writer_id
             return reader.meta
+
+    def replace_file(self, writer_id: str, new_file: Path) -> HwFontMeta:
+        """Swap the loaded file of ``writer_id`` for a new version of the same writer.
+
+        ``new_file`` is copied next to the old one first, so the swap is a single rename: a crash leaves
+        either version whole. Layouts being composed keep reading the old version from memory.
+        """
+        with HwFontReader(new_file) as probe:
+            report = probe.verify()
+            if not report.ok or probe.meta.writer_id != writer_id:
+                raise ValueError(f"字库校验未通过，未替换：{'; '.join(report.errors) or '书写者不一致'}")
+        with self._lock:
+            old = self._readers.get(writer_id)
+            if old is None:
+                raise KeyError(f"Writer not found: {writer_id}")
+            # Not *.hwfont: the folder watcher must not load the unfinished copy
+            staged = old.path.with_name(f"{old.path.name}.new")
+            try:
+                shutil.copyfile(new_file, staged)
+                old.detach()  # Windows cannot replace a file that is open
+                os.replace(staged, old.path)
+            finally:
+                staged.unlink(missing_ok=True)
+                # Also after a failed swap: load whichever version is in place
+                self._readers[writer_id] = HwFontReader(old.path)
+            return self._readers[writer_id].meta
 
     def delete(self, writer_id: str, *, protected_ids: set[str] | None = None) -> bool:
         with self._lock:
