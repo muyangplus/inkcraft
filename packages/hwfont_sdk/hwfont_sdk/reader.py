@@ -147,6 +147,13 @@ class HwFontReader:
     def variants(self, ch: str) -> list[GlyphVariant]:
         return list(self._variants_cached(ch))
 
+    def variant_by_id(self, variant_id: int) -> GlyphVariant | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT char FROM glyphs JOIN variants USING (glyph_id) WHERE variant_id = ?", (variant_id,)
+            ).fetchone()
+        return next((v for v in self.variants(row[0]) if v.variant_id == variant_id), None) if row else None
+
     def verify(self) -> VerifyReport:
         with self._lock:
             return verify_database(self._conn)

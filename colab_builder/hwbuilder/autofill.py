@@ -19,6 +19,7 @@ from hwbuilder.local_runner import variation_strength
 from hwbuilder.model_sdt import LocalStyleTransferAugmentor
 from hwbuilder.qc_export import OCR_MISS, OcrHook, QCConfig, VariantCandidate, qc_char_variants
 from hwbuilder.skel_tps import sample_polyline_fixed
+from hwbuilder.priors import parse_makemeahanzi_line
 from hwbuilder.skeleton_align import load_builtin_priors, load_makemeahanzi_priors
 from hwbuilder.style_model import MIN_TRAINING_GLYPHS, StyleTrainingReport, WriterStyleModel
 from hwbuilder.supplement import _MIN_DIVERSITY_U, _VECTORIZED_SPAN_U, Strokes, _failure
@@ -79,6 +80,16 @@ def load_templates(stroke_file: str | Path | None) -> dict[str, Strokes]:
     if stroke_file is not None and Path(stroke_file).is_file():
         priors.update(load_makemeahanzi_priors(stroke_file))
     return priors
+
+
+def find_template(ch: str, stroke_file: str | Path | None) -> Strokes | None:
+    """Standard strokes of one character, without parsing the whole file."""
+    if stroke_file is not None and Path(stroke_file).is_file():
+        with Path(stroke_file).open(encoding="utf-8") as fh:
+            line = next((line for line in fh if line.startswith(f'{{"character":"{ch}"')), None)
+        if line is not None and (parsed := parse_makemeahanzi_line(line)) is not None:
+            return parsed[1]
+    return load_builtin_priors().get(ch)
 
 
 def _is_hanzi(ch: str) -> bool:

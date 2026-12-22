@@ -32,7 +32,7 @@ from inkcraft.api.responses import (
 )
 from inkcraft.api.routes.font_builder import _ensure_hwbuilder_importable, _sanitize_id, _slugify_filename
 from inkcraft.api.state import ApiError, AppContext
-from inkcraft.writers.supplement import is_demo_writer, needs_writing
+from inkcraft.writers.supplement import EditsWouldBeLost, is_demo_writer, needs_writing
 
 router = APIRouter()
 
@@ -274,7 +274,7 @@ def merge_into_font(
     source_writer_id: str,
     work_dir: Path,
     char_variants: Mapping[str, Sequence[Any]],
-    kind: Literal["scan", "autofill"] = "scan",
+    kind: Literal["scan", "autofill", "copy"] = "scan",
     sheet_id: str | None = None,
 ) -> tuple[HwFontMeta, dict[str, Any]]:
     """Merge new characters, install the result and tell the workbench.
@@ -317,13 +317,21 @@ def merge_into_font(
 @router.post(
     "/font-supplements/merges/{merge_id}/restore", responses={200: {"model": RestoreSupplementResponse}}
 )
-async def restore_before_supplement(merge_id: str, request: Request) -> dict[str, Any]:
+async def restore_before_supplement(
+    merge_id: str,
+    request: Request,
+    discard_edits: bool = Query(default=False, description="有微调会随之丢失时，仍然恢复"),
+) -> dict[str, Any]:
     """Put back the font as it was before a supplement. Only the latest one can be undone, step by step."""
     ctx: AppContext = request.app.state.ctx
     if not ctx.supplements.busy.acquire(blocking=False):
         raise _busy_error()
     try:
-        merge = await ctx.run_slow(ctx.supplements.restore, merge_id)
+        merge = await ctx.run_slow(ctx.supplements.restore, merge_id, discard_edits=discard_edits)
+    except EditsWouldBeLost as exc:
+        raise ApiError(
+            409, "EDITS_WOULD_BE_LOST", f"这些字的微调会随恢复一起丢失：{'、'.join(exc.chars)}", {"chars": exc.chars}
+        ) from exc
     except KeyError as exc:
         raise ApiError(409, "NOT_RESTORABLE", "字库在这次补写之后又有改动，或备份已清理，不能恢复") from exc
     except PermissionError as exc:

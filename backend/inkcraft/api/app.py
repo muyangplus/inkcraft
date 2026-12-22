@@ -27,6 +27,7 @@ from inkcraft.api.routes import (
     font_autofill,
     font_builder,
     font_supplement,
+    glyph_editor,
     glyphs,
     handoff,
     health,
@@ -202,6 +203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tasks.router, prefix=api_prefix, tags=["tasks"])
     app.include_router(writers.router, prefix=api_prefix, tags=["writers"])
     app.include_router(glyphs.router, prefix=api_prefix, tags=["writers"])
+    app.include_router(glyph_editor.router, prefix=api_prefix, tags=["writers"])
     app.include_router(font_builder.router, prefix=api_prefix, tags=["font-builder"])
     app.include_router(font_supplement.router, prefix=api_prefix, tags=["font-supplement"])
     app.include_router(font_autofill.router, prefix=api_prefix, tags=["font-autofill"])

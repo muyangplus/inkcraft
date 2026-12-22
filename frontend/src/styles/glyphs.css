@@ -144,3 +144,258 @@
   gap: 8px;
   font-size: 12px;
 }
+
+/* ---- Editing one variant ---- */
+.autofill-glyph.is-current {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.modal-box.glyph-editor {
+  width: 980px;
+  outline: none;
+}
+
+.glyph-editor-variants {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.glyph-editor-variants .autofill-glyph {
+  flex-shrink: 0;
+}
+
+.glyph-editor-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+}
+
+.glyph-editor-left,
+.glyph-editor-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.glyph-editor-bar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.glyph-editor-canvas {
+  width: 100%;
+  max-width: calc(100vh - 375px);
+  min-width: 260px;
+  margin: 0 auto;
+  background: var(--paper-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-m);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.glyph-editor-canvas.is-draw {
+  cursor: crosshair;
+}
+
+.glyph-editor-canvas path,
+.glyph-editor-canvas .ge-box {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ge-box,
+.ge-guide {
+  stroke: #94a3b8;
+  stroke-width: 2;
+  opacity: 0.45;
+}
+
+.ge-guide {
+  stroke-dasharray: 10 14;
+}
+
+.ge-template {
+  stroke: #64748b;
+  stroke-width: 34;
+  opacity: 0.22;
+}
+
+.ge-under {
+  stroke: #64748b;
+  stroke-width: 9;
+  opacity: 0.45;
+}
+
+.ge-stroke {
+  stroke: #1b365d;
+  stroke-width: 13;
+}
+
+.ge-stroke.is-chosen {
+  stroke: var(--accent-on-paper);
+  stroke-width: 19;
+}
+
+.ge-order circle,
+.glyph-editor-canvas .ge-order path {
+  fill: #1b365d;
+}
+
+.ge-order.is-chosen circle,
+.glyph-editor-canvas .ge-order.is-chosen path {
+  fill: var(--accent-on-paper);
+}
+
+.ge-order text {
+  font-size: 25px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #fff;
+}
+
+.ge-point {
+  fill: #fff;
+  stroke: var(--accent-on-paper);
+  stroke-width: 5;
+}
+
+.ge-point.is-chosen {
+  fill: var(--accent-on-paper);
+}
+
+.ge-handles rect,
+.ge-handles circle {
+  fill: #fff;
+  stroke: var(--accent-on-paper);
+  stroke-width: 4;
+  cursor: pointer;
+}
+
+.ge-handles .ge-frame {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 12 8;
+  pointer-events: none;
+}
+
+.glyph-editor-tools,
+.glyph-editor-shows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 12px;
+}
+
+.glyph-editor-tools {
+  gap: 5px;
+}
+
+.glyph-editor-reach {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.glyph-editor-reach input {
+  flex: 1;
+  min-width: 0;
+}
+
+.glyph-editor-strokes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 190px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.glyph-editor-strokes li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+}
+
+.glyph-editor-strokes li.is-chosen {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.ge-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-primary);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.glyph-editor-sample {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.glyph-editor-sample svg {
+  flex-shrink: 0;
+  max-width: 45%;
+  background: var(--paper-surface);
+  border-radius: var(--radius-s);
+}
+
+.glyph-editor-sample path {
+  fill: none;
+  stroke: #1b365d;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph-editor-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 18px;
+  font-size: 12px;
+  border-top: 1px solid var(--border-default);
+}
+
+@media (max-width: 860px) {
+  .glyph-editor-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .glyph-editor-canvas {
+    max-width: 100%;
+  }
+}
+
+.supplement-restore {
+  flex-wrap: wrap;
+}
+
+.supplement-restore .autofill-notice {
+  width: 100%;
+}

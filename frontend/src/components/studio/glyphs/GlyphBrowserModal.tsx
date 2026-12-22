@@ -10,9 +10,9 @@ import { Pager } from './Pager';
 
 const PAGE = 60;
 
-type Show = 'all' | 'auto';
+type Show = 'all' | 'auto' | 'edited';
 
-/** Every character of the active font, with the generated ones marked. */
+/** Every character of the active font, with the generated and the adjusted ones marked. */
 export const GlyphBrowserModal: React.FC = () => {
   const isOpen = useViewportStore((s) => s.activeModal === 'glyph-browser');
   const openModal = useViewportStore((s) => s.openModal);
@@ -47,6 +47,7 @@ export const GlyphBrowserModal: React.FC = () => {
   const filters: Array<{ id: Show; label: string }> = [
     { id: 'all', label: '全部' },
     { id: 'auto', label: `自动生成 ${list?.auto_generated_total ?? 0}` },
+    { id: 'edited', label: `已微调 ${list?.edited_total ?? 0}` },
   ];
 
   return (
@@ -106,6 +107,7 @@ export const GlyphBrowserModal: React.FC = () => {
                 <GlyphPreview char={g.char} strokes={g.strokes} size={64} />
                 <span>{g.char}</span>
                 {g.auto_generated && <span className="glyph-mark">自动生成</span>}
+                {g.edited && <span className="glyph-mark">已微调</span>}
               </button>
             ))}
           </div>

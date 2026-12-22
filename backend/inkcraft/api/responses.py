@@ -111,6 +111,8 @@ class GlyphVariantInfo(BaseModel):
     advance: int
     bbox: BoxMM  # glyph units (0..1000), not mm
     strokes: list[list[int]]  # each stroke is flat [x0, y0, x1, y1, ...] in 0..1000
+    edited: bool = Field(description="手动微调过，可恢复到第一次修改前")
+    revision: str = Field(description="内容标识，保存微调时用来发现别处的改动")
 
 
 class GlyphVariantsResponse(BaseModel):
@@ -123,6 +125,7 @@ class GlyphVariantsResponse(BaseModel):
 class GlyphListItem(BaseModel):
     char: str
     auto_generated: bool
+    edited: bool = Field(description="至少有一个异形微调过")
     variant_count: int
     strokes: list[list[int]] = Field(description="第一个异形，格式同 GlyphVariantInfo.strokes")
 
@@ -131,7 +134,25 @@ class GlyphListResponse(BaseModel):
     writer_id: str
     total: int = Field(description="符合条件的字数")
     auto_generated_total: int
+    edited_total: int
     glyphs: list[GlyphListItem]
+
+
+class GlyphTemplateResponse(BaseModel):
+    char: str
+    strokes: list[list[int]] = Field(description="标准笔顺，格式同 GlyphVariantInfo.strokes；没有时为空")
+
+
+class SavedVariantResponse(BaseModel):
+    writer_id: str
+    char: str
+    variant: GlyphVariantInfo
+    recognized: bool | None = Field(description="识字检查能否认出；没有检查时为 null")
+
+
+class EditableCopyResponse(BaseModel):
+    writer_id: str
+    writer_name: str
 
 
 class MissingCharInfo(BaseModel):

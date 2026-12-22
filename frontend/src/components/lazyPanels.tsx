@@ -116,6 +116,11 @@ export const GlyphBrowserModal = lazyPanel(
   (s) => s.activeModal === 'glyph-browser',
   closeModal,
 );
+export const GlyphEditorModal = lazyPanel(
+  () => import('./studio/glyph-editor/GlyphEditorModal').then((m) => m.GlyphEditorModal),
+  (s) => s.activeModal === 'glyph-editor',
+  closeModal,
+);
 export const CopybookModal = lazyPanel(
   () => import('./studio/copybook/CopybookModal').then((m) => m.CopybookModal),
   (s) => s.activeModal === 'copybook',

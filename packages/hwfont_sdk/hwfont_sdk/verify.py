@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -22,19 +23,10 @@ class VerifyReport:
     errors: list[str] = field(default_factory=list)
 
 
-def compute_content_sha256(conn: sqlite3.Connection) -> str:
-    """Compute canonical SHA-256 across all glyphs & variants ordered by (codepoint, variant_no)."""
+def hash_glyph_rows(rows: Iterable[tuple]) -> str:
+    """SHA-256 of `(codepoint, char, glyph advance, variant_no, source, variant advance, strokes)` rows."""
     hasher = hashlib.sha256()
-    cur = conn.execute(
-        """
-        SELECT g.codepoint, g.char, g.advance, v.variant_no, v.source,
-               v.advance, v.strokes
-        FROM glyphs g
-        JOIN variants v ON v.glyph_id = g.glyph_id
-        ORDER BY g.codepoint ASC, v.variant_no ASC
-        """
-    )
-    for codepoint, ch, g_adv, v_no, source, v_adv, blob in cur:
+    for codepoint, ch, g_adv, v_no, source, v_adv, blob in rows:
         adv = v_adv if v_adv is not None else g_adv
         hasher.update(struct.pack("<III", int(codepoint), int(v_no), int(adv)))
         hasher.update(ch.encode("utf-8"))
@@ -43,6 +35,21 @@ def compute_content_sha256(conn: sqlite3.Connection) -> str:
         hasher.update(struct.pack("<I", len(blob)))
         hasher.update(blob)
     return hasher.hexdigest()
+
+
+def compute_content_sha256(conn: sqlite3.Connection) -> str:
+    """Compute canonical SHA-256 across all glyphs & variants ordered by (codepoint, variant_no)."""
+    return hash_glyph_rows(
+        conn.execute(
+            """
+            SELECT g.codepoint, g.char, g.advance, v.variant_no, v.source,
+                   v.advance, v.strokes
+            FROM glyphs g
+            JOIN variants v ON v.glyph_id = g.glyph_id
+            ORDER BY g.codepoint ASC, v.variant_no ASC
+            """
+        )
+    )
 
 
 def verify_database(conn: sqlite3.Connection) -> VerifyReport:

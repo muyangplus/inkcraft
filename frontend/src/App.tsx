@@ -24,6 +24,7 @@ import {
   FontSupplementModal,
   FormulaEditorModal,
   GlyphBrowserModal,
+  GlyphEditorModal,
   GlyphInspectorModal,
   HistoryModal,
   MachineProfileModal,
@@ -189,6 +190,7 @@ export const App: React.FC = () => {
       <FontSupplementModal />
       <AutofillModal />
       <GlyphBrowserModal />
+      <GlyphEditorModal />
       <CopybookModal />
       <FormulaEditorModal />
       <QuickTextModal />

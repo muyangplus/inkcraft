@@ -142,6 +142,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/glyph-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Glyph Template */
+        get: operations["get_glyph_template_api_v1_glyph_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/writers/{writer_id}/variants/{variant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Variant */
+        put: operations["save_variant_api_v1_writers__writer_id__variants__variant_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/writers/{writer_id}/variants/{variant_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Original Variant
+         * @description Put one variant back to how it was before its first edit.
+         */
+        post: operations["restore_original_variant_api_v1_writers__writer_id__variants__variant_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/writers/{writer_id}/editable-copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Editable Copy
+         * @description The font to edit instead of a demo font: the copy that supplements go into, made if needed.
+         */
+        post: operations["make_editable_copy_api_v1_writers__writer_id__editable_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/font-builder/capabilities": {
         parameters: {
             query?: never;
@@ -3320,6 +3394,13 @@ export interface components {
              */
             paper_height_mm?: number;
         };
+        /** EditableCopyResponse */
+        EditableCopyResponse: {
+            /** Writer Id */
+            writer_id: string;
+            /** Writer Name */
+            writer_name: string;
+        };
         /** FallbackConfig */
         "FallbackConfig-Input": {
             /**
@@ -3503,6 +3584,11 @@ export interface components {
             char: string;
             /** Auto Generated */
             auto_generated: boolean;
+            /**
+             * Edited
+             * @description 至少有一个异形微调过
+             */
+            edited: boolean;
             /** Variant Count */
             variant_count: number;
             /**
@@ -3522,8 +3608,20 @@ export interface components {
             total: number;
             /** Auto Generated Total */
             auto_generated_total: number;
+            /** Edited Total */
+            edited_total: number;
             /** Glyphs */
             glyphs: components["schemas"]["GlyphListItem"][];
+        };
+        /** GlyphTemplateResponse */
+        GlyphTemplateResponse: {
+            /** Char */
+            char: string;
+            /**
+             * Strokes
+             * @description 标准笔顺，格式同 GlyphVariantInfo.strokes；没有时为空
+             */
+            strokes: number[][];
         };
         /** GlyphVariantInfo */
         GlyphVariantInfo: {
@@ -3551,6 +3649,16 @@ export interface components {
             ];
             /** Strokes */
             strokes: number[][];
+            /**
+             * Edited
+             * @description 手动微调过，可恢复到第一次修改前
+             */
+            edited: boolean;
+            /**
+             * Revision
+             * @description 内容标识，保存微调时用来发现别处的改动
+             */
+            revision: string;
         };
         /** GlyphVariantsResponse */
         GlyphVariantsResponse: {
@@ -5777,6 +5885,11 @@ export interface components {
             /** Removed Writer */
             removed_writer: boolean;
         };
+        /** RestoreVariantRequest */
+        RestoreVariantRequest: {
+            /** Base Revision */
+            base_revision: string;
+        };
         /** RuledConfig */
         "RuledConfig-Input": {
             /**
@@ -5814,6 +5927,32 @@ export interface components {
              * @default false
              */
             draw: boolean;
+        };
+        /** SaveVariantRequest */
+        SaveVariantRequest: {
+            /**
+             * Strokes
+             * @description 每笔为 [x0, y0, x1, y1, ...]，坐标 0..1000，按笔顺排列
+             */
+            strokes: number[][];
+            /**
+             * Base Revision
+             * @description 打开编辑时该异形的 revision，用来发现别处的改动
+             */
+            base_revision: string;
+        };
+        /** SavedVariantResponse */
+        SavedVariantResponse: {
+            /** Writer Id */
+            writer_id: string;
+            /** Char */
+            char: string;
+            variant: components["schemas"]["GlyphVariantInfo"];
+            /**
+             * Recognized
+             * @description 识字检查能否认出；没有检查时为 null
+             */
+            recognized: boolean | null;
         };
         /** SerialPortInfo */
         SerialPortInfo: {
@@ -7128,8 +7267,8 @@ export interface operations {
     list_glyphs_api_v1_writers__writer_id__glyphs_get: {
         parameters: {
             query?: {
-                /** @description auto：只列自动生成的字 */
-                show?: "all" | "auto";
+                /** @description auto：只列自动生成的字；edited：只列微调过的字 */
+                show?: "all" | "auto" | "edited";
                 /** @description 只列其中包含的字；留空时不限 */
                 search?: string;
                 offset?: number;
@@ -7150,6 +7289,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GlyphListResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_glyph_template_api_v1_glyph_template_get: {
+        parameters: {
+            query: {
+                char: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlyphTemplateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    save_variant_api_v1_writers__writer_id__variants__variant_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                writer_id: string;
+                variant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveVariantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedVariantResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    restore_original_variant_api_v1_writers__writer_id__variants__variant_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                writer_id: string;
+                variant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreVariantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedVariantResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    make_editable_copy_api_v1_writers__writer_id__editable_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                writer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditableCopyResponse"];
                 };
             };
             /** @description Request rejected */
@@ -7513,7 +7786,10 @@ export interface operations {
     };
     restore_before_supplement_api_v1_font_supplements_merges__merge_id__restore_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 有微调会随之丢失时，仍然恢复 */
+                discard_edits?: boolean;
+            };
             header?: never;
             path: {
                 merge_id: string;
