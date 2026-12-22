@@ -264,7 +264,9 @@ def create_import_preview(
         from inkcraft.docparse.service import parse_document
 
         parsed_dir = pdir / "parsed"
-        full_doc = parse_document(src_path, doc_id=f"pvdoc_{preview_id}", out_dir=parsed_dir)
+        full_doc = parse_document(
+            src_path, doc_id=f"pvdoc_{preview_id}", out_dir=parsed_dir, title=stem_title
+        )
         blocks = full_doc.blocks
 
         # Group non-empty blocks by top-level chapters/headings (or chunk by ~16 blocks)
