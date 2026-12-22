@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { FileCheck2, Pause, PenLine, PenTool, Play, Scan, XCircle } from 'lucide-react';
-import type { JobProgressData } from '../../api/types';
+import { batchRecordTitle, type JobProgressData } from '../../api/types';
 import { telemetryBus } from '../../stores/telemetryBus';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
-import { duplexOrder, duplexSummary, isBackPage } from '../../utils/duplex';
+import { duplexOrder, duplexSummary, isBackPage, twoSidedSheetsMatch } from '../../utils/duplex';
 import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState, machineStateLabel } from '../../utils/machineLabels';
 import { pagePenOrder } from '../../utils/pens';
 import { PenTag } from '../common/PenTag';
@@ -106,6 +106,7 @@ export const RunDock: React.FC = () => {
   const useDuplex = canDuplex && duplex;
   // Two marks place the side they were measured on; turned over, they no longer fit.
   const duplexAligned = useDuplex && aligned;
+  const duplexMixesRecords = useDuplex && !twoSidedSheetsMatch(layout?.batch, rangeIndices);
 
   const canStart =
     machineState === 'IDLE' &&
@@ -114,6 +115,7 @@ export const RunDock: React.FC = () => {
     strokeCount > 0 &&
     !isOutOfBounds &&
     !duplexAligned &&
+    !duplexMixesRecords &&
     (!zeroStale || profile.auto_zero_on_start);
 
   const canPause = machineState === 'RUNNING' && Boolean(activeJobId);
@@ -148,7 +150,9 @@ export const RunDock: React.FC = () => {
                       ? '固件步数已改变，请重新「设为 0 点」'
                       : duplexAligned
                         ? '双面不能沿用正面的套打对位，请清除对位或取消双面'
-                        : null;
+                        : duplexMixesRecords
+                          ? '名单中有的份不是正反两面成对，双面会写混，请取消双面'
+                          : null;
   const needsMachinePanel =
     !machinePanelOpen &&
     (machineState === 'DISCONNECTED' ||
@@ -224,6 +228,8 @@ export const RunDock: React.FC = () => {
   };
 
   const isMultiPage = pageCount > 1;
+  const liveRecord = batchRecordTitle(layout?.batch, liveProgress?.page_index ?? currentPageIndex);
+  const shownRecord = batchRecordTitle(layout?.batch, currentPageIndex);
   // Writing both sides from an even page on starts with a later page, maybe with another pen.
   const firstPage = useDuplex ? duplexOrder(rangeIndices)[0] : currentPageIndex;
   const penOrder = pagePenOrder(layout, firstPage);
@@ -324,6 +330,7 @@ export const RunDock: React.FC = () => {
                 {liveProgress?.duplex && (isBackPage(liveProgress.page_index) ? ' · 背面' : ' · 正面')}
               </span>
             )}
+            {liveRecord && <span className="dock-record">{liveRecord}</span>}
             <span>
               笔画{' '}
               <strong>
@@ -385,6 +392,7 @@ export const RunDock: React.FC = () => {
       <div className="dock-track">
         <div className="dock-stats mono">
           <span className="dock-state is-preview">预演</span>
+          {shownRecord && <span className="dock-record">{shownRecord}</span>}
           <span>
             笔画{' '}
             <strong>

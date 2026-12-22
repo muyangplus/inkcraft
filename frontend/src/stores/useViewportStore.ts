@@ -50,6 +50,7 @@ export type ActiveModal =
   | 'ai-settings'
   | 'shortcuts'
   | 'history'
+  | 'batch-fill'
   | 'glyph-inspector'
   | 'machine-profile'
   | 'calibration'

@@ -56,6 +56,8 @@ export interface StageSceneSnapshot {
   placedBlocks: PlacedBlockBox[];
   missingGlyphs: MissingGlyphBox[];
   pageIndex: number;
+  /** Page whose blocks and regions apply; differs from pageIndex when a name list fills a template. */
+  templatePageIndex: number;
   underlayUrl: string | null;
   underlayOpacity: number;
   underlayRectMm: { x: number; y: number; w: number; h: number };

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { isVerticalText, resolveDirectedTypography, resolvePageRuleForIndex } from '../../../api/types';
-import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
+import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { NumericInput } from './NumericInput';
 import { WritingAreaAutoSection } from './WritingAreaAutoSection';
 import { WritingDirectionField } from './WritingDirectionField';
@@ -10,7 +10,7 @@ export const TypographyCard: React.FC = () => {
   const [stretchOpen, setStretchOpen] = useState(false);
 
   const config = useDocumentLayoutStore((s) => s.config);
-  const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
+  const currentPageIndex = useDocumentLayoutStore(selectTemplatePageIndex);
   const updateConfig = useDocumentLayoutStore((s) => s.updateConfig);
   const clearPageRuleOverrides = useDocumentLayoutStore((s) => s.clearPageRuleOverrides);
 

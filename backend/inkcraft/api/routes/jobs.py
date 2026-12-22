@@ -8,7 +8,7 @@ import uuid
 
 from fastapi import APIRouter, Query, Request
 
-from inkcraft.api.job_history import list_history, prepare_rewrite, record_names
+from inkcraft.api.job_history import job_name, list_history, prepare_rewrite, record_names
 from inkcraft.api.responses import (
     CurrentJobResponse,
     JobControlResponse,
@@ -20,6 +20,7 @@ from inkcraft.api.responses import (
     PaperReadyResponse,
 )
 from inkcraft.api.schemas import (
+    BatchInfo,
     CreateJobRequest,
     JobState,
     MachineProfile,
@@ -30,6 +31,7 @@ from inkcraft.api.state import ApiError, AppContext
 from inkcraft.gcode.compiler import CompiledGcode, page_stroke_pens
 from inkcraft.gcode.pens import group_runs, layout_pens, pen_info
 from inkcraft.grbl.duplex import duplex_order, sheet_change
+from inkcraft.layout.batch import record_title, two_sided_sheets_match
 from inkcraft.machine.alignment import PaperAlignment
 
 router = APIRouter()
@@ -70,6 +72,11 @@ async def create_job(
             page_indices = page_indices[page_indices.index(start_page_index) :]
         page_indices = duplex_order(page_indices)
         start_page_index = page_indices[0]
+        batch = BatchInfo.model_validate(layout["batch"]) if layout["batch"] else None
+        if batch is not None and not two_sided_sheets_match(batch, page_indices):
+            raise ApiError(
+                409, "DUPLEX_WITH_BATCH", "名单中有的份不是正反两面成对，双面会把不同的内容写到同一张纸上；请取消双面"
+            )
 
     profile, alignment = ctx.machine.page_mapping()
     if duplex and alignment is not None:
@@ -148,6 +155,8 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
 
     layout = ctx.db.get_layout(row["layout_id"])
     doc = ctx.db.get_document(layout["doc_id"]) if layout else None
+    batch = BatchInfo.model_validate(layout["batch"]) if layout and layout["batch"] else None
+    title = record_title(batch, page_index) if batch else None
     pens = layout_pens(layout["config"]) if layout else []
     pen_runs: list[dict[str, Any]] = []
     first = 0
@@ -160,7 +169,7 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
         "job_id": row["job_id"],
         "layout_id": row["layout_id"],
         "job_state": row["job_state"],
-        "document_name": doc["filename"] if doc else None,
+        "document_name": job_name(doc["filename"] if doc else None, batch),
         "page_index": page_index,
         "stroke_index": stroke_index,
         "stroke_total": len(stroke_pens),
@@ -168,6 +177,7 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
         "duplex": row["duplex"],
         "next_sheet": sheet_change(page_indices, page_index) if row["duplex"] and stroke_index == 0 else None,
         "interrupted_at": checkpoint["created_at"],
+        "record_title": title,
         "aligned": row["aligned"],
         "pen": pen_info(pens, stroke_pens[stroke_index]) if stroke_index < len(stroke_pens) else None,
         "pen_runs": pen_runs,

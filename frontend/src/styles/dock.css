@@ -89,6 +89,14 @@
   color: var(--text-secondary);
 }
 
+.dock-record {
+  overflow: hidden;
+  max-width: 280px;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+}
+
 .dock-progress {
   height: 8px;
 }

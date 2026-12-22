@@ -602,3 +602,54 @@
 .history-foot {
   justify-content: flex-start;
 }
+
+/* Filling in a name list */
+.batch-box {
+  width: 680px;
+}
+
+.batch-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.batch-note,
+.batch-notices,
+.batch-sample {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.batch-notices {
+  margin: 0;
+  padding: 8px 10px 8px 26px;
+  border-radius: var(--radius-m);
+  background: var(--bg-subtle);
+}
+
+.batch-heading {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.batch-map-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 220px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.batch-map-row > span:first-child,
+.batch-sample {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-foot {
+  justify-content: space-between;
+}

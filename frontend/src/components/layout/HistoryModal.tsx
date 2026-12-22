@@ -20,10 +20,12 @@ const HistoryRow: React.FC<{ job: JobHistoryItem; jobRunning: boolean }> = ({ jo
 
   const unfinished = job.status !== 'completed' && job.status !== 'active';
   const pageCount = job.page_indices.length;
+  const batch = job.batch;
   const facts = [
     job.duration_s === null ? null : `用时 ${formatElapsed(job.duration_s)}`,
     job.layout_page_count === 1 ? '1 页' : `第 ${formatPageList([...job.page_indices].sort((a, b) => a - b))} 页${pageCount > 1 ? `，共 ${pageCount} 页` : ''}`,
     job.duplex ? '双面' : null,
+    batch ? `名单写完 ${batch.records_done} / ${batch.record_count} 份` : null,
     job.writer_name ? `笔迹 ${job.writer_name}` : '笔迹未记录',
   ].filter(Boolean);
 
@@ -48,6 +50,9 @@ const HistoryRow: React.FC<{ job: JobHistoryItem; jobRunning: boolean }> = ({ jo
               .filter(Boolean)
               .join(' · ')}
           </div>
+        )}
+        {unfinished && batch?.next_record && (
+          <div className="history-facts">接下来是{batch.next_record}</div>
         )}
         {job.recovered_from && <div className="history-facts">接着之前未写完的作业续写</div>}
         {job.rewrite_blocker && <div className="history-facts">{job.rewrite_blocker}</div>}

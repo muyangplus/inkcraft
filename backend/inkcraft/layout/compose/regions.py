@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import math
 
 from inkcraft.api.schemas import LayoutConfig, MissingGlyphBox, PageRuleOverride, WritingRegion
@@ -23,6 +24,17 @@ from inkcraft.layout.shaper import (
 )
 
 
+@dataclass(frozen=True)
+class RegionFit:
+    """How the text of a field region fits into it."""
+
+    region_id: str
+    # Text runs past the region or was cut off at its end
+    overflow: bool
+    font_mm: float
+    wanted_font_mm: float
+
+
 def compose_field_region(
     region: WritingRegion,
     page_index: int,
@@ -31,6 +43,7 @@ def compose_field_region(
     config: LayoutConfig,
     *,
     missing_out: list[MissingGlyphBox] | None = None,
+    fits_out: list[RegionFit] | None = None,
 ) -> tuple[list[EmittedStroke], dict[str, int]]:
     """Compose an independent positioned `WritingRegion` (`role=='field'`)."""
     txt = region.text or ""
@@ -219,8 +232,13 @@ def compose_field_region(
 
     strokes: list[EmittedStroke] = []
     cur_y = start_y
+    overflow = (
+        max(ln.natural_width_mm for ln in lines) > rw * 1.02
+        or (len(lines) == 1 and use_font * char_sy > rh * 1.02)
+    )
     for li, (ln, lh) in enumerate(zip(lines, line_hs)):
         if li > 0 and cur_y + lh * 0.6 > ry + rh + 0.5:
+            overflow = True
             break
         asc = max(ln.ascent_mm, use_font * (baseline_u / max(1.0, units_per_em))) * char_sy
         baseline_y = cur_y + asc
@@ -249,6 +267,8 @@ def compose_field_region(
         )
         strokes.extend(emitted)
         cur_y += lh
+    if fits_out is not None:
+        fits_out.append(RegionFit(region.region_id, overflow, use_font, base_font))
 
     if missing_out is not None:
         reg_counts: dict[str, int] = {}

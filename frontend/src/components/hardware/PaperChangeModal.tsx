@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrowUp, CheckCircle2, FileText, Scan, XCircle } from 'lucide-react';
+import { batchRecordTitle, templatePageIndex } from '../../api/types';
 import { paintStrokes } from '../../canvas/penPaint';
 import { layoutPens } from '../../utils/pens';
 import { PenTag } from '../common/PenTag';
@@ -77,6 +78,8 @@ export const PaperChangeModal: React.FC = () => {
   const nextPen = jobPenChange ? jobPen : null;
 
   const pageCount = layout?.page_count ?? nextPage + 1;
+  const nextRecord = batchRecordTitle(layout?.batch, nextPage);
+  const multiPageForm = layout?.batch?.template_pages.some((p) => p > 0) ?? false;
   const doneStats = layout?.pages[completedPage]?.stats;
   const nextStats = layout?.pages[nextPage]?.stats;
   const text = paperChangeText(completedPage, nextPage, sheet, { penName: nextPen?.name, aligned });
@@ -140,6 +143,12 @@ export const PaperChangeModal: React.FC = () => {
                     </span>
                   )}
                 </div>
+                {nextRecord && (
+                  <div style={{ marginTop: 6 }}>
+                    接下来写<strong>{nextRecord}</strong>
+                    {multiPageForm && sheet?.side !== 'back' && `，请放原稿第 ${templatePageIndex(layout, nextPage) + 1} 页对应的纸`}
+                  </div>
+                )}
                 <div style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
                   {text.steps.map((step, i) => (
                     <div key={step}>

@@ -1,4 +1,4 @@
-import type { SheetChange } from '../api/types';
+import type { BatchInfo, SheetChange } from '../api/types';
 
 // Mirrors backend/inkcraft/grbl/duplex.py, which decides the real order and explains it.
 
@@ -8,6 +8,18 @@ export const isBackPage = (pageIndex: number): boolean => pageIndex % 2 === 1;
 export function duplexOrder(pageIndices: number[]): number[] {
   const pages = [...pageIndices].sort((a, b) => a - b);
   return [...pages.filter((p) => !isBackPage(p)), ...pages.filter(isBackPage)];
+}
+
+/** Same rule as `two_sided_sheets_match` on the server: both sides of a sheet belong to one record. */
+export function twoSidedSheetsMatch(batch: BatchInfo | null | undefined, pageIndices: number[]): boolean {
+  if (!batch) return true;
+  const template = batch.template_pages;
+  const startsRecord = (page: number) => batch.records.some((r) => r.first_page === page);
+  return pageIndices.every(
+    (p) =>
+      isBackPage(template[p]) === isBackPage(p) &&
+      (!isBackPage(p) || (template[p - 1] === template[p] - 1 && !startsRecord(p))),
+  );
 }
 
 function pageList(pages: number[]): string {

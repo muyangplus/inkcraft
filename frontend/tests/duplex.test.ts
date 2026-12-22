@@ -6,6 +6,7 @@ import {
   duplexSummary,
   paperChangeText,
   recoverySheetText,
+  twoSidedSheetsMatch,
 } from '../src/utils/duplex.ts';
 
 const back = (over: Partial<SheetChange> = {}): SheetChange => ({
@@ -63,4 +64,20 @@ test('a pen due with the sheet is confirmed together with it', () => {
 
 test('aligned sheets have to lie exactly like the one before', () => {
   assert.equal(paperChangeText(0, 1, null, { aligned: true }).steps[1], '放好第 2 页的纸，位置要和上一张完全一样；');
+});
+
+test('a name list is written on both sides only when each sheet holds one record', () => {
+  const batch = (counts: number[], template: number[]) => {
+    let first = 0;
+    const records = counts.map((page_count) => {
+      const record = { first_page: page_count ? first : null, page_count };
+      first += page_count;
+      return record;
+    });
+    return { records, template_pages: template } as unknown as Parameters<typeof twoSidedSheetsMatch>[0];
+  };
+  assert.equal(twoSidedSheetsMatch(batch([2, 0, 2], [0, 1, 0, 1]), [0, 1, 2, 3]), true);
+  assert.equal(twoSidedSheetsMatch(batch([1, 1], [0, 0]), [0, 1]), false);
+  assert.equal(twoSidedSheetsMatch(batch([2], [0, 2]), [0, 1]), false);
+  assert.equal(twoSidedSheetsMatch(null, [0, 1]), true);
 });

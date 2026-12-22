@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { batchRecordTitle, templatePageIndex } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 
@@ -141,7 +142,11 @@ export const PageFilmstrip: React.FC = () => {
         >
           {pages.map((p) => {
             const isActive = p.page_index === currentPageIndex;
-            const tag = shortRuleTag(p.applied_rule_label, p.page_index, config.page_rules.strategy);
+            const tag = shortRuleTag(
+              p.applied_rule_label,
+              templatePageIndex(layout, p.page_index),
+              config.page_rules.strategy);
+            const recordTitle = batchRecordTitle(layout?.batch, p.page_index);
             const missingCount = p.missing_glyphs?.length ?? 0;
             return (
               <button
@@ -158,7 +163,7 @@ export const PageFilmstrip: React.FC = () => {
                   }
                   void setCurrentPageIndex(p.page_index);
                 }}
-                title={`第 ${p.page_index + 1} 页${p.applied_rule_label ? ` · ${p.applied_rule_label}` : ''}${
+                title={`第 ${p.page_index + 1} 页${recordTitle ? ` · ${recordTitle}` : ''}${p.applied_rule_label ? ` · ${p.applied_rule_label}` : ''}${
                   missingCount > 0 ? ` · 含 ${missingCount} 处缺字` : ''
                 }`}
               >
