@@ -376,8 +376,10 @@ class _ControllerMotionMixin:
     def home(self) -> dict[str, Any]:
         """Run GRBL `$H` hardware homing cycle and ensure pen is lifted cleanly."""
         self._estop_done.wait(timeout=2.0)
+        estops_seen = self._estop_finished_at
         with self._op_lock:
             with self._state_lock:
+                self._require_no_estop_since(estops_seen)
                 if self._machine_state not in (
                     MachineState.IDLE,
                     MachineState.ALARM,

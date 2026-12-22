@@ -13,8 +13,17 @@ const VIEW_BY_CODE: Record<string, WorkspaceView> = {
   Digit3: 'editor',
 };
 
-/** Requests that move the machine while its state stays IDLE (or ALARM when homing). */
-const MOVING_ACTIONS = new Set(['home', 'gotoZero', 'moveTo', 'moveToStart']);
+/** Requests that move the machine, or are about to, while its state stays IDLE (or ALARM when homing). */
+const MOVING_ACTIONS = new Set([
+  'home',
+  'gotoZero',
+  'moveTo',
+  'moveToStart',
+  'unlock', // lifts the pen
+  'rawCmd',
+  'frame',
+  'startJob',
+]);
 
 function isMachineMoving(): boolean {
   const { machineState: ms, grblState, busyAction } = useMachineStore.getState();

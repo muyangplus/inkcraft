@@ -21,7 +21,7 @@ from inkcraft.api.schemas import (
 from inkcraft.core.db import Database
 from inkcraft.core.events import EventBus
 from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
-from inkcraft.grbl import controller_motion
+from inkcraft.grbl import controller_calibration, controller_motion
 from inkcraft.grbl.controller import MachineController
 from inkcraft.grbl.controller_types import MachineStateError
 from inkcraft.grbl.resume import locate_resume_point
@@ -193,6 +193,86 @@ def test_operation_starting_at_the_same_moment_cannot_cancel_the_estop(
     assert moves == []
 
 
+@pytest.mark.parametrize("action", ["home", "unlock"])
+def test_homing_or_unlocking_asked_for_before_the_estop_does_not_follow_it(
+    make: Callable[..., MachineController], action: str
+) -> None:
+    """Both are allowed after an E-Stop, but not when they were only waiting for their turn."""
+    ctrl = make()
+    waiting = threading.Event()
+    seen = ctrl._estop_done.wait
+    ctrl._estop_done.wait = lambda timeout=None: (seen(timeout), waiting.set())[0]  # type: ignore[method-assign]
+    errors: list[Exception] = []
+
+    def run() -> None:
+        try:
+            getattr(ctrl, action)()
+        except MachineStateError as exc:
+            errors.append(exc)
+
+    sent: list[str] = []
+    worker = threading.Thread(target=run)
+    with ctrl._op_lock:  # another operation is under way
+        worker.start()
+        assert waiting.wait(5.0)
+        time.sleep(0.05)
+        ctrl.estop()
+        transport = ctrl.transport
+        assert transport is not None
+        original = transport.send_line
+        transport.send_line = lambda line: (sent.append(line), original(line))[1]  # type: ignore[method-assign]
+    worker.join(10.0)
+    assert errors and ctrl.machine_state == MachineState.ESTOPPED
+    assert sent == []
+    getattr(ctrl, "unlock")()  # asked for afterwards, it works
+    assert ctrl.machine_state == MachineState.IDLE
+
+
+@pytest.mark.parametrize("draw", ["size_lines", "pen_trial"])
+def test_estop_while_a_calibration_drawing_is_prepared_wins(
+    make: Callable[..., MachineController], monkeypatch: pytest.MonkeyPatch, draw: str
+) -> None:
+    ctrl = make()
+    ctrl.zero()
+    name = f"compile_{draw}"
+    compile_lines = getattr(controller_calibration, name)
+    monkeypatch.setattr(
+        controller_calibration, name, lambda *a, **k: (ctrl.estop(), compile_lines(*a, **k))[1]
+    )
+    moves = _moves_sent(ctrl)
+    with pytest.raises(MachineStateError):
+        ctrl.draw_size_lines(100.0, 100.0) if draw == "size_lines" else ctrl.draw_pen_trial()
+    time.sleep(0.2)
+    assert ctrl.machine_state == MachineState.ESTOPPED
+    assert moves == []
+
+
+def test_estop_during_a_pause_is_not_reset_away(
+    make: Callable[..., MachineController], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pausing resets GRBL to stand still. After an E-Stop that would cut its pen lift short."""
+    ctrl = make()
+    ctrl.start_job("job", "ly", {0: _bars(9)}, [0])
+    _wait(lambda: ctrl.streamer.last_acked_line > 3)
+    wait_states = ctrl._wait_grbl_states
+    resets: list[bytes] = []
+
+    def stop_first(*args: Any, **kwargs: Any) -> bool:
+        ctrl.estop()
+        transport = ctrl.transport
+        assert transport is not None
+        original = transport.send_realtime
+        monkeypatch.setattr(
+            transport, "send_realtime", lambda c: (resets.append(c) if c == b"\x18" else None, original(c))[1]
+        )
+        return wait_states(*args, **kwargs)
+
+    monkeypatch.setattr(ctrl, "_wait_grbl_states", stop_first)
+    ctrl.pause_job("job")
+    assert ctrl.machine_state == MachineState.ESTOPPED
+    assert resets == []
+
+
 @pytest.mark.parametrize("value", [float("nan"), float("inf")])
 def test_positions_that_are_not_numbers_are_refused(make: Callable[..., MachineController], value: float) -> None:
     ctrl = make()
@@ -266,8 +346,9 @@ def test_unlock_works_after_an_alarm_while_acknowledgements_are_outstanding(
     make: Callable[..., MachineController],
 ) -> None:
     ctrl = make(speed=1.0)
-    ctrl.start_job("job", "ly", {0: _bars(8, length=60.0)}, [0])
-    _wait(lambda: ctrl.streamer.sent_count >= len(_bars(8).lines) and not ctrl.streamer.is_drained)
+    # Few enough lines to be sent at once, and enough that GRBL has not acknowledged all of them
+    ctrl.start_job("job", "ly", {0: _bars(4, length=60.0)}, [0])
+    _wait(lambda: ctrl.streamer.sent_count >= len(_bars(4).lines) and not ctrl.streamer.is_drained)
     transport: Any = ctrl.transport
     transport.inject_alarm(2)
     _wait(lambda: ctrl.machine_state == MachineState.ALARM)

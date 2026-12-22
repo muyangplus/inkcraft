@@ -69,6 +69,8 @@ class _ControllerIOMixin:
         if transport is None or not transport.is_open():
             return
         with self._state_lock:
+            if self._estop_event.is_set():
+                return  # it lifts the pen itself; another reset would cut that short
             welcome_before = self._welcome_count
             if abs(self._wco.z) >= 1e-4:
                 self._lost_z_offset = self._wco.z
@@ -110,8 +112,8 @@ class _ControllerIOMixin:
         if transport is None:
             return
         with self._state_lock:
-            if not self._reset_required:
-                return
+            if not self._reset_required or not self._estop_done.is_set():
+                return  # an E-Stop resets GRBL itself, and a second reset would cut its pen lift short
             welcome_before = self._welcome_count
             if self._lost_z_offset is None and abs(self._wco.z) >= 1e-4:
                 self._lost_z_offset = self._wco.z
@@ -145,7 +147,8 @@ class _ControllerIOMixin:
             self._streaming_active = False
             self._reset_required = False
             self._alarm_code = None
-            self._machine_state = MachineState.ALARM
+            if self._machine_state != MachineState.ESTOPPED:
+                self._machine_state = MachineState.ALARM
             self._rx_cond.notify_all()
         self._save_breakpoint(breakpoint_)
         self._set_work_zero("unknown", "控制板已重启")
