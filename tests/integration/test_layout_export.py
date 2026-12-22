@@ -15,7 +15,7 @@ from PIL import Image
 import pytest
 
 from inkcraft.api.app import create_app
-from inkcraft.api.schemas import ComposedPage, InkConfig, InkPen, LayoutConfig, StrokeItem
+from inkcraft.api.schemas import BatchInfo, ComposedPage, InkConfig, InkPen, LayoutConfig, StrokeItem
 from inkcraft.api.state import AppContext
 from inkcraft.config import Settings
 from inkcraft.docparse.docir import DocPageInfo
@@ -45,7 +45,13 @@ def _document(client: TestClient, title: str) -> str:
     return client.post("/api/v1/documents/text", json={"title": title, "text": "正文"}).json()["doc_id"]
 
 
-def _layout(client: TestClient, doc_id: str, config: LayoutConfig | None = None, **page: object) -> str:
+def _layout(
+    client: TestClient,
+    doc_id: str,
+    config: LayoutConfig | None = None,
+    batch: BatchInfo | None = None,
+    **page: object,
+) -> str:
     """Two saved pages, each with one stroke unless ``strokes`` says otherwise."""
     pages = [
         ComposedPage(
@@ -67,6 +73,7 @@ def _layout(client: TestClient, doc_id: str, config: LayoutConfig | None = None,
         cache_key=layout_id,
         config=config or LayoutConfig(),
         pages=pages,
+        batch=batch,
     )
     return layout_id
 
@@ -237,3 +244,19 @@ def test_overlay_mode_uses_the_page_images_of_the_document(client: TestClient) -
     assert image.get("opacity") == "0.25"
     # The second page image is missing; the canvas shows no underlay there either
     assert _svg_image(_export(client, layout, format="svg", page_index=1, underlay=True)) is None
+
+
+def test_name_list_pages_repeat_the_underlay_of_their_template_page(client: TestClient) -> None:
+    doc_id = _document(client, "t")
+    ctx = _ctx(client)
+    doc = ctx.load_docir(doc_id)
+    doc.pages = [DocPageInfo(page_index=0, image="pages/0.png")]
+    ctx.save_docir(doc)
+    folder = ctx.doc_dir(doc_id) / "pages"
+    folder.mkdir(exist_ok=True)
+    Image.new("RGB", (10, 15), "gray").save(folder / "0.png")
+    batch = BatchInfo(source_name="名单.csv", columns={}, records=[], template_pages=[0, 0])
+    layout = _layout(client, doc_id, LayoutConfig(mode="overlay"), batch)
+    for index in range(2):
+        response = _export(client, layout, format="svg", page_index=index, underlay=True)
+        assert _image_rect(_svg_image(response)) == [0, 0, 100, 150]

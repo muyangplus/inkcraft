@@ -34,7 +34,7 @@ from inkcraft.layout.compose.reflow_helpers import (
     resolve_wrap_band_for_obstacles,
     skip_float_vertical_for_obstacles,
 )
-from inkcraft.layout.compose.regions import compose_field_region
+from inkcraft.layout.compose.regions import RegionFit, compose_field_region
 from inkcraft.layout.compose.rules import (
     SKIP_IN_REFLOW,
     ComposeProgressCB,
@@ -656,7 +656,7 @@ class _VerticalFlow:
 
     # -- finish -------------------------------------------------------------------------------
 
-    def finish(self) -> list[ComposedPage]:
+    def finish(self, fits_out: list[RegionFit] | None = None) -> list[ComposedPage]:
         cfg = self.config
         last = max(max_explicit_region_page(cfg.regions), max(self.floats, default=0))
         while len(self.pages) <= last:
@@ -678,7 +678,13 @@ class _VerticalFlow:
             field_strokes: list[EmittedStroke] = []
             for region in sorted(fields, key=lambda r: (r.order, r.y_mm, r.x_mm)):
                 strokes, _ = compose_field_region(
-                    region, idx, rule, self.get_selector, cfg, missing_out=page.missing_glyphs
+                    region,
+                    idx,
+                    rule,
+                    self.get_selector,
+                    cfg,
+                    missing_out=page.missing_glyphs,
+                    fits_out=fits_out,
                 )
                 field_strokes.extend(strokes)
             composed.append(
@@ -708,6 +714,7 @@ def compose_vertical(
     get_selector: SelectorGetter,
     config: LayoutConfig,
     progress_cb: ComposeProgressCB | None,
+    fits_out: list[RegionFit] | None = None,
 ) -> list[ComposedPage]:
     """Compose a document in vertical columns, right to left."""
     blocks = [b for b in sorted(doc.blocks, key=lambda b: b.reading_order) if b.type not in SKIP_IN_REFLOW]
@@ -734,4 +741,4 @@ def compose_vertical(
             flow.figure_block(blk, prev_blk, next_blk)
         elif blk.inlines:
             flow.text_block(blk, next_blk)
-    return flow.finish()
+    return flow.finish(fits_out)

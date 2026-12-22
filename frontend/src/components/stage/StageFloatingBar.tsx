@@ -1,7 +1,7 @@
 import React from 'react';
 import { Hand, Layers, SquareDashedMousePointer } from 'lucide-react';
 import { resolvePageRuleForIndex } from '../../api/types';
-import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { StageExportMenu } from './StageExportMenu';
 import { StageMenu } from './StageMenu';
@@ -34,9 +34,10 @@ export const StageFloatingBar: React.FC = () => {
   const layout = useDocumentLayoutStore((s) => s.layout);
   const config = useDocumentLayoutStore((s) => s.config);
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
+  const templatePage = useDocumentLayoutStore(selectTemplatePageIndex);
 
   const currentPageSummary = layout?.pages[currentPageIndex];
-  const resolvedRule = resolvePageRuleForIndex(config.page_rules, currentPageIndex);
+  const resolvedRule = resolvePageRuleForIndex(config.page_rules, templatePage);
   const activeRuleLabel = currentPageSummary?.applied_rule_label || resolvedRule?.label || '';
 
   const layers = [
@@ -47,7 +48,7 @@ export const StageFloatingBar: React.FC = () => {
     { label: '缺字标记', hint: '', on: showMissingGlyphs, toggle: toggleMissingGlyphs },
   ];
   const ruleTone =
-    config.page_rules.strategy === 'first_and_rest' && currentPageIndex > 0 ? 'tone-b' : 'tone-a';
+    config.page_rules.strategy === 'first_and_rest' && templatePage > 0 ? 'tone-b' : 'tone-a';
 
   return (
     <div className="stage-toolbar">

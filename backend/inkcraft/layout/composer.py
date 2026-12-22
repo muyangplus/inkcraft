@@ -10,7 +10,7 @@ from inkcraft.layout.compose.finalize import (
 )
 from inkcraft.layout.compose.overlay import compose_overlay as _compose_overlay
 from inkcraft.layout.compose.reflow import compose_reflow as _compose_reflow
-from inkcraft.layout.compose.regions import compose_field_region as _compose_field_region
+from inkcraft.layout.compose.regions import RegionFit, compose_field_region as _compose_field_region
 from inkcraft.layout.compose.rules import (
     ComposeProgressCB,
     WriterResolver,
@@ -32,6 +32,7 @@ def compose_document(
     config: LayoutConfig,
     progress_cb: ComposeProgressCB | None = None,
     writer_resolver: WriterResolver | None = None,
+    fits_out: list[RegionFit] | None = None,
 ) -> list[ComposedPage]:
     """Deterministic pure-function composition pipeline: `DocIR + HwFontReader + LayoutConfig -> pages`."""
     if progress_cb is not None:
@@ -40,11 +41,11 @@ def compose_document(
     get_selector = _make_selector_pool(reader, config, writer_resolver)
 
     if config.mode == "overlay":
-        pages = _compose_overlay(doc, get_selector, config, progress_cb)
+        pages = _compose_overlay(doc, get_selector, config, progress_cb, fits_out)
     elif config.text.writing_direction == "vertical":
-        pages = _compose_vertical(doc, get_selector, config, progress_cb)
+        pages = _compose_vertical(doc, get_selector, config, progress_cb, fits_out)
     else:
-        pages = _compose_reflow(doc, get_selector, config, progress_cb)
+        pages = _compose_reflow(doc, get_selector, config, progress_cb, fits_out)
     assign_pens(pages, doc, config)
 
     if progress_cb is not None:

@@ -4,6 +4,7 @@ import type {
   AiSettingsRequest,
   AiStreamEvent,
   ApiErrorEnvelope,
+  CreateBatchLayoutRequest,
   DocBlock,
   LayoutConfig,
   LayoutPreset,
@@ -405,6 +406,16 @@ export const restClient = {
     return call('post', '/api/v1/layouts', {
       body: { doc_id: docId, writer_id: writerId, config },
     });
+  },
+
+  readRoster(file: File, sheet?: string) {
+    const body = fileForm(file);
+    if (sheet) body.append('sheet', sheet);
+    return call('post', '/api/v1/roster', { body });
+  },
+
+  createBatchLayout(body: CreateBatchLayoutRequest) {
+    return call('post', '/api/v1/layouts/batch', { body });
   },
 
   getLayout(layoutId: string) {

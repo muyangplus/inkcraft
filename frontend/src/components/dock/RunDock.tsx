@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FileCheck2, Pause, PenLine, PenTool, Play, Scan, XCircle } from 'lucide-react';
-import type { JobProgressData } from '../../api/types';
+import { batchRecordTitle, type JobProgressData } from '../../api/types';
 import { telemetryBus } from '../../stores/telemetryBus';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -211,6 +211,8 @@ export const RunDock: React.FC = () => {
   };
 
   const isMultiPage = pageCount > 1;
+  const liveRecord = batchRecordTitle(layout?.batch, liveProgress?.page_index ?? currentPageIndex);
+  const shownRecord = batchRecordTitle(layout?.batch, currentPageIndex);
   const hasMorePages = currentPageIndex + 1 < pageCount;
   const penOrder = pagePenOrder(layout, currentPageIndex);
   const pct = Math.max(0, Math.min(100, liveProgress?.pct ?? 0));
@@ -311,6 +313,7 @@ export const RunDock: React.FC = () => {
                 第 <strong>{(liveProgress?.page_index ?? currentPageIndex) + 1}</strong>/{pageCount} 页
               </span>
             )}
+            {liveRecord && <span className="dock-record">{liveRecord}</span>}
             <span>
               笔画{' '}
               <strong>
@@ -372,6 +375,7 @@ export const RunDock: React.FC = () => {
       <div className="dock-track">
         <div className="dock-stats mono">
           <span className="dock-state is-preview">预演</span>
+          {shownRecord && <span className="dock-record">{shownRecord}</span>}
           <span>
             笔画{' '}
             <strong>

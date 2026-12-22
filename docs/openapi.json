@@ -2464,6 +2464,93 @@
         }
       }
     },
+    "/api/v1/layouts/batch": {
+      "post": {
+        "tags": [
+          "layouts"
+        ],
+        "summary": "Create Batch Layout",
+        "description": "Fill the writing regions in with each row of a name list, every row on sheets of its own.",
+        "operationId": "create_batch_layout_api_v1_layouts_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBatchLayoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutTaskResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roster": {
+      "post": {
+        "tags": [
+          "layouts"
+        ],
+        "summary": "Read Name List",
+        "description": "Read a name list (.xlsx or .csv) as text. Nothing is stored.",
+        "operationId": "read_name_list_api_v1_roster_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_name_list_api_v1_roster_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Read Name List Api V1 Roster Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/layouts/{layout_id}": {
       "get": {
         "tags": [
@@ -5974,6 +6061,160 @@
         ],
         "title": "BackgroundsResponse"
       },
+      "BatchInfo": {
+        "properties": {
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Columns"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/BatchRecord"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "template_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Template Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_name",
+          "columns",
+          "records",
+          "template_pages"
+        ],
+        "title": "BatchInfo",
+        "description": "How the pages of a layout made from a name list belong to its rows."
+      },
+      "BatchIssue": {
+        "properties": {
+          "region_id": {
+            "type": "string",
+            "title": "Region Id"
+          },
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "missing_glyph",
+              "overflow",
+              "shrunk"
+            ],
+            "title": "Kind"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "region_id",
+          "column",
+          "kind",
+          "message"
+        ],
+        "title": "BatchIssue"
+      },
+      "BatchRecord": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Row"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Label"
+          },
+          "texts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Texts"
+          },
+          "first_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Page"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/BatchIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "label",
+          "texts",
+          "first_page",
+          "page_count",
+          "issues"
+        ],
+        "title": "BatchRecord"
+      },
+      "BatchRecordInput": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Row"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Label"
+          },
+          "texts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Texts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "label",
+          "texts"
+        ],
+        "title": "BatchRecordInput",
+        "description": "One sheet (or set of sheets) to fill in: a row of the name list."
+      },
       "Body_export_colab_bundle_api_v1_font_builder_colab_bundle_post": {
         "properties": {
           "files": {
@@ -6089,6 +6330,32 @@
           "file"
         ],
         "title": "Body_preview_document_api_v1_documents_preview_post"
+      },
+      "Body_read_name_list_api_v1_roster_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_read_name_list_api_v1_roster_post"
       },
       "Body_start_local_font_build_api_v1_font_builder_build_post": {
         "properties": {
@@ -7243,6 +7510,65 @@
           "symbol"
         ],
         "title": "CoverageSummary"
+      },
+      "CreateBatchLayoutRequest": {
+        "properties": {
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Id"
+          },
+          "config": {
+            "$ref": "#/components/schemas/LayoutConfig-Input"
+          },
+          "source_name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Source Name"
+          },
+          "columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "minProperties": 1,
+            "title": "Columns"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/BatchRecordInput"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_name",
+          "columns",
+          "records"
+        ],
+        "title": "CreateBatchLayoutRequest"
       },
       "CreateHandoffRequest": {
         "properties": {
@@ -9423,6 +9749,41 @@
         ],
         "title": "InkPen"
       },
+      "JobBatchProgress": {
+        "properties": {
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "record_count": {
+            "type": "integer",
+            "title": "Record Count"
+          },
+          "records_done": {
+            "type": "integer",
+            "title": "Records Done"
+          },
+          "next_record": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Record"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_name",
+          "record_count",
+          "records_done",
+          "next_record"
+        ],
+        "title": "JobBatchProgress"
+      },
       "JobControlResponse": {
         "properties": {
           "job_state": {
@@ -9583,6 +9944,16 @@
             "type": "integer",
             "title": "Pages Done"
           },
+          "batch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobBatchProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "stopped_at": {
             "anyOf": [
               {
@@ -9663,6 +10034,7 @@
           "page_indices",
           "layout_page_count",
           "pages_done",
+          "batch",
           "stopped_at",
           "started_at",
           "ended_at",
@@ -10205,6 +10577,16 @@
             },
             "type": "array",
             "title": "Pages"
+          },
+          "batch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -10214,7 +10596,8 @@
           "doc_id",
           "page_count",
           "config",
-          "pages"
+          "pages",
+          "batch"
         ],
         "title": "LayoutDetail"
       },
@@ -13579,6 +13962,17 @@
             "type": "string",
             "title": "Interrupted At"
           },
+          "record_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Title"
+          },
           "aligned": {
             "type": "boolean",
             "title": "Aligned"
@@ -13612,6 +14006,7 @@
           "stroke_total",
           "remaining_pages",
           "interrupted_at",
+          "record_title",
           "aligned"
         ],
         "title": "RecoverableJob",
@@ -13703,6 +14098,85 @@
           "removed_writer"
         ],
         "title": "RestoreSupplementResponse"
+      },
+      "RosterResponse": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RosterRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "sheet",
+          "sheets",
+          "columns",
+          "rows",
+          "notices"
+        ],
+        "title": "RosterResponse",
+        "description": "A name list as text, with the header row taken out."
+      },
+      "RosterRow": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "cells"
+        ],
+        "title": "RosterRow"
       },
       "RuledConfig-Input": {
         "properties": {
