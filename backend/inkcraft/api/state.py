@@ -35,6 +35,7 @@ from inkcraft.machine.alignment import PaperAlignment
 from inkcraft.update.bundle import LAUNCHER_ENV
 from inkcraft.update.service import UpdateService
 from inkcraft.writers.registry import WriterRegistry
+from inkcraft.writers.supplement import SupplementStore
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +86,7 @@ class AppContext:
             settings.FONTS_DIR,
             on_change=self._on_writer_changed,
         )
+        self.supplements = SupplementStore(settings.DATA_DIR / "font_builder", self.writers)
         self.machine = MachineController(
             self.event_bus,
             self.db,
@@ -127,6 +129,10 @@ class AppContext:
     def _on_writer_changed(self, writer_id: str | None) -> None:
         if writer_id:
             self.event_bus.publish("writer.changed", {"writer_id": writer_id})
+
+    def announce_writer_update(self, writer_id: str) -> None:
+        """Tell the workbench that the glyphs of a writer changed, not just which writer is active."""
+        self.event_bus.publish("writer.changed", {"writer_id": writer_id, "content_changed": True})
 
     def startup(self) -> None:
         self.run_log.start()
