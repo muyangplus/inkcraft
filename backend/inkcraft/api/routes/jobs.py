@@ -6,12 +6,15 @@ import asyncio
 from typing import Any
 import uuid
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 
+from inkcraft.api.job_history import list_history, prepare_rewrite, record_names
 from inkcraft.api.responses import (
     CurrentJobResponse,
     JobControlResponse,
     JobDetail,
+    JobHistoryResponse,
+    JobRewriteResponse,
     JobStartedResponse,
     JobStateResponse,
     PaperReadyResponse,
@@ -24,7 +27,8 @@ from inkcraft.api.schemas import (
     RecoverJobRequest,
 )
 from inkcraft.api.state import ApiError, AppContext
-from inkcraft.gcode.compiler import CompiledGcode, page_stroke_count
+from inkcraft.gcode.compiler import CompiledGcode, page_stroke_pens
+from inkcraft.gcode.pens import group_runs, layout_pens, pen_info
 from inkcraft.grbl.duplex import duplex_order, sheet_change
 
 router = APIRouter()
@@ -79,6 +83,8 @@ async def create_job(
         page_indices,
         start_page_index,
         duplex=duplex,
+        pens=layout_pens(layout["config"]),
+        history=record_names(ctx, layout),
     )
 
 
@@ -106,27 +112,35 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
     if page_index not in page_indices:
         return None
 
-    def total(idx: int) -> int | None:
+    def pens_of(idx: int) -> list[int] | None:
         page = ctx.load_composed_page(row["layout_id"], idx)
-        return None if page is None else page_stroke_count(page)
+        return None if page is None else page_stroke_pens(page)
 
-    stroke_total = total(page_index)
-    if stroke_total is None:
+    stroke_pens = pens_of(page_index)
+    if stroke_pens is None:
         return None
-    if stroke_index >= stroke_total:
+    if stroke_index >= len(stroke_pens):
         # The page was finished; go on with the next one.
         pos = page_indices.index(page_index) + 1
         if pos >= len(page_indices):
             return None
         page_index, stroke_index = page_indices[pos], 0
-        stroke_total = total(page_index)
-        if stroke_total is None:
+        stroke_pens = pens_of(page_index)
+        if stroke_pens is None:
             return None
     elif stroke_index == 0 and page_index == page_indices[0]:
         return None
 
     layout = ctx.db.get_layout(row["layout_id"])
     doc = ctx.db.get_document(layout["doc_id"]) if layout else None
+    pens = layout_pens(layout["config"]) if layout else []
+    pen_runs: list[dict[str, Any]] = []
+    first = 0
+    for index, count in group_runs(stroke_pens):
+        info = pen_info(pens, index)
+        if info is not None:
+            pen_runs.append({"first_stroke": first, "pen": info})
+        first += count
     return {
         "job_id": row["job_id"],
         "layout_id": row["layout_id"],
@@ -134,11 +148,13 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
         "document_name": doc["filename"] if doc else None,
         "page_index": page_index,
         "stroke_index": stroke_index,
-        "stroke_total": stroke_total,
+        "stroke_total": len(stroke_pens),
         "remaining_pages": page_indices[page_indices.index(page_index) :],
         "duplex": row["duplex"],
         "next_sheet": sheet_change(page_indices, page_index) if row["duplex"] and stroke_index == 0 else None,
         "interrupted_at": checkpoint["created_at"],
+        "pen": pen_info(pens, stroke_pens[stroke_index]) if stroke_index < len(stroke_pens) else None,
+        "pen_runs": pen_runs,
     }
 
 
@@ -178,6 +194,7 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
     else:
         stroke_index = point["stroke_index"] if page_index == point["page_index"] else 0
 
+    layout = ctx.db.get_layout(row["layout_id"])
     pages = row["page_indices"][row["page_indices"].index(page_index) :]
     profile = ctx.machine.profile or ctx.get_active_profile()
     compiled_pages = await _compile_pages(ctx, row["layout_id"], pages, profile)
@@ -193,7 +210,27 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
         page_index,
         recover_from_stroke=stroke_index,
         duplex=row["duplex"],
+        pens=layout_pens(layout["config"]) if layout else [],
+        history={**record_names(ctx, ctx.db.get_layout(row["layout_id"])), "recovered_from": job_id},
     )
+
+
+@router.get("/jobs", responses={200: {"model": JobHistoryResponse}})
+async def list_jobs(
+    request: Request,
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, Any]:
+    """Everything written so far, newest first."""
+    ctx: AppContext = request.app.state.ctx
+    return await asyncio.to_thread(list_history, ctx, limit=limit, offset=offset)
+
+
+@router.get("/jobs/{job_id}/rewrite", responses={200: {"model": JobRewriteResponse}})
+async def get_job_rewrite(job_id: str, request: Request) -> dict[str, Any]:
+    """What to load into the workbench to write a past job again. Starts nothing."""
+    ctx: AppContext = request.app.state.ctx
+    return await asyncio.to_thread(prepare_rewrite, ctx, job_id)
 
 
 @router.get("/jobs/{job_id}", responses={200: {"model": JobDetail}})

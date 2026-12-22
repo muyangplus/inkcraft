@@ -13,8 +13,9 @@ import signal
 import threading
 from typing import Any
 
-from inkcraft.api.schemas import ComposedPage, LayoutPageSummary, MachineProfile, OptimizeConfig
+from inkcraft.api.schemas import ComposedPage, LayoutPageSummary, MachineProfile, OptimizeConfig, PagePenRun
 from inkcraft.gcode.optimizer import optimize_page
+from inkcraft.gcode.pens import group_runs
 from inkcraft.layout.export import export_page_f32, export_page_json
 
 logger = logging.getLogger(__name__)
@@ -59,6 +60,7 @@ def export_page(
         background_opacity=opt_page.background_opacity,
         writer_id=opt_page.writer_id,
         placed_blocks=opt_page.placed_blocks,
+        pen_runs=[PagePenRun(pen=pen, strokes=n) for pen, n in group_runs(s.pen for s in opt_page.strokes)],
     ).model_dump()
 
 

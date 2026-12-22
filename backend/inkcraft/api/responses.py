@@ -532,6 +532,22 @@ class JobProgressData(BaseModel):
     travel_mm: float
 
 
+class JobPen(BaseModel):
+    """A pen of a multi-colour layout; ``index`` is its place in ``LayoutConfig.ink.pens``."""
+
+    index: int
+    pen_id: str
+    name: str
+    color: str
+
+
+class JobPenRun(BaseModel):
+    """``pen`` draws the strokes from ``first_stroke`` up to the next run."""
+
+    first_stroke: int
+    pen: JobPen
+
+
 class JobDetail(BaseModel):
     job_id: str
     layout_id: str
@@ -544,6 +560,10 @@ class JobDetail(BaseModel):
     # How to load it; only for duplex jobs.
     next_sheet: SheetChange | None = None
     progress: JobProgressData | None
+    # Multi-colour jobs: the pen in use or, while halted, the one needed to go on.
+    pen: JobPen | None = None
+    # Whether that is a different pen from the one in the holder.
+    pen_change: bool = False
 
 
 class RecoverableJob(BaseModel):
@@ -561,11 +581,68 @@ class RecoverableJob(BaseModel):
     # Set when a duplex job continues on a sheet that is not loaded yet.
     next_sheet: SheetChange | None
     interrupted_at: str
+    # Multi-colour jobs: the pen the breakpoint needs, and those of the whole page.
+    pen: JobPen | None = None
+    pen_runs: list[JobPenRun] = Field(default_factory=list)
 
 
 class CurrentJobResponse(BaseModel):
     active: JobDetail | None
     recoverable: RecoverableJob | None
+
+
+class JobStopPoint(BaseModel):
+    """Where the pen stopped, 0-based."""
+
+    page_index: int
+    stroke_index: int
+    # Unknown when the job ended before its first progress report.
+    stroke_total: int | None
+
+
+class JobHistoryItem(BaseModel):
+    """One past or running job. Fields that older versions did not record are null."""
+
+    job_id: str
+    # "interrupted": the program or the computer went down while writing
+    status: Literal["active", "completed", "aborted", "failed", "interrupted"]
+    end_reason: str | None
+    document_name: str | None
+    writer_name: str | None
+    # In writing order: a duplex job has all fronts first
+    page_indices: list[int]
+    duplex: bool
+    # Pages of the whole layout, of which `page_indices` were to be written
+    layout_page_count: int | None
+    pages_done: int
+    stopped_at: JobStopPoint | None
+    started_at: str
+    ended_at: str | None
+    # From start to end, pauses and paper changes included
+    duration_s: int | None
+    # The interrupted job this one continued, and the job that continued this one
+    recovered_from: str | None
+    continued_by: str | None
+    # Why it cannot be written again; null when it can
+    rewrite_blocker: str | None
+
+
+class JobHistoryResponse(BaseModel):
+    jobs: list[JobHistoryItem]
+    total: int
+
+
+class JobRewriteResponse(BaseModel):
+    job_id: str
+    layout_id: str
+    # Null when only writing regions were written, without a document
+    doc_id: str | None
+    document_name: str | None
+    # In writing order: a duplex job has all fronts first
+    page_indices: list[int]
+    duplex: bool
+    # The document, writer, or program changed since: composing again would give another result
+    source_changed: bool
 
 
 class JobStartedResponse(BaseModel):
@@ -661,3 +738,50 @@ class UpdateStatusResponse(BaseModel):
 
 class UpdateRestartResponse(BaseModel):
     restarting: bool
+
+
+# ---------------------------------------------------------------------------
+# Writing with a language model
+# ---------------------------------------------------------------------------
+
+class AiPreset(BaseModel):
+    id: str
+    label: str
+    protocol: Literal["openai", "anthropic"]
+    base_url: str
+
+
+class AiSettingsResponse(BaseModel):
+    """The key itself, or a part of it, is never returned."""
+
+    # None until a provider was chosen
+    protocol: Literal["openai", "anthropic"] | None
+    base_url: str
+    model: str
+    max_output_tokens: int
+    # The exact address that text is sent to
+    request_url: str | None
+    is_local: bool
+    has_key: bool
+    key_required: bool
+    # Whether the file mode keeps other accounts of this computer out; false on Windows, None without a key
+    key_is_private: bool | None
+    # The user agreed to sending text to this address
+    confirmed: bool
+    ready: bool
+    presets: list[AiPreset]
+
+
+class AiStreamEvent(BaseModel):
+    """One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one."""
+
+    type: Literal["thinking", "delta", "done", "error"]
+    # delta
+    text: str | None = None
+    # done; truncated: a length limit was reached; filtered: the provider broke off
+    reason: Literal["complete", "truncated", "filtered"] | None = None
+    # error
+    code: str | None = None
+    message: str | None = None
+    # The provider's own words, without anything that looks like a key
+    detail: str | None = None

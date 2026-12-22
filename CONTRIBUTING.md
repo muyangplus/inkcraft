@@ -54,6 +54,7 @@ cd frontend && npm run gen:api:check && npm run typecheck && npm test && npm run
 - 修改了 API 模型或路由时，运行 `uv run python scripts/export_openapi.py` 更新 `docs/openapi.json`，再在 `frontend/` 下运行 `npm run gen:api` 重新生成 `src/api/schema.d.ts`（不要手改）。
 - 返回 JSON 的新路由要在 `backend/inkcraft/api/responses.py` 定义响应模型，并写进路由的 `responses=`；测试会核对实际返回与模型是否一致。WebSocket 消息不在 OpenAPI 中，其类型仍在 `frontend/src/api/domain/machine.ts` 手工维护。
 - 有意改动公式排版或演示字库时，运行 `INKCRAFT_UPDATE_GOLDEN=1 uv run pytest tests/unit/test_formula_golden.py` 更新快照，并在浏览器中打开 `tests/golden/formulas.svg` 目检。
+- `tests/golden/horizontal_layouts.json` 记录横排结果，用于确认改动没有影响横排；没有打算改变横排效果时，不要更新它。
 - 新功能与 Bug 修复请附带测试；涉及 GRBL 行为的改动请在 `MockGrblTransport` 上覆盖。
 - 涉及真实运动的改动（坐标映射、抬落笔、急停、续写）请在描述中写明已在哪台机器上实测。
 

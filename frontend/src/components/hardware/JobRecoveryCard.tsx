@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Crosshair, RotateCcw } from 'lucide-react';
+import { penAtStroke } from '../../utils/pens';
+import { PenTag } from '../common/PenTag';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { recoverySheetText } from '../../utils/duplex';
@@ -25,6 +27,7 @@ export const JobRecoveryCard: React.FC = () => {
   const freshPage = job.stroke_index === 0;
   const parsed = Number(strokeNo);
   const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= job.stroke_total;
+  const pen = penAtStroke(job, valid ? parsed - 1 : job.stroke_index);
   const ready = machineState === 'IDLE' && !busy && valid;
 
   return (
@@ -50,6 +53,11 @@ export const JobRecoveryCard: React.FC = () => {
               : '排除故障并解锁写字机'}
         </li>
         <li>{freshPage ? recoverySheetText(job.next_sheet) : '确认原来的纸没有移动过'}，把笔尖移到纸张左上角并「设为 0 点」</li>
+        {pen && (
+          <li>
+            装上 <PenTag pen={pen} /> 笔
+          </li>
+        )}
         <li>点「移至断点」，核对笔尖位置后续写</li>
       </ol>
       {!freshPage && (

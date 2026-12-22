@@ -1751,3 +1751,107 @@
 .release-notes strong {
   color: var(--text-primary);
 }
+
+/* AI writing: settings dialog and the panel below the editor */
+.ai-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-l);
+  background: var(--bg-input);
+}
+
+.ai-address {
+  margin: 4px 0;
+  color: var(--text-primary);
+  user-select: text;
+}
+
+.ai-agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.ai-agree input {
+  margin-top: 3px;
+}
+
+.ai-panel {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 60%;
+  padding: 10px 12px 12px;
+  overflow-y: auto;
+  border-top: 1px solid var(--border-strong);
+  background: var(--bg-card);
+}
+
+.editor-pane.empty > .ai-panel {
+  align-self: stretch;
+  margin-top: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-l);
+}
+
+.ai-head,
+.ai-actions,
+.ai-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ai-recipient {
+  flex: 1 1 120px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.ai-setup,
+.ai-run {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ai-run {
+  align-items: stretch;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ai-instruction {
+  flex-shrink: 0;
+  min-height: 48px;
+}
+
+.ai-result {
+  min-height: 60px;
+  max-height: 34vh;
+  margin: 0;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-m);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

@@ -36,9 +36,12 @@ export function paperChangeText(
   completedPage: number,
   nextPage: number,
   sheet: SheetChange | null,
+  /** Set when the pen has to be changed together with the sheet. */
+  penName?: string,
 ): PaperChangeText {
   const done = completedPage + 1;
   const next = nextPage + 1;
+  const newSheet = penName ? `已换好纸和「${penName}」笔` : '我已换好新纸';
   if (!sheet) {
     return {
       title: `第 ${done} 页已书写完成 — 请更换空白新纸`,
@@ -48,7 +51,7 @@ export function paperChangeText(
         '可先点击下方“试跑外框”确认新纸未放歪，再继续书写。',
       ],
       note: null,
-      confirm: `我已换好新纸，开始第 ${next} 页`,
+      confirm: `${newSheet}，开始第 ${next} 页`,
     };
   }
   if (sheet.side === 'front') {
@@ -60,11 +63,12 @@ export function paperChangeText(
         FRAME_STEP,
       ],
       note: null,
-      confirm: `我已换好新纸，开始第 ${next} 页`,
+      confirm: `${newSheet}，开始第 ${next} 页`,
     };
   }
 
   const front = (sheet.sheet_page_index ?? nextPage - 1) + 1;
+  const withPen = penName ? `并换好「${penName}」笔` : '';
   if (!sheet.flip) {
     return {
       title: `第 ${done} 页（背面）已写完 — 请放下一张`,
@@ -74,7 +78,7 @@ export function paperChangeText(
         FRAME_STEP,
       ],
       note: null,
-      confirm: `已放好第 ${front} 页那张纸，开始第 ${next} 页`,
+      confirm: `已放好第 ${front} 页那张纸${withPen}，开始第 ${next} 页`,
     };
   }
   return {
@@ -88,7 +92,7 @@ export function paperChangeText(
     note: sheet.blank_backs.length
       ? `第 ${pageList(sheet.blank_backs)} 页的背面没有内容，这${sheet.blank_backs.length > 1 ? '几' : ''}张纸不用再放。`
       : null,
-    confirm: `已翻面放好，开始第 ${next} 页`,
+    confirm: `已翻面放好${withPen}，开始第 ${next} 页`,
   };
 }
 

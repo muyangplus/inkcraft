@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from inkcraft.api.schemas import ComposedPage, OptimizeConfig, StrokeItem
+from inkcraft.api.schemas import ComposedPage, OptimizeConfig, PageStats, StrokeItem
 from inkcraft.gcode.kinematics import (
     StrokeTimingModel,
     WorkspaceBoundsError,
@@ -99,10 +99,11 @@ def _schedule_preserving_non_reversible(
     simplified: list[tuple[StrokeItem, np.ndarray]],
     cfg: OptimizeConfig,
     timing: StrokeTimingModel,
+    start_xy: tuple[float, float] = (0.0, 0.0),
 ) -> list[tuple[StrokeItem, np.ndarray]]:
     """Preserve exact order/direction of non-reversible strokes while optimizing reversible runs."""
     output_pairs: list[tuple[StrokeItem, np.ndarray]] = []
-    cur_xy: tuple[float, float] = (0.0, 0.0)
+    cur_xy = start_xy
     i = 0
     total = len(simplified)
     while i < total:
@@ -140,6 +141,42 @@ def _schedule_preserving_non_reversible(
     return output_pairs
 
 
+def _optimize_strokes(
+    simplified: list[tuple[StrokeItem, np.ndarray]],
+    cfg: OptimizeConfig,
+    timing: StrokeTimingModel,
+    *,
+    start_xy: tuple[float, float],
+    park_xy: tuple[float, float],
+) -> list[tuple[StrokeItem, np.ndarray]]:
+    """Order and join the strokes of one pen, which starts at ``start_xy`` and ends at ``park_xy``."""
+    if cfg.travel == "min_time" and simplified:
+        output_pairs = schedule_min_time_strokes(simplified, start_xy, timing, park_xy=park_xy)
+        if cfg.join_tol_mm > 0.0:
+            output_pairs = _join_strokes(output_pairs, cfg.join_tol_mm, same_block_only=False)
+        return output_pairs
+    return _schedule_preserving_non_reversible(simplified, cfg, timing, start_xy)
+
+
+def _add_pen_change_travel(
+    stats: PageStats,
+    strokes: list[StrokeItem],
+    change_xy: tuple[float, float],
+    timing: StrokeTimingModel,
+) -> None:
+    """Count the detours to the pen-change position; waiting for the operator is not included."""
+    for prev, nxt in zip(strokes, strokes[1:]):
+        if prev.pen == nxt.pen:
+            continue
+        end, start = (prev.pts[-2], prev.pts[-1]), (nxt.pts[0], nxt.pts[1])
+        legs = (_dist(end, change_xy), _dist(change_xy, start))
+        direct = _dist(end, start)
+        stats.travel_mm = round(stats.travel_mm + sum(legs) - direct, 2)
+        stats.est_s = round(
+            stats.est_s + sum(timing.travel_time_s(d) for d in legs) - timing.travel_time_s(direct), 2
+        )
+
+
 def optimize_page(
     page: ComposedPage,
     cfg: OptimizeConfig | None = None,
@@ -154,6 +191,9 @@ def optimize_page(
     - ``"greedy_2opt"``: optimizes ``reversible=True`` runs only while strictly preserving
       order & direction of ``reversible=False`` strokes (text, formula).
     - ``"none"``: RDP simplification only; preserves exact stroke order.
+
+    With several pens each pen's strokes are optimized on their own and stay together. Odd page
+    indices go through the pens backwards, so that a page starts with the pen the last one ended with.
     """
     cfg = cfg or OptimizeConfig()
     timing = StrokeTimingModel.from_profile(profile, join_tol_mm=cfg.join_tol_mm)
@@ -173,14 +213,23 @@ def optimize_page(
             continue
         simplified.append((s, arr))
 
-    if cfg.travel == "min_time" and simplified:
-        output_pairs = schedule_min_time_strokes(
-            simplified, (0.0, 0.0), timing, park_xy=park_xy
+    change_xy = (
+        (float(profile.pen_change_pos_mm.x), float(profile.pen_change_pos_mm.y))
+        if profile is not None
+        else (0.0, 0.0)
+    )
+    pen_order = sorted({s.pen for s, _ in simplified}, reverse=page.page_index % 2 == 1)
+    output_pairs: list[tuple[StrokeItem, np.ndarray]] = []
+    for i, pen in enumerate(pen_order):
+        output_pairs.extend(
+            _optimize_strokes(
+                [pair for pair in simplified if pair[0].pen == pen],
+                cfg,
+                timing,
+                start_xy=(0.0, 0.0) if i == 0 else change_xy,
+                park_xy=park_xy if i == len(pen_order) - 1 else change_xy,
+            )
         )
-        if cfg.join_tol_mm > 0.0:
-            output_pairs = _join_strokes(output_pairs, cfg.join_tol_mm, same_block_only=False)
-    else:
-        output_pairs = _schedule_preserving_non_reversible(simplified, cfg, timing)
 
     final_strokes: list[StrokeItem] = []
     for new_id, (orig, arr) in enumerate(output_pairs):
@@ -192,10 +241,12 @@ def optimize_page(
                 kind=orig.kind,
                 reversible=orig.reversible,
                 pts=flat_pts,
+                pen=orig.pen,
             )
         )
 
     bbox, stats = compute_stats_and_bbox(final_strokes, timing=timing, park_xy=park_xy)
+    _add_pen_change_travel(stats, final_strokes, change_xy, timing)
     return ComposedPage(
         page_index=page.page_index,
         width_mm=page.width_mm,

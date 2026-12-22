@@ -71,9 +71,19 @@ export const UpdateModal = lazyPanel(
   (s) => s.activeModal === 'update',
   closeModal,
 );
+export const AiSettingsModal = lazyPanel(
+  () => import('./layout/AiSettingsModal').then((m) => m.AiSettingsModal),
+  (s) => s.activeModal === 'ai-settings',
+  closeModal,
+);
 export const ShortcutsModal = lazyPanel(
   () => import('./layout/ShortcutsModal').then((m) => m.ShortcutsModal),
   (s) => s.activeModal === 'shortcuts',
+  closeModal,
+);
+export const HistoryModal = lazyPanel(
+  () => import('./layout/HistoryModal').then((m) => m.HistoryModal),
+  (s) => s.activeModal === 'history',
   closeModal,
 );
 export const DocumentImportModal = lazyPanel(

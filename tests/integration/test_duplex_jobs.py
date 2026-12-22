@@ -48,17 +48,19 @@ def _wait(cond: Callable[[], Any], timeout_s: float = 40.0) -> Any:
     return value
 
 
-def _layout(client: TestClient, pages: int) -> str:
-    """One short field region per page."""
+def _layout(client: TestClient, pages: int, pens: dict[int, str] | None = None) -> str:
+    """One short field region per page; ``pens`` maps page numbers to the pen of that region."""
     doc = client.post(f"{API}/documents/text", json={"title": "t", "text": "永"}).json()
     regions = [
         {
             "region_id": f"r{n}", "role": "field", "text": "永和九年", "page_scope": str(n),
             "x_mm": 30, "y_mm": 60, "width_mm": 80, "height_mm": 20,
+            "pen_id": (pens or {}).get(n),
         }
         for n in range(1, pages + 1)
     ]
-    r = client.post(f"{API}/layouts", json={"doc_id": doc["doc_id"], "config": {"regions": regions}}).json()
+    config = {"regions": regions, "ink": {"enabled": pens is not None}}
+    r = client.post(f"{API}/layouts", json={"doc_id": doc["doc_id"], "config": config}).json()
     _wait(lambda: client.get(f"{API}/tasks/{r['task_id']}").json()["state"] == "done")
     assert client.app.state.ctx.db.get_layout(r["layout_id"])["page_count"] == pages
     return r["layout_id"]
@@ -172,3 +174,26 @@ def test_estop_on_a_front_recovers_the_rest_in_duplex_order(
     assert job["duplex"] and job["next_sheet"]["flip"] and not job["next_sheet"]["on_top"]
     assert _run_to_end(client, recovered, 2) == [(2, True), (4, False)]
     assert _written(events) == [1, 3, 2, 4]
+
+
+def test_recovery_at_the_turn_names_the_pen_of_the_back(client: TestClient, events: list[dict[str, Any]]) -> None:
+    job_id = _start(client, _layout(client, 3, {2: "red"}), duplex=True)
+    client.post(f"{API}/jobs/{job_id}/paper-ready", json={"page_index": _wait_paper(client, job_id)["next_page_index"]})
+    waiting = _wait(lambda: (j := _wait_paper(client, job_id))["next_page_index"] == 1 and j)
+    assert (waiting["pen"]["name"], waiting["pen_change"], waiting["next_sheet"]["flip"]) == ("红色", True, True)
+    client.post(f"{API}/jobs/{job_id}/abort")
+    point = client.get(f"{API}/jobs/current").json()["recoverable"]
+    assert (point["page_index"], point["pen"]["name"], point["next_sheet"]["flip"]) == (1, "红色", True)
+    recovered = client.post(f"{API}/jobs/{job_id}/recover", json={}).json()["job_id"]
+    assert _run_to_end(client, recovered, 0) == []
+    assert _written(events) == [1, 3, 2]
+
+
+def test_history_remembers_duplex(client: TestClient) -> None:
+    layout_id = _layout(client, 3)
+    job_id = _start(client, layout_id, duplex=True)
+    _run_to_end(client, job_id, 2)
+    _wait(lambda: client.get(f"{API}/jobs").json()["jobs"][0]["status"] == "completed")
+    [item] = client.get(f"{API}/jobs").json()["jobs"]
+    assert (item["duplex"], item["page_indices"], item["pages_done"]) == (True, [0, 2, 1], 3)
+    assert client.get(f"{API}/jobs/{job_id}/rewrite").json()["duplex"] is True

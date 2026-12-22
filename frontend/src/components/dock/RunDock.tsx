@@ -7,6 +7,8 @@ import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { duplexOrder, duplexSummary, isBackPage } from '../../utils/duplex';
 import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState } from '../../utils/machineLabels';
+import { pagePenOrder } from '../../utils/pens';
+import { PenTag } from '../common/PenTag';
 import { ConfirmButton } from '../common/ConfirmButton';
 
 function formatDuration(sec: number): string {
@@ -32,6 +34,7 @@ export const RunDock: React.FC = () => {
   const jobState = useMachineStore((s) => s.jobState);
   const machineState = useMachineStore((s) => s.machineState);
   const activeJobId = useMachineStore((s) => s.activeJobId);
+  const jobPen = useMachineStore((s) => s.jobPen);
   const busyAction = useMachineStore((s) => s.busyAction);
   const profiles = useMachineStore((s) => s.profiles);
   const activeProfileId = useMachineStore((s) => s.activeProfileId);
@@ -54,8 +57,10 @@ export const RunDock: React.FC = () => {
   const pushToast = useViewportStore((s) => s.pushToast);
   const openModal = useViewportStore((s) => s.openModal);
 
-  const [writeScope, setWriteScope] = useState<'page' | 'all'>('all');
-  const [duplex, setDuplex] = useState(false);
+  const writeScope = useViewportStore((s) => s.writeScope);
+  const setWriteScope = useViewportStore((s) => s.setWriteScope);
+  const duplex = useViewportStore((s) => s.duplex);
+  const setDuplex = useViewportStore((s) => s.setDuplex);
   const [liveProgress, setLiveProgress] = useState<JobProgressData | null>(
     () => telemetryBus.latestProgress,
   );
@@ -89,7 +94,7 @@ export const RunDock: React.FC = () => {
     machineState === 'IDLE' && Boolean(layout) && pageCount > 0 && strokeCount > 0 && !isOutOfBounds;
 
   const canPause = machineState === 'RUNNING' && Boolean(activeJobId);
-  const isResumable = machineState === 'PAUSED' || machineState === 'PEN_CHANGE';
+  const isResumable = machineState === 'PAUSED';
   const canResume = isResumable && Boolean(activeJobId);
   const canPenChange = machineState === 'PAUSED' && Boolean(activeJobId);
   const canAbort = isLiveJob && Boolean(activeJobId);
@@ -195,6 +200,9 @@ export const RunDock: React.FC = () => {
   );
   const canDuplex = hasMorePages && writeScope === 'all';
   const useDuplex = canDuplex && duplex;
+  // Writing both sides from an even page on starts with a later page, maybe with another pen.
+  const firstPage = useDuplex ? duplexOrder(rangeIndices)[0] : currentPageIndex;
+  const penOrder = pagePenOrder(layout, firstPage);
   const pct = Math.max(0, Math.min(100, liveProgress?.pct ?? 0));
 
   // The live controls sit on the left and the start button on the right, so a click
@@ -203,7 +211,18 @@ export const RunDock: React.FC = () => {
     return (
       <footer className="run-dock is-live" aria-label="书写控制">
         <div className="dock-actions">
-          {isResumable ? (
+          {machineState === 'PEN_CHANGE' ? (
+            // The machine stops for a pen by itself: a click aimed at "pause" in that moment must
+            // not go on writing with the old pen. Only the pen-change dialog confirms the pen.
+            <button
+              type="button"
+              className="btn btn-lg"
+              disabled
+              title="换好笔后，在上方的换笔窗口中确认"
+            >
+              <PenLine size={15} /> 等待换笔
+            </button>
+          ) : isResumable ? (
             <button
               type="button"
               className="btn btn-lg btn-primary"
@@ -274,6 +293,7 @@ export const RunDock: React.FC = () => {
                 ? MACHINE_STATE_LABEL.HOLDING
                 : JOB_STATE_LABEL[jobState ?? 'STREAMING']}
             </span>
+            {jobPen && <PenTag pen={jobPen} />}
             {isMultiPage && (
               <span>
                 第 <strong>{(liveProgress?.page_index ?? currentPageIndex) + 1}</strong>/{pageCount} 页
@@ -379,6 +399,15 @@ export const RunDock: React.FC = () => {
                 打开写字机面板
               </button>
             )}
+          </div>
+        )}
+
+        {penOrder.length > 0 && (
+          <div className="dock-hint dock-pens">
+            <span>
+              先装 <PenTag pen={penOrder[0]} /> 笔
+            </span>
+            {penOrder.length > 1 && <span>{firstPage === currentPageIndex ? '本页' : `第 ${firstPage + 1} 页`}顺序：{penOrder.map((p) => p.name).join(' → ')}</span>}
           </div>
         )}
 
