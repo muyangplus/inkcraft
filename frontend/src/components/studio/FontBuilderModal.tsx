@@ -32,7 +32,7 @@ const BUILD_STAGES = [
   { key: 'segment', label: '扫描切分' },
   { key: 'align', label: '单线骨架对齐' },
   { key: 'synthesize', label: '风格迁移/异形生成' },
-  { key: 'qc', label: '几何质检' },
+  { key: 'qc', label: '字形质检' },
   { key: 'export', label: '打包 .hwfont' },
 ];
 
@@ -69,6 +69,7 @@ export const FontBuilderModal: React.FC = () => {
   const [variantsPerChar, setVariantsPerChar] = useState(3);
   const [targetPreset, setTargetPreset] = useState<FontTargetPreset>('quick');
   const [demoSynthetic, setDemoSynthetic] = useState(false);
+  const [ocrCheck, setOcrCheck] = useState(true);
   const [scanFiles, setScanFiles] = useState<File[]>([]);
   const [manifestFile, setManifestFile] = useState<File | null>(null);
 
@@ -81,6 +82,9 @@ export const FontBuilderModal: React.FC = () => {
     glyph_count?: number;
     variant_count?: number;
     engine_used?: string;
+    ocr_checked?: boolean;
+    ocr_rejected_variants?: number;
+    ocr_dropped_chars?: string[];
   } | null>(null);
   const [bundlingColab, setBundlingColab] = useState(false);
   const [colabDragOver, setColabDragOver] = useState(false);
@@ -184,6 +188,7 @@ export const FontBuilderModal: React.FC = () => {
       fd.append('variants_per_char', String(variantsPerChar));
       fd.append('target_preset', targetPreset);
       fd.append('demo_synthetic', demoSynthetic ? 'true' : 'false');
+      fd.append('ocr_check', ocrCheck ? 'auto' : 'off');
       if (sheetResult?.sheet_id) {
         fd.append('sheet_id', sheetResult.sheet_id);
       }
@@ -221,6 +226,9 @@ export const FontBuilderModal: React.FC = () => {
             glyph_count?: number;
             variant_count?: number;
             engine_used?: string;
+            ocr_checked?: boolean;
+            ocr_rejected_variants?: number;
+            ocr_dropped_chars?: string[];
           };
           setBuildResult(resObj);
           await fetchWriters();
@@ -585,6 +593,17 @@ export const FontBuilderModal: React.FC = () => {
               </div>
             )}
 
+            {modeTab === 'local' && !demoSynthetic && caps?.ocr_available && (
+              <label className="row-gap" style={{ fontSize: 11.5, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={ocrCheck}
+                  onChange={(e) => setOcrCheck(e.target.checked)}
+                />
+                识字检查：拦下识别不出的字形（字迹较草、误拦较多时可关闭）
+              </label>
+            )}
+
             {!(modeTab === 'local' && demoSynthetic) && (
               <div className="grid-2">
                 <div className="dropzone" onClick={() => scanInputRef.current?.click()}>
@@ -704,6 +723,15 @@ export const FontBuilderModal: React.FC = () => {
                     {buildResult.glyph_count ?? 0} 字 · {buildResult.variant_count ?? 0} 变体 ·{' '}
                     {buildResult.engine_used ?? engineSelected}
                   </span>
+                </div>
+              )}
+
+              {buildResult?.ocr_checked && (
+                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>
+                  识字检查拦下 {buildResult.ocr_rejected_variants ?? 0} 个字形
+                  {buildResult.ocr_dropped_chars?.length
+                    ? `；以下 ${buildResult.ocr_dropped_chars.length} 字没有可用字形，未入库，建议重写后再扫描：${buildResult.ocr_dropped_chars.join('')}`
+                    : ''}
                 </div>
               )}
 

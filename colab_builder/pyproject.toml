@@ -11,6 +11,9 @@ description = "Google Colab offline-to-online scan segmentation & few-shot AI .h
 requires-python = ">=3.11"
 dependencies = ["hwfont-sdk", "numpy>=1.26", "pillow>=10.0"]
 
+[project.optional-dependencies]
+ocr = ["onnxruntime>=1.18.0", "rapidocr-onnxruntime>=1.4.0"]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["hwbuilder*"]

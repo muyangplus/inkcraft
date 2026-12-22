@@ -99,6 +99,12 @@ DOCX（含 OMML 公式）由内置解析器处理，不需要安装 pandoc 或 L
 uv sync
 ```
 
+构建笔迹字库时如需识字检查（拦下写坏、识别不出的字形），再安装 `ocr` 可选依赖（模型随包安装，离线运行）：
+
+```bash
+uv sync --all-packages --extra ocr
+```
+
 不使用 `uv` 时，改用 venv 可编辑安装：
 
 ```bash
@@ -270,6 +276,8 @@ uv run python scripts/bench_mineru_vram.py \
 - **本机 GPU（`local_gpu`）**：已安装 PyTorch CUDA 时，使用 `SDTTrainer`（Style-Disentangled Transformer + LoRA）在本机完成少样本微调与多异形生成。
 - **本机 CPU（`local_cpu`）**：无需 PyTorch / GPU，用 NumPy + Pillow 完成四角 ArUco 透视校正、去格线切字、TPS 笔顺恢复，并以 `LocalStyleTransferAugmentor` 合成参数化风格异形，适合快速建模和对隐私要求高的场景。
 
+**识字检查**：安装 `ocr` 可选依赖后，导出前会用离线中文识别模型检查 GB2312 一级常用字，认不出的字形不入库并重新生成；仍不合格的字会列在构建结果里，建议重写。字迹较草、误拦较多时，可在工作台取消勾选，或在命令行加 `--ocr-check off`。
+
 **工作台操作**：
 1. 点击 **`+ 构建新笔迹`**，选择**本机构建**（自动检测本机 CUDA GPU / CPU）；
 2. **第 1 步**：选择采集模板（`quick` 1 页 / `standard` 多页 / `custom` 自定义字表），生成并下载 A4 PDF 采集表；
@@ -304,7 +312,7 @@ uv run python -m hwbuilder build \
 - **运行 Notebook**：解压到 Google Drive 后在 Colab 依次运行：
   1. **[`01_generate_sheets.ipynb`](colab_builder/notebooks/01_generate_sheets.ipynb)** — 生成带 4 角 `DICT_4X4_50` ArUco 定位码与淡青/淡红色可滤除格线的 A4 PDF 与 `manifest.json`（彩色 100% 打印，0.5–0.7 mm 黑色中性笔书写，300–600 DPI 彩色扫描）。
   2. **[`02_scan_to_trajectories.ipynb`](colab_builder/notebooks/02_scan_to_trajectories.ipynb)** — 透视矫正、光照归一化、去网格切片、导出交互式 **`review.html`** 人工复核（可导出 `kept_ids.json`），再执行 Zhang-Suen 细化 + 标准笔顺先验（MakeMeAHanzi / Hershey）**TPS 非刚性配准**。
-  3. **[`03_train_and_export.ipynb`](colab_builder/notebooks/03_train_and_export.ipynb)** — GPU SDT-LoRA 少样本微调，自动质检（`0..1000` 边界、RDP 点密度、Chamfer 异形差异 `≥ 18u`、可选 OCR 回检），用 `HwFontWriter` 导出并通过 `HwFontReader.verify()` 校验。
+  3. **[`03_train_and_export.ipynb`](colab_builder/notebooks/03_train_and_export.ipynb)** — GPU SDT-LoRA 少样本微调，自动质检（`0..1000` 边界、RDP 点密度、Chamfer 异形差异 `≥ 18u`、识字检查），用 `HwFontWriter` 导出并通过 `HwFontReader.verify()` 校验。
 - 下载生成的 `.hwfont`，在工作台「书写者」中导入，或复制到 `fonts/`，即可直接使用。导入同一书写者的新版字库会替换 `fonts/` 中的旧文件，需要保留旧版时请先备份。
 
 ---

@@ -5,7 +5,8 @@ Implements the §16.5 quality-control gates:
   - Point density & arm-friendliness (RDP simplification, `<= 120` pts/stroke, `<= 450` total pts)
   - Stroke-count sanity against optional prior (`[-35%, +20%]`)
   - Inter-variant Chamfer diversity check (`>= 18u` by default) to prevent duplicate "fake variants"
-  - Optional OCR round-trip readability hook on rendered 128x128 single-line bitmaps
+  - Optional OCR round-trip readability check on rendered 128x128 single-line bitmaps (see `ocr_check`),
+    with one round of resampling for characters that lost variants to it
   - Export via `hwfont_sdk.HwFontWriter` + full verification via `hwfont_sdk.HwFontReader.verify()`
 """
 
@@ -24,7 +25,13 @@ from hwfont_sdk import HwFontMeta, HwFontReader, HwFontWriter, VerifyReport, cla
 from hwfont_sdk.schema import VariantSource
 
 
+# Maps a rendered glyph bitmap to its most likely characters, best first. A hook may also define
+# `supports(char) -> bool` to exempt characters it cannot judge.
 OcrHook = Callable[[Image.Image], Sequence[tuple[str, float]] | Sequence[str]]
+# `(char, missing_count, accepted) -> candidates`: replacements for variants the OCR check rejected.
+ResampleHook = Callable[[str, int, Sequence["VariantCandidate"]], Sequence["VariantCandidate"]]
+
+OCR_MISS = "ocr_top_k_miss"
 
 
 @dataclass
@@ -44,6 +51,7 @@ class QCConfig:
     stroke_count_max_ratio: float = 1.20
     ocr_top_k: int = 3
     ocr_reject_on_miss: bool = False
+    ocr_resample_target: int = 1  # resample until a character has this many variants
     embed_thumbnails: bool = False
 
 
@@ -83,6 +91,8 @@ class ExportResult:
     total_chars: int
     accepted_variants: int
     rejected_variants: int
+    ocr_rejected_variants: int = 0
+    ocr_dropped_chars: list[str] = field(default_factory=list)  # left out: no variant was readable
     qc_results: list[GlyphQCResult] = field(default_factory=list)
 
 
@@ -220,7 +230,8 @@ def qc_variant(
 
     # Optional OCR readability round-trip check
     ocr_hit: bool | None = None
-    if ocr_fn is not None and not reasons:
+    supports = getattr(ocr_fn, "supports", None)
+    if ocr_fn is not None and not reasons and (supports is None or supports(char)):
         bmp = render_strokes_bitmap(cleaned, size=128, stroke_width=3)
         preds = ocr_fn(bmp)
         top_chars = [
@@ -231,7 +242,7 @@ def qc_variant(
         if not ocr_hit:
             quality = round(quality * 0.65, 4)
             if cfg.ocr_reject_on_miss:
-                reasons.append("ocr_top_k_miss")
+                reasons.append(OCR_MISS)
 
     passed = len(reasons) == 0
     return GlyphQCResult(
@@ -254,8 +265,12 @@ def qc_char_variants(
     reference_stroke_count: int | None = None,
     ocr_fn: OcrHook | None = None,
     config: QCConfig | None = None,
+    already_accepted: Sequence[VariantCandidate] = (),
 ) -> tuple[list[VariantCandidate], list[GlyphQCResult]]:
-    """Run per-variant QC plus pairwise Chamfer diversity filtering for one character."""
+    """Run per-variant QC plus pairwise Chamfer diversity filtering for one character.
+
+    The accepted list starts with `already_accepted`, which new candidates must also differ from.
+    """
     cfg = config or QCConfig()
     norm_cands = [
         c if isinstance(c, VariantCandidate) else VariantCandidate(strokes=[np.asarray(s) for s in c])
@@ -268,7 +283,7 @@ def qc_char_variants(
         key=lambda item: (0 if item[1].source == "scan" else 1, -item[1].quality, item[0]),
     )
 
-    accepted: list[VariantCandidate] = []
+    accepted: list[VariantCandidate] = list(already_accepted)
     reports: list[GlyphQCResult] = []
 
     for _orig_idx, cand in indexed:
@@ -324,6 +339,7 @@ def export_hwfont_detailed(
     qc_config: QCConfig | None = None,
     priors: Mapping[str, Sequence[np.ndarray]] | None = None,
     ocr_fn: OcrHook | None = None,
+    resample_fn: ResampleHook | None = None,
 ) -> ExportResult:
     """Run QC on all characters, write a `.hwfont` file via `HwFontWriter`, and verify it."""
     cfg = qc_config or QCConfig()
@@ -334,6 +350,8 @@ def export_hwfont_detailed(
     accepted_total = 0
     rejected_total = 0
     written_chars = 0
+    ocr_rejected_total = 0
+    ocr_dropped: list[str] = []
 
     for ch, raw_variants in char_variants.items():
         if not ch:
@@ -346,10 +364,25 @@ def export_hwfont_detailed(
             ocr_fn=ocr_fn,
             config=cfg,
         )
+        ocr_missed = any(OCR_MISS in r.reasons for r in reports)
+        missing = cfg.ocr_resample_target - len(accepted)
+        if ocr_missed and missing > 0 and resample_fn is not None:
+            accepted, retry_reports = qc_char_variants(
+                ch,
+                resample_fn(ch, missing, accepted),
+                reference_stroke_count=ref_sc,
+                ocr_fn=ocr_fn,
+                config=cfg,
+                already_accepted=accepted,
+            )
+            reports = [*reports, *retry_reports]
         all_qc.extend(reports)
         rejected_total += sum(1 for r in reports if not r.passed)
+        ocr_rejected_total += sum(1 for r in reports if OCR_MISS in r.reasons)
 
         if not accepted:
+            if ocr_missed:
+                ocr_dropped.append(ch)
             continue
         written_chars += 1
         for cand in accepted:
@@ -379,6 +412,8 @@ def export_hwfont_detailed(
         total_chars=written_chars,
         accepted_variants=accepted_total,
         rejected_variants=rejected_total,
+        ocr_rejected_variants=ocr_rejected_total,
+        ocr_dropped_chars=ocr_dropped,
         qc_results=all_qc,
     )
 
