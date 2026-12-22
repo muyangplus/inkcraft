@@ -301,6 +301,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/font-supplements/sheets/{sheet_id}/scan-pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Identify Supplement Scan Pages
+         * @description Read the printed page IDs. A suggestion for the user to confirm: nothing is stored or merged.
+         */
+        post: operations["identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/font-supplements/sheets/{sheet_id}/scans": {
         parameters: {
             query?: never;
@@ -2243,6 +2263,11 @@ export interface components {
              * @default 4
              */
             variants_per_char?: number;
+        };
+        /** Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post */
+        Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post: {
+            /** Files */
+            files: string[];
         };
         /** Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post */
         Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
@@ -5890,6 +5915,14 @@ export interface components {
             /** Restorable */
             restorable: components["schemas"]["SupplementMerge"][];
         };
+        /** SupplementScanPagesResponse */
+        SupplementScanPagesResponse: {
+            /**
+             * Pages
+             * @description 各文件对应的页码（从 0 起），与上传顺序一致；认不出或不是图片时为 null
+             */
+            pages: (number | null)[];
+        };
         /** SupplementSheet */
         SupplementSheet: {
             /** Sheet Id */
@@ -7347,6 +7380,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreateSupplementSheetResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplementScanPagesResponse"];
                 };
             };
             /** @description Request rejected */
