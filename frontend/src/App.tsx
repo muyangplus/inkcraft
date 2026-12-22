@@ -16,6 +16,7 @@ import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
   BackupImportModal,
+  CalibrationModal,
   AiSettingsModal,
   DocumentEditorPane,
   DocumentImportModal,
@@ -192,6 +193,7 @@ export const App: React.FC = () => {
       <FormulaEditorModal />
       <QuickTextModal />
       <MachineProfileModal />
+      <CalibrationModal />
       <PaperChangeModal />
       <PenChangePopover />
 

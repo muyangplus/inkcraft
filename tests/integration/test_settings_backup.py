@@ -261,6 +261,23 @@ def test_serial_port_of_this_computer_is_kept(old: TestClient, new: TestClient) 
     assert _profiles(new)[SERVO]["feed_draw"] == 1500.0
 
 
+def test_steps_for_undoing_a_calibration_stay_with_their_machine(old: TestClient, new: TestClient) -> None:
+    """Undoing writes them to the firmware, where the steps of another machine would do harm."""
+    _edit_profile(old, previous_steps={"$100": 111.0}, feed_draw=1500.0)
+    _edit_profile(new, previous_steps={"$100": 80.0})
+    _edit_profile(old, "studio", name="工作室", previous_steps={"$100": 111.0})
+    backup = _export(old)
+    assert all(p["previous_steps"] == {} for p in backup["machine_profiles"])
+
+    for profile in backup["machine_profiles"]:
+        profile["previous_steps"] = {"$100": 999.0}  # edited by hand
+    choices = {f"profile:{SERVO}": "overwrite"}
+    assert _import(new, backup, choices=choices).status_code == 200
+    assert _profiles(new)[SERVO]["feed_draw"] == 1500.0
+    assert _profiles(new)[SERVO]["previous_steps"] == {"$100": 80.0}
+    assert _profiles(new)["studio"]["previous_steps"] == {}
+
+
 def test_profile_in_use_is_only_taken_over_when_asked(old: TestClient, new: TestClient) -> None:
     old.app.state.ctx.db.set_active_profile("kx_grbl_laser")
     backup = _export(old)

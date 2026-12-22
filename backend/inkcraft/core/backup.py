@@ -3,9 +3,10 @@
 This module only decides; it writes nothing. ``plan_import`` compares a file with what is stored
 now, and both the preview and the import use it, so what is shown is what happens.
 
-Never part of a backup: documents, writers, jobs, uploaded backgrounds, serial ports, folders, the
-update settings (another repository or proxy must not be switched on by opening a file), and the key
-and settings of AI writing (a file must neither carry the key away nor point it at another address).
+Never part of a backup: documents, writers, jobs, uploaded backgrounds, serial ports, the steps from
+before a size calibration, folders, the update settings (another repository or proxy must not be
+switched on by opening a file), and the key and settings of AI writing (a file must neither carry the
+key away nor point it at another address).
 """
 
 from __future__ import annotations
@@ -31,7 +32,9 @@ from inkcraft.api.schemas import (
 from inkcraft.core.presets import is_safe_preset_id
 
 MAX_BACKUP_BYTES = 4 * 1024 * 1024
-AUTO_PORT = "auto"
+# What a profile holds without a computer and a machine of its own. The steps are written to the
+# firmware when a size calibration is undone, so those of another machine must never arrive here.
+_NOT_LOCAL: dict[str, Any] = {"port": "auto", "previous_steps": {}}
 MAX_ID_LENGTH = 128
 MAX_NAME_LENGTH = 200
 
@@ -75,8 +78,7 @@ def build_backup(
         "app_version": __version__,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "active_profile_id": active_profile_id,
-        # The port belongs to this computer
-        "machine_profiles": [p.model_copy(update={"port": AUTO_PORT}).model_dump() for p in profiles],
+        "machine_profiles": [p.model_copy(update=_NOT_LOCAL).model_dump() for p in profiles],
         "layout_presets": [p.model_dump() for p in presets],
         "custom_presets": templates,
         "preferences": preferences,
@@ -220,7 +222,7 @@ class PlanItem:
     key: str
     kind: ItemKind
     status: Literal["new", "same", "conflict"]
-    # As in the file, but with the port of this computer and, on a name match, the id stored here
+    # As in the file, but with the local values of a profile kept and, on a name match, the id stored here
     incoming: Entry
     existing_name: str | None = None
     changes: list[dict[str, Any]] = field(default_factory=list)
@@ -342,8 +344,8 @@ def plan_import(
             incoming = entry if target in (None, entry_id) else _with_id(kind, entry, target)
             existing_name, existing = by_id[target] if target is not None else (None, None)
             if isinstance(incoming, MachineProfile):
-                port = existing.port if isinstance(existing, MachineProfile) else AUTO_PORT
-                incoming = incoming.model_copy(update={"port": port})
+                local = {k: getattr(existing, k) for k in _NOT_LOCAL} if existing is not None else _NOT_LOCAL
+                incoming = incoming.model_copy(update=local)
             changes = _changes(existing, incoming) if existing is not None else []
             items.append(
                 PlanItem(
@@ -416,7 +418,7 @@ def resolve_import(
                 name = _free(names[item.kind], _numbered(f"{entry.name}（导入）", f"{stem}（导入 {{}}）"))
                 entry = _with_id(item.kind, entry, entry_id).model_copy(update={"name": name})
                 if isinstance(entry, MachineProfile):
-                    entry = entry.model_copy(update={"port": AUTO_PORT})
+                    entry = entry.model_copy(update=_NOT_LOCAL)
             if choice == "overwrite":
                 result.overwritten += 1
             else:
