@@ -50,6 +50,7 @@ cd frontend && npm run typecheck && npm run build
 以上检查会在 Pull Request 上由 GitHub Actions 自动执行（Python 3.11 与 3.13）。
 
 - 修改了 API 模型或路由时，运行 `uv run python scripts/export_openapi.py` 更新 `docs/openapi.json`，并同步 `frontend/src/api/domain/*.ts` 类型。
+- 有意改动公式排版或演示字库时，运行 `INKCRAFT_UPDATE_GOLDEN=1 uv run pytest tests/unit/test_formula_golden.py` 更新快照，并在浏览器中打开 `tests/golden/formulas.svg` 目检。
 - 新功能与 Bug 修复请附带测试；涉及 GRBL 行为的改动请在 `MockGrblTransport` 上覆盖。
 - 涉及真实运动的改动（坐标映射、抬落笔、急停、续写）请在描述中写明已在哪台机器上实测。
 

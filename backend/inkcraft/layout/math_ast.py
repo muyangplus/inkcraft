@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 
 from inkcraft.layout.math_symbols import RAW_TEXT_COMMANDS, AtomKind
+
+# Optional star and row spacing after a line break, e.g. `\\[2pt]`
+_ROW_BREAK_OPTS = re.compile(r"\*?(?:\s*\[\s*-?[\d.]+\s*(?:pt|em|ex|mm|cm|mu|in)\s*\])?")
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,12 +42,16 @@ def lex_latex(src: str) -> list[Token]:
             if nxt == "\\":
                 tokens.append(Token("NEWLINE", r"\\"))
                 expect_raw_group = False
-                i += 2
+                opts = _ROW_BREAK_OPTS.match(src, i + 2)
+                i = opts.end() if opts else i + 2
             elif nxt.isalpha():
                 j = i + 2
                 while j < n and src[j].isalpha():
                     j += 1
                 cmd = src[i:j]
+                if cmd == r"\operatorname" and j < n and src[j] == "*":
+                    j += 1
+                    cmd += "*"
                 tokens.append(Token("CMD", cmd))
                 expect_raw_group = cmd in RAW_TEXT_COMMANDS
                 i = j
@@ -141,6 +149,8 @@ class BigOpNode(MathNode):
     cmd: str
     sub: MathNode | None = None
     sup: MathNode | None = None
+    limits: bool | None = None  # None = TeX default for the operator and style
+    text: str | None = None  # upright operator name, e.g. "lim"
 
 
 @dataclass(slots=True)
@@ -151,12 +161,31 @@ class DelimitedNode(MathNode):
 
 
 @dataclass(slots=True)
+class SizedDelimNode(MathNode):
+    """A single delimiter of fixed height (`\\big(`, or `\\langle` without `\\left`)."""
+
+    delim: str
+    size_em: float
+    kind: AtomKind = "ord"
+
+
+@dataclass(slots=True)
 class MatrixNode(MathNode):
     env: str
     rows: list[list[MathNode]]
+    col_align: str = ""  # one of l/c/r per column (`array` only)
+    vlines: list[int] = field(default_factory=list)  # rule before column i
+    hlines: list[int] = field(default_factory=list)  # rule before row i
 
 
 @dataclass(slots=True)
 class AccentNode(MathNode):
     cmd: str
     body: MathNode
+
+
+@dataclass(slots=True)
+class BraceNode(MathNode):
+    cmd: str
+    body: MathNode
+    label: MathNode | None = None

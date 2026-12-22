@@ -50,9 +50,11 @@ GREEK_AND_SYMBOLS: dict[str, tuple[str, AtomKind, bool]] = {
     r"\infty": ("∞", "ord", False),
     r"\partial": ("∂", "ord", False),
     r"\nabla": ("∇", "ord", False),
-    r"\hbar": ("h", "ord", True),
+    r"\hbar": ("ℏ", "ord", True),
+    r"\varsigma": ("ς", "ord", True),
+    r"\Upsilon": ("Υ", "ord", False),
     r"\pm": ("±", "bin", False),
-    r"\mp": ("±", "bin", False),
+    r"\mp": ("∓", "bin", False),
     r"\times": ("×", "bin", False),
     r"\div": ("÷", "bin", False),
     r"\cdot": ("·", "bin", False),
@@ -65,23 +67,29 @@ GREEK_AND_SYMBOLS: dict[str, tuple[str, AtomKind, bool]] = {
     r"\neq": ("≠", "rel", False),
     r"\ne": ("≠", "rel", False),
     r"\approx": ("≈", "rel", False),
-    r"\equiv": ("=", "rel", False),
+    r"\equiv": ("≡", "rel", False),
     r"\sim": ("~", "rel", False),
-    r"\propto": ("~", "rel", False),
-    r"\ll": ("<", "rel", False),
-    r"\gg": (">", "rel", False),
+    r"\propto": ("∝", "rel", False),
+    r"\ll": ("≪", "rel", False),
+    r"\gg": ("≫", "rel", False),
     r"\in": ("∈", "rel", False),
     r"\notin": ("∉", "rel", False),
     r"\subset": ("⊂", "rel", False),
     r"\subseteq": ("⊆", "rel", False),
-    r"\cup": ("U", "bin", False),
+    r"\supset": ("⊃", "rel", False),
+    r"\supseteq": ("⊇", "rel", False),
+    r"\cup": ("∪", "bin", False),
     r"\cap": ("∩", "bin", False),
     r"\to": ("→", "rel", False),
     r"\rightarrow": ("→", "rel", False),
     r"\longrightarrow": ("→", "rel", False),
     r"\leftarrow": ("←", "rel", False),
-    r"\Rightarrow": ("→", "rel", False),
-    r"\Leftrightarrow": ("↔", "rel", False),
+    r"\gets": ("←", "rel", False),
+    r"\leftrightarrow": ("↔", "rel", False),
+    r"\Rightarrow": ("⇒", "rel", False),
+    r"\implies": ("⇒", "rel", False),
+    r"\Leftrightarrow": ("⇔", "rel", False),
+    r"\iff": ("⇔", "rel", False),
     r"\degree": ("°", "ord", False),
     r"\circ": ("°", "bin", False),
     r"\ldots": ("…", "ord", False),
@@ -113,18 +121,41 @@ FUNC_COMMANDS = frozenset(
         r"\log",
         r"\ln",
         r"\exp",
-        r"\max",
-        r"\min",
-        r"\sup",
-        r"\inf",
-        r"\det",
-        r"\gcd",
-        r"\Pr",
         r"\arg",
     }
 )
 
-BIG_OP_COMMANDS = frozenset({r"\sum", r"\prod", r"\int", r"\iint", r"\oint", r"\lim"})
+# Upright operator names whose limits stack above/below in display style.
+LIMIT_FUNC_COMMANDS = frozenset(
+    {r"\lim", r"\max", r"\min", r"\sup", r"\inf", r"\det", r"\gcd", r"\Pr"}
+)
+INTEGRAL_COMMANDS = frozenset({r"\int", r"\iint", r"\oint"})
+BIG_OP_COMMANDS = (
+    frozenset({r"\sum", r"\prod", r"\bigcup", r"\bigcap"}) | INTEGRAL_COMMANDS | LIMIT_FUNC_COMMANDS
+)
+BRACE_COMMANDS = frozenset({r"\overbrace", r"\underbrace"})
+# Delimiter commands usable without \left/\right -> (canonical delimiter, atom kind)
+DELIMITER_COMMANDS: dict[str, tuple[str, AtomKind]] = {
+    r"\langle": ("⟨", "open"),
+    r"\rangle": ("⟩", "close"),
+    r"\lfloor": ("⌊", "open"),
+    r"\rfloor": ("⌋", "close"),
+    r"\lceil": ("⌈", "open"),
+    r"\rceil": ("⌉", "close"),
+    r"\lvert": ("|", "open"),
+    r"\rvert": ("|", "close"),
+    r"\vert": ("|", "ord"),
+    r"\lVert": ("‖", "open"),
+    r"\rVert": ("‖", "close"),
+    r"\Vert": ("‖", "ord"),
+    r"\|": ("‖", "ord"),
+}
+# \big family -> total delimiter height in em (TeX sizes)
+DELIMITER_SIZES: dict[str, float] = {
+    prefix + suffix: size
+    for prefix, size in ((r"\big", 1.2), (r"\Big", 1.8), (r"\bigg", 2.4), (r"\Bigg", 3.0))
+    for suffix in ("", "l", "r", "m")
+}
 ACCENT_COMMANDS = frozenset(
     {r"\overline", r"\underline", r"\hat", r"\bar", r"\vec", r"\tilde", r"\dot", r"\ddot"}
 )
@@ -139,14 +170,8 @@ SPACE_COMMANDS: dict[str, float] = {
 }
 IGNORED_SIZING_CMDS = frozenset(
     {
-        r"\big",
-        r"\Big",
-        r"\bigg",
-        r"\Bigg",
-        r"\bigl",
-        r"\bigr",
-        r"\Bigl",
-        r"\Bigr",
+        r"\middle",
+        r"\hline",
         r"\limits",
         r"\nolimits",
         r"\displaystyle",
@@ -164,5 +189,5 @@ IGNORED_SIZING_CMDS = frozenset(
     }
 )
 RAW_TEXT_COMMANDS = frozenset(
-    {r"\text", r"\textbf", r"\textit", r"\mathrm", r"\mathbf", r"\operatorname", r"\mbox", r"\begin", r"\end"}
+    {r"\text", r"\textbf", r"\textit", r"\mathrm", r"\mathbf", r"\operatorname", r"\operatorname*", r"\mbox", r"\begin", r"\end"}
 )

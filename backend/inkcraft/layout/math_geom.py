@@ -70,6 +70,7 @@ def make_delimiter(
     height_em: float,
     depth_em: float,
     axis_height_em: float = 0.25,
+    min_half_height_em: float = 0.55,
 ) -> tuple[list[np.ndarray], float]:
     """Generate stretchy single-line delimiter covering `[-height_em, +depth_em]`.
 
@@ -80,7 +81,7 @@ def make_delimiter(
 
     # Symmetrize slightly around math axis (-axis_height_em)
     center_y = -axis_height_em
-    half_h = max(0.55, height_em - axis_height_em, depth_em + axis_height_em)
+    half_h = max(min_half_height_em, height_em - axis_height_em, depth_em + axis_height_em)
     y_top = center_y - half_h
     y_bot = center_y + half_h
     total_h = y_bot - y_top
@@ -161,22 +162,38 @@ def make_delimiter(
         pts = np.vstack([top_curve, bot_curve[1:]])
         return [pts], bw
 
-    if delim in {"|", r"\vert"}:
+    if delim in {"|", r"\vert", r"\lvert", r"\rvert"}:
         vw = 0.22
         pts = np.array([[vw * 0.5, y_top], [vw * 0.5, y_bot]], dtype=np.float64)
         return [pts], vw
 
-    if delim in {r"\|", r"\Vert", "‖"}:
+    if delim in {r"\|", r"\Vert", r"\lVert", r"\rVert", "‖"}:
         vw = 0.34
         s1 = np.array([[vw * 0.30, y_top], [vw * 0.30, y_bot]], dtype=np.float64)
         s2 = np.array([[vw * 0.70, y_top], [vw * 0.70, y_bot]], dtype=np.float64)
         return [s1, s2], vw
 
-    if delim in {r"\langle", "⟨"}:
+    if delim in {r"\lfloor", "⌊", r"\lceil", "⌈"}:
+        x_stem, x_tip = w * 0.22, w * 0.88
+    elif delim in {r"\rfloor", "⌋", r"\rceil", "⌉"}:
+        x_stem, x_tip = w * 0.78, w * 0.12
+    else:
+        x_stem = x_tip = 0.0
+    if x_stem > 0.0:
+        if delim in {r"\lfloor", "⌊", r"\rfloor", "⌋"}:
+            pts = np.array([[x_stem, y_top], [x_stem, y_bot], [x_tip, y_bot]], dtype=np.float64)
+        else:
+            pts = np.array([[x_tip, y_top], [x_stem, y_top], [x_stem, y_bot]], dtype=np.float64)
+        return [pts], w
+
+    if delim == "/":
+        return [np.array([[w * 0.92, y_top], [w * 0.08, y_bot]], dtype=np.float64)], w
+
+    if delim in {r"\langle", "⟨", "<"}:
         pts = np.array([[w * 0.88, y_top], [w * 0.15, center_y], [w * 0.88, y_bot]], dtype=np.float64)
         return [pts], w
 
-    if delim in {r"\rangle", "⟩"}:
+    if delim in {r"\rangle", "⟩", ">"}:
         pts = np.array([[w * 0.12, y_top], [w * 0.85, center_y], [w * 0.12, y_bot]], dtype=np.float64)
         return [pts], w
 
@@ -203,6 +220,116 @@ def _single_integral_stroke(x_offset: float, total_h: float, center_y: float) ->
     mid = np.linspace(p3, p4, 6)
     bot = _cubic(p4, p5, p6, p7, steps=8)
     return np.vstack([top, mid[1:], bot[1:]])
+
+
+def _cup_stroke(x0: float, x1: float, y_top: float, y_bot: float) -> np.ndarray:
+    """Single-stroke `∪`: straight sides joined by a half-ellipse bowl."""
+    cx, rx = 0.5 * (x0 + x1), 0.5 * (x1 - x0)
+    ry = min(rx, 0.6 * (y_bot - y_top))
+    th = np.linspace(math.pi, 0.0, 13)
+    bowl = np.column_stack((cx + rx * np.cos(th), y_bot - ry + ry * np.sin(th)))
+    return np.vstack([[x0, y_top], bowl, [x1, y_top]])
+
+
+def _line(*pts: tuple[float, float]) -> np.ndarray:
+    return np.array(pts, dtype=np.float64)
+
+
+def _subset_stroke(y_top: float, y_bot: float) -> np.ndarray:
+    """Single-stroke `⊂` spanning `x` in [0.06, 0.56]."""
+    side = _cup_stroke(y_top, y_bot, -0.56, -0.06)
+    return np.column_stack((-side[:, 1], side[:, 0]))
+
+
+def _mirror_x(strokes: list[np.ndarray], width_em: float) -> list[np.ndarray]:
+    return [np.column_stack((width_em - s[:, 0], s[:, 1])) for s in strokes]
+
+
+def make_symbol(ch: str) -> tuple[list[np.ndarray], float] | None:
+    """Procedural geometry for math symbols that writer fonts rarely contain.
+
+    Coordinates are em units with the baseline at `y = 0`; the shapes are centred on the math
+    axis. Returns `(strokes_em, width_em)`, or `None` when `ch` has no procedural form.
+    """
+    a = -0.25  # math axis
+    if ch == "≡":
+        return [_line((0.06, a + dy), (0.56, a + dy)) for dy in (-0.15, 0.0, 0.15)], 0.62
+    if ch == "∓":
+        return [
+            _line((0.06, a - 0.24), (0.54, a - 0.24)),
+            _line((0.06, a + 0.06), (0.54, a + 0.06)),
+            _line((0.30, a - 0.16), (0.30, a + 0.28)),
+        ], 0.60
+    if ch in "≪≫":
+        w = 0.82
+        strokes = [
+            _line((x + 0.38, a - 0.22), (x, a), (x + 0.38, a + 0.22)) for x in (0.06, 0.38)
+        ]
+        return (strokes if ch == "≪" else _mirror_x(strokes, w)), w
+    if ch == "∝":
+        # Open-ended loop: upper right tail, round the left bowl, lower right tail
+        upper = _cubic(
+            np.array([0.62, a - 0.16]), np.array([0.44, a - 0.16]),
+            np.array([0.40, a + 0.16]), np.array([0.21, a + 0.16]),
+        )
+        bowl = _cubic(
+            np.array([0.21, a + 0.16]), np.array([0.01, a + 0.16]),
+            np.array([0.01, a - 0.16]), np.array([0.21, a - 0.16]),
+        )
+        lower = _cubic(
+            np.array([0.21, a - 0.16]), np.array([0.40, a - 0.16]),
+            np.array([0.44, a + 0.16]), np.array([0.62, a + 0.16]),
+        )
+        return [np.vstack([upper, bowl[1:], lower[1:]])], 0.68
+    if ch in "∪∩":
+        cup = _cup_stroke(0.06, 0.54, a - 0.30, a + 0.28)
+        if ch == "∩":
+            cup[:, 1] = 2.0 * a - cup[:, 1]
+        return [cup], 0.60
+    if ch in "⊂⊃":
+        strokes = [_subset_stroke(a - 0.22, a + 0.22)]
+        return (strokes if ch == "⊂" else _mirror_x(strokes, 0.62)), 0.62
+    if ch in "⊆⊇":
+        strokes = [_subset_stroke(a - 0.30, a + 0.10), _line((0.06, a + 0.26), (0.56, a + 0.26))]
+        return (strokes if ch == "⊆" else _mirror_x(strokes, 0.62)), 0.62
+    if ch == "∉":
+        return [
+            _subset_stroke(a - 0.22, a + 0.22),
+            _line((0.08, a), (0.50, a)),
+            _line((0.46, a - 0.34), (0.18, a + 0.34)),
+        ], 0.62
+    if ch == "↔":
+        return [
+            _line((0.06, a), (0.84, a)),
+            _line((0.20, a - 0.12), (0.06, a), (0.20, a + 0.12)),
+            _line((0.70, a - 0.12), (0.84, a), (0.70, a + 0.12)),
+        ], 0.90
+    if ch == "⇒":
+        return [
+            _line((0.06, a - 0.08), (0.74, a - 0.08)),
+            _line((0.06, a + 0.08), (0.74, a + 0.08)),
+            _line((0.64, a - 0.20), (0.84, a), (0.64, a + 0.20)),
+        ], 0.90
+    if ch == "⇔":
+        return [
+            _line((0.18, a - 0.08), (0.82, a - 0.08)),
+            _line((0.18, a + 0.08), (0.82, a + 0.08)),
+            _line((0.26, a - 0.20), (0.06, a), (0.26, a + 0.20)),
+            _line((0.74, a - 0.20), (0.94, a), (0.74, a + 0.20)),
+        ], 1.00
+    if ch == "∇":
+        return [_line((0.06, -0.66), (0.62, -0.66), (0.34, 0.0), (0.06, -0.66))], 0.68
+    return None
+
+
+def make_horizontal_brace(width_em: float, y_em: float, up: bool) -> list[np.ndarray]:
+    """Brace spanning `[0, width_em]` from its open side at `y_em` to a tip 0.2 em away."""
+    w = max(0.4, float(width_em))
+    vertical, _ = make_delimiter("{", 0.5 * w, 0.5 * w, 0.0, min_half_height_em=0.2)
+    pts = vertical[0]
+    # Depth runs from the tip (min x) to the open ends (max x); normalise it to 0.2 em.
+    depth = (pts[:, 0].max() - pts[:, 0]) / (pts[:, 0].max() - pts[:, 0].min()) * 0.2
+    return [np.column_stack((pts[:, 1] + 0.5 * w, y_em - depth if up else y_em + depth))]
 
 
 def make_big_operator(
@@ -272,6 +399,15 @@ def make_big_operator(
         left_leg = np.array([[w * 0.24, y_top], [w * 0.24, y_bot]], dtype=np.float64)
         right_leg = np.array([[w * 0.76, y_top], [w * 0.76, y_bot]], dtype=np.float64)
         return [top_bar, left_leg, right_leg], w, max(0.0, -y_top), max(0.0, y_bot)
+
+    if op_cmd in {r"\bigcup", r"\bigcap"}:
+        scale = 1.45 if display else 1.05
+        half_h = 0.50 * scale
+        w = 0.80 * scale
+        cup = _cup_stroke(0.08 * scale, 0.72 * scale, center_y - half_h, center_y + half_h)
+        if op_cmd == r"\bigcap":
+            cup[:, 1] = 2.0 * center_y - cup[:, 1]
+        return [cup], w, max(0.0, half_h - center_y), max(0.0, center_y + half_h)
 
     # Fallback
     return [], 0.5, 0.7, 0.2
