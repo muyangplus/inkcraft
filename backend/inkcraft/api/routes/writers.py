@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from collections import Counter
+from itertools import chain
 from pathlib import Path
 import tempfile
 from typing import Any
 
 from fastapi import APIRouter, File, Query, Request, UploadFile
+import numpy as np
 
+from hwfont_sdk import HwFontReader
 from inkcraft.api.responses import (
     ActiveWriterResponse,
     DeletedResponse,
@@ -20,7 +23,10 @@ from inkcraft.api.responses import (
 )
 from inkcraft.api.schemas import ActiveWriterRequest
 from inkcraft.api.state import ApiError, AppContext
+from inkcraft.docparse.docir import DocIR, MathInline, TextInline
+from inkcraft.layout.math_typesetter import typeset_math
 from inkcraft.writers.fallback.hershey import BUILTIN_GLYPHS
+from inkcraft.writers.selector import ResolvedGlyph, VariantSelector
 
 router = APIRouter()
 
@@ -134,6 +140,42 @@ async def get_writer_glyph(
     }
 
 
+class _CountingSelector(VariantSelector):
+    """Notes every character that a formula takes from the font."""
+
+    def __init__(self, reader: HwFontReader, counts: Counter[str]) -> None:
+        super().__init__(reader)
+        self._counts = counts
+
+    def select(self, ch: str, rng: np.random.Generator) -> ResolvedGlyph | None:
+        if ch and not ch[0].isspace():
+            self._counts[ch[0]] += 1
+        return super().select(ch, rng)
+
+
+def _document_chars(doc: DocIR, reader: HwFontReader) -> Counter[str]:
+    """Characters the document needs from the font, counted as they are written.
+
+    A formula is typeset for this: its source spells a Greek letter with letters that are never written,
+    and some of its symbols are drawn without the font.
+    """
+    counts: Counter[str] = Counter()
+    selector = _CountingSelector(reader, counts)
+    for blk in doc.blocks:
+        if blk.type == "discarded":
+            continue
+        if blk.latex:
+            typeset_math(blk.latex, selector, font_size_mm=5.0, display=True)
+            continue
+        cells = blk.table.cells if blk.table else []
+        for inl in chain(blk.inlines, *(cell.inlines for cell in cells)):
+            if isinstance(inl, TextInline):
+                counts.update(ch for ch in inl.text if not ch.isspace())
+            elif isinstance(inl, MathInline):
+                typeset_math(inl.latex, selector, font_size_mm=5.0)
+    return counts
+
+
 @router.get("/writers/{writer_id}/coverage", responses={200: {"model": WriterCoverageResponse}})
 async def get_writer_coverage(
     writer_id: str,
@@ -150,13 +192,7 @@ async def get_writer_coverage(
         doc = await ctx.run_document(ctx.load_docir, doc_id)
         if doc is None:
             raise ApiError(404, "DOCUMENT_NOT_FOUND", f"文档不存在: {doc_id}")
-        for blk in doc.blocks:
-            if blk.type == "discarded":
-                continue
-            for ch in blk.plain_text():
-                if ch.isspace():
-                    continue
-                counts[ch] += 1
+        counts = await ctx.run_document(_document_chars, doc, reader)
     else:
         for ch in reader.meta.preview_text:
             if not ch.isspace():

@@ -75,6 +75,27 @@ def test_writer_upload_coverage_and_delete(client: TestClient, tmp_path: Path) -
     assert _error(client.delete(f"{API}/writers/w_mine")) == (404, "WRITER_NOT_FOUND")
 
 
+def test_coverage_counts_what_a_formula_writes_and_not_its_source(client: TestClient, tmp_path: Path) -> None:
+    path = tmp_path / "few.hwfont"
+    font = HwFontWriter(path, HwFontMeta(writer_name="李四", writer_id="w_few"))
+    for ch in "解x":
+        font.add_variant(ch, [np.array([[100, 100], [900, 900]])])
+    font.finalize()
+    client.post(f"{API}/writers", files={"file": ("few.hwfont", path.read_bytes())})
+
+    text = "解 $\\frac{x}{\\theta}$\n\n$$\\sqrt{x}+x$$"
+    doc = client.post(f"{API}/documents/text", json={"title": "解", "text": text}).json()
+    cov = client.get(f"{API}/writers/w_few/coverage", params={"doc_id": doc["doc_id"]}).json()
+    created = client.post(f"{API}/layouts", json={"doc_id": doc["doc_id"], "writer_id": "w_few"}).json()
+    assert _poll(client, f"{API}/tasks/{created['task_id']}", "state", {"done", "failed"})["state"] == "done"
+    layout = client.get(f"{API}/layouts/{created['layout_id']}").json()
+    lacking = {m["char"] for page in layout["pages"] for m in page["missing_glyphs"]}
+
+    assert lacking == {"θ", "+"}
+    assert {m["char"] for m in cov["missing"]} == lacking
+    assert (cov["unique_chars"], cov["covered"]) == (4, 2)
+
+
 def test_writer_upload_rejections(client: TestClient) -> None:
     def post(name: str, data: bytes) -> tuple[int, str]:
         return _error(client.post(f"{API}/writers", files={"file": (name, data)}))
