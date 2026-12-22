@@ -58,42 +58,28 @@ def zhang_suen_thin(binary_mask: np.ndarray, max_iter: int = 64) -> np.ndarray:
 
 
 def chamfer_distance_transform(binary_mask: np.ndarray) -> np.ndarray:
-    """Fast pure-NumPy 2-pass Chamfer 3-4 distance transform inside foreground (`True`) pixels."""
+    """Chamfer distance (1 / 1.4142 steps) from each foreground (`True`) pixel to the background.
+
+    Relaxes the whole image at once until nothing changes, about half a stroke width of rounds.
+    """
     h, w = binary_mask.shape
     inf = float(h + w) * 4.0
-    dist = np.where(binary_mask, inf, 0.0).astype(np.float32)
-
-    for y in range(h):
-        for x in range(w):
-            if dist[y, x] == 0.0:
-                continue
-            d = dist[y, x]
-            if y > 0:
-                d = min(d, dist[y - 1, x] + 1.0)
-                if x > 0:
-                    d = min(d, dist[y - 1, x - 1] + 1.4142)
-                if x + 1 < w:
-                    d = min(d, dist[y - 1, x + 1] + 1.4142)
-            if x > 0:
-                d = min(d, dist[y, x - 1] + 1.0)
-            dist[y, x] = d
-
-    for y in range(h - 1, -1, -1):
-        for x in range(w - 1, -1, -1):
-            if dist[y, x] == 0.0:
-                continue
-            d = dist[y, x]
-            if y + 1 < h:
-                d = min(d, dist[y + 1, x] + 1.0)
-                if x > 0:
-                    d = min(d, dist[y + 1, x - 1] + 1.4142)
-                if x + 1 < w:
-                    d = min(d, dist[y + 1, x + 1] + 1.4142)
-            if x + 1 < w:
-                d = min(d, dist[y, x + 1] + 1.0)
-            dist[y, x] = d
-
-    return dist
+    padded = np.full((h + 2, w + 2), inf, dtype=np.float32)
+    dist = padded[1:-1, 1:-1]
+    dist[~binary_mask] = 0.0
+    while True:
+        side = np.minimum(
+            np.minimum(padded[:-2, 1:-1], padded[2:, 1:-1]),
+            np.minimum(padded[1:-1, :-2], padded[1:-1, 2:]),
+        )
+        diagonal = np.minimum(
+            np.minimum(padded[:-2, :-2], padded[:-2, 2:]),
+            np.minimum(padded[2:, :-2], padded[2:, 2:]),
+        )
+        relaxed = np.minimum(dist, np.minimum(side + 1.0, diagonal + 1.4142).astype(np.float32))
+        if np.array_equal(relaxed, dist):
+            return relaxed
+        dist[:] = relaxed
 
 
 def pixel_neighbors(skel: np.ndarray, y: int, x: int) -> list[tuple[int, int]]:

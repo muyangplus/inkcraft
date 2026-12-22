@@ -8,6 +8,7 @@ from typing import Mapping, Sequence
 import numpy as np
 
 from hwbuilder.priors import load_builtin_priors, load_makemeahanzi_priors
+from hwbuilder.skel_cpd import align_template_cpd
 from hwbuilder.skel_graph import (
     _chain_endpoints_meta,
     _join_pair,
@@ -121,7 +122,7 @@ def vectorize_glyph(
     warnings: list[str] = []
 
     if tpl is not None and len(tpl) > 0 and len(skel_xy) >= 6:
-        aligned_img, residual = align_template_tps(skel_xy, tpl, cfg)
+        aligned_img, residual = align_template_cpd(skel_xy, tpl)
         if aligned_img and residual <= cfg.tps_max_residual:
             norm_strokes = normalize_strokes_to_1000(aligned_img, cfg)
             if norm_strokes:
@@ -173,6 +174,7 @@ __all__ = [
     "_polyline_length",
     "_sample_polyline_fixed",
     "_tps_kernel",
+    "align_template_cpd",
     "align_template_tps",
     "apply_tps",
     "chamfer_distance_transform",

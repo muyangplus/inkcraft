@@ -443,6 +443,40 @@
         }
       }
     },
+    "/api/v1/font-builder/stroke-data": {
+      "post": {
+        "tags": [
+          "font-builder"
+        ],
+        "summary": "Download Standard Strokes",
+        "operationId": "download_standard_strokes_api_v1_font_builder_stroke_data_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrokeDataResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Download Standard Strokes Api V1 Font Builder Stroke Data Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/font-builder/sheets": {
       "post": {
         "tags": [
@@ -4089,6 +4123,7 @@
             "enum": [
               "quick",
               "standard",
+              "full",
               "scanned_only"
             ],
             "title": "Target Preset",
@@ -5672,6 +5707,10 @@
             "type": "boolean",
             "title": "Ocr Available"
           },
+          "stroke_data_ready": {
+            "type": "boolean",
+            "title": "Stroke Data Ready"
+          },
           "recommended_mode": {
             "type": "string",
             "enum": [
@@ -5697,6 +5736,7 @@
           "torch_available",
           "cv2_available",
           "ocr_available",
+          "stroke_data_ready",
           "recommended_mode",
           "modes"
         ],
@@ -10359,6 +10399,32 @@
           "active_writer_id"
         ],
         "title": "SetActiveWriterResponse"
+      },
+      "StrokeDataResponse": {
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id",
+            "description": "下载任务；数据已就绪时为 null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ready",
+          "task_id"
+        ],
+        "title": "StrokeDataResponse"
       },
       "StrokeItem": {
         "properties": {

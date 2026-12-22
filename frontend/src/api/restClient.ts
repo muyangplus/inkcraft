@@ -539,6 +539,10 @@ export const restClient = {
     return call('get', '/api/v1/font-builder/capabilities', {});
   },
 
+  downloadStrokeData() {
+    return call('post', '/api/v1/font-builder/stroke-data', {});
+  },
+
   generateCollectionSheet(payload: Schemas['GenerateSheetsRequest']) {
     return call('post', '/api/v1/font-builder/sheets', { body: payload });
   },

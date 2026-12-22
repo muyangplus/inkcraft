@@ -279,15 +279,20 @@ uv run python scripts/bench_mineru_vram.py \
 
 ### 方式 A：本机构建（工作台与命令行，扫描件不离开本机）
 
-- **本机 GPU（`local_gpu`）**：已安装 PyTorch CUDA 时，使用 `SDTTrainer`（Style-Disentangled Transformer + LoRA）在本机完成少样本微调与多异形生成。
-- **本机 CPU（`local_cpu`）**：无需 PyTorch / GPU，用 NumPy + Pillow 完成四角 ArUco 透视校正、去格线切字、TPS 笔顺恢复，并以 `LocalStyleTransferAugmentor` 合成参数化风格异形，适合快速建模和对隐私要求高的场景。
+只用 CPU 就能完成，不需要 PyTorch、显卡或云端，Windows 与 Linux 相同。
+
+- **标准笔顺数据（建议先下载）**：程序自带的汉字笔顺只有 62 个。没有这份数据时，没写过的汉字大多不会出现在字库里。在工作台点击 **下载笔顺数据**，或运行 `python -m hwbuilder stroke-data`，会从 MakeMeAHanzi 项目下载约 30 MB 的 `graphics.txt`，核对校验值后存到 `data/font_builder/priors/`。该数据按 Arphic Public License 授权，不随本仓库分发。
+- **训练**：把每个手写字与标准笔顺配准，学习笔画位置和形状上的习惯，再套用到没写过的字。至少需要 20 个手写汉字，建议用 `standard` 采集表。构建结果会给出在没参与训练的字上误差减少了多少。
+- **本机 GPU（`local_gpu`，实验性）**：已安装 PyTorch CUDA 时，会额外尝试 SDT-LoRA 神经网络微调。目前没有预训练权重，几百个样本通常不够；只有在没参与训练的字上优于标准笔顺时才会采用，否则自动改用上面的笔迹模型。
+
+无法访问 GitHub 时，可在别处下载 `graphics.txt`，再用 `python -m hwbuilder stroke-data --from-file graphics.txt` 导入；也可用环境变量 `INKCRAFT_STROKE_DATA_URL` 指定镜像地址，下载后同样会核对校验值。
 
 **识字检查**：安装 `ocr` 可选依赖后，导出前会用离线中文识别模型检查 GB2312 一级常用字，认不出的字形不入库并重新生成；仍不合格的字会列在构建结果里，建议重写。字迹较草、误拦较多时，可在工作台取消勾选，或在命令行加 `--ocr-check off`。
 
 **工作台操作**：
-1. 点击 **`+ 构建新笔迹`**，选择**本机构建**（自动检测本机 CUDA GPU / CPU）；
+1. 点击 **`+ 构建新笔迹`**，选择**本机训练**，首次使用时先点击 **下载笔顺数据**；
 2. **第 1 步**：选择采集模板（`quick` 1 页 / `standard` 多页 / `custom` 自定义字表），生成并下载 A4 PDF 采集表；
-3. **第 2 步**：上传手写扫描件（或勾选「合成样例扫描件」试跑全流程），填写书写者名称、引擎与每字异形数后开始构建；
+3. **第 2 步**：上传手写扫描件（或勾选「合成样例扫描件」试跑全流程），填写书写者名称、字库范围与每字异形数后开始训练（常用汉字 3755 字约需 5 分钟）；
 4. **第 3 步**：查看 `segment → align → synthesize → qc → export` 进度，完成后笔迹字库自动加入书写者列表并设为当前书写者。
 
 **命令行（`python -m hwbuilder`）**：
@@ -296,10 +301,13 @@ uv run python scripts/bench_mineru_vram.py \
 # 1) 检测本机 GPU / PyTorch / OpenCV 能力
 uv run python -m hwbuilder capabilities
 
-# 2) 生成可打印 A4 ArUco 采集表与 manifest.json
+# 2) 下载标准笔顺数据（只需一次）
+uv run python -m hwbuilder stroke-data
+
+# 3) 生成可打印 A4 ArUco 采集表与 manifest.json
 uv run python -m hwbuilder sheets --preset quick --writer zhangsan --grid-color cyan --out ./work/sheets
 
-# 3) 从扫描件（或 --demo-synthetic 样例）在本机构建并校验 .hwfont
+# 4) 从扫描件（或 --demo-synthetic 样例）在本机构建并校验 .hwfont
 uv run python -m hwbuilder build \
   --writer-name "张三" \
   --writer-alias "行楷·本机自建" \
@@ -310,9 +318,9 @@ uv run python -m hwbuilder build \
   --out ./fonts/zhangsan_v1.0.hwfont
 ```
 
-### 方式 B：Google Colab 构建（适合 GB2312 全部字符的大批量微调）
+### 方式 B：Google Colab 构建
 
-本机没有 PyTorch CUDA，或想用 Colab 的 T4 / L4 / A100 GPU 对 GB2312 全部字符做微调时：
+不方便在本机运行，或想用 Colab 的 T4 / L4 / A100 GPU 试验神经网络微调时：
 
 - **打包任务**：在 **`+ 构建新笔迹`** 中切换到 **Google Colab 构建**，上传扫描件后点击「打包下载 Colab 任务包（.zip）」（接口 `POST /api/v1/font-builder/colab-bundle`），得到包含 3 份 Notebook、`hwbuilder` 与 `hwfont_sdk` 源码、配置文件、`manifest.json` 和扫描件的 `inkcraft_colab_bundle.zip`。扫描件会随任务包上传到你自己的 Google Drive。
 - **运行 Notebook**：解压到 Google Drive 后在 Colab 依次运行：

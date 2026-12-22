@@ -52,6 +52,8 @@ class QCConfig:
     ocr_top_k: int = 3
     ocr_reject_on_miss: bool = False
     ocr_resample_target: int = 1  # resample until a character has this many variants
+    # Stop accepting generated variants at this count (0 = keep all); scans are always kept
+    max_variants_per_char: int = 0
     embed_thumbnails: bool = False
 
 
@@ -287,6 +289,8 @@ def qc_char_variants(
     reports: list[GlyphQCResult] = []
 
     for _orig_idx, cand in indexed:
+        if cand.source != "scan" and 0 < cfg.max_variants_per_char <= len(accepted):
+            break
         res = qc_variant(
             char,
             cand,
@@ -340,6 +344,7 @@ def export_hwfont_detailed(
     priors: Mapping[str, Sequence[np.ndarray]] | None = None,
     ocr_fn: OcrHook | None = None,
     resample_fn: ResampleHook | None = None,
+    progress_fn: Callable[[int, int], None] | None = None,
 ) -> ExportResult:
     """Run QC on all characters, write a `.hwfont` file via `HwFontWriter`, and verify it."""
     cfg = qc_config or QCConfig()
@@ -353,7 +358,9 @@ def export_hwfont_detailed(
     ocr_rejected_total = 0
     ocr_dropped: list[str] = []
 
-    for ch, raw_variants in char_variants.items():
+    for idx, (ch, raw_variants) in enumerate(char_variants.items()):
+        if progress_fn is not None:
+            progress_fn(idx, len(char_variants))
         if not ch:
             continue
         ref_sc = len(priors[ch]) if (priors is not None and ch in priors) else None
