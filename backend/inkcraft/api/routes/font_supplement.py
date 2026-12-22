@@ -4,6 +4,7 @@ Endpoints (mounted under `/api/v1`):
   - `GET  /font-supplements` (recent sheets, and the merges that can be undone)
   - `GET  /font-supplements/missing` (what a composed layout could not write)
   - `POST /font-supplements/sheets`
+  - `POST /font-supplements/sheets/{sheet_id}/scan-pages` (which page each scan shows)
   - `POST /font-supplements/sheets/{sheet_id}/scans` (202 Accepted background task)
   - `POST /font-supplements/merges/{merge_id}/restore`
 
@@ -16,6 +17,7 @@ from collections import Counter
 from pathlib import Path
 import re
 import shutil
+import tempfile
 from typing import Any, Literal
 import uuid
 
@@ -27,6 +29,7 @@ from inkcraft.api.responses import (
     MissingInLayoutResponse,
     RestoreSupplementResponse,
     SupplementOverview,
+    SupplementScanPagesResponse,
     SupplementTaskResponse,
 )
 from inkcraft.api.routes.font_builder import _ensure_hwbuilder_importable, _sanitize_id, _slugify_filename
@@ -151,6 +154,35 @@ def _parse_pages(raw: str, count: int, page_count: int) -> list[int]:
     if len(pages) != count or len(set(pages)) != count or any(not 0 <= p < page_count for p in pages):
         raise ApiError(422, "INVALID_PAGES", f"扫描件与页码对不上：采集表共 {page_count} 页，每页最多一张扫描件")
     return pages
+
+
+@router.post(
+    "/font-supplements/sheets/{sheet_id}/scan-pages",
+    responses={200: {"model": SupplementScanPagesResponse}},
+)
+async def identify_supplement_scan_pages(
+    sheet_id: str, request: Request, files: list[UploadFile] = File(...)
+) -> dict[str, Any]:
+    """Read the printed page IDs. A suggestion for the user to confirm: nothing is stored or merged."""
+    ctx: AppContext = request.app.state.ctx
+    sheet = ctx.supplements.get_sheet(_sanitize_id(sheet_id))
+    if sheet is None:
+        raise ApiError(404, "SHEET_NOT_FOUND", f"未找到补写表: {sheet_id}")
+    _ensure_hwbuilder_importable(Path(ctx.settings.ROOT_DIR))
+    from hwbuilder.segment import identify_scan_pages
+    from hwbuilder.sheet_gen import SheetManifest
+
+    manifest = SheetManifest.load(ctx.supplements.sheets_dir / sheet["sheet_id"] / "manifest.json")
+    with tempfile.TemporaryDirectory(prefix="inkcraft-scans-") as tmp:
+        paths: list[Path] = []
+        for i, upload in enumerate(files):
+            raw = await upload.read()
+            if len(raw) > MAX_SCAN_BYTES:
+                raise ApiError(413, "FILE_TOO_LARGE", "上传扫描图片超过 100MB 限制")
+            path = Path(tmp) / f"scan_{i:03d}"
+            path.write_bytes(raw)
+            paths.append(path)
+        return {"pages": await ctx.run_slow(identify_scan_pages, paths, manifest)}
 
 
 @router.post(

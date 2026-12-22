@@ -816,6 +816,62 @@
         }
       }
     },
+    "/api/v1/font-supplements/sheets/{sheet_id}/scan-pages": {
+      "post": {
+        "tags": [
+          "font-supplement"
+        ],
+        "summary": "Identify Supplement Scan Pages",
+        "description": "Read the printed page IDs. A suggestion for the user to confirm: nothing is stored or merged.",
+        "operationId": "identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post",
+        "parameters": [
+          {
+            "name": "sheet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sheet Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Identify Supplement Scan Pages Api V1 Font Supplements Sheets  Sheet Id  Scan Pages Post",
+                  "$ref": "#/components/schemas/SupplementScanPagesResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/font-supplements/sheets/{sheet_id}/scans": {
       "post": {
         "tags": [
@@ -5936,6 +5992,24 @@
         },
         "type": "object",
         "title": "Body_export_colab_bundle_api_v1_font_builder_colab_bundle_post"
+      },
+      "Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"
       },
       "Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post": {
         "properties": {
@@ -14038,6 +14112,30 @@
           "restorable"
         ],
         "title": "SupplementOverview"
+      },
+      "SupplementScanPagesResponse": {
+        "properties": {
+          "pages": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Pages",
+            "description": "各文件对应的页码（从 0 起），与上传顺序一致；认不出或不是图片时为 null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pages"
+        ],
+        "title": "SupplementScanPagesResponse"
       },
       "SupplementSheet": {
         "properties": {

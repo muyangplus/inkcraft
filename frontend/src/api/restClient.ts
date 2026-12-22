@@ -707,6 +707,15 @@ export const restClient = {
     return call('post', '/api/v1/font-supplements/sheets', { body: payload });
   },
 
+  identifySupplementScanPages(sheetId: string, files: File[]) {
+    const fd = new FormData();
+    for (const f of files) fd.append('files', f);
+    return call('post', '/api/v1/font-supplements/sheets/{sheet_id}/scan-pages', {
+      path: { sheet_id: sheetId },
+      body: fd,
+    });
+  },
+
   mergeSupplementScans(sheetId: string, files: File[], pages: number[], ocrCheck: boolean) {
     const fd = new FormData();
     for (const f of files) fd.append('files', f);
