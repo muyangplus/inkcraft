@@ -344,7 +344,7 @@ class SkippedScan:
     def describe(self) -> str:
         if self.reason == "no_page":
             return f"第 {self.index + 1} 张：看不清页码或缺少定位标记，而采集表的每一页都已有别的扫描件"
-        page = f"（可能是采集表第 {self.page + 1} 页）" if self.page is not None else ""
+        page = f"（按上传顺序可能是采集表第 {self.page + 1} 页）" if self.page is not None else ""
         return f"第 {self.index + 1} 张{page}：没有找到完整的四角定位标记"
 
 
