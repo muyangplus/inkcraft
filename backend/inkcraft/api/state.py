@@ -18,6 +18,7 @@ from inkcraft.api.schemas import (
 from inkcraft.config import Settings
 from inkcraft.core.db import Database
 from inkcraft.core.events import EventBus
+from inkcraft.core.logfile import RunLog
 from inkcraft.core.presets import PresetStore
 from inkcraft.core.tasks import TaskManager
 from inkcraft.docparse.docir import DocIR
@@ -62,6 +63,7 @@ class AppContext:
         self.settings = settings
         self.settings.ensure_dirs()
         self.event_bus = EventBus()
+        self.run_log = RunLog(settings.logs_dir, self.event_bus)
         self.db = Database(settings.DB_PATH, settings.PROFILES_PATH)
         self.tasks = TaskManager(self.db, self.event_bus)
         self.presets = PresetStore(
@@ -83,6 +85,7 @@ class AppContext:
             self.event_bus.publish("writer.changed", {"writer_id": writer_id})
 
     def startup(self) -> None:
+        self.run_log.start()
         self.writers.start_watching()
         self.seed_demo_document()
 
@@ -103,6 +106,7 @@ class AppContext:
             self.db.close()
         except Exception:
             pass
+        self.run_log.stop()
 
     # ------------------------------------------------------------------
     # Document Storage Helpers

@@ -18,6 +18,7 @@ import uvicorn
 from inkcraft import apply_legacy_env_aliases
 from inkcraft.api.app import create_app
 from inkcraft.config import Settings
+from inkcraft.core.logfile import LOG_FORMAT
 
 
 def _parse_env_value(raw: str) -> str:
@@ -97,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(
         level=getattr(logging, args.log_level.upper(), logging.INFO),
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        format=LOG_FORMAT,
     )
 
     port = _find_available_port(args.host, args.port) if args.auto_port else args.port
