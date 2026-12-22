@@ -221,6 +221,13 @@ export const restClient = {
     });
   },
 
+  listGlyphs(
+    writerId: string,
+    query: { show: 'all' | 'auto'; search: string; offset: number; limit: number },
+  ) {
+    return call('get', '/api/v1/writers/{writer_id}/glyphs', { path: { writer_id: writerId }, query });
+  },
+
   getWriterCoverage(writerId: string, docId?: string) {
     return call('get', '/api/v1/writers/{writer_id}/coverage', {
       path: { writer_id: writerId },
@@ -721,6 +728,28 @@ export const restClient = {
   restoreBeforeSupplement(mergeId: string) {
     return call('post', '/api/v1/font-supplements/merges/{merge_id}/restore', {
       path: { merge_id: mergeId },
+    });
+  },
+
+  getAutofillOptions(writerId: string) {
+    return call('get', '/api/v1/font-autofill/options', { query: { writer_id: writerId } });
+  },
+
+  createAutofillPreview(payload: Schemas['AutofillRequest']) {
+    return call('post', '/api/v1/font-autofill/previews', { body: payload });
+  },
+
+  getAutofillPreview(previewId: string, offset: number, limit: number) {
+    return call('get', '/api/v1/font-autofill/previews/{preview_id}', {
+      path: { preview_id: previewId },
+      query: { offset, limit },
+    });
+  },
+
+  commitAutofillPreview(previewId: string, excluded: string) {
+    return call('post', '/api/v1/font-autofill/previews/{preview_id}/commit', {
+      path: { preview_id: previewId },
+      body: { excluded },
     });
   },
 

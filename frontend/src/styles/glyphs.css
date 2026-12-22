@@ -1,0 +1,146 @@
+/* ============================================================================
+   Generated characters and the glyph list
+   ============================================================================ */
+.autofill-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-m);
+}
+
+.autofill-notice .btn {
+  flex-shrink: 0;
+}
+
+.autofill-choice {
+  font-size: 13px;
+}
+
+.autofill-choice small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.autofill-training {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  background: var(--bg-input);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-m);
+}
+
+.autofill-training.is-learned {
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+}
+
+.autofill-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.autofill-grid,
+.glyph-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.autofill-grid.is-scroll {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.autofill-grid figure {
+  margin: 0;
+  text-align: center;
+}
+
+.autofill-grid figcaption {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.autofill-glyph,
+.glyph-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.autofill-glyph:hover,
+.glyph-item:hover {
+  border-color: var(--accent-primary);
+}
+
+.autofill-glyph.is-off {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.autofill-glyph.is-off .glyph-preview {
+  opacity: 0.3;
+}
+
+.autofill-variants {
+  display: flex;
+  gap: 4px;
+}
+
+.autofill-failed {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.glyph-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.glyph-toolbar input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.glyph-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  align-items: start;
+}
+
+.glyph-mark {
+  padding: 0 5px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--text-primary);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-s);
+}
+
+.glyph-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+}

@@ -56,6 +56,8 @@ export type ActiveModal =
   | 'quick-text'
   | 'font-builder'
   | 'font-supplement'
+  | 'font-autofill'
+  | 'glyph-browser'
   | 'copybook'
   | 'document-import';
 

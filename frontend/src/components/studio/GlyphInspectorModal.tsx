@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eye, Search, X } from 'lucide-react';
+import { Eye, LayoutGrid, Search, X } from 'lucide-react';
 import type { GlyphVariantInfo, GlyphVariantsResponse, HwFontMeta } from '../../api/types';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { useWriterStore } from '../../stores/useWriterStore';
@@ -177,7 +177,7 @@ export const GlyphInspectorModal: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, activeWriterId, glyphChar, fetchGlyph]);
+  }, [isOpen, writers, activeWriterId, glyphChar, fetchGlyph]);
 
   if (!isOpen || !activeWriter) return null;
 
@@ -224,6 +224,12 @@ export const GlyphInspectorModal: React.FC = () => {
               />
               显示笔顺编号与方向箭头
             </label>
+            {glyphResp?.char === glyphChar && glyphResp.auto_generated && (
+              <span className="glyph-mark">自动生成</span>
+            )}
+            <button type="button" className="btn btn-sm" onClick={() => openModal('glyph-browser')}>
+              <LayoutGrid size={12} /> 全部字形
+            </button>
           </div>
 
           <div className="char-pills">

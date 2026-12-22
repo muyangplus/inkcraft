@@ -409,6 +409,103 @@
         }
       }
     },
+    "/api/v1/writers/{writer_id}/glyphs": {
+      "get": {
+        "tags": [
+          "writers"
+        ],
+        "summary": "List Glyphs",
+        "operationId": "list_glyphs_api_v1_writers__writer_id__glyphs_get",
+        "parameters": [
+          {
+            "name": "writer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Writer Id"
+            }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "auto"
+              ],
+              "type": "string",
+              "description": "auto：只列自动生成的字",
+              "default": "all",
+              "title": "Show"
+            },
+            "description": "auto：只列自动生成的字"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "只列其中包含的字；留空时不限",
+              "default": "",
+              "title": "Search"
+            },
+            "description": "只列其中包含的字；留空时不限"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 60,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Glyphs Api V1 Writers  Writer Id  Glyphs Get",
+                  "$ref": "#/components/schemas/GlyphListResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/font-builder/capabilities": {
       "get": {
         "tags": [
@@ -900,6 +997,219 @@
                   "additionalProperties": true,
                   "title": "Response Restore Before Supplement Api V1 Font Supplements Merges  Merge Id  Restore Post",
                   "$ref": "#/components/schemas/RestoreSupplementResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-autofill/options": {
+      "get": {
+        "tags": [
+          "font-autofill"
+        ],
+        "summary": "Get Autofill Options",
+        "operationId": "get_autofill_options_api_v1_font_autofill_options_get",
+        "parameters": [
+          {
+            "name": "writer_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Writer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Autofill Options Api V1 Font Autofill Options Get",
+                  "$ref": "#/components/schemas/AutofillOptions"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-autofill/previews": {
+      "post": {
+        "tags": [
+          "font-autofill"
+        ],
+        "summary": "Create Autofill Preview",
+        "operationId": "create_autofill_preview_api_v1_font_autofill_previews_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutofillRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutofillTaskResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Autofill Preview Api V1 Font Autofill Previews Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-autofill/previews/{preview_id}": {
+      "get": {
+        "tags": [
+          "font-autofill"
+        ],
+        "summary": "Get Autofill Preview",
+        "operationId": "get_autofill_preview_api_v1_font_autofill_previews__preview_id__get",
+        "parameters": [
+          {
+            "name": "preview_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Preview Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 60,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Autofill Preview Api V1 Font Autofill Previews  Preview Id  Get",
+                  "$ref": "#/components/schemas/AutofillPreview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-autofill/previews/{preview_id}/commit": {
+      "post": {
+        "tags": [
+          "font-autofill"
+        ],
+        "summary": "Commit Autofill Preview",
+        "description": "Put the previewed characters into the font, except the excluded ones.",
+        "operationId": "commit_autofill_preview_api_v1_font_autofill_previews__preview_id__commit_post",
+        "parameters": [
+          {
+            "name": "preview_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Preview Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutofillCommitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Commit Autofill Preview Api V1 Font Autofill Previews  Preview Id  Commit Post",
+                  "$ref": "#/components/schemas/AutofillTaskResponse"
                 }
               }
             }
@@ -5768,6 +6078,309 @@
         "title": "ApplyPenTrialRequest",
         "description": "The best cell of the grid drawn last (0-based row and column)."
       },
+      "AutofillCharReport": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "generated",
+              "exists",
+              "no_template",
+              "not_hanzi",
+              "qc_failed",
+              "ocr_failed"
+            ],
+            "title": "Status"
+          },
+          "variants": {
+            "type": "integer",
+            "title": "Variants"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "status",
+          "variants",
+          "detail"
+        ],
+        "title": "AutofillCharReport"
+      },
+      "AutofillCommitRequest": {
+        "properties": {
+          "excluded": {
+            "type": "string",
+            "title": "Excluded",
+            "description": "不要放进字库的字",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "AutofillCommitRequest"
+      },
+      "AutofillExample": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "strokes"
+        ],
+        "title": "AutofillExample"
+      },
+      "AutofillGlyph": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "variants": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Variants",
+            "description": "各异形的笔画，格式同 GlyphVariantInfo.strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "variants"
+        ],
+        "title": "AutofillGlyph"
+      },
+      "AutofillOptions": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "target_writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Writer Id",
+            "description": "新字会加入的书写者；演示字库还没有副本时为 null"
+          },
+          "common_missing": {
+            "type": "string",
+            "title": "Common Missing",
+            "description": "字库缺少的 GB2312 一级常用字"
+          },
+          "auto_generated_total": {
+            "type": "integer",
+            "title": "Auto Generated Total"
+          },
+          "stroke_data_ready": {
+            "type": "boolean",
+            "title": "Stroke Data Ready"
+          },
+          "ocr_available": {
+            "type": "boolean",
+            "title": "Ocr Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "target_writer_id",
+          "common_missing",
+          "auto_generated_total",
+          "stroke_data_ready",
+          "ocr_available"
+        ],
+        "title": "AutofillOptions"
+      },
+      "AutofillPreview": {
+        "properties": {
+          "preview_id": {
+            "type": "string",
+            "title": "Preview Id"
+          },
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "字库在生成预览后有改动，须重新生成"
+          },
+          "training": {
+            "$ref": "#/components/schemas/AutofillTraining"
+          },
+          "ocr_checked": {
+            "type": "boolean",
+            "title": "Ocr Checked"
+          },
+          "generated_total": {
+            "type": "integer",
+            "title": "Generated Total"
+          },
+          "not_generated": {
+            "items": {
+              "$ref": "#/components/schemas/AutofillCharReport"
+            },
+            "type": "array",
+            "title": "Not Generated"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/AutofillExample"
+            },
+            "type": "array",
+            "title": "Examples",
+            "description": "字库里原有的字，供对比"
+          },
+          "glyphs": {
+            "items": {
+              "$ref": "#/components/schemas/AutofillGlyph"
+            },
+            "type": "array",
+            "title": "Glyphs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "preview_id",
+          "writer_id",
+          "stale",
+          "training",
+          "ocr_checked",
+          "generated_total",
+          "not_generated",
+          "examples",
+          "glyphs"
+        ],
+        "title": "AutofillPreview"
+      },
+      "AutofillRequest": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "chars": {
+            "type": "string",
+            "title": "Chars",
+            "description": "要生成的字；空白、重复和字库已有的字会被去掉"
+          },
+          "ocr_check": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "title": "Ocr Check",
+            "default": "auto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "chars"
+        ],
+        "title": "AutofillRequest"
+      },
+      "AutofillTaskResponse": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id"
+        ],
+        "title": "AutofillTaskResponse"
+      },
+      "AutofillTraining": {
+        "properties": {
+          "basis": {
+            "type": "string",
+            "enum": [
+              "handwriting",
+              "font",
+              "none"
+            ],
+            "title": "Basis",
+            "description": "学习对象：手写或手动调整过的字形；字库的其他字形；可用的字不足，没有学习"
+          },
+          "learned": {
+            "type": "boolean",
+            "title": "Learned",
+            "description": "为 false 时，新字是标准笔顺加自然变化，不带书写者的笔迹"
+          },
+          "usable_chars": {
+            "type": "integer",
+            "title": "Usable Chars"
+          },
+          "minimum": {
+            "type": "integer",
+            "title": "Minimum"
+          },
+          "template_error_u": {
+            "type": "number",
+            "title": "Template Error U",
+            "description": "标准笔顺与预留字的平均误差（字框为 1000）"
+          },
+          "model_error_u": {
+            "type": "number",
+            "title": "Model Error U",
+            "description": "学习后与预留字的平均误差"
+          },
+          "improvement_pct": {
+            "type": "number",
+            "title": "Improvement Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "basis",
+          "learned",
+          "usable_chars",
+          "minimum",
+          "template_error_u",
+          "model_error_u",
+          "improvement_pct"
+        ],
+        "title": "AutofillTraining"
+      },
       "BackgroundResponse": {
         "properties": {
           "background": {
@@ -8514,6 +9127,73 @@
         "type": "object",
         "title": "GenerateSheetsRequest"
       },
+      "GlyphListItem": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "auto_generated": {
+            "type": "boolean",
+            "title": "Auto Generated"
+          },
+          "variant_count": {
+            "type": "integer",
+            "title": "Variant Count"
+          },
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Strokes",
+            "description": "第一个异形，格式同 GlyphVariantInfo.strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "auto_generated",
+          "variant_count",
+          "strokes"
+        ],
+        "title": "GlyphListItem"
+      },
+      "GlyphListResponse": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "符合条件的字数"
+          },
+          "auto_generated_total": {
+            "type": "integer",
+            "title": "Auto Generated Total"
+          },
+          "glyphs": {
+            "items": {
+              "$ref": "#/components/schemas/GlyphListItem"
+            },
+            "type": "array",
+            "title": "Glyphs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "total",
+          "auto_generated_total",
+          "glyphs"
+        ],
+        "title": "GlyphListResponse"
+      },
       "GlyphVariantInfo": {
         "properties": {
           "variant_id": {
@@ -8601,6 +9281,11 @@
             "type": "integer",
             "title": "Codepoint"
           },
+          "auto_generated": {
+            "type": "boolean",
+            "title": "Auto Generated",
+            "description": "由标准笔顺自动生成，不是手写的"
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/GlyphVariantInfo"
@@ -8613,6 +9298,7 @@
         "required": [
           "char",
           "codepoint",
+          "auto_generated",
           "variants"
         ],
         "title": "GlyphVariantsResponse"
@@ -13979,6 +14665,15 @@
             "type": "string",
             "title": "Merge Id"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scan",
+              "autofill"
+            ],
+            "title": "Kind",
+            "description": "手写补写，或自动补缺字"
+          },
           "writer_id": {
             "type": "string",
             "title": "Writer Id"
@@ -14007,6 +14702,7 @@
         "type": "object",
         "required": [
           "merge_id",
+          "kind",
           "writer_id",
           "writer_name",
           "added",
@@ -14484,7 +15180,8 @@
               "parse",
               "compose",
               "font_import",
-              "font_supplement"
+              "font_supplement",
+              "font_autofill"
             ],
             "title": "Kind"
           },

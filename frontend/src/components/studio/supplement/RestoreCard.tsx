@@ -20,7 +20,7 @@ export const RestoreCard: React.FC<RestoreCardProps> = ({ merges, onRestored }) 
     setBusy(true);
     try {
       const res = await restClient.restoreBeforeSupplement(mergeId);
-      pushToast(res.removed_writer ? '已移除补写副本，恢复使用原字库' : '字库已恢复到补写前', 'success');
+      pushToast(res.removed_writer ? '已移除副本，恢复使用原字库' : '字库已恢复到补字前', 'success');
       await onRestored();
     } catch (err) {
       pushToast(`恢复失败：${err instanceof Error ? err.message : String(err)}`, 'error');
@@ -32,12 +32,12 @@ export const RestoreCard: React.FC<RestoreCardProps> = ({ merges, onRestored }) 
   return (
     <div className="section-card">
       <div className="section-head">
-        <span>撤销最近一次补写</span>
+        <span>撤销最近一次补字</span>
       </div>
       {merges.map((m) => (
         <div key={m.merge_id} className="supplement-restore">
           <span>
-            {m.writer_name}：{new Date(m.created_at).toLocaleString('zh-CN')} 加入 {m.added.length} 字（
+            {m.writer_name}：{new Date(m.created_at).toLocaleString('zh-CN')} {m.kind === 'autofill' ? '自动生成并加入' : '手写加入'} {m.added.length} 字（
             {m.added.slice(0, 12).join('')}
             {m.added.length > 12 ? '…' : ''}）
           </span>
@@ -47,7 +47,7 @@ export const RestoreCard: React.FC<RestoreCardProps> = ({ merges, onRestored }) 
             confirmLabel={m.created_writer ? '再点一次，移除副本' : `再点一次，去掉这 ${m.added.length} 字`}
             onConfirm={() => void restore(m.merge_id)}
           >
-            <Undo2 size={12} /> 恢复到补写前
+            <Undo2 size={12} /> 恢复到补字前
           </ConfirmButton>
         </div>
       ))}

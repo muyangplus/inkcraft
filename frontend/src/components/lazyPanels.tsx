@@ -106,6 +106,16 @@ export const FontSupplementModal = lazyPanel(
   (s) => s.activeModal === 'font-supplement',
   closeModal,
 );
+export const AutofillModal = lazyPanel(
+  () => import('./studio/autofill/AutofillModal').then((m) => m.AutofillModal),
+  (s) => s.activeModal === 'font-autofill',
+  closeModal,
+);
+export const GlyphBrowserModal = lazyPanel(
+  () => import('./studio/glyphs/GlyphBrowserModal').then((m) => m.GlyphBrowserModal),
+  (s) => s.activeModal === 'glyph-browser',
+  closeModal,
+);
 export const CopybookModal = lazyPanel(
   () => import('./studio/copybook/CopybookModal').then((m) => m.CopybookModal),
   (s) => s.activeModal === 'copybook',
