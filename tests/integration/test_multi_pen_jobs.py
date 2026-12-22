@@ -101,6 +101,10 @@ class Desk:
         _wait(lambda: self.state() == state)
         return self.ctrl.get_active_job_snapshot() or {}
 
+    def told(self, event: str) -> dict[str, Any]:
+        """The first such event; it is sent a moment after the state changes."""
+        return _wait(lambda: next((e for e in self.events if e["event"] == event), None))
+
     def put_in(self, snapshot: dict[str, Any]) -> None:
         self.holder = snapshot["pen"]["index"]
 
@@ -137,13 +141,15 @@ def test_one_page_with_two_pens(desk: Desk) -> None:
     assert len(desk.drawn) == 4, "the second pen must not start by itself"
     point = desk.db.get_latest_checkpoint(snap["job_id"])
     assert point is not None and point["stroke_index"] == 4
-    [event] = [e for e in desk.events if e["event"] == "pen_change_ready"]
+    event = desk.told("pen_change_ready")
     assert event["pen"] == PENS[1] and "红色" in event["message"]
 
     desk.put_in(snap)
     desk.ctrl.resume_job()
     desk.reach(MachineState.IDLE)
     assert [p for p, _, _ in desk.drawn] == [0] * 4 + [1] * 4
+    desk.told("job_done")
+    assert [e["event"] for e in desk.events].count("pen_change_ready") == 1
     assert desk.db.get_job(snap["job_id"])["job_state"] == "COMPLETED"  # type: ignore[index]
 
 
@@ -166,8 +172,8 @@ def test_a_pen_change_due_with_the_paper_change_is_asked_for_once(desk: Desk) ->
     desk.start([_page(0, (0,)), _page(1, (1,))])
     snap = desk.reach(MachineState.PAPER_CHANGE)
     assert (snap["pen"], snap["pen_change"]) == (PENS[1], True)
-    event = desk.events[-1]
-    assert event["event"] == "paper_change_required" and event["pen_change"] and "红色" in event["message"]
+    event = desk.told("paper_change_required")
+    assert event["pen_change"] and "红色" in event["message"]
     desk.put_in(snap)
     desk.ctrl.paper_ready(None, 1)
     desk.reach(MachineState.IDLE)
