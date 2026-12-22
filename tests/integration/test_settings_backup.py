@@ -229,12 +229,13 @@ def test_a_backup_cannot_change_ai_writing(new: TestClient) -> None:
     assert "evil.example.net" not in json.dumps([_profiles(new), _export(new)])
 
 
-def test_vertical_letter_paper_survives_the_round_trip(old: TestClient, new: TestClient) -> None:
+def test_vertical_letter_paper_with_two_pens_survives_the_round_trip(old: TestClient, new: TestClient) -> None:
     presets = old.get("/api/v1/layout/presets").json()["presets"]
     letter = next(p for p in presets if p["preset_id"] == "letter_vertical")
     config = {**letter["config"], "preset_id": "my_letter"}
     assert config["text"]["writing_direction"] == "vertical" and config["text"]["ruled"]["pitch_mm"] == 12.0
     config["text"]["ruled"]["draw"] = True
+    config["ink"] = {**config["ink"], "enabled": True, "heading_pen": "red"}
     mine = {**letter, "preset_id": "my_letter", "name": "我的信笺", "config": config}
     assert old.put("/api/v1/layout/presets/my_letter", json=mine).status_code == 200
     template = {"preset_id": "t1", "name": "竖排模板", "description": "", "created_at": "", "config": config}

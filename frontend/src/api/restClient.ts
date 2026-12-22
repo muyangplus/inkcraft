@@ -124,6 +124,8 @@ export interface F32PathResponse {
   bbox: [number, number, number, number];
   strokeCount: number;
   segCount: number;
+  /** `pen:strokes` pairs in writing order; empty for layouts of older versions. */
+  penRuns: Array<[pen: number, strokes: number]>;
 }
 
 function parseBboxHeader(raw: string | null): [number, number, number, number] {
@@ -438,6 +440,10 @@ export const restClient = {
       bbox: parseBboxHeader(res.headers.get('X-Bbox')),
       strokeCount: Number(res.headers.get('X-Stroke-Count') ?? 0),
       segCount: Number(res.headers.get('X-Seg-Count') ?? 0),
+      penRuns: (res.headers.get('X-Pen-Runs') ?? '')
+        .split(',')
+        .filter(Boolean)
+        .map((run) => run.split(':').map(Number) as [number, number]),
     };
   },
 

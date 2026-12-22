@@ -3021,6 +3021,132 @@ export interface components {
             /** Block End */
             block_end?: number | null;
         };
+        /**
+         * InkConfig
+         * @description Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen.
+         */
+        "InkConfig-Input": {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled?: boolean;
+            /** Pens */
+            pens?: components["schemas"]["InkPen-Input"][];
+            /**
+             * Text Pen
+             * @default
+             */
+            text_pen?: string;
+            /**
+             * Heading Pen
+             * @default
+             */
+            heading_pen?: string;
+            /**
+             * Formula Pen
+             * @default
+             */
+            formula_pen?: string;
+            /**
+             * Table Line Pen
+             * @default
+             */
+            table_line_pen?: string;
+            /**
+             * Chart Pen
+             * @default
+             */
+            chart_pen?: string;
+            /**
+             * Caption Pen
+             * @default
+             */
+            caption_pen?: string;
+            /**
+             * Ruled Pen
+             * @default
+             */
+            ruled_pen?: string;
+        };
+        /**
+         * InkConfig
+         * @description Multi-colour writing: which pen draws what. An empty or unknown pen id means the first pen.
+         */
+        "InkConfig-Output": {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Pens */
+            pens: components["schemas"]["InkPen-Output"][];
+            /**
+             * Text Pen
+             * @default
+             */
+            text_pen: string;
+            /**
+             * Heading Pen
+             * @default
+             */
+            heading_pen: string;
+            /**
+             * Formula Pen
+             * @default
+             */
+            formula_pen: string;
+            /**
+             * Table Line Pen
+             * @default
+             */
+            table_line_pen: string;
+            /**
+             * Chart Pen
+             * @default
+             */
+            chart_pen: string;
+            /**
+             * Caption Pen
+             * @default
+             */
+            caption_pen: string;
+            /**
+             * Ruled Pen
+             * @default
+             */
+            ruled_pen: string;
+        };
+        /** InkPen */
+        "InkPen-Input": {
+            /** Pen Id */
+            pen_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Color
+             * @default #1A1A1A
+             */
+            color?: string;
+        };
+        /** InkPen */
+        "InkPen-Output": {
+            /** Pen Id */
+            pen_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Color
+             * @default #1A1A1A
+             */
+            color: string;
+        };
         /** JobControlResponse */
         JobControlResponse: {
             job_state: components["schemas"]["JobState"];
@@ -3040,6 +3166,12 @@ export interface components {
             /** Next Page Index */
             next_page_index?: number | null;
             progress: components["schemas"]["JobProgressData"] | null;
+            pen?: components["schemas"]["JobPen"] | null;
+            /**
+             * Pen Change
+             * @default false
+             */
+            pen_change?: boolean;
         };
         /**
          * JobHistoryItem
@@ -3085,6 +3217,29 @@ export interface components {
             jobs: components["schemas"]["JobHistoryItem"][];
             /** Total */
             total: number;
+        };
+        /**
+         * JobPen
+         * @description A pen of a multi-colour layout; ``index`` is its place in ``LayoutConfig.ink.pens``.
+         */
+        JobPen: {
+            /** Index */
+            index: number;
+            /** Pen Id */
+            pen_id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+        };
+        /**
+         * JobPenRun
+         * @description ``pen`` draws the strokes from ``first_stroke`` up to the next run.
+         */
+        JobPenRun: {
+            /** First Stroke */
+            first_stroke: number;
+            pen: components["schemas"]["JobPen"];
         };
         /**
          * JobProgressData
@@ -3221,6 +3376,7 @@ export interface components {
             regions?: components["schemas"]["WritingRegion-Input"][];
             /** Writer Mix */
             writer_mix?: components["schemas"]["WriterMixEntry-Input"][];
+            ink?: components["schemas"]["InkConfig-Input"];
         };
         /** LayoutConfig */
         "LayoutConfig-Output": {
@@ -3246,6 +3402,7 @@ export interface components {
             regions: components["schemas"]["WritingRegion-Output"][];
             /** Writer Mix */
             writer_mix: components["schemas"]["WriterMixEntry-Output"][];
+            ink: components["schemas"]["InkConfig-Output"];
         };
         /** LayoutDefaultsResponse */
         LayoutDefaultsResponse: {
@@ -3318,6 +3475,8 @@ export interface components {
             writer_id: string | null;
             /** Placed Blocks */
             placed_blocks: components["schemas"]["PlacedBlockBox"][];
+            /** Pen Runs */
+            pen_runs: components["schemas"]["PagePenRun"][];
         };
         /** LayoutPreset */
         "LayoutPreset-Input": {
@@ -4208,6 +4367,16 @@ export interface components {
             strokes: components["schemas"]["StrokeItem"][];
             stats: components["schemas"]["PageStats"];
         };
+        /**
+         * PagePenRun
+         * @description Consecutive strokes of a page drawn with one pen, in writing order.
+         */
+        PagePenRun: {
+            /** Pen */
+            pen: number;
+            /** Strokes */
+            strokes: number;
+        };
         /** PageRuleOverride */
         "PageRuleOverride-Input": {
             /**
@@ -4731,6 +4900,9 @@ export interface components {
             remaining_pages: number[];
             /** Interrupted At */
             interrupted_at: string;
+            pen?: components["schemas"]["JobPen"] | null;
+            /** Pen Runs */
+            pen_runs?: components["schemas"]["JobPenRun"][];
         };
         /** ReleaseNotes */
         ReleaseNotes: {
@@ -4891,6 +5063,11 @@ export interface components {
             reversible: boolean;
             /** Pts */
             pts: number[];
+            /**
+             * Pen
+             * @default 0
+             */
+            pen: number;
         };
         /** TableCell */
         TableCell: {
@@ -5597,6 +5774,8 @@ export interface components {
              * @default true
              */
             enabled?: boolean;
+            /** Pen Id */
+            pen_id?: string | null;
         };
         /** WritingRegion */
         "WritingRegion-Output": {
@@ -5700,6 +5879,8 @@ export interface components {
              * @default true
              */
             enabled: boolean;
+            /** Pen Id */
+            pen_id: string | null;
         };
         /** ZeroRequest */
         ZeroRequest: {

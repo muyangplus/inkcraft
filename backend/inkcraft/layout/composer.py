@@ -22,6 +22,7 @@ from inkcraft.layout.compose.rules import (
     resolve_page_size as _resolve_page_size,
 )
 from inkcraft.layout.compose.vertical import compose_vertical as _compose_vertical
+from inkcraft.layout.pen_assign import assign_pens
 from hwfont_sdk.reader import HwFontReader
 
 
@@ -44,6 +45,7 @@ def compose_document(
         pages = _compose_vertical(doc, get_selector, config, progress_cb)
     else:
         pages = _compose_reflow(doc, get_selector, config, progress_cb)
+    assign_pens(pages, doc, config)
 
     if progress_cb is not None:
         progress_cb("done", 1.0, f"排版完成，共 {len(pages)} 页")

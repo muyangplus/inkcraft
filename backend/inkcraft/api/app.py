@@ -132,6 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "X-Bbox",
             "X-Stroke-Count",
             "X-Seg-Count",
+            "X-Pen-Runs",
             "Content-Disposition",
         ],
     )

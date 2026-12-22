@@ -10,6 +10,7 @@ import {
 import { withAlpha } from '../theme/color';
 import type { StageColors } from '../theme/palette';
 import type { DecodedPagePaths } from './f32PathDecoder';
+import { paintStrokes } from './penPaint';
 import { overlayLocalToWorld, type OverlayBlockBox } from './overlayHitTest';
 import { getRegionHandles } from './regionGeometry';
 import type {
@@ -289,20 +290,10 @@ export function renderProgressStrokesLayer(
 
       if (completedCount > 0) {
         ctx.save();
-        ctx.strokeStyle = scene.inkColor;
         ctx.lineWidth = Math.max(0.4, 0.85 / s);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.beginPath();
-        for (let si = 0; si < completedCount; si++) {
-          const start = strokeOffsets[si];
-          const end = strokeEnds[si];
-          ctx.moveTo(data[start * 3], data[start * 3 + 1]);
-          for (let vi = start + 1; vi <= end; vi++) {
-            ctx.lineTo(data[vi * 3], data[vi * 3 + 1]);
-          }
-        }
-        ctx.stroke();
+        paintStrokes(ctx, paths, completedCount, scene.inkColor, scene.penColors);
         ctx.restore();
       }
 
