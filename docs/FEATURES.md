@@ -41,6 +41,8 @@
 版式预设：`GET /layout/presets`（代码内置 + 可选的 `config/presets/*.json` + 用户的 `data/presets/*.json`），
 `PUT/DELETE /layout/presets/{id}` 维护用户预设。
 
+设置备份：`POST /settings/backup/export`、`/preview`、`/import` 分别导出、预览和导入；格式与规则见[架构说明](architecture.md#8-运行数据)。
+
 ## 3. 坐标约定
 
 * **纸面坐标**：毫米，原点在纸张左上角，x 向右、y 向下。排版、预览、外框、换笔位等全部使用纸面坐标。

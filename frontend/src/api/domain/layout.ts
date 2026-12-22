@@ -33,3 +33,6 @@ export type LayoutDetail = Schemas['LayoutDetail'];
 export type LayoutHandoff = Schemas['LayoutHandoff'];
 export type StrokeItem = Schemas['StrokeItem'];
 export type PagePathsJson = Schemas['PagePathsJson'];
+export type BackupPreview = Schemas['BackupPreviewResponse'];
+export type BackupItem = Schemas['BackupItem'];
+export type BackupChoice = NonNullable<Schemas['BackupImportRequest']['choices']>[string];

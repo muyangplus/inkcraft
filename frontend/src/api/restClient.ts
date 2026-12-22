@@ -437,6 +437,19 @@ export const restClient = {
     return call('post', '/api/v1/machine/macros/{index}/run', { path: { index } });
   },
 
+  // Settings backup
+  exportBackup(payload: Schemas['BackupExportRequest']) {
+    return call('post', '/api/v1/settings/backup/export', { body: payload });
+  },
+
+  previewBackup(payload: Schemas['BackupPreviewRequest']) {
+    return call('post', '/api/v1/settings/backup/preview', { body: payload });
+  },
+
+  importBackup(payload: Schemas['BackupImportRequest']) {
+    return call('post', '/api/v1/settings/backup/import', { body: payload });
+  },
+
   connectMachine(payload: Schemas['MachineConnectRequest']) {
     return call('post', '/api/v1/machine/connect', { body: payload });
   },

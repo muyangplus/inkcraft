@@ -19,6 +19,7 @@ from inkcraft import CONTRACT_VERSION, __version__
 from inkcraft.api.origin_guard import LOOPBACK_ORIGIN_REGEX, OriginGuardMiddleware
 from inkcraft.api.routes import (
     backgrounds,
+    backup,
     documents,
     font_builder,
     handoff,
@@ -195,6 +196,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(jobs.router, prefix=api_prefix, tags=["jobs"])
     app.include_router(handoff.router, prefix=api_prefix, tags=["handoff"])
     app.include_router(updates.router, prefix=api_prefix, tags=["updates"])
+    app.include_router(backup.router, prefix=api_prefix, tags=["backup"])
 
     # MCP tools for AI assistants (a protocol of its own, so not part of the OpenAPI contract)
     app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint, include_in_schema=False))

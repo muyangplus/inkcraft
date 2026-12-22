@@ -78,6 +78,8 @@ export interface LayoutConfigSlice {
   applyPreset: (presetConfig: LayoutConfig, presetLabel?: string) => void;
   saveCustomPreset: (name: string, description?: string) => void;
   deleteCustomPreset: (presetId: string) => void;
+  /** Replaces the whole list. Returns false, changing nothing, when the browser cannot store it. */
+  importCustomPresets: (items: unknown[]) => boolean;
 
   updateConfig: (updater: (prev: LayoutConfig) => LayoutConfig, immediate?: boolean) => void;
   updatePageRules: (updater: (prev: PageRulesConfig) => PageRulesConfig, immediate?: boolean) => void;

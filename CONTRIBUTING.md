@@ -44,7 +44,7 @@ uv run python scripts/export_openapi.py --check
 ```
 
 ```bash
-cd frontend && npm run gen:api:check && npm run typecheck && npm run build
+cd frontend && npm run gen:api:check && npm run typecheck && npm test && npm run build
 ```
 
 以上检查会在 Pull Request 上由 GitHub Actions 自动执行（Python 3.11 与 3.13）。

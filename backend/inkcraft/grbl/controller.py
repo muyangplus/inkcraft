@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 import logging
 import threading
 import time
@@ -215,6 +217,36 @@ class MachineController(
             if self._transport is None or not self._transport.is_open():
                 raise MachineStateError("Machine is not connected")
             return self._profile
+
+    def profile_change_blocked(self) -> str | None:
+        """Why several profiles may not be replaced now, or None while the machine is at rest."""
+        with self._state_lock:
+            state = self._machine_state
+            if self.is_busy_with_job():
+                return "写字机有正在进行或暂停的作业，请等书写结束或中止作业后再导入"
+            if state == MachineState.DISCONNECTED:
+                return None
+            if state in (MachineState.ALARM, MachineState.ESTOPPED, MachineState.ERROR):
+                if self._transport is None or not self._transport.is_open():
+                    return None  # connecting failed, so there is no machine to disturb
+                return "写字机处于报警、急停或通信出错状态，请先排查并解锁，或断开连接后再导入"
+            if state != MachineState.IDLE or self._grbl_state != "Idle":
+                return "写字机正在动作，请等它停下后再导入"
+            return None
+
+    @contextmanager
+    def profile_change(self) -> Iterator[None]:
+        """Keep jobs, motion and connecting out while profiles are replaced. E-Stop still works:
+        it never waits for ``_op_lock``."""
+        if not self._op_lock.acquire(blocking=False):
+            raise MachineStateError("写字机正在动作，请等它停下后再导入")
+        try:
+            reason = self.profile_change_blocked()
+            if reason is not None:
+                raise MachineStateError(reason)
+            yield
+        finally:
+            self._op_lock.release()
 
     def update_active_profile(self, profile: MachineProfile) -> bool:
         """Apply updated `MachineProfile` parameters immediately when idle/paused on the same profile."""

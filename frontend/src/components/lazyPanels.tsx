@@ -66,6 +66,11 @@ export const AboutSettingsModal = lazyPanel(
   (s) => s.activeModal === 'about',
   closeModal,
 );
+export const BackupImportModal = lazyPanel(
+  () => import('./layout/BackupImportModal').then((m) => m.BackupImportModal),
+  (s) => s.activeModal === 'backup-import',
+  closeModal,
+);
 export const UpdateModal = lazyPanel(
   () => import('./layout/UpdateModal').then((m) => m.UpdateModal),
   (s) => s.activeModal === 'update',

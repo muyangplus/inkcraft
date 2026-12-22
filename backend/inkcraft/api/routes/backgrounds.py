@@ -128,6 +128,11 @@ def _load_uploaded(ctx: AppContext) -> list[BackgroundTemplate]:
         return []
 
 
+def background_ids(ctx: AppContext) -> set[str]:
+    with _BG_INDEX_LOCK:
+        return {t.background_id for t in [*_load_uploaded(ctx), *_BUILTIN_TEMPLATES]}
+
+
 def _save_uploaded(ctx: AppContext, items: list[BackgroundTemplate]) -> None:
     idx = _index_path(ctx)
     tmp = idx.with_suffix(".json.tmp")
