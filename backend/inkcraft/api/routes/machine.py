@@ -175,8 +175,21 @@ async def move_to_start_machine(
             "PAGE_NOT_FOUND",
             f"排版 '{body.layout_id}' 第 {body.page_index + 1} 页不存在",
         )
+    target = None
+    if body.stroke_index is not None:
+        compiled = await asyncio.to_thread(
+            ctx.compile_layout_page,
+            body.layout_id,
+            body.page_index,
+            ctx.machine.profile,
+            validate_bounds=False,
+        )
+        xy = compiled.stroke_start_xy.get(body.stroke_index)
+        if xy is None:
+            raise ApiError(422, "INVALID_STROKE_INDEX", f"第 {body.stroke_index + 1} 笔超出本页范围")
+        target = (body.stroke_index, xy)
     try:
-        return await asyncio.to_thread(ctx.machine.move_to_start, page)
+        return await asyncio.to_thread(ctx.machine.move_to_start, page, target)
     except ValueError as exc:
         raise ApiError(422, "INVALID_TARGET", str(exc)) from exc
 

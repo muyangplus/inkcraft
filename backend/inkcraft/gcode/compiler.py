@@ -137,6 +137,11 @@ def _fuse_touching_strokes(
     return fused
 
 
+def page_stroke_count(page: ComposedPage) -> int:
+    """Number of pen-down strokes ``page`` compiles to (stroke indices in jobs refer to these)."""
+    return len(_fuse_touching_strokes([s.pts for s in page.strokes]))
+
+
 def compile_page_gcode(
     page: ComposedPage,
     profile: MachineProfile,

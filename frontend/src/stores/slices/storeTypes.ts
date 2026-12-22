@@ -105,6 +105,8 @@ export interface ComposeSlice {
   composing: boolean;
 
   composeNow: (overrideWriterId?: string | null) => Promise<void>;
+  /** Show an existing layout (e.g. the one a running job writes) without recomposing. */
+  showLayout: (layoutId: string, pageIndex: number) => Promise<void>;
   setCurrentPageIndex: (pageIndex: number) => Promise<void>;
   ensurePagePaths: (layoutId: string, pageIndex: number) => Promise<DecodedPagePaths | null>;
   focusBlockOnCanvas: (blockId: string) => Promise<void>;

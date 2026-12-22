@@ -9,9 +9,11 @@ import type {
   MachineProfile,
   MachineState,
   MachineStatusData,
+  RecoverableJob,
   SerialPortInfo,
 } from '../api/types';
 import { telemetryBus } from './telemetryBus';
+import { useDocumentLayoutStore } from './useDocumentLayoutStore';
 import { useViewportStore } from './useViewportStore';
 
 const FALLBACK_PROFILE: MachineProfile = {
@@ -73,6 +75,16 @@ export function normalizeMachineProfile(p: Partial<MachineProfile>): MachineProf
 /** COM numbers change between USB sockets, so "auto" is the default port. */
 export const AUTO_PORT = 'auto';
 
+const DISMISSED_JOB_KEY = 'inkcraft.dismissedRecoverableJob';
+
+function readDismissedJobId(): string | null {
+  try {
+    return window.localStorage.getItem(DISMISSED_JOB_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export interface MachineStoreState {
   // WebSocket link state
   wsConnected: boolean;
@@ -91,6 +103,8 @@ export interface MachineStoreState {
   activeJobId: string | null;
   activeJobPageIndex: number;
   activeJobPageCount: number;
+  /** Last job that ended early and can be continued, unless the user dismissed it. */
+  recoverableJob: RecoverableJob | null;
 
   // Connection form
   ports: SerialPortInfo[];
@@ -140,6 +154,11 @@ export interface MachineStoreState {
   estop: () => Promise<void>;
 
   startJob: (layoutId: string, pageIndices: number[], startPageIndex?: number) => Promise<void>;
+  /** Re-read the live or interrupted job after a page reload, reconnect, or interruption. */
+  syncJob: () => Promise<void>;
+  moveToBreakpoint: (strokeIndex: number) => Promise<void>;
+  recoverJob: (strokeIndex: number) => Promise<void>;
+  dismissRecoverableJob: () => void;
   pauseJob: () => Promise<void>;
   resumeJob: () => Promise<void>;
   enterPenChange: () => Promise<void>;
@@ -164,6 +183,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
   activeJobId: null,
   activeJobPageIndex: 0,
   activeJobPageCount: 1,
+  recoverableJob: null,
 
   ports: [{ device: 'MOCK', description: 'Mock GRBL 1.1 仿真串口' }],
   selectedPort: AUTO_PORT,
@@ -199,8 +219,13 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     const vp = useViewportStore.getState();
     switch (ev.event) {
       case 'started':
-        set({ activeJobId: ev.job_id, jobState: 'STREAMING', activeJobPageIndex: ev.page_index });
-        vp.pushToast(`开始书写作业 (第 ${ev.page_index + 1} 页)`, 'info');
+        set({
+          activeJobId: ev.job_id,
+          jobState: 'STREAMING',
+          activeJobPageIndex: ev.page_index,
+          recoverableJob: null,
+        });
+        vp.pushToast(ev.message, 'info');
         break;
       case 'paused':
         set({ jobState: 'PAUSED' });
@@ -241,21 +266,39 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         vp.setPenChangeOpen(false);
         if (vp.activeModal === 'paper-change') vp.openModal(null);
         vp.pushToast('作业已中止并抬笔归位', 'warn');
+        void get().syncJob();
         break;
       case 'failed':
         set({ jobState: 'FAILED', activeJobId: null });
         telemetryBus.publishProgress(null);
         vp.pushToast(`作业异常终止: ${ev.message}`, 'error');
+        void get().syncJob();
         break;
       case 'estop':
-        set({ machineState: 'ESTOPPED', jobState: 'ABORTED', lastAlarmMessage: ev.message });
+        set({
+          machineState: 'ESTOPPED',
+          jobState: 'ABORTED',
+          activeJobId: null,
+          lastAlarmMessage: ev.message,
+        });
+        telemetryBus.publishProgress(null);
         vp.setPenChangeOpen(false);
         if (vp.activeModal === 'paper-change') vp.openModal(null);
         vp.pushToast('已触发紧急停止 (0x18 + 抬笔)', 'error');
+        void get().syncJob();
         break;
       case 'alarm':
-        set({ machineState: 'ALARM', alarmCode: ev.code ?? 'ALARM', lastAlarmMessage: ev.message });
+        set({
+          machineState: 'ALARM',
+          activeJobId: null,
+          alarmCode: ev.code ?? 'ALARM',
+          lastAlarmMessage: ev.message,
+        });
+        telemetryBus.publishProgress(null);
+        vp.setPenChangeOpen(false);
+        if (vp.activeModal === 'paper-change') vp.openModal(null);
         vp.pushToast(`机台告警: ${ev.message}`, 'error');
+        void get().syncJob();
         break;
       default:
         break;
@@ -411,6 +454,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       set({ machineState: 'DISCONNECTED', jobState: null, activeJobId: null });
       telemetryBus.publishProgress(null);
       useViewportStore.getState().pushToast('已断开 GRBL 连接', 'info');
+      void get().syncJob();
     } catch (err) {
       useViewportStore
         .getState()
@@ -633,6 +677,88 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     } finally {
       set({ busyAction: null });
     }
+  },
+
+  syncJob: async () => {
+    try {
+      const { active, recoverable } = await restClient.getCurrentJob();
+      if (!active) {
+        const dismissed = recoverable?.job_id === readDismissedJobId();
+        set({ activeJobId: null, recoverableJob: dismissed ? null : recoverable });
+        return;
+      }
+      const pageIndex = active.next_page_index ?? active.current_page_index;
+      set({
+        activeJobId: active.job_id,
+        jobState: active.job_state,
+        activeJobPageIndex: pageIndex,
+        activeJobPageCount: active.page_indices.length,
+        recoverableJob: null,
+      });
+      // Frame checks and the next-sheet preview must use the job's own layout.
+      await useDocumentLayoutStore.getState().showLayout(active.layout_id, pageIndex);
+      if (get().jobState === 'WAIT_PAPER') {
+        useViewportStore.getState().openPaperChangeModal(pageIndex);
+      }
+    } catch (err) {
+      useViewportStore
+        .getState()
+        .pushToast(`同步作业状态失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+    }
+  },
+
+  moveToBreakpoint: async (strokeIndex) => {
+    const job = get().recoverableJob;
+    if (!job) return;
+    set({ busyAction: 'moveToStart' });
+    try {
+      await useDocumentLayoutStore.getState().showLayout(job.layout_id, job.page_index);
+      await restClient.moveToStartMachine(job.layout_id, job.page_index, strokeIndex);
+      set({ pen: 'up' });
+      useViewportStore
+        .getState()
+        .pushToast(`已抬笔移至第 ${strokeIndex + 1} 笔起点，请核对笔尖位置`, 'success');
+    } catch (err) {
+      useViewportStore
+        .getState()
+        .pushToast(`移至断点失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+    } finally {
+      set({ busyAction: null });
+    }
+  },
+
+  recoverJob: async (strokeIndex) => {
+    const job = get().recoverableJob;
+    if (!job) return;
+    set({ busyAction: 'startJob' });
+    try {
+      await useDocumentLayoutStore.getState().showLayout(job.layout_id, job.page_index);
+      const res = await restClient.recoverJob(job.job_id, job.page_index, strokeIndex);
+      set({
+        activeJobId: res.job_id,
+        jobState: res.job_state,
+        activeJobPageIndex: job.page_index,
+        activeJobPageCount: job.remaining_pages.length,
+        recoverableJob: null,
+      });
+    } catch (err) {
+      useViewportStore
+        .getState()
+        .pushToast(`断点续写失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+    } finally {
+      set({ busyAction: null });
+    }
+  },
+
+  dismissRecoverableJob: () => {
+    const job = get().recoverableJob;
+    if (!job) return;
+    try {
+      window.localStorage.setItem(DISMISSED_JOB_KEY, job.job_id);
+    } catch {
+      // Private mode: the card simply comes back after a reload.
+    }
+    set({ recoverableJob: null });
   },
 
   pauseJob: async () => {

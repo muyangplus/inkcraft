@@ -93,7 +93,22 @@ export interface JobDetail {
   job_state: JobState;
   page_indices: number[];
   current_page_index: number;
+  /** The sheet to load next, while the job waits for paper. */
+  next_page_index?: number | null;
   progress?: JobProgressData | null;
+}
+
+/** An interrupted job that can be continued from its breakpoint. Indices are 0-based. */
+export interface RecoverableJob {
+  job_id: string;
+  layout_id: string;
+  job_state: JobState;
+  document_name: string | null;
+  page_index: number;
+  stroke_index: number;
+  stroke_total: number;
+  remaining_pages: number[];
+  interrupted_at: string;
 }
 
 export interface WsEnvelope<T extends string = string, D = unknown> {

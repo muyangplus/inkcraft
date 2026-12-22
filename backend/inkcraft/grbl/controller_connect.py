@@ -337,8 +337,10 @@ class _ControllerConnectMixin:
 
     def disconnect(self) -> dict[str, Any]:
         with self._op_lock:
+            breakpoint_ = self._snapshot_breakpoint()
             self._abort_event.set()
             self._shutdown_transport()
+            self._save_breakpoint(breakpoint_)
             with self._state_lock:
                 self._machine_state = MachineState.DISCONNECTED
                 if self._job is not None and self._job_state not in (

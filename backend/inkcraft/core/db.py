@@ -457,6 +457,11 @@ class Database:
             )
             self._conn.commit()
 
+    def get_latest_job_id(self) -> str | None:
+        with self._lock:
+            row = self._conn.execute("SELECT job_id FROM jobs ORDER BY rowid DESC LIMIT 1").fetchone()
+            return str(row["job_id"]) if row is not None else None
+
     def get_job(self, job_id: str) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute(

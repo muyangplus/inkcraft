@@ -4,6 +4,7 @@ import { decodeF32Paths, type DecodedPagePaths } from '../../canvas/f32PathDecod
 import { useViewportStore } from '../useViewportStore';
 import { useWriterStore } from '../useWriterStore';
 import {
+  cancelPendingCompose,
   currentComposeSeq,
   nextComposeSeq,
   type ComposeSlice,
@@ -77,6 +78,17 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
         set({ composing: false });
       }
     }
+  },
+
+  showLayout: async (layoutId, pageIndex) => {
+    if (get().layout?.layout_id !== layoutId) {
+      cancelPendingCompose();
+      const mySeq = nextComposeSeq(); // supersede any compose still in flight
+      const detail = await restClient.getLayout(layoutId);
+      if (mySeq !== currentComposeSeq()) return;
+      set({ layout: detail, activePagePaths: null, composing: false });
+    }
+    await get().setCurrentPageIndex(pageIndex);
   },
 
   setCurrentPageIndex: async (pageIndex) => {

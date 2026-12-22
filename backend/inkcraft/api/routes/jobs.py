@@ -8,8 +8,15 @@ import uuid
 
 from fastapi import APIRouter, Request
 
-from inkcraft.api.schemas import CreateJobRequest, PaperReadyRequest
+from inkcraft.api.schemas import (
+    CreateJobRequest,
+    JobState,
+    MachineProfile,
+    PaperReadyRequest,
+    RecoverJobRequest,
+)
 from inkcraft.api.state import ApiError, AppContext
+from inkcraft.gcode.compiler import CompiledGcode, page_stroke_count
 
 router = APIRouter()
 
@@ -43,16 +50,7 @@ async def create_job(
 
     profile = ctx.machine.profile or ctx.get_active_profile()
 
-    # Compile and strictly validate workspace bounds for every requested page before sending to hardware
-    compiled_pages = {}
-    for p_idx in page_indices:
-        compiled_pages[p_idx] = await asyncio.to_thread(
-            ctx.compile_layout_page,
-            body.layout_id,
-            p_idx,
-            profile,
-            validate_bounds=True,
-        )
+    compiled_pages = await _compile_pages(ctx, body.layout_id, page_indices, profile)
 
     job_id = f"job_{uuid.uuid4().hex[:10]}"
     return await asyncio.to_thread(
@@ -62,6 +60,117 @@ async def create_job(
         compiled_pages,
         page_indices,
         body.start_page_index,
+    )
+
+
+async def _compile_pages(
+    ctx: AppContext, layout_id: str, page_indices: list[int], profile: MachineProfile
+) -> dict[int, CompiledGcode]:
+    """Compile and strictly validate workspace bounds for every page before sending to hardware."""
+    return {
+        idx: await asyncio.to_thread(
+            ctx.compile_layout_page, layout_id, idx, profile, validate_bounds=True
+        )
+        for idx in page_indices
+    }
+
+
+def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | None:
+    """Next stroke an interrupted job still has to draw, or None when there is nothing to recover."""
+    if row["job_state"] == JobState.COMPLETED.value:
+        return None
+    checkpoint = ctx.db.get_latest_checkpoint(row["job_id"])
+    if checkpoint is None:
+        return None  # Nothing was written: simply start again.
+    page_indices: list[int] = row["page_indices"]
+    page_index, stroke_index = checkpoint["page_index"], checkpoint["stroke_index"]
+    if page_index not in page_indices:
+        return None
+
+    def total(idx: int) -> int | None:
+        page = ctx.load_composed_page(row["layout_id"], idx)
+        return None if page is None else page_stroke_count(page)
+
+    stroke_total = total(page_index)
+    if stroke_total is None:
+        return None
+    if stroke_index >= stroke_total:
+        # The page was finished; go on with the next one.
+        pos = page_indices.index(page_index) + 1
+        if pos >= len(page_indices):
+            return None
+        page_index, stroke_index = page_indices[pos], 0
+        stroke_total = total(page_index)
+        if stroke_total is None:
+            return None
+    elif stroke_index == 0 and page_index == page_indices[0]:
+        return None
+
+    layout = ctx.db.get_layout(row["layout_id"])
+    doc = ctx.db.get_document(layout["doc_id"]) if layout else None
+    return {
+        "job_id": row["job_id"],
+        "layout_id": row["layout_id"],
+        "job_state": row["job_state"],
+        "document_name": doc["filename"] if doc else None,
+        "page_index": page_index,
+        "stroke_index": stroke_index,
+        "stroke_total": stroke_total,
+        "remaining_pages": page_indices[page_indices.index(page_index) :],
+        "interrupted_at": checkpoint["created_at"],
+    }
+
+
+@router.get("/jobs/current")
+async def get_current_job(request: Request) -> dict[str, Any]:
+    """The live job (to re-sync a reloaded page) or, failing that, the last interrupted one."""
+    ctx: AppContext = request.app.state.ctx
+    if ctx.machine.is_busy_with_job():
+        return {"active": ctx.machine.get_active_job_snapshot(), "recoverable": None}
+    job_id = ctx.db.get_latest_job_id()
+    row = ctx.db.get_job(job_id) if job_id else None
+    recoverable = await asyncio.to_thread(_breakpoint_of, ctx, row) if row else None
+    return {"active": None, "recoverable": recoverable}
+
+
+@router.post("/jobs/{job_id}/recover", status_code=201)
+async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) -> dict[str, Any]:
+    """Continue a job that ended early (E-Stop, alarm, power loss, restart) as a new job.
+
+    The sheet must not have moved and the operator must have re-zeroed on its corner.
+    """
+    ctx: AppContext = request.app.state.ctx
+    row = ctx.db.get_job(job_id)
+    if row is None:
+        raise ApiError(404, "JOB_NOT_FOUND", f"书写任务不存在: {job_id}")
+    if ctx.machine.is_busy_with_job():
+        raise ApiError(409, "JOB_ACTIVE", "已有作业正在进行，不能从断点续写")
+    point = await asyncio.to_thread(_breakpoint_of, ctx, row)
+    if point is None:
+        raise ApiError(409, "JOB_NOT_RECOVERABLE", "该任务没有可用的断点，请重新开始书写")
+
+    page_index = point["page_index"] if body.page_index is None else body.page_index
+    if page_index not in row["page_indices"]:
+        raise ApiError(422, "INVALID_PAGE_INDEX", f"页码 {page_index + 1} 不在该任务的书写范围内")
+    if body.stroke_index is not None:
+        stroke_index = body.stroke_index
+    else:
+        stroke_index = point["stroke_index"] if page_index == point["page_index"] else 0
+
+    pages = row["page_indices"][row["page_indices"].index(page_index) :]
+    profile = ctx.machine.profile or ctx.get_active_profile()
+    compiled_pages = await _compile_pages(ctx, row["layout_id"], pages, profile)
+    if stroke_index != 0 and stroke_index not in compiled_pages[page_index].stroke_to_line:
+        raise ApiError(422, "INVALID_STROKE_INDEX", f"第 {stroke_index + 1} 笔超出本页范围")
+
+    return await asyncio.to_thread(
+        ctx.machine.start_job,
+        f"job_{uuid.uuid4().hex[:10]}",
+        row["layout_id"],
+        compiled_pages,
+        pages,
+        page_index,
+        recover_from_stroke=stroke_index,
     )
 
 

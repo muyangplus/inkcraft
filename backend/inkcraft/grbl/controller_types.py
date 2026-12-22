@@ -30,6 +30,7 @@ class ActiveJobContext:
     stream_start_line: int = 0
     saved_wpos: dict[str, float] = field(default_factory=lambda: {"x": 0.0, "y": 0.0, "z": 0.0})
     last_checkpoint_stroke: int = -1
+    last_checkpoint_at: float = 0.0
     last_progress: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -43,8 +44,34 @@ class ActiveJobContext:
 
 _ActiveJob = ActiveJobContext
 
+LIVE_JOB_STATES = frozenset(
+    {
+        JobState.QUEUED,
+        JobState.PREPARING,
+        JobState.STREAMING,
+        JobState.PAUSED,
+        JobState.PEN_CHANGE,
+        JobState.WAIT_PAPER,
+    }
+)
+
+
+@dataclass(frozen=True)
+class BreakpointSnapshot:
+    """What is known about a running stream at the instant it gets interrupted."""
+
+    job_id: str
+    page_index: int
+    compiled: CompiledGcode
+    start_line: int
+    acked_line: int
+    wpos: dict[str, float]
+    planner_blocks: int
+
 __all__ = [
     "ActiveJobContext",
+    "BreakpointSnapshot",
+    "LIVE_JOB_STATES",
     "_ActiveJob",
     "JobState",
     "MachineProfile",

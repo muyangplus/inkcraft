@@ -4,6 +4,7 @@ import { telemetrySocket } from './api/telemetrySocket';
 import { ConnectionCard } from './components/hardware/ConnectionCard';
 import { DroTelemetryCard } from './components/hardware/DroTelemetryCard';
 import { JobActionPanel } from './components/hardware/JobActionPanel';
+import { JobRecoveryCard } from './components/hardware/JobRecoveryCard';
 import { JogControlPad } from './components/hardware/JogControlPad';
 import { PaperChangeModal } from './components/hardware/PaperChangeModal';
 import { PenChangePopover } from './components/hardware/PenChangePopover';
@@ -50,6 +51,8 @@ export const App: React.FC = () => {
         if (connected && wasConnectedOnce) {
           void useWriterStore.getState().fetchWriters();
           void useMachineStore.getState().fetchProfiles();
+          // Events missed while offline (e.g. a paper change) are not replayed.
+          void useMachineStore.getState().syncJob();
         }
         if (connected) {
           wasConnectedOnce = true;
@@ -99,6 +102,7 @@ export const App: React.FC = () => {
         useMachineStore.getState().fetchProfiles(),
       ]);
       await useDocumentLayoutStore.getState().bootstrap();
+      await useMachineStore.getState().syncJob();
       prefetchLazyPanels();
     })();
 
@@ -171,6 +175,7 @@ export const App: React.FC = () => {
         {/* Right Hardware & Safety Console */}
         <aside className="side-panel right-panel">
           <div className="panel-scroll">
+            <JobRecoveryCard />
             <ConnectionCard />
             <DroTelemetryCard />
             <JogControlPad />
