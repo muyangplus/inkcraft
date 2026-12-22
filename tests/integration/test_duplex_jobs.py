@@ -197,3 +197,27 @@ def test_history_remembers_duplex(client: TestClient) -> None:
     [item] = client.get(f"{API}/jobs").json()["jobs"]
     assert (item["duplex"], item["page_indices"], item["pages_done"]) == (True, [0, 2, 1], 3)
     assert client.get(f"{API}/jobs/{job_id}/rewrite").json()["duplex"] is True
+
+
+def test_an_alignment_of_the_fronts_is_not_used_for_the_backs(client: TestClient) -> None:
+    layout_id = _layout(client, 2)
+    machine = client.app.state.ctx.machine
+    machine.zero()
+    for index, point in enumerate([(20.0, 20.0), (150.0, 200.0)]):
+        machine._send_sync_lines(["G0 X{:.3f} Y{:.3f}".format(*machine._page_to_machine(*point))], timeout=5.0)
+        machine.record_alignment_mark(index, point, 210.0, 297.0)
+    machine.confirm_alignment()
+    refused = client.post(f"{API}/jobs", json={"layout_id": layout_id, "duplex": True})
+    assert (refused.status_code, refused.json()["error"]["code"]) == (409, "DUPLEX_WITH_ALIGNMENT")
+    assert machine.machine_state.value == "IDLE"
+    machine.clear_alignment()
+    _run_to_end(client, _start(client, layout_id, duplex=True), 1)
+
+
+def test_the_zero_point_is_locked_at_the_turn_as_at_any_paper_change(client: TestClient) -> None:
+    job_id = _start(client, _layout(client, 2), duplex=True)
+    assert _wait_paper(client, job_id)["next_sheet"]["flip"]
+    before = client.get(f"{API}/machine/status").json()["work_zero"]
+    assert client.post(f"{API}/machine/zero", json={"axes": ["X", "Y"]}).status_code == 409
+    assert client.get(f"{API}/machine/status").json()["work_zero"] == before
+    _run_to_end(client, job_id, 1)

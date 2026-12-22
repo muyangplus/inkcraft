@@ -38,6 +38,8 @@
 - **写字机控制方案（兼容奎享雕刻式 GRBL 写字机）**，详见 [docs/machine_control.md](docs/machine_control.md)
   - 舵机 / 步进 Z / 激光三种笔控；落笔后与抬笔前暂停、开始时自动置零、完成后休眠、单步发送、自定义起止代码与宏。
   - 通用坐标换算（四角原点、机器轴向、XY 互换、偏移、旋转），支持「左上原点、向下书写为 -Y」的写字机。
+  - **校准**：画标准线段校正尺寸，画试写网格挑选落笔轻重和书写速度。
+  - **套打对位**：用纸上的两个点找准印好的表格，纸张放歪也能填进格子。
   - 串口自动识别（优先 CH340），不依赖固定 COM 号；连接时读取固件参数（`$$`）并可在界面修改，`$13=1` 英寸上报自动换算；兼容 GRBL 0.9。
 - **检查更新与自动更新**：显示新版本的更新内容；Windows 便携包可自动下载并在下次启动时安装，GitHub 连接不畅时自动改用镜像源
 - **接入 AI 助手（MCP）**：Claude、Cursor 等 AI 助手可以建文稿、排版、预览并送到工作台，由你核对后开始书写，详见 [docs/mcp.md](docs/mcp.md)
@@ -305,6 +307,17 @@ uv run python scripts/bench_mineru_vram.py \
 3. **第 2 步**：上传手写扫描件（或勾选「合成样例扫描件」试跑全流程），填写书写者名称、字库范围与每字异形数后开始训练（常用汉字 3755 字约需 5 分钟）；
 4. **第 3 步**：查看 `segment → align → synthesize → qc → export` 进度，完成后笔迹字库自动加入书写者列表并设为当前书写者。
 
+**缺字补写**：文稿里有字库没有的字时，不必重新构建：
+
+1. 点击画布上方缺字导航条的 **补写**，或「笔迹」面板的 **补写**，核对要补的字后生成采集表并打印；
+2. 手写后扫描，在同一窗口从「最近的补写表」选中这张表（编号印在纸的上方），上传扫描件并点击 **并入字库**；
+3. 核对加入的字形。没写或没通过的字可再生成一张表；不满意时可恢复到补写前。
+
+原有的字不会改变。演示字库也不会被修改，补写的字会存到它的副本。
+
+**字帖生成**：点击「笔迹」面板的 **字帖**，用当前书写者的字作范字，生成田字格、米字格或方格的 A4 PDF。文字默认取自当前文稿，可改；版式有「逐字练习」和「通篇临摹」。
+范字也可由写字机写：连方格边线一起写，或先勾选「只印格子」打印（打印时选「实际大小」），再放上写字机。
+
 **命令行（`python -m hwbuilder`）**：
 
 ```bash
@@ -335,8 +348,8 @@ uv run python -m hwbuilder build \
 - **打包任务**：在 **`+ 构建新笔迹`** 中切换到 **Google Colab 构建**，上传扫描件后点击「打包下载 Colab 任务包（.zip）」（接口 `POST /api/v1/font-builder/colab-bundle`），得到包含 3 份 Notebook、`hwbuilder` 与 `hwfont_sdk` 源码、配置文件、`manifest.json` 和扫描件的 `inkcraft_colab_bundle.zip`。扫描件会随任务包上传到你自己的 Google Drive。
 - **运行 Notebook**：解压到 Google Drive 后在 Colab 依次运行：
   1. **[`01_generate_sheets.ipynb`](colab_builder/notebooks/01_generate_sheets.ipynb)** — 生成带 4 角 `DICT_4X4_50` ArUco 定位码与淡青/淡红色可滤除格线的 A4 PDF 与 `manifest.json`（彩色 100% 打印，0.5–0.7 mm 黑色中性笔书写，300–600 DPI 彩色扫描）。
-  2. **[`02_scan_to_trajectories.ipynb`](colab_builder/notebooks/02_scan_to_trajectories.ipynb)** — 透视矫正、光照归一化、去网格切片、导出交互式 **`review.html`** 人工复核（可导出 `kept_ids.json`），再执行 Zhang-Suen 细化 + 标准笔顺先验（MakeMeAHanzi / Hershey）**TPS 非刚性配准**。
-  3. **[`03_train_and_export.ipynb`](colab_builder/notebooks/03_train_and_export.ipynb)** — 学习书写风格参数并生成同字异形，自动质检（`0..1000` 边界、RDP 点密度、Chamfer 异形差异 `≥ 18u`、识字检查），导出并校验 `.hwfont`。样本足够时还会训练并保存 SDT-LoRA 模型（实验性），但生成字形时不使用它。
+  2. **[`02_scan_to_trajectories.ipynb`](colab_builder/notebooks/02_scan_to_trajectories.ipynb)** — 按印好的页码条识别扫描页（文件顺序不限）、透视矫正、光照归一化、去网格切片、导出交互式 **`review.html`** 人工复核（可导出 `kept_ids.json`），再执行 Zhang-Suen 细化 + 标准笔顺先验（MakeMeAHanzi / Hershey）**TPS 非刚性配准**。
+  3. **[`03_train_and_export.ipynb`](colab_builder/notebooks/03_train_and_export.ipynb)** — 学习书写风格参数并生成同字异形，自动质检（`0..1000` 边界、RDP 点密度、Chamfer 异形差异 `≥ 18u`、识字检查），导出并校验 `.hwfont`。样本足够时还会尝试 SDT-LoRA 微调（实验性），只有在没参与训练的字上优于标准笔顺时才用于生成字形。
 - 下载生成的 `.hwfont`，在工作台「笔迹」中导入，或复制到 `fonts/`，即可直接使用。导入同一书写者的新版字库会替换 `fonts/` 中的旧文件，需要保留旧版时请先备份。
 
 ---

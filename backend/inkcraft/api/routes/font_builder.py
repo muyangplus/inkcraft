@@ -215,6 +215,7 @@ async def start_local_font_build(
     name_clean = writer_name.strip()
     if not name_clean:
         raise ApiError(422, "INVALID_WRITER_NAME", "writer_name 不能为空")
+    name_clean = writers.unused_name(name_clean)  # Building again keeps the earlier font
 
     # Persist all uploaded files synchronously before returning 202
     build_id = f"bld_{uuid.uuid4().hex[:10]}"

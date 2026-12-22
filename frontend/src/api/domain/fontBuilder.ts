@@ -17,4 +17,29 @@ export type FontTrainingReport = {
   improvement_pct: number;
   applied: boolean;
 };
+export type MissingInLayout = Schemas['MissingInLayout'];
+export type SupplementSheet = Schemas['SupplementSheet'];
+export type SupplementOverview = Schemas['SupplementOverview'];
+/** Result of a `font_supplement` task (see `_merge` in font_supplement.py). */
+export type SupplementOutcome = {
+  sheet_id: string;
+  chars: Array<{
+    char: string;
+    status:
+      | 'added'
+      | 'exists'
+      | 'blank'
+      | 'not_scanned'
+      | 'page_unreadable'
+      | 'qc_failed'
+      | 'ocr_failed';
+    variants: number;
+    detail: string;
+  }>;
+  added: number;
+  ocr_checked: boolean;
+  writer_id: string;
+  created_writer: boolean;
+  merge_id: string | null;
+};
 export type FontBuildResponse = Schemas['FontBuildResponse'];

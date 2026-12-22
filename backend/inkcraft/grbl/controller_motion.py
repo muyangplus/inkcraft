@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import logging
-import threading
+import re
+import time
 from typing import Any, Literal
 
 from inkcraft.api.schemas import ComposedPage
@@ -14,8 +15,10 @@ from inkcraft.gcode.compiler import (
     pen_up_commands,
     split_custom_gcode,
 )
-from inkcraft.grbl.controller_types import MachineState, MachineStateError
+from inkcraft.grbl.controller_calibration import changes_coordinates
+from inkcraft.grbl.controller_types import RESET_ANSWER_S, MachineState, MachineStateError
 from inkcraft.grbl.streamer import CharacterCountingStreamer
+from inkcraft.machine.alignment import check_travel
 from inkcraft.machine.geometry import (
     check_machine_target,
     distance_to_workspace,
@@ -23,6 +26,10 @@ from inkcraft.machine.geometry import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Changing the X/Y zero point half-way through a page would shift the rest of it.
+_XY_ZERO_LOCKED = "本页还没写完，不能更改 X/Y 零点或步数，否则后面的内容会整体偏移；换笔后可重设 Z 零点"
+_Z_ZERO_RE = re.compile(r"\s*G92\s*Z\s*[-+]?[\d.]+\s*", re.IGNORECASE)
 
 
 class _ControllerMotionMixin:
@@ -39,9 +46,16 @@ class _ControllerMotionMixin:
             raise ValueError(f"宏「{macros[index].name}」为空")
         with self._op_lock:
             prof = self._require_idle_connected("执行宏")
-            captured = self._send_sync_lines(
-                pen_up_commands(prof, include_dwell=False) + lines, timeout=10.0, capture=True
-            )
+            try:
+                captured = self._send_sync_lines(
+                    pen_up_commands(prof, include_dwell=False) + lines, timeout=10.0, capture=True
+                )
+            except Exception:
+                for line in lines:  # Unknown how far it got: assume the worst.
+                    self._note_operator_command(line, accepted=False)
+                raise
+            for line in lines:
+                self._note_operator_command(line)
             self._wait_grbl_idle(timeout=30.0)
             self._query_status_sync(timeout=0.5)
         self._publish_status()
@@ -124,24 +138,36 @@ class _ControllerMotionMixin:
         return {"accepted": True}
 
     def zero(self, axes: list[str] | None = None) -> dict[str, Any]:
-        axes = axes or ["X", "Y"]
+        axes = [a.upper() for a in axes or ["X", "Y"]]
+        z_only = set(axes) == {"Z"}
+        parts = [f"{a}0" for a in axes if a in ("X", "Y", "Z")]
+        command = f"G92 {' '.join(parts or ['X0', 'Y0'])}"
         with self._op_lock:
+            if changes_coordinates(command):
+                self._forbid_with_aligned_job("重新设 0 点")
             with self._state_lock:
                 if self._machine_state not in (MachineState.IDLE, MachineState.PEN_CHANGE):
                     raise MachineStateError(
                         f"Cannot zero axes in state {self._machine_state.value}"
                     )
+                if self._machine_state == MachineState.PEN_CHANGE and not z_only:
+                    raise MachineStateError(_XY_ZERO_LOCKED)
                 prof = self._profile
 
-            self._send_sync_lines(pen_up_commands(prof, include_dwell=False), timeout=2.0)
-            parts = [f"{a.upper()}0" for a in axes if a.upper() in ("X", "Y", "Z")]
-            if not parts:
-                parts = ["X0", "Y0"]
-            self._send_sync_lines([f"G92 {' '.join(parts)}"], timeout=2.0)
+            if not z_only:  # The height to be called zero is the one the pen is at now.
+                self._send_sync_lines(pen_up_commands(prof, include_dwell=False), timeout=2.0)
+            try:
+                self._send_sync_lines([command], timeout=2.0)
+            except TimeoutError:
+                self._note_operator_command(command, accepted=False)
+                raise
+            if not self._estop_event.is_set():
+                self._note_operator_command(command)
             self._wait_grbl_idle(timeout=1.5)
             self._query_status_sync(timeout=0.5)
             with self._state_lock:
-                self._pen_state = "up"
+                if not z_only:
+                    self._pen_state = "up"
                 wpos = {
                     "x": round(self._wpos.x, 3),
                     "y": round(self._wpos.y, 3),
@@ -277,6 +303,8 @@ class _ControllerMotionMixin:
                 if self._transport is None or not self._transport.is_open():
                     raise MachineStateError("Machine is not connected")
                 prof = self._profile
+                if self._alignment is not None:
+                    self._alignment.check_page(float(page.width_mm), float(page.height_mm))
 
                 if self._machine_state in (MachineState.PAUSED, MachineState.PEN_CHANGE) and self._job is not None:
                     s_idx = self._job.resume_stroke_idx
@@ -362,8 +390,10 @@ class _ControllerMotionMixin:
             if self._worker_thread is not None and self._worker_thread.is_alive():
                 self._worker_thread.join(timeout=1.5)
 
+            self._reset_after_limit_alarm()
             if was_idle:
                 self._send_sync_lines(pen_up_commands(prof), timeout=2.0)
+            self._set_work_zero("unknown", "回零会改变 0 点")
             self._send_sync_lines(["$H"], timeout=20.0)
             self._wait_grbl_idle(timeout=20.0)
             self._send_sync_lines(pen_up_commands(prof), timeout=2.0)
@@ -395,8 +425,10 @@ class _ControllerMotionMixin:
         cmd = CharacterCountingStreamer.clean_line(raw)
         if not cmd:
             raise ValueError("指令为空或非法")
-        if cmd.upper() == "$X" and self.machine_state == MachineState.ESTOPPED:
-            self.unlock()  # A bare `$X` would leave the E-Stop flags and the lost Z zero behind.
+        if cmd.upper() == "$X" and (self.machine_state == MachineState.ESTOPPED or self._reset_required):
+            # A bare `$X` would leave the E-Stop flags and the lost Z zero behind, and GRBL does not
+            # even read it after a limit alarm.
+            self.unlock()
             with self._state_lock:
                 wpos = {k: round(getattr(self._wpos, k), 3) for k in ("x", "y", "z")}
             return {"command": cmd, "ok": True, "responses": [], "wpos": wpos}
@@ -416,13 +448,31 @@ class _ControllerMotionMixin:
                     )
                 if self._transport is None or not self._transport.is_open():
                     raise MachineStateError("Machine is not connected")
+                if changes_coordinates(cmd):
+                    self._forbid_with_aligned_job("改变 0 点或步数")
+                if self._machine_state in (MachineState.PAUSED, MachineState.PEN_CHANGE) and (
+                    changes_coordinates(cmd) or ("G92" in cmd.upper() and not _Z_ZERO_RE.fullmatch(cmd))
+                ):
+                    raise MachineStateError(_XY_ZERO_LOCKED)
                 estopped = self._machine_state == MachineState.ESTOPPED
                 if estopped and (not cmd.startswith("$") or cmd.upper().startswith(("$J", "$H"))):
                     raise MachineStateError("已急停：请先解锁，再发送会让写字机动作的指令")
 
-            captured = self._send_sync_lines(
-                [cmd], timeout=5.0, capture=True, while_estopped=estopped
-            )
+            self._reset_after_limit_alarm()
+            if cmd.upper().startswith(("$RST", "$C")):
+                with self._state_lock:  # GRBL restarts itself on these.
+                    self._expect_reset_until = time.monotonic() + RESET_ANSWER_S
+            try:
+                captured = self._send_sync_lines(
+                    [cmd], timeout=5.0, capture=True, while_estopped=estopped
+                )
+            except TimeoutError:
+                self._note_operator_command(cmd, accepted=False)
+                raise
+            if estopped or not self._estop_event.is_set():
+                self._note_operator_command(cmd)
+            if cmd.upper().startswith("$RST"):
+                self._read_grbl_settings(self._profile)
             if self.machine_state not in (MachineState.ALARM, MachineState.ESTOPPED):
                 self._wait_grbl_idle(timeout=6.0)
             self._query_status_sync(timeout=0.5)
@@ -451,10 +501,19 @@ class _ControllerMotionMixin:
                     raise MachineStateError(
                         f"Frame check requires IDLE or PAPER_CHANGE state (current: {self._machine_state.value})"
                     )
-                if self._worker_thread is not None and self._worker_thread.is_alive():
-                    raise MachineStateError("Previous motion worker is still active")
                 prof = self._profile
-                return_state = self._machine_state
+                alignment = self._alignment
+            self._require_fresh_zero()
+            if alignment is not None:
+                alignment.check_page(page_width_mm, page_height_mm)
+                x0, y0, x1, y1 = bbox
+                check_travel(
+                    prof,
+                    [
+                        map_page_to_machine(x, y, page_width_mm, page_height_mm, prof)
+                        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+                    ],
+                )
 
             lines = compile_frame_gcode(
                 bbox,
@@ -462,41 +521,5 @@ class _ControllerMotionMixin:
                 page_width_mm=page_width_mm,
                 page_height_mm=page_height_mm,
             )
-
-            with self._state_lock:
-                self._framing_return_state = return_state
-                self._machine_state = MachineState.FRAMING
-                self._pen_state = "up"
-                self._estop_event.clear()
-                self._abort_event.clear()
-            self._publish_status()
-
-            if self._worker_thread is not None:
-                self._worker_thread.join(timeout=0.1)
-            self._worker_thread = threading.Thread(
-                target=self._run_frame_worker,
-                args=(lines,),
-                name="grbl-frame-worker",
-                daemon=True,
-            )
-            self._worker_thread.start()
+            self._launch_framing(lines, "frame", (MachineState.IDLE, MachineState.PAPER_CHANGE))
             return {"machine_state": MachineState.FRAMING.value, "bbox": list(bbox)}
-
-    def _run_frame_worker(self, lines: list[str]) -> None:
-        try:
-            self._stream_lines(lines, is_job=False)
-            if self._wait_motion_done(is_job=False):
-                with self._state_lock:
-                    if (
-                        self._machine_state == MachineState.FRAMING
-                        and not self._estop_event.is_set()
-                        and not self._abort_event.is_set()
-                    ):
-                        self._machine_state = self._framing_return_state
-                self._publish_status()
-        except Exception as exc:
-            logger.exception("Frame check worker failed: %s", exc)
-            with self._state_lock:
-                if self._machine_state == MachineState.FRAMING and not self._estop_event.is_set():
-                    self._machine_state = MachineState.ALARM
-            self._publish_status()

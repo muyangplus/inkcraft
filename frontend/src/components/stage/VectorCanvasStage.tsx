@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileInput, SquareDashedMousePointer, Type } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import { resolveDirectedTypography, resolvePageRuleForIndex } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
+import { alignmentMarkViews, useAlignmentStore } from '../../stores/useAlignmentStore';
 import { layoutPens } from '../../utils/pens';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -76,12 +77,24 @@ export const VectorCanvasStage: React.FC = () => {
   const openImportPreview = useDocumentLayoutStore((s) => s.openImportPreview);
   const openModal = useViewportStore((s) => s.openModal);
 
-  const machineState = useMachineStore((s) => s.machineState);
+  // Calibration drawings do not follow the page outline, so do not light it up for them.
+  const machineState = useMachineStore((s) =>
+    s.machineState === 'FRAMING' && s.framingKind !== 'frame' ? 'IDLE' : s.machineState,
+  );
   const profiles = useMachineStore((s) => s.profiles);
   const activeProfileId = useMachineStore((s) => s.activeProfileId);
   const profile =
     profiles.find((p) => p.profile_id === activeProfileId) ??
     useMachineStore.getState().getActiveProfile();
+
+  const alignmentOpen = useAlignmentStore((s) => s.open);
+  const alignmentPoints = useAlignmentStore((s) => s.points);
+  const alignmentState = useAlignmentStore((s) => s.state);
+  const pickIndex = useAlignmentStore((s) => s.pickIndex);
+  const alignmentMarks = useMemo(
+    () => (alignmentOpen ? alignmentMarkViews(alignmentPoints, alignmentState) : []),
+    [alignmentOpen, alignmentPoints, alignmentState],
+  );
 
   // Mount VectorStageEngine once
   useEffect(() => {
@@ -172,6 +185,9 @@ export const VectorCanvasStage: React.FC = () => {
           page_index: pageIdx,
           float_box_mm: bboxMm,
         });
+      },
+      onPickMark: (mm) => {
+        useAlignmentStore.getState().setPoint(mm);
       },
       onCursorStyleChange: (c) => {
         setHoverCursor(c);
@@ -320,6 +336,7 @@ export const VectorCanvasStage: React.FC = () => {
       activeMissingGlyphId,
       playbackProgress,
       machineState,
+      alignmentMarks,
     });
   }, [
     theme,
@@ -346,6 +363,7 @@ export const VectorCanvasStage: React.FC = () => {
     activeMissingGlyphId,
     playbackProgress,
     machineState,
+    alignmentMarks,
   ]);
 
   // Fit-to-viewport requests
@@ -404,7 +422,7 @@ export const VectorCanvasStage: React.FC = () => {
         if (e.defaultPrevented) return;
         const vp = useViewportStore.getState();
         if (!vp.activeModal && !vp.formulaEditorTarget) {
-          if (vp.stageTool === 'draw_region') {
+          if (vp.stageTool !== 'pan') {
             vp.setStageTool('pan');
           } else if (vp.selectedRegionId) {
             vp.setSelectedRegionId(null);
@@ -630,7 +648,7 @@ export const VectorCanvasStage: React.FC = () => {
   // Nothing chosen yet: greet in the middle of the paper. Otherwise stay out of the way.
   const isUntouched =
     !currentDoc &&
-    stageTool !== 'draw_region' &&
+    stageTool === 'pan' &&
     config.regions.length === 0 &&
     !resolvePageRuleForIndex(config.page_rules, currentPageIndex)?.background_id;
 
@@ -655,7 +673,7 @@ export const VectorCanvasStage: React.FC = () => {
             ? 'panning'
             : spacePressed
               ? 'space-ready'
-              : stageTool === 'draw_region'
+              : stageTool !== 'pan'
                 ? 'draw-region'
                 : ''
         }`}
@@ -664,7 +682,7 @@ export const VectorCanvasStage: React.FC = () => {
             ? 'grabbing'
             : spacePressed
               ? 'grab'
-              : stageTool === 'draw_region'
+              : stageTool !== 'pan'
                 ? 'crosshair'
                 : hoverCursor || 'grab',
         }}
@@ -772,6 +790,12 @@ export const VectorCanvasStage: React.FC = () => {
         {stageTool === 'draw_region' && (
           <div className="stage-tip" role="status">
             在纸上按住左键拖出区域，按 Esc 退出
+          </div>
+        )}
+
+        {stageTool === 'pick_mark' && (
+          <div className="stage-tip" role="status">
+            点一下表格上的第 {pickIndex + 1} 个对位点，滚轮可放大，按 Esc 退出
           </div>
         )}
 

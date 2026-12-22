@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { PanelRightClose } from 'lucide-react';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { AlignmentCard } from './AlignmentCard';
 import { ConnectionCard } from './ConnectionCard';
 import { DroTelemetryCard } from './DroTelemetryCard';
 import { JobRecoveryCard } from './JobRecoveryCard';
@@ -46,6 +47,7 @@ export const MachinePanel: React.FC = () => {
           <>
             <DroTelemetryCard />
             <JogControlPad />
+            <AlignmentCard />
           </>
         )}
       </div>

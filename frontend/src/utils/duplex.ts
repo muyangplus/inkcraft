@@ -36,8 +36,15 @@ export function paperChangeText(
   completedPage: number,
   nextPage: number,
   sheet: SheetChange | null,
-  /** Set when the pen has to be changed together with the sheet. */
-  penName?: string,
+  {
+    penName,
+    aligned = false,
+  }: {
+    /** Set when the pen has to be changed together with the sheet. */
+    penName?: string;
+    /** Printed sheets placed by two marks; never the case for duplex jobs. */
+    aligned?: boolean;
+  } = {},
 ): PaperChangeText {
   const done = completedPage + 1;
   const next = nextPage + 1;
@@ -47,7 +54,7 @@ export function paperChangeText(
       title: `第 ${done} 页已书写完成 — 请更换空白新纸`,
       steps: [
         `取出已书写完成的第 ${done} 页纸张；`,
-        `放好第 ${next} 页空白新纸并对齐压紧边角；`,
+        `放好第 ${next} ${aligned ? '页的纸，位置要和上一张完全一样；' : '页空白新纸并对齐压紧边角；'}`,
         '可先点击下方“试跑外框”确认新纸未放歪，再继续书写。',
       ],
       note: null,

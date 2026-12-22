@@ -23,6 +23,8 @@ export interface WriterStoreState {
   selectWriter: (writerId: string) => Promise<void>;
   setActiveWriterLocal: (writerId: string) => void;
   setFontBuildTask: (task: TaskProgressData | null) => void;
+  /** The glyphs of a font changed under the same writer id: forget them and reload the list. */
+  reloadWriter: (writerId: string) => Promise<void>;
   uploadWriterFile: (file: File) => Promise<HwFontMeta | null>;
   deleteWriter: (writerId: string) => Promise<void>;
   fetchCoverage: (writerId?: string, docId?: string) => Promise<void>;
@@ -96,6 +98,15 @@ export const useWriterStore = create<WriterStoreState>((set, get) => ({
   setActiveWriterLocal: (writerId) => set({ activeWriterId: writerId }),
 
   setFontBuildTask: (fontBuildTask) => set({ fontBuildTask }),
+
+  reloadWriter: async (writerId) => {
+    set((s) => ({
+      glyphCache: Object.fromEntries(
+        Object.entries(s.glyphCache).filter(([key]) => !key.startsWith(`${writerId}:`)),
+      ),
+    }));
+    await get().fetchWriters();
+  },
 
   uploadWriterFile: async (file) => {
     set({ uploading: true });

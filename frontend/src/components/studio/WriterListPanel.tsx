@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, Eye, Plus, Trash2, Upload } from 'lucide-react';
+import { AlertCircle, Check, Eye, Grid2x2,
+  PenLine, Plus, Trash2, Upload } from 'lucide-react';
 import type { GlyphVariantsResponse, HwFontMeta } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -90,6 +91,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const appMode = useViewportStore((s) => s.appMode);
   const openGlyphInspector = useViewportStore((s) => s.openGlyphInspector);
   const openModal = useViewportStore((s) => s.openModal);
+  const openSupplement = useViewportStore((s) => s.openSupplement);
 
   const isJobLocked =
     machineState === 'RUNNING' ||
@@ -143,6 +145,22 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
               title="本机 GPU/CPU 离线构建或 Google Colab 云端构建新笔迹"
             >
               <Plus size={11} /> 构建新笔迹
+            </button>
+            <button
+              className="btn btn-xs"
+              disabled={!activeWriterId}
+              onClick={() => openSupplement()}
+              title="把字库里没有的字打印成采集表，手写后扫描并入"
+            >
+              <PenLine size={11} /> 补写
+            </button>
+            <button
+              className="btn btn-xs"
+              disabled={!activeWriterId}
+              onClick={() => openModal('copybook')}
+              title="用这套笔迹作范字，生成田字格、米字格或方格字帖"
+            >
+              <Grid2x2 size={11} /> 字帖
             </button>
             <button
               className="btn btn-xs"

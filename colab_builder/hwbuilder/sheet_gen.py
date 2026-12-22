@@ -236,25 +236,18 @@ def _draw_aruco_marker(
                 )
 
 
-def _draw_page_id_bars(
-    page: fitz.Page,
-    page_index: int,
-    width_mm: float,
-    top_mm: float,
-) -> None:
-    """Draw an 8-bit binary page ID strip at top-center for visual/automated page identification."""
-    bits = [(page_index >> (7 - i)) & 1 for i in range(8)]
-    bar_w = 2.6 * MM_TO_PT
-    bar_h = 3.2 * MM_TO_PT
-    gap = 1.0 * MM_TO_PT
-    total_w = 8 * bar_w + 7 * gap
-    start_x = (width_mm * MM_TO_PT - total_w) / 2.0
-    y0 = top_mm * MM_TO_PT
+def page_id_boxes_mm(page_width_mm: float) -> list[tuple[float, float, float, float]]:
+    """`(x0, y0, x1, y1)` of the 8 page ID boxes at top-center, most significant bit first."""
+    bar_w, bar_h, gap, top = 2.6, 3.2, 1.0, 17.5
+    start = (page_width_mm - (8 * bar_w + 7 * gap)) / 2.0
+    return [(x, top, x + bar_w, top + bar_h) for x in (start + i * (bar_w + gap) for i in range(8))]
 
-    for idx, bit in enumerate(bits):
-        x0 = start_x + idx * (bar_w + gap)
-        rect = fitz.Rect(x0, y0, x0 + bar_w, y0 + bar_h)
-        if bit:
+
+def _draw_page_id_bars(page: fitz.Page, page_index: int, width_mm: float) -> None:
+    """Draw the page number in binary: filled box = 1, outlined box = 0 (see `segment.read_page_index`)."""
+    for idx, box in enumerate(page_id_boxes_mm(width_mm)):
+        rect = fitz.Rect(*(v * MM_TO_PT for v in box))
+        if (page_index >> (7 - idx)) & 1:
             page.draw_rect(rect, color=(0.0, 0.0, 0.0), fill=(0.0, 0.0, 0.0), width=0.5)
         else:
             page.draw_rect(rect, color=(0.0, 0.0, 0.0), fill=(1.0, 1.0, 1.0), width=0.5)
@@ -271,6 +264,8 @@ def _insert_prompt_text(
     is_ascii = all(ord(ch) < 128 for ch in text)
     fontname = "helv" if is_ascii else "china-s"
     try:
+        if not is_ascii and not fitz.Font(fontname).has_glyph(ord(text[0])):
+            raise ValueError("no glyph")  # it would print as an empty space
         rc = page.insert_textbox(
             rect,
             text,
@@ -412,7 +407,7 @@ def generate_collection_sheets(
             color=border_col,
             align=fitz.TEXT_ALIGN_CENTER,
         )
-        _draw_page_id_bars(page, page_idx, cfg.page_width_mm, top_mm=17.5)
+        _draw_page_id_bars(page, page_idx, cfg.page_width_mm)
 
         # 3. Draw writing grid cells & prompt chars
         cell_specs: list[SheetCellSpec] = []

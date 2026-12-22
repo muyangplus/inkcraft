@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import base64
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import html
 import io
 import json
@@ -18,12 +18,15 @@ from typing import Literal, Sequence
 import numpy as np
 from PIL import Image, ImageFilter
 
-from hwbuilder.sheet_gen import GridColor, SheetCellSpec, SheetManifest
+from hwbuilder.sheet_gen import GridColor, SheetCellSpec, SheetManifest, page_id_boxes_mm
 
 try:  # Optional OpenCV acceleration in Google Colab
     import cv2  # type: ignore[import-not-found]
 except ImportError:  # pragma: no cover
     cv2 = None  # type: ignore[assignment]
+
+
+_PAGE_ID_DPI = 130
 
 
 @dataclass
@@ -442,6 +445,60 @@ def align_scan_to_manifest(
         fillcolor=(255, 255, 255),
     )
     return warped_pil, method
+
+
+def read_page_index(aligned: Image.Image, manifest: SheetManifest) -> int | None:
+    """Read the binary page ID boxes of an aligned scan; ``None`` when they are not clearly legible."""
+    gray = np.asarray(aligned.convert("L"), dtype=np.float64)
+    k = gray.shape[1] / manifest.page_width_mm
+
+    def patch(x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
+        return gray[int(round(y0 * k)) : int(round(y1 * k)), int(round(x0 * k)) : int(round(x1 * k))]
+
+    index = 0
+    for x0, y0, x1, y1 in page_id_boxes_mm(manifest.page_width_mm):
+        paper = float(np.median(np.concatenate([patch(x0, y0 - 1.0, x1, y0 - 0.5), patch(x0, y1 + 0.5, x1, y1 + 1.0)])))
+        inside = float(np.median(patch(x0 + 0.7, y0 + 0.8, x1 - 0.7, y1 - 0.8)))
+        # Even an empty box has a black outline. Without it these are not the page ID boxes.
+        rows = patch(x0 + 0.7, y0 - 0.5, x1 - 0.7, y1 + 0.5).mean(axis=1)
+        edge = int(round(1.0 * k))
+        outline = max(float(rows[:edge].min()), float(rows[-edge:].min()))
+        if paper < 90.0 or outline > 0.85 * paper:
+            return None
+        ratio = inside / paper
+        if 0.5 < ratio < 0.8:
+            return None  # Smudged or half covered
+        index = index << 1 | (ratio <= 0.5)
+    return index if index < len(manifest.pages) else None
+
+
+def assign_scan_pages(
+    scans: Sequence[str | Path], manifest: SheetManifest, config: SegmentConfig | None = None
+) -> list[int | None]:
+    """Find the sheet page of every scan from its printed page ID, whatever the order of the files.
+
+    A scan with an illegible ID takes the page of its own position, or else the first page nobody
+    claims; ``None`` means that no page is left for it. The same page may be scanned repeatedly.
+    """
+    # The boxes are large, so a small copy is enough and several times faster to align.
+    cfg = replace(config or SegmentConfig(grid_color=manifest.grid_color), target_dpi=_PAGE_ID_DPI)
+    long_side = int(max(manifest.page_width_mm, manifest.page_height_mm) / 25.4 * _PAGE_ID_DPI)
+    pages: list[int | None] = []
+    for scan in scans:
+        with Image.open(scan) as img:
+            small = img.convert("RGB")
+        small.thumbnail((long_side, long_side), Image.Resampling.BOX)
+        aligned, method = align_scan_to_manifest(small, manifest, cfg)
+        pages.append(None if method == "fallback_resize" else read_page_index(aligned, manifest))
+    free = [p for p in range(len(manifest.pages)) if p not in pages]
+    unread = [i for i, page in enumerate(pages) if page is None]
+    for i in [i for i in unread if i in free]:
+        pages[i] = i
+        free.remove(i)
+    for i in unread:
+        if pages[i] is None and free:
+            pages[i] = free.pop(0)
+    return pages
 
 
 def _normalize_crop_patch(

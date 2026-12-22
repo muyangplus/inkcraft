@@ -24,6 +24,7 @@ export const PaperChangeModal: React.FC = () => {
   const ensurePagePaths = useDocumentLayoutStore((s) => s.ensurePagePaths);
 
   const machineState = useMachineStore((s) => s.machineState);
+  const aligned = useMachineStore((s) => s.aligned);
   const jobPen = useMachineStore((s) => s.jobPen);
   const jobPenChange = useMachineStore((s) => s.jobPenChange);
   const confirmPaperReady = useMachineStore((s) => s.confirmPaperReady);
@@ -78,7 +79,7 @@ export const PaperChangeModal: React.FC = () => {
   const pageCount = layout?.page_count ?? nextPage + 1;
   const doneStats = layout?.pages[completedPage]?.stats;
   const nextStats = layout?.pages[nextPage]?.stats;
-  const text = paperChangeText(completedPage, nextPage, sheet, nextPen?.name);
+  const text = paperChangeText(completedPage, nextPage, sheet, { penName: nextPen?.name, aligned });
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="更换纸张">

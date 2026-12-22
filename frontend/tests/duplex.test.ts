@@ -56,7 +56,11 @@ test('recovery says which sheet to load', () => {
 });
 
 test('a pen due with the sheet is confirmed together with it', () => {
-  assert.equal(paperChangeText(0, 1, null, '红色').confirm, '已换好纸和「红色」笔，开始第 2 页');
-  assert.equal(paperChangeText(2, 1, back({ flip: true }), '红色').confirm, '已翻面放好并换好「红色」笔，开始第 2 页');
-  assert.equal(paperChangeText(1, 3, back({ sheet_page_index: 2 }), '红色').confirm, '已放好第 3 页那张纸并换好「红色」笔，开始第 4 页');
+  assert.equal(paperChangeText(0, 1, null, { penName: '红色' }).confirm, '已换好纸和「红色」笔，开始第 2 页');
+  assert.equal(paperChangeText(2, 1, back({ flip: true }), { penName: '红色' }).confirm, '已翻面放好并换好「红色」笔，开始第 2 页');
+  assert.equal(paperChangeText(1, 3, back({ sheet_page_index: 2 }), { penName: '红色' }).confirm, '已放好第 3 页那张纸并换好「红色」笔，开始第 4 页');
+});
+
+test('aligned sheets have to lie exactly like the one before', () => {
+  assert.equal(paperChangeText(0, 1, null, { aligned: true }).steps[1], '放好第 2 页的纸，位置要和上一张完全一样；');
 });

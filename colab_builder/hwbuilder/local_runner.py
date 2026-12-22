@@ -52,6 +52,7 @@ from hwbuilder.qc_export import (
 from hwbuilder.segment import (
     CroppedGlyph,
     SegmentConfig,
+    assign_scan_pages,
     export_review_html,
     segment_scan,
 )
@@ -351,12 +352,12 @@ class LocalBuildResult:
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
 
-def _variation_strength(strokes: Sequence[np.ndarray]) -> float:
+def variation_strength(strokes: Sequence[np.ndarray]) -> float:
     """Vary dense glyphs less: their strokes sit so close that the usual amount makes them collide."""
     return 1.25 * min(1.0, math.sqrt(9.0 / max(1, len(strokes))))
 
 
-def _train_sdt_if_useful(
+def train_sdt_if_useful(
     pairs: Sequence[tuple[Sequence[np.ndarray], Sequence[np.ndarray]]],
     config: LocalBuildConfig,
 ) -> SDTTrainer | None:
@@ -524,19 +525,24 @@ def _run_local_font_build_inner(
     )
     all_crops: list[CroppedGlyph] = []
     seg_diags: list[dict[str, Any]] = []
-    total_pages = min(len(active_scans), len(active_manifest.pages))
-    for p_idx in range(total_pages):
+    _emit("segment", 8.0, "正在识别各扫描件的页码…")
+    scan_pages = assign_scan_pages(active_scans, active_manifest, seg_cfg)
+    total_pages = len(active_scans)
+    for s_idx, p_idx in enumerate(scan_pages):
+        if p_idx is None:
+            logger.warning("Scan %s matches no page of the sheet and is skipped", active_scans[s_idx].name)
+            continue
         _emit(
             "segment",
-            10.0 + 18.0 * (p_idx / max(1, total_pages)),
-            f"正在透视对齐并切片第 {p_idx + 1}/{total_pages} 页扫描件…",
+            10.0 + 18.0 * (s_idx / max(1, total_pages)),
+            f"正在切分第 {s_idx + 1}/{total_pages} 张扫描件（采集表第 {p_idx + 1} 页）…",
         )
         crops, diag = segment_scan(
-            active_scans[p_idx],
+            active_scans[s_idx],
             active_manifest,
             page_index=p_idx,
             config=seg_cfg,
-            save_crops_dir=wdir / "crops",
+            save_crops_dir=wdir / "crops" / f"scan_{s_idx:03d}",
         )
         all_crops.extend(crops)
         seg_diags.append(diag)
@@ -585,13 +591,13 @@ def _run_local_font_build_inner(
         styled = training.applied and _is_hanzi(ch)
         base = style_model.apply(priors[ch]) if styled else priors[ch]
         source = variation if styled else augmentor
-        return source.synthesize_variants(ch, base, n_variants=count, seed=seed, diversity_boost=_variation_strength(base))
+        return source.synthesize_variants(ch, base, n_variants=count, seed=seed, diversity_boost=variation_strength(base))
 
     sdt_trainer: SDTTrainer | None = None
     actual_engine_used: ResolvedEngine = "local_cpu"
     if resolved_engine == "local_gpu":
         _emit("synthesize", 60.0, "本机 GPU 正在尝试神经网络微调（实验性）…")
-        sdt_trainer = _train_sdt_if_useful(training_pairs, config)
+        sdt_trainer = train_sdt_if_useful(training_pairs, config)
         if sdt_trainer is not None:
             actual_engine_used = "local_gpu"
         else:
@@ -648,7 +654,7 @@ def _run_local_font_build_inner(
                     base,
                     n_variants=rem + 2,
                     seed=config.seed,
-                    diversity_boost=_variation_strength(base),
+                    diversity_boost=variation_strength(base),
                 )
             if rem > 0:
                 for syn in synths:
@@ -672,7 +678,7 @@ def _run_local_font_build_inner(
                 base,
                 n_variants=missing + 2,
                 seed=config.seed + 1,
-                diversity_boost=_variation_strength(base),
+                diversity_boost=variation_strength(base),
             )
         else:
             return []
