@@ -1,13 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowDown,
-  ArrowDownLeft,
-  ArrowDownRight,
-  ArrowLeft,
-  ArrowRight,
   ArrowUp,
-  ArrowUpLeft,
-  ArrowUpRight,
   ChevronDown,
   ChevronRight,
   Crosshair,
@@ -23,21 +17,7 @@ import {
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
-import { MACHINE_STATE_LABEL } from '../../utils/machineLabels';
-
-const STEPS: Array<0.1 | 1 | 10 | 50> = [0.1, 1, 10, 50];
-
-const DIRS = [
-  { label: '左上', icon: ArrowUpLeft, dx: -1, dy: -1 },
-  { label: '上', icon: ArrowUp, dx: 0, dy: -1 },
-  { label: '右上', icon: ArrowUpRight, dx: 1, dy: -1 },
-  { label: '左', icon: ArrowLeft, dx: -1, dy: 0 },
-  null, // centre cell shows the step size
-  { label: '右', icon: ArrowRight, dx: 1, dy: 0 },
-  { label: '左下', icon: ArrowDownLeft, dx: -1, dy: 1 },
-  { label: '下', icon: ArrowDown, dx: 0, dy: 1 },
-  { label: '右下', icon: ArrowDownRight, dx: 1, dy: 1 },
-];
+import { JogArrows, JogStepChips } from './JogArrows';
 
 export const JogControlPad: React.FC = () => {
   const layout = useDocumentLayoutStore((s) => s.layout);
@@ -45,10 +25,7 @@ export const JogControlPad: React.FC = () => {
   const activePagePaths = useDocumentLayoutStore((s) => s.activePagePaths);
 
   const machineState = useMachineStore((s) => s.machineState);
-  const jogStepMm = useMachineStore((s) => s.jogStepMm);
   const busyAction = useMachineStore((s) => s.busyAction);
-  const setJogStepMm = useMachineStore((s) => s.setJogStepMm);
-  const jog = useMachineStore((s) => s.jog);
   const jogZ = useMachineStore((s) => s.jogZ);
   const runMacro = useMachineStore((s) => s.runMacro);
   const cancelJog = useMachineStore((s) => s.cancelJog);
@@ -138,47 +115,10 @@ export const JogControlPad: React.FC = () => {
 
       {/* Direction pad and step size */}
       <div className="jog-layout">
-        <div className="jog-grid">
-          {DIRS.map((d) =>
-            d === null ? (
-              <span key="step" className="jog-step mono">
-                {jogStepMm}
-                <small>mm</small>
-              </span>
-            ) : (
-              <button
-                key={d.label}
-                type="button"
-                className="jog-btn"
-                disabled={!canJog}
-                aria-label={`向纸面${d.label}移动`}
-                title={
-                  canJog
-                    ? `向纸面${d.label}移动 ${jogStepMm} mm`
-                    : `写字机就绪后才能移动（当前：${MACHINE_STATE_LABEL[machineState]}）`
-                }
-                onClick={() => void jog(d.dx * jogStepMm, d.dy * jogStepMm)}
-              >
-                <d.icon size={17} />
-              </button>
-            ),
-          )}
-        </div>
+        <JogArrows />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-          <div className="section-subtitle">每次移动 (mm)</div>
-          <div className="step-chips">
-            {STEPS.map((st) => (
-              <button
-                key={st}
-                type="button"
-                className={`step-chip mono ${jogStepMm === st ? 'active' : ''}`}
-                onClick={() => setJogStepMm(st)}
-              >
-                {st}
-              </button>
-            ))}
-          </div>
+          <JogStepChips />
           {profile.pen.mode === 'z' && (
             <div className="row-gap" style={{ gap: 4 }}>
               <button

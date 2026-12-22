@@ -148,6 +148,7 @@ class _ControllerIOMixin:
             self._machine_state = MachineState.ALARM
             self._rx_cond.notify_all()
         self._save_breakpoint(breakpoint_)
+        self._set_work_zero("unknown", "控制板已重启")
         self._fail_live_job("Control board restarted")
         message = "写字机控制板意外重启（可能是供电不稳或干扰），零点已丢失。请检查供电后解锁，并重新设 0 点"
         if job is not None:
@@ -428,6 +429,7 @@ class _ControllerIOMixin:
 
     def _handle_disconnect(self, reason: str) -> None:
         self._save_breakpoint(self._snapshot_breakpoint())
+        self._set_work_zero("unknown", "连接已断开")
         with self._state_lock:
             self._machine_state = MachineState.ERROR
             if self._job is not None and self._job_state not in (
@@ -480,11 +482,15 @@ class _ControllerIOMixin:
 
         if parsed.kind == "welcome":
             ver = _VERSION_RE.search(parsed.raw)
+            reset = not self._is_resetting() and self.machine_state not in (
+                MachineState.CONNECTING,
+                MachineState.DISCONNECTED,
+            )
             with self._rx_cond:
                 self._welcome_count += 1
                 if ver:
                     self._grbl_version = ver.group(1)
-                unexpected = (
+                restarted = (
                     time.monotonic() > self._expect_reset_until
                     and self._machine_state
                     not in (
@@ -495,8 +501,10 @@ class _ControllerIOMixin:
                     )
                 )
                 self._rx_cond.notify_all()
-            if unexpected:
+            if restarted:
                 self._handle_board_restart()
+            elif reset:  # GRBL reset itself, as `$C` makes it do, and G92 does not survive that.
+                self._set_work_zero("unknown", "控制板已复位")
             return
 
         if parsed.kind == "error":
@@ -535,6 +543,7 @@ class _ControllerIOMixin:
                 self._rx_cond.notify_all()
             if suppressed:
                 return
+            self._set_work_zero("unknown", "报警后位置可能不准")
             self._save_breakpoint(breakpoint_)
             self._fail_live_job(f"GRBL ALARM:{code}")
             self._bus.publish(
@@ -565,6 +574,8 @@ class _ControllerIOMixin:
     # ------------------------------------------------------------------
 
     def _page_dims(self) -> tuple[float, float]:
+        if self._alignment is not None:
+            return self._alignment.page_w, self._alignment.page_h
         job = self._job
         if job is not None:
             comp = job.current_compiled
@@ -577,6 +588,11 @@ class _ControllerIOMixin:
     def _page_to_machine(self, x: float, y: float) -> tuple[float, float]:
         w, h = self._page_dims()
         return page_to_machine(x, y, w, h, self._profile)
+
+    def _parking_to_machine(self, x: float, y: float) -> tuple[float, float]:
+        """Parking places belong to the machine: they do not follow a sheet that lies askew."""
+        w, h = self._page_dims()
+        return page_to_machine(x, y, w, h, self._base_profile)
 
     def _machine_to_page(self, mx: float, my: float) -> tuple[float, float]:
         w, h = self._page_dims()
@@ -686,6 +702,7 @@ class _ControllerIOMixin:
 
         if state_changed:
             if self.machine_state == MachineState.ALARM:
+                self._set_work_zero("unknown", "报警后位置可能不准")
                 self._save_breakpoint(breakpoint_)
                 self._fail_live_job("GRBL reported Alarm state")
             self._publish_status()

@@ -110,6 +110,7 @@ def test_a_reboot_ends_the_job_with_a_breakpoint(make: Callable[..., MachineCont
     _writing(ctrl).inject_restart()
     assert ctrl.machine_state == MachineState.ALARM
     assert ctrl.job_state == JobState.FAILED
+    assert ctrl.get_status_snapshot()["work_zero"] == "unknown"
     worker = ctrl._worker_thread
     assert worker is not None
     worker.join(2.0)
@@ -186,6 +187,9 @@ def test_only_the_pen_height_can_be_zeroed_while_changing_the_pen(make: Callable
         lambda: ctrl.zero(["X", "Z"]),
         lambda: ctrl.send_raw_command("G92 X0 Y0"),
         lambda: ctrl.send_raw_command("G92.1"),
+        lambda: ctrl.send_raw_command("G10 L20 P1 X0"),
+        lambda: ctrl.send_raw_command("G55"),
+        lambda: ctrl.send_raw_command("$100=90"),
         lambda: ctrl.send_raw_command("G90 G92 Z0 Y0"),
     ):
         with pytest.raises(MachineStateError, match="X/Y 零点"):
@@ -199,3 +203,14 @@ def test_only_the_pen_height_can_be_zeroed_while_changing_the_pen(make: Callable
     assert transport._wco[2] == pytest.approx(before[2] + 1.5, abs=0.01)
     ctrl.send_raw_command("G92 Z0")
     assert ctrl.resume_job("job")["job_state"] == "STREAMING"
+
+
+def test_an_announced_reset_still_loses_the_zero_point(make: Callable[..., MachineController]) -> None:
+    """`$C` makes GRBL reset itself: no fault, but the G92 offset is gone all the same."""
+    ctrl = make()
+    ctrl.zero()
+    assert ctrl.get_status_snapshot()["work_zero"] == "set"
+    ctrl._expect_reset_until = float("inf")
+    ctrl.transport._emit("Grbl 1.1h ['$' for help]")  # type: ignore[union-attr]
+    assert ctrl.machine_state == MachineState.IDLE
+    assert ctrl.get_status_snapshot()["work_zero"] == "unknown"

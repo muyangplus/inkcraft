@@ -10,9 +10,11 @@ import {
 import { withAlpha } from '../theme/color';
 import type { StageColors } from '../theme/palette';
 import type { DecodedPagePaths } from './f32PathDecoder';
+import { paintStrokes } from './penPaint';
 import { overlayLocalToWorld, type OverlayBlockBox } from './overlayHitTest';
 import { getRegionHandles } from './regionGeometry';
 import type {
+  AlignmentMarkView,
   DragBlockState,
   DrawDraftState,
   PlacedImageDragState,
@@ -289,20 +291,10 @@ export function renderProgressStrokesLayer(
 
       if (completedCount > 0) {
         ctx.save();
-        ctx.strokeStyle = scene.inkColor;
         ctx.lineWidth = Math.max(0.4, 0.85 / s);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.beginPath();
-        for (let si = 0; si < completedCount; si++) {
-          const start = strokeOffsets[si];
-          const end = strokeEnds[si];
-          ctx.moveTo(data[start * 3], data[start * 3 + 1]);
-          for (let vi = start + 1; vi <= end; vi++) {
-            ctx.lineTo(data[vi * 3], data[vi * 3 + 1]);
-          }
-        }
-        ctx.stroke();
+        paintStrokes(ctx, paths, completedCount, scene.inkColor, scene.penColors);
         ctx.restore();
       }
 
@@ -530,6 +522,38 @@ export function renderDrawDraftLayer(
   ctx.fillStyle = accent;
   ctx.fillText(`${dw.toFixed(1)} × ${dh.toFixed(1)} mm`, x0, Math.max(4, y0 - 4 / s));
   ctx.restore();
+}
+
+export function renderAlignmentMarksLayer(
+  ctx: CanvasRenderingContext2D,
+  marks: AlignmentMarkView[],
+  colors: StageColors,
+  s: number,
+): void {
+  const accent = colors.accentOnPaper;
+  const r = 9 / s;
+  for (const m of marks) {
+    ctx.save();
+    ctx.strokeStyle = accent;
+    ctx.fillStyle = accent;
+    ctx.lineWidth = 1.6 / s;
+    if (!m.recorded) ctx.setLineDash([3 / s, 2.4 / s]);
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1 / s;
+    ctx.beginPath();
+    ctx.moveTo(m.x - r * 1.5, m.y);
+    ctx.lineTo(m.x + r * 1.5, m.y);
+    ctx.moveTo(m.x, m.y - r * 1.5);
+    ctx.lineTo(m.x, m.y + r * 1.5);
+    ctx.stroke();
+    ctx.font = `700 ${13 / s}px sans-serif`;
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`${m.index + 1}${m.recorded ? ' ✓' : ''}`, m.x + r, m.y - r * 0.7);
+    ctx.restore();
+  }
 }
 
 export function renderPenCrosshairLayer(

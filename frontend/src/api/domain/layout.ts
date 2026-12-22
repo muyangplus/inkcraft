@@ -24,6 +24,8 @@ export interface CustomUserPreset {
 
 export type OverlayBlockOverride = Schemas['OverlayBlockOverride-Output'];
 export type LayoutConfig = Schemas['LayoutConfig-Output'];
+export type InkConfig = Schemas['InkConfig-Output'];
+export type InkPen = InkConfig['pens'][number];
 export type WritingRegion = Schemas['WritingRegion-Output'];
 export type PageStats = Schemas['PageStats'];
 export type FallbackGlyphInfo = Schemas['FallbackGlyphInfo'];

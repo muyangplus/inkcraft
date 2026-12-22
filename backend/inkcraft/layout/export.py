@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from inkcraft.api.schemas import ComposedPage
+from inkcraft.gcode.pens import group_runs
 
 
 def export_page_json(layout_id: str, page: ComposedPage) -> dict:
@@ -22,6 +23,7 @@ def export_page_json(layout_id: str, page: ComposedPage) -> dict:
                 "kind": st.kind,
                 "reversible": st.reversible,
                 "pts": st.pts,
+                "pen": st.pen,
             }
             for st in page.strokes
         ],
@@ -42,6 +44,7 @@ def export_page_f32(page: ComposedPage) -> tuple[bytes, dict[str, str]]:
     valid_blocks: list[np.ndarray] = []
     stroke_count = 0
     seg_count = 0
+    pens: list[int] = []
 
     for st in page.strokes:
         n_floats = len(st.pts)
@@ -57,6 +60,7 @@ def export_page_f32(page: ComposedPage) -> tuple[bytes, dict[str, str]]:
         block[-1, 2] = 2.0
         valid_blocks.append(block)
         stroke_count += 1
+        pens.append(st.pen)
         seg_count += n_pts - 1
 
     if valid_blocks:
@@ -72,5 +76,6 @@ def export_page_f32(page: ComposedPage) -> tuple[bytes, dict[str, str]]:
         "X-Bbox": ",".join(f"{float(v):.2f}" for v in bbox),
         "X-Stroke-Count": str(stroke_count),
         "X-Seg-Count": str(seg_count),
+        "X-Pen-Runs": ",".join(f"{pen}:{count}" for pen, count in group_runs(pens)),
     }
     return payload, headers

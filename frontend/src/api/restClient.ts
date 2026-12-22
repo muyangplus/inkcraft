@@ -1,5 +1,15 @@
 import type { ApiOptions, ApiResult, Method, PathFor, Schemas } from './contract';
-import type { ApiErrorEnvelope, DocBlock, LayoutConfig, LayoutPreset, MachineProfile, UpdateSettings } from './types';
+import type {
+  AiGenerateRequest,
+  AiSettingsRequest,
+  AiStreamEvent,
+  ApiErrorEnvelope,
+  DocBlock,
+  LayoutConfig,
+  LayoutPreset,
+  MachineProfile,
+  UpdateSettings,
+} from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -55,13 +65,14 @@ async function send<M extends Method, P extends PathFor<M>>(
   method: M,
   template: P,
   options: ApiOptions<M, P>,
+  signal?: AbortSignal,
 ): Promise<Response> {
   const { path, query, body } = options as {
     path?: Record<string, string | number>;
     query?: Record<string, unknown>;
     body?: unknown;
   };
-  const init: RequestInit = { method: method.toUpperCase() };
+  const init: RequestInit = { method: method.toUpperCase(), signal };
   if (body instanceof FormData) {
     init.body = body;
   } else if (body !== undefined) {
@@ -84,6 +95,22 @@ async function call<M extends Method, P extends PathFor<M>>(
   return (await send(method, template, options)).json();
 }
 
+/** The objects of a response with one JSON document per line, as they arrive. */
+async function* jsonLines<T>(res: Response): AsyncGenerator<T[]> {
+  if (!res.body) return;
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const lines = (rest + decoder.decode(value, { stream: true })).split('\n');
+    rest = lines.pop() ?? '';
+    const items = lines.filter(Boolean).map((line) => JSON.parse(line) as T);
+    if (items.length > 0) yield items;
+  }
+}
+
 function fileForm(file: File): FormData {
   const fd = new FormData();
   fd.append('file', file);
@@ -97,6 +124,8 @@ export interface F32PathResponse {
   bbox: [number, number, number, number];
   strokeCount: number;
   segCount: number;
+  /** `pen:strokes` pairs in writing order; empty for layouts of older versions. */
+  penRuns: Array<[pen: number, strokes: number]>;
 }
 
 function parseBboxHeader(raw: string | null): [number, number, number, number] {
@@ -136,6 +165,28 @@ export const restClient = {
 
   installUpdate() {
     return call('post', '/api/v1/updates/install', {});
+  },
+
+  // AI writing
+  getAiSettings() {
+    return call('get', '/api/v1/ai/settings', {});
+  },
+
+  putAiSettings(settings: AiSettingsRequest) {
+    return call('put', '/api/v1/ai/settings', { body: settings });
+  },
+
+  deleteAiKey() {
+    return call('delete', '/api/v1/ai/key', {});
+  },
+
+  putAiConsent(accepted: boolean, requestUrl: string) {
+    return call('put', '/api/v1/ai/consent', { body: { accepted, request_url: requestUrl } });
+  },
+
+  /** Aborting `signal` also ends the request to the provider. */
+  async *generateText(request: AiGenerateRequest, signal: AbortSignal) {
+    yield* jsonLines<AiStreamEvent>(await send('post', '/api/v1/ai/generate', { body: request }, signal));
   },
 
   getTask(taskId: string) {
@@ -385,6 +436,10 @@ export const restClient = {
       bbox: parseBboxHeader(res.headers.get('X-Bbox')),
       strokeCount: Number(res.headers.get('X-Stroke-Count') ?? 0),
       segCount: Number(res.headers.get('X-Seg-Count') ?? 0),
+      penRuns: (res.headers.get('X-Pen-Runs') ?? '')
+        .split(',')
+        .filter(Boolean)
+        .map((run) => run.split(':').map(Number) as [number, number]),
     };
   },
 
@@ -431,6 +486,60 @@ export const restClient = {
   /** Write firmware `$N=value` parameters; returns the re-read `$$` table. */
   writeGrblSettings(settings: Record<string, number>) {
     return call('put', '/api/v1/machine/grbl-settings', { body: { settings } });
+  },
+
+  getCalibration(paper: { width: number; height: number }, levelStep?: number) {
+    return call('get', '/api/v1/machine/calibration', {
+      query: {
+        paper_width_mm: paper.width,
+        paper_height_mm: paper.height,
+        level_step: levelStep,
+      },
+    });
+  },
+
+  drawSizeLines(body: Schemas['DrawSizeLinesRequest']) {
+    return call('post', '/api/v1/machine/calibration/size/draw', { body });
+  },
+
+  previewSteps(body: Schemas['SizeMeasurementRequest']) {
+    return call('post', '/api/v1/machine/calibration/size/preview', { body });
+  },
+
+  applySteps(body: Schemas['SizeMeasurementRequest']) {
+    return call('post', '/api/v1/machine/calibration/size/apply', { body });
+  },
+
+  restoreSteps() {
+    return call('post', '/api/v1/machine/calibration/size/restore', {});
+  },
+
+  drawPenTrial(levelStep?: number) {
+    return call('post', '/api/v1/machine/calibration/pen/draw', {
+      body: { level_step: levelStep ?? null },
+    });
+  },
+
+  applyPenTrial(levelIndex: number, feedIndex: number) {
+    return call('post', '/api/v1/machine/calibration/pen/apply', {
+      body: { level_index: levelIndex, feed_index: feedIndex },
+    });
+  },
+
+  getAlignment() {
+    return call('get', '/api/v1/machine/alignment', {});
+  },
+
+  recordAlignmentMark(index: number, body: Schemas['AlignmentMarkRequest']) {
+    return call('put', '/api/v1/machine/alignment/marks/{index}', { path: { index }, body });
+  },
+
+  confirmAlignment() {
+    return call('post', '/api/v1/machine/alignment/confirm', {});
+  },
+
+  clearAlignment() {
+    return call('delete', '/api/v1/machine/alignment', {});
   },
 
   runMachineMacro(index: number) {

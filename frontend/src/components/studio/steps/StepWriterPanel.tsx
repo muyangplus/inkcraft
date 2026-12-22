@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useViewportStore } from '../../../stores/useViewportStore';
+import { InkPensCard } from '../style/InkPensCard';
 import { NeatnessMasterCard } from '../style/NeatnessMasterCard';
 import { WriterMixCard } from '../style/WriterMixCard';
 import { WriterListPanel } from '../WriterListPanel';
@@ -13,6 +14,7 @@ export const StepWriterPanel: React.FC = () => {
       <WriterListPanel embedded />
       <NeatnessMasterCard />
       <WriterMixCard />
+      <InkPensCard />
 
       <div className="step-next-bar">
         <button
