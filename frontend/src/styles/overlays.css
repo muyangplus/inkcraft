@@ -502,3 +502,103 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+/* Writing history */
+.history-box {
+  width: 720px;
+}
+
+.history-day h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.history-day ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.history-time {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.history-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.history-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.history-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-title strong.is-unknown {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Red and yellow stay reserved for the E-STOP and faults, so unfinished is neutral */
+.history-status {
+  flex: none;
+  padding: 0 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+.history-status.is-completed {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--state-ready-text);
+}
+
+.history-status.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.history-facts,
+.history-note,
+.history-foot {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.history-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-foot {
+  justify-content: flex-start;
+}

@@ -19,6 +19,8 @@ export type SerialPortInfo = Schemas['SerialPortInfo'];
 export type JobDetail = Schemas['JobDetail'];
 /** An interrupted job that can be continued from its breakpoint. Indices are 0-based. */
 export type RecoverableJob = Schemas['RecoverableJob'];
+/** One entry of the writing history. Fields older versions did not record are null. */
+export type JobHistoryItem = Schemas['JobHistoryItem'];
 
 export interface WsEnvelope<T extends string = string, D = unknown> {
   v: 1;
