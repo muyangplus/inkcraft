@@ -126,6 +126,9 @@ class MachineController(
         self._estop_finished_at: float = float("-inf")
         # Work Z offset that a soft reset wiped (G92 does not survive it) and still has to be restored.
         self._lost_z_offset: float | None = None
+        # GRBL halted on a limit alarm: until a soft reset it ignores everything, even `$X`.
+        self._reset_required = False
+        self._expect_reset_until: float = float("-inf")
 
         self._job: ActiveJobContext | None = None
         self._grbl_settings: dict[int, float] = {}
@@ -345,7 +348,7 @@ class MachineController(
                 self._job_state = JobState.ABORTED
 
         transport.clear_tx_queue()
-        transport.send_realtime(b"\x18")
+        self._send_soft_reset(transport)
         self._set_work_zero("unknown", "急停会清除 0 点")
 
         with self._rx_cond:
@@ -434,6 +437,7 @@ class MachineController(
             if self._worker_thread is not None and self._worker_thread.is_alive():
                 self._worker_thread.join(timeout=1.5)
 
+            self._reset_after_limit_alarm()
             self._send_sync_lines(["$X"], timeout=2.0)
             self._query_status_sync(timeout=0.5)
             self._restore_z_offset()

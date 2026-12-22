@@ -148,17 +148,12 @@ class WriterRegistry:
                 raise ValueError(f"Invalid .hwfont file: {'; '.join(report.errors)}")
             wid = probe.meta.writer_id
 
-        dest = self.fonts_dir / safe_name
         with self._lock:
+            dest = self._free_path(safe_name, wid)
             replaced = self._files_of(wid)
-            # Release the file if overwriting same writer_id or filename; a layout may still be using it
-            if wid in self._readers:
+            if wid in self._readers:  # Release the file; a layout may still be using it
                 old = self._readers.pop(wid)
                 old.detach()
-            for k, r in list(self._readers.items()):
-                if r.path == dest.resolve():
-                    r.detach()
-                    del self._readers[k]
 
             shutil.copy2(temp_path, dest)
             reader = HwFontReader(dest)
@@ -211,6 +206,24 @@ class WriterRegistry:
             for path in paths:
                 path.unlink(missing_ok=True)
             return True
+
+    def _free_path(self, filename: str, writer_id: str) -> Path:
+        """Where to put a font of ``writer_id``: never over another writer's file."""
+        own = {p.name for p in self._files_of(writer_id)}
+        stem, n, path = Path(filename).stem, 2, self.fonts_dir / filename
+        while path.exists() and path.name not in own:
+            path = self.fonts_dir / f"{stem}_{n}.hwfont"
+            n += 1
+        return path
+
+    def unused_name(self, name: str) -> str:
+        """``name``, or ``name (2)`` and so on when a loaded writer is already called that."""
+        taken = {m.writer_name for m in self.list_writers()}
+        unique, n = name, 2
+        while unique in taken:
+            unique = f"{name} ({n})"
+            n += 1
+        return unique
 
     def _files_of(self, writer_id: str) -> list[Path]:
         """Every file in fonts_dir belonging to ``writer_id``, loaded or not."""

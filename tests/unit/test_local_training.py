@@ -91,7 +91,7 @@ def test_sdt_is_dropped_unless_it_beats_the_template(monkeypatch: pytest.MonkeyP
     cfg = LocalBuildConfig(writer_name="w")
     for generate, kept in [(lambda t: [], False), (lambda t: [written[id(t)]], True)]:
         monkeypatch.setattr(local_runner, "SDTTrainer", trainer(generate))
-        assert (local_runner._train_sdt_if_useful(pairs, cfg) is not None) is kept
+        assert (local_runner.train_sdt_if_useful(pairs, cfg) is not None) is kept
 
 
 def test_gb2312_level1() -> None:
