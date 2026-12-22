@@ -56,7 +56,8 @@ export const RunDock: React.FC = () => {
   const pushToast = useViewportStore((s) => s.pushToast);
   const openPaperChangeModal = useViewportStore((s) => s.openPaperChangeModal);
 
-  const [writeScope, setWriteScope] = useState<'page' | 'all'>('all');
+  const writeScope = useViewportStore((s) => s.writeScope);
+  const setWriteScope = useViewportStore((s) => s.setWriteScope);
   const [liveProgress, setLiveProgress] = useState<JobProgressData | null>(
     () => telemetryBus.latestProgress,
   );

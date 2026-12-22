@@ -114,6 +114,8 @@ class RuledConfig(ContractModel):
 
 
 class TextConfig(ContractModel):
+    # Vertical text runs top to bottom in columns from right to left (reflow mode only).
+    writing_direction: Literal["horizontal", "vertical"] = "horizontal"
     font_size_mm: float = Field(default=6.0, ge=1.5, le=40.0)
     char_scale_x: float = Field(default=1.0, ge=0.5, le=2.0)
     char_scale_y: float = Field(default=1.0, ge=0.5, le=2.0)

@@ -100,6 +100,15 @@ export function useGlobalShortcuts(): void {
         return;
       }
 
+      if (e.code === 'Digit4' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        const vp = useViewportStore.getState();
+        if (vp.formulaEditorTarget) return;
+        if (vp.activeModal !== null && vp.activeModal !== 'history') return;
+        e.preventDefault();
+        if (!e.repeat) vp.openModal(vp.activeModal === 'history' ? null : 'history');
+        return;
+      }
+
       // A Chinese keyboard layout may report the full-width question mark
       if ((e.key === '?' || e.key === '？') && !e.repeat && !isTextEntry(e.target)) {
         const vp = useViewportStore.getState();

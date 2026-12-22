@@ -6,12 +6,15 @@ import asyncio
 from typing import Any
 import uuid
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 
+from inkcraft.api.job_history import list_history, prepare_rewrite, record_names
 from inkcraft.api.responses import (
     CurrentJobResponse,
     JobControlResponse,
     JobDetail,
+    JobHistoryResponse,
+    JobRewriteResponse,
     JobStartedResponse,
     JobStateResponse,
     PaperReadyResponse,
@@ -70,6 +73,7 @@ async def create_job(
         page_indices,
         body.start_page_index,
         pens=layout_pens(layout["config"]),
+        history=record_names(ctx, layout),
     )
 
 
@@ -193,7 +197,26 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
         page_index,
         recover_from_stroke=stroke_index,
         pens=layout_pens(layout["config"]) if layout else [],
+        history={**record_names(ctx, ctx.db.get_layout(row["layout_id"])), "recovered_from": job_id},
     )
+
+
+@router.get("/jobs", responses={200: {"model": JobHistoryResponse}})
+async def list_jobs(
+    request: Request,
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, Any]:
+    """Everything written so far, newest first."""
+    ctx: AppContext = request.app.state.ctx
+    return await asyncio.to_thread(list_history, ctx, limit=limit, offset=offset)
+
+
+@router.get("/jobs/{job_id}/rewrite", responses={200: {"model": JobRewriteResponse}})
+async def get_job_rewrite(job_id: str, request: Request) -> dict[str, Any]:
+    """What to load into the workbench to write a past job again. Starts nothing."""
+    ctx: AppContext = request.app.state.ctx
+    return await asyncio.to_thread(prepare_rewrite, ctx, job_id)
 
 
 @router.get("/jobs/{job_id}", responses={200: {"model": JobDetail}})

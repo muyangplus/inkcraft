@@ -199,3 +199,20 @@ def test_pen_change_detour_counts_as_travel() -> None:
     two = optimize_page(_page(strokes), profile=PROFILE).stats
     one = optimize_page(_page([s.model_copy(update={"pen": 0}) for s in strokes]), profile=PROFILE).stats
     assert two.travel_mm > one.travel_mm + 200 and two.est_s > one.est_s
+
+
+def test_vertical_text_keeps_its_reading_order_within_each_pen() -> None:
+    config = _config(
+        text=TextConfig(writing_direction="vertical"),
+        ink=_ink(heading_pen="r"),
+        optimize=OptimizeConfig(travel="greedy_2opt", join_tol_mm=0.0),
+    )
+    [page, *_] = compose_document(_doc(), None, config)
+    assert {s.pen for s in page.strokes} == {0, 1}
+    optimized = optimize_page(page, config.optimize, profile=PROFILE)
+    assert _runs([s.pen for s in optimized.strokes]) == [0, 1]
+    for pen in (0, 1):
+        before, after = (
+            [s.pts[:2] for s in p.strokes if s.pen == pen and not s.reversible] for p in (page, optimized)
+        )
+        assert after == [pytest.approx(xy, abs=0.01) for xy in before]

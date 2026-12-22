@@ -1,5 +1,10 @@
 import React from 'react';
-import { resolveWritingAreaTypography, type HwFontMeta, type WritingRegion } from '../../../api/types';
+import {
+  isVerticalText,
+  resolveDirectedTypography,
+  type HwFontMeta,
+  type WritingRegion,
+} from '../../../api/types';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { penName } from '../../../utils/pens';
 import { NumericInput } from '../layout/NumericInput';
@@ -24,10 +29,13 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
   onUpdate,
 }) => {
   const ink = useDocumentLayoutStore((s) => s.config.ink);
+  // Vertical text flows through body regions only; field regions keep horizontal text.
+  const isVertical = useDocumentLayoutStore((s) => isVerticalText(s.config)) && r.role === 'body';
+  const line = isVertical ? '列' : '行';
   const isKnownScopePreset = PAGE_SCOPE_PRESETS.some((p) => p.value === r.page_scope);
   const regionResolved =
     r.lines_per_page !== null || r.chars_per_line !== null
-      ? resolveWritingAreaTypography({
+      ? resolveDirectedTypography(isVertical ? 'vertical' : 'horizontal', {
           areaW: r.width_mm,
           areaH: r.height_mm,
           fontSizeMm: r.font_size_mm ?? 6.0,
@@ -221,7 +229,7 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
 
       <div className="grid-2" style={{ marginTop: 4 }}>
         <div className="mini-field">
-          <span>区域行数 (自动行高)</span>
+          <span>区域{line}数 (自动{line}{isVertical ? '距' : '高'})</span>
           <NumericInput
             className="mono"
             allowEmpty
@@ -244,7 +252,7 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
           />
         </div>
         <div className="mini-field">
-          <span>每行字数 (自动字距)</span>
+          <span>每{line}字数 (自动字距)</span>
           <NumericInput
             className="mono"
             allowEmpty
@@ -270,7 +278,8 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
       {regionResolved && (
         <div className="row-between" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
           <span>
-            区域实算：行高 <strong className="mono">{regionResolved.line_pitch_mm.toFixed(2)} mm</strong> · 字号{' '}
+            区域实算：{line}{isVertical ? '距' : '高'}{' '}
+            <strong className="mono">{regionResolved.line_pitch_mm.toFixed(2)} mm</strong> · 字号{' '}
             <strong className="mono">{regionResolved.font_size_mm.toFixed(1)} mm</strong>
           </span>
           <label className="row-gap" style={{ cursor: 'pointer', gap: 4 }}>
@@ -286,7 +295,7 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
 
       <div className="grid-2" style={{ marginTop: 2 }}>
         <div className="mini-field">
-          <span>自由行距 (mm，支持小数/负数)</span>
+          <span>自由{line}距 (mm，支持小数/负数)</span>
           <NumericInput
             className="mono"
             allowEmpty
@@ -294,7 +303,7 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
             max={80}
             decimals={2}
             disabled={r.lines_per_page !== null}
-            placeholder={r.lines_per_page !== null ? '按行数自动' : '自动'}
+            placeholder={r.lines_per_page !== null ? `按${line}数自动` : '自动'}
             value={r.lines_per_page !== null && regionResolved ? Number(regionResolved.line_pitch_mm.toFixed(2)) : r.line_spacing_mm}
             onCommit={(val) => onUpdate(r.region_id, { line_spacing_mm: val }, true)}
           />

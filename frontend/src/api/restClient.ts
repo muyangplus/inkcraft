@@ -537,6 +537,14 @@ export const restClient = {
     });
   },
 
+  listJobs(limit: number, offset = 0) {
+    return call('get', '/api/v1/jobs', { query: { limit, offset } });
+  },
+
+  getJobRewrite(jobId: string) {
+    return call('get', '/api/v1/jobs/{job_id}/rewrite', { path: { job_id: jobId } });
+  },
+
   getJob(jobId: string) {
     return call('get', '/api/v1/jobs/{job_id}', { path: { job_id: jobId } });
   },
