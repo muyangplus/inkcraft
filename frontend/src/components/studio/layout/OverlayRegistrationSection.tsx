@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from 'lucide-react';
 import type { DocBlock } from '../../../api/types';
-import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
+import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
 
 function summarizeBlock(block: DocBlock): string {
@@ -18,7 +18,7 @@ function summarizeBlock(block: DocBlock): string {
 export const OverlayRegistrationSection: React.FC = () => {
   const blocks = useDocumentLayoutStore((s) => s.blocks);
   const config = useDocumentLayoutStore((s) => s.config);
-  const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
+  const currentPageIndex = useDocumentLayoutStore(selectTemplatePageIndex);
   const updateConfig = useDocumentLayoutStore((s) => s.updateConfig);
   const toggleOverlayBlock = useDocumentLayoutStore((s) => s.toggleOverlayBlock);
   const nudgeOverlayBlock = useDocumentLayoutStore((s) => s.nudgeOverlayBlock);

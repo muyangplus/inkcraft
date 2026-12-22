@@ -28,7 +28,7 @@ from inkcraft.layout.compose.reflow_helpers import (
     resolve_wrap_band_for_obstacles,
     skip_float_vertical_for_obstacles,
 )
-from inkcraft.layout.compose.regions import compose_field_region
+from inkcraft.layout.compose.regions import RegionFit, compose_field_region
 from inkcraft.layout.compose.rules import (
     SKIP_IN_REFLOW,
     ComposeProgressCB,
@@ -72,6 +72,7 @@ def compose_reflow(
     get_selector: SelectorGetter,
     config: LayoutConfig,
     progress_cb: ComposeProgressCB | None,
+    fits_out: list[RegionFit] | None = None,
 ) -> list[ComposedPage]:
     """Compose a document in adaptive Smart Reflow mode across frames and pages."""
     page_w, page_h = resolve_page_size(config)
@@ -1036,6 +1037,7 @@ def compose_reflow(
                 get_selector,
                 config,
                 missing_out=pbuf.missing_glyphs,
+                fits_out=fits_out,
             )
             field_strokes.extend(fs)
             merge_counts(pbuf.fallback_counts, f_fb)

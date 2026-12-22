@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from hwfont_sdk.schema import HwFontMeta, VariantSource
 from inkcraft.api.schemas import (
     BackgroundTemplate,
+    BatchInfo,
     BoxMM,
     ImageRenderMode,
     JobState,
@@ -418,6 +419,26 @@ class LayoutDetail(BaseModel):
     page_count: int
     config: LayoutConfig
     pages: list[LayoutPageSummary]
+    # Set when the pages fill in the rows of a name list
+    batch: BatchInfo | None
+
+
+class RosterRow(BaseModel):
+    # Row number in the spreadsheet
+    row: int
+    cells: list[str]
+
+
+class RosterResponse(BaseModel):
+    """A name list as text, with the header row taken out."""
+
+    filename: str
+    sheet: str | None
+    sheets: list[str]
+    columns: list[str]
+    rows: list[RosterRow]
+    # Things to check, such as repeated column names or digits lost by Excel
+    notices: list[str]
 
 
 class PagePathsJson(BaseModel):
@@ -736,6 +757,8 @@ class RecoverableJob(BaseModel):
     stroke_total: int
     remaining_pages: list[int]
     interrupted_at: str
+    # Which sheet of a name list `page_index` belongs to
+    record_title: str | None
     # Written with an alignment, which has to be measured again before going on
     aligned: bool
     # Multi-colour jobs: the pen the breakpoint needs, and those of the whole page.
@@ -757,6 +780,15 @@ class JobStopPoint(BaseModel):
     stroke_total: int | None
 
 
+class JobBatchProgress(BaseModel):
+    source_name: str
+    # Records this job was to write, and those written completely
+    record_count: int
+    records_done: int
+    # The record to go on with, when the job is unfinished
+    next_record: str | None
+
+
 class JobHistoryItem(BaseModel):
     """One past or running job. Fields that older versions did not record are null."""
 
@@ -770,6 +802,7 @@ class JobHistoryItem(BaseModel):
     # Pages of the whole layout, of which `page_indices` were to be written
     layout_page_count: int | None
     pages_done: int
+    batch: JobBatchProgress | None
     stopped_at: JobStopPoint | None
     started_at: str
     ended_at: str | None
