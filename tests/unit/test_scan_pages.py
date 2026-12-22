@@ -4,12 +4,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, UnidentifiedImageError
 import numpy as np
 import pymupdf
 import pytest
 
-from hwbuilder.segment import SegmentConfig, align_scan_to_manifest, assign_scan_pages, read_page_index
+from hwbuilder.segment import (
+    SegmentConfig,
+    align_scan_to_manifest,
+    assign_scan_pages,
+    identify_scan_pages,
+    read_page_index,
+)
 from hwbuilder.sheet_gen import SheetConfig, SheetManifest, generate_collection_sheets, page_id_boxes_mm
 
 DPI = 150
@@ -94,3 +100,21 @@ def test_scans_without_a_page_id_fill_the_remaining_pages(
     paths = _save([blank[1], images[0]], tmp_path)
     assert assign_scan_pages(paths, manifest, CFG) == [1, 0]
     assert assign_scan_pages(_save([*images, blank[0]], tmp_path), manifest, CFG) == [*range(n), None]
+
+
+def test_identifying_pages_never_guesses(sheets: tuple[SheetManifest, list[Image.Image]], tmp_path: Path) -> None:
+    manifest, images = sheets
+    paths = _save([images[3], _hide_page_id(images[0], manifest), images[1], images[3]], tmp_path)
+    tiny = tmp_path / "tiny.png"
+    Image.new("RGB", (1, 1)).save(tiny)
+    text = tmp_path / "text.png"
+    text.write_text("not an image")
+    cut = tmp_path / "cut.png"
+    cut.write_bytes(paths[0].read_bytes()[:5000])
+    empty = tmp_path / "empty.png"
+    empty.touch()
+    scans = [*paths, tiny, text, cut, empty]
+    assert identify_scan_pages(scans, manifest) == [3, None, 1, 3, None, None, None, None]
+    # The full build keeps failing on a file that is no image
+    with pytest.raises(UnidentifiedImageError):
+        assign_scan_pages([paths[0], text], manifest)

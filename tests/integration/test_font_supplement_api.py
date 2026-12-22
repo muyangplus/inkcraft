@@ -8,15 +8,18 @@ from __future__ import annotations
 
 from pathlib import Path
 import shutil
+import tempfile
 import time
 from typing import Any, Iterator
 
+from PIL import Image, ImageDraw
 from fastapi.testclient import TestClient
 import pytest
 
-from hwbuilder.sheet_gen import SheetManifest
+from hwbuilder.sheet_gen import SheetManifest, page_id_boxes_mm
 from hwfont_sdk import HwFontMeta, HwFontReader, HwFontWriter
 from inkcraft.api.app import create_app
+from inkcraft.api.routes import font_supplement
 from inkcraft.config import Settings
 from supplement_helpers import LINE, dump, make_font, scan
 
@@ -310,3 +313,42 @@ def test_supplement_while_a_job_waits_for_paper(client: TestClient, tmp_path: Pa
     assert client.get(job).json()["job_state"] == "WAIT_PAPER" and client.get(paths).json() == page_two
     assert client.post(f"{job}/paper-ready", json={"page_index": 1}).status_code == 200
     until("COMPLETED")
+
+
+def test_scan_pages_are_identified_whatever_the_order(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(uploads))
+    sheet = _sheet(client, "".join(chr(0x4E8C + i) for i in range(50)), repeats=3)
+    assert sheet["page_count"] == 3
+    folder = tmp_path / "data" / "font_builder" / "sheets" / sheet["sheet_id"]
+    manifest = SheetManifest.load(folder / "manifest.json")
+    scans = scan(manifest, folder / manifest.pdf_path, tmp_path / "scans")
+    with Image.open(scans[1]) as img:
+        hidden = img.convert("RGB")
+    k = hidden.width / manifest.page_width_mm
+    boxes = page_id_boxes_mm(manifest.page_width_mm)
+    area = [(boxes[0][0] - 1) * k, (boxes[0][1] - 1) * k, (boxes[-1][2] + 1) * k, (boxes[-1][3] + 1) * k]
+    ImageDraw.Draw(hidden).rectangle(area, fill="black")
+    hidden.save(tmp_path / "hidden.png")
+
+    url = f"{API}/font-supplements/sheets/{sheet['sheet_id']}/scan-pages"
+
+    def identify(*paths: Path) -> Any:
+        return client.post(url, files=[("files", (p.name, p.read_bytes())) for p in paths])
+
+    broken = tmp_path / "broken.png"
+    broken.write_text("not an image")
+    before = sorted(p.name for p in folder.rglob("*"))
+    assert identify(scans[2], scans[0], scans[1]).json() == {"pages": [2, 0, 1]}
+    assert identify(scans[1], tmp_path / "hidden.png", broken, scans[1]).json() == {"pages": [1, None, None, 1]}
+    assert _error(client.post(url.replace(sheet["sheet_id"], "none"), files=[("files", ("a.png", b"x"))])) == (
+        404,
+        "SHEET_NOT_FOUND",
+    )
+    monkeypatch.setattr(font_supplement, "MAX_SCAN_BYTES", 5)
+    assert _error(identify(broken)) == (413, "FILE_TOO_LARGE")
+    # Nothing is left behind, neither the uploads nor anything next to the sheet
+    assert sorted(p.name for p in folder.rglob("*")) == before and list(uploads.iterdir()) == []

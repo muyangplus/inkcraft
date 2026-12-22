@@ -115,8 +115,29 @@
   white-space: nowrap;
 }
 
+.supplement-page span {
+  flex: 1;
+  min-width: 0;
+}
+
+.supplement-page em {
+  flex-shrink: 0;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--accent-primary);
+}
+
 .supplement-page select {
+  flex-shrink: 0;
   width: auto;
+}
+
+.supplement-page select.is-needed {
+  border-color: var(--accent-primary);
+}
+
+.supplement-page .btn {
+  flex-shrink: 0;
 }
 
 button.dropzone {
