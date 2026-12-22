@@ -25,6 +25,7 @@ from inkcraft.api.schemas import (
 )
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.gcode.compiler import CompiledGcode, page_stroke_count
+from inkcraft.grbl.duplex import duplex_order, sheet_change
 
 router = APIRouter()
 
@@ -56,6 +57,15 @@ async def create_job(
                 f"页码 {idx} 超出范围 [0, {page_count - 1}]",
             )
 
+    start_page_index = body.start_page_index
+    duplex = body.duplex and len(page_indices) > 1
+    if duplex:
+        # Pages before the start are skipped in the order they were asked for, not in duplex order.
+        if start_page_index in page_indices:
+            page_indices = page_indices[page_indices.index(start_page_index) :]
+        page_indices = duplex_order(page_indices)
+        start_page_index = page_indices[0]
+
     profile = ctx.machine.profile or ctx.get_active_profile()
 
     compiled_pages = await _compile_pages(ctx, body.layout_id, page_indices, profile)
@@ -67,7 +77,8 @@ async def create_job(
         body.layout_id,
         compiled_pages,
         page_indices,
-        body.start_page_index,
+        start_page_index,
+        duplex=duplex,
     )
 
 
@@ -125,6 +136,8 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
         "stroke_index": stroke_index,
         "stroke_total": stroke_total,
         "remaining_pages": page_indices[page_indices.index(page_index) :],
+        "duplex": row["duplex"],
+        "next_sheet": sheet_change(page_indices, page_index) if row["duplex"] and stroke_index == 0 else None,
         "interrupted_at": checkpoint["created_at"],
     }
 
@@ -179,6 +192,7 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
         pages,
         page_index,
         recover_from_stroke=stroke_index,
+        duplex=row["duplex"],
     )
 
 
@@ -196,6 +210,7 @@ async def get_job(job_id: str, request: Request) -> dict[str, Any]:
         "layout_id": row["layout_id"],
         "job_state": row["job_state"],
         "page_indices": row["page_indices"],
+        "duplex": row["duplex"],
         "current_page_index": row["current_page_index"],
         "progress": row["progress"],
     }

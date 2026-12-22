@@ -312,6 +312,7 @@ def build_mcp_server(client: httpx2.AsyncClient, *, allow_local_files: bool) -> 
                 "layout_id": job["layout_id"],
                 "current_page": job["current_page_index"] + 1,
                 "pages": [index + 1 for index in job["page_indices"]],
+                "duplex": job["duplex"],
                 "progress": job["progress"],
             },
         }

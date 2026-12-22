@@ -4,6 +4,7 @@ import { ConfirmButton } from '../common/ConfirmButton';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { paperChangeText } from '../../utils/duplex';
 
 /**
  * Multi-page Paper Change Safety Modal.
@@ -14,6 +15,7 @@ export const PaperChangeModal: React.FC = () => {
   const activeModal = useViewportStore((s) => s.activeModal);
   const nextPage = useViewportStore((s) => s.paperChangeNextPage);
   const completedPage = useViewportStore((s) => s.paperChangeCompletedPage);
+  const sheet = useViewportStore((s) => s.paperChangeSheet);
 
   const layout = useDocumentLayoutStore((s) => s.layout);
   const ensurePagePaths = useDocumentLayoutStore((s) => s.ensurePagePaths);
@@ -76,16 +78,17 @@ export const PaperChangeModal: React.FC = () => {
   const pageCount = layout?.page_count ?? nextPage + 1;
   const doneStats = layout?.pages[completedPage]?.stats;
   const nextStats = layout?.pages[nextPage]?.stats;
+  const text = paperChangeText(completedPage, nextPage, sheet);
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="更换纸张">
       <div className="modal-box" style={{ width: 590 }}>
         <div className="modal-head">
           <div className="modal-title" style={{ color: 'var(--state-warn)' }}>
-            <FileText size={16} /> 第 {completedPage + 1} 页已书写完成 — 请更换空白新纸
+            <FileText size={16} /> {text.title}
           </div>
           <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            {machineState === 'FRAMING' ? '正在试跑外框…' : '等待换纸'}
+            {machineState === 'FRAMING' ? '正在试跑外框…' : sheet?.flip ? '等待翻面' : '等待换纸'}
           </span>
         </div>
 
@@ -132,11 +135,14 @@ export const PaperChangeModal: React.FC = () => {
                   )}
                 </div>
                 <div style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
-                  1. 取出已书写完成的第 {completedPage + 1} 页纸张；
-                  <br />
-                  2. 放好第 {nextPage + 1} 页空白新纸并对齐压紧边角；
-                  <br />
-                  3. 可先点击下方“试跑外框”确认新纸未放歪，再继续书写。
+                  {text.steps.map((step, i) => (
+                    <div key={step}>
+                      {i + 1}. {step}
+                    </div>
+                  ))}
+                  {text.note && (
+                    <div style={{ marginTop: 6, color: 'var(--text-primary)' }}>{text.note}</div>
+                  )}
                 </div>
               </div>
 
@@ -171,7 +177,7 @@ export const PaperChangeModal: React.FC = () => {
             disabled={machineState === 'FRAMING'}
             onClick={() => void confirmPaperReady(nextPage)}
           >
-            <CheckCircle2 size={14} /> 我已换好新纸，开始第 {nextPage + 1} 页
+            <CheckCircle2 size={14} /> {text.confirm}
           </button>
         </div>
       </div>

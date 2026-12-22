@@ -1873,6 +1873,11 @@ export interface components {
              * @default 0
              */
             start_page_index?: number;
+            /**
+             * Duplex
+             * @default false
+             */
+            duplex?: boolean;
         };
         /** CreateLayoutRequest */
         CreateLayoutRequest: {
@@ -2608,10 +2613,13 @@ export interface components {
             job_state: components["schemas"]["JobState"];
             /** Page Indices */
             page_indices: number[];
+            /** Duplex */
+            duplex: boolean;
             /** Current Page Index */
             current_page_index: number;
             /** Next Page Index */
             next_page_index?: number | null;
+            next_sheet?: components["schemas"]["SheetChange"] | null;
             progress: components["schemas"]["JobProgressData"] | null;
         };
         /**
@@ -2626,6 +2634,11 @@ export interface components {
             page_index: number;
             /** Page Count */
             page_count: number;
+            /**
+             * Duplex
+             * @default false
+             */
+            duplex?: boolean;
             /** Stroke Index */
             stroke_index: number;
             /** Stroke Total */
@@ -4230,6 +4243,9 @@ export interface components {
             stroke_total: number;
             /** Remaining Pages */
             remaining_pages: number[];
+            /** Duplex */
+            duplex: boolean;
+            next_sheet: components["schemas"]["SheetChange"] | null;
             /** Interrupted At */
             interrupted_at: string;
         };
@@ -4320,6 +4336,25 @@ export interface components {
         SetActiveWriterResponse: {
             /** Active Writer Id */
             active_writer_id: string;
+        };
+        /**
+         * SheetChange
+         * @description How to load the next sheet of a duplex job. Also in the ``paper_change_required`` event.
+         */
+        SheetChange: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "front" | "back";
+            /** Flip */
+            flip: boolean;
+            /** Sheet Page Index */
+            sheet_page_index: number | null;
+            /** On Top */
+            on_top: boolean;
+            /** Blank Backs */
+            blank_backs: number[];
         };
         /** StrokeDataResponse */
         StrokeDataResponse: {

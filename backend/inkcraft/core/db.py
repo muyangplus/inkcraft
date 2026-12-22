@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     profile_id         TEXT NOT NULL,
     state              TEXT NOT NULL,
     page_indices_json  TEXT NOT NULL,
+    duplex             INTEGER NOT NULL DEFAULT 0,
     current_page_index INTEGER NOT NULL DEFAULT 0,
     last_stroke_index  INTEGER NOT NULL DEFAULT 0,
     last_line_acked    INTEGER NOT NULL DEFAULT 0,
@@ -108,9 +109,16 @@ class Database:
             self._conn.execute("PRAGMA synchronous = NORMAL")
             self._conn.execute("PRAGMA foreign_keys = ON")
             self._conn.executescript(SCHEMA_SQL)
+            self._add_missing_columns()
             self._conn.commit()
         if default_profiles_path is not None:
             self.seed_profiles(default_profiles_path)
+
+    def _add_missing_columns(self) -> None:
+        """Columns added after a table was first released; CREATE TABLE IF NOT EXISTS skips them."""
+        job_columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(jobs)")}
+        if "duplex" not in job_columns:
+            self._conn.execute("ALTER TABLE jobs ADD COLUMN duplex INTEGER NOT NULL DEFAULT 0")
 
     def close(self) -> None:
         with self._lock:
@@ -389,16 +397,17 @@ class Database:
         state: str,
         page_indices: list[int],
         current_page_index: int = 0,
+        duplex: bool = False,
     ) -> None:
         now = _utc_now()
         with self._lock:
             self._conn.execute(
                 """
                 INSERT INTO jobs
-                    (job_id, layout_id, profile_id, state, page_indices_json,
+                    (job_id, layout_id, profile_id, state, page_indices_json, duplex,
                      current_page_index, last_stroke_index, last_line_acked,
                      created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
                 """,
                 (
                     job_id,
@@ -406,6 +415,7 @@ class Database:
                     profile_id,
                     state,
                     json.dumps(page_indices),
+                    int(duplex),
                     current_page_index,
                     now,
                     now,
@@ -475,6 +485,7 @@ class Database:
                 "profile_id": row["profile_id"],
                 "job_state": row["state"],
                 "page_indices": json.loads(row["page_indices_json"]),
+                "duplex": bool(row["duplex"]),
                 "current_page_index": row["current_page_index"],
                 "last_stroke_index": row["last_stroke_index"],
                 "last_line_acked": row["last_line_acked"],

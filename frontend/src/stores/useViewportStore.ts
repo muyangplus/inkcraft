@@ -10,6 +10,7 @@ import {
   type PresetId,
   type StageColors,
 } from '../theme/palette';
+import type { SheetChange } from '../api/types';
 
 export type LeftStudioTab = 'document' | 'paper' | 'writer' | 'refine';
 export type ThemeMode = 'dark' | 'light';
@@ -241,6 +242,8 @@ export interface ViewportState extends PaletteChoice {
   // Paper change modal context
   paperChangeNextPage: number;
   paperChangeCompletedPage: number;
+  /** How to load the next sheet; null unless the job writes both sides. */
+  paperChangeSheet: SheetChange | null;
 
   // Jog keyboard focus
   jogKeyboardActive: boolean;
@@ -301,7 +304,11 @@ export interface ViewportState extends PaletteChoice {
   openGlyphInspector: (char?: string) => void;
   setGlyphInspectorChar: (char: string) => void;
   setPenChangeOpen: (open: boolean) => void;
-  openPaperChangeModal: (nextPageIndex: number) => void;
+  openPaperChangeModal: (
+    nextPageIndex: number,
+    completedPageIndex: number,
+    sheet: SheetChange | null,
+  ) => void;
   setJogKeyboardActive: (active: boolean) => void;
 
   pushToast: (message: string, tone?: ToastItem['tone']) => void;
@@ -362,6 +369,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   paperChangeNextPage: 1,
   paperChangeCompletedPage: 0,
+  paperChangeSheet: null,
 
   jogKeyboardActive: false,
   toasts: [],
@@ -504,11 +512,12 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
     })),
   setGlyphInspectorChar: (glyphInspectorChar) => set({ glyphInspectorChar }),
   setPenChangeOpen: (penChangeOpen) => set({ penChangeOpen }),
-  openPaperChangeModal: (nextPageIndex) =>
+  openPaperChangeModal: (nextPageIndex, completedPageIndex, sheet) =>
     set({
       activeModal: 'paper-change',
       paperChangeNextPage: nextPageIndex,
-      paperChangeCompletedPage: Math.max(0, nextPageIndex - 1),
+      paperChangeCompletedPage: completedPageIndex,
+      paperChangeSheet: sheet,
     }),
   setJogKeyboardActive: (jogKeyboardActive) => set({ jogKeyboardActive }),
 

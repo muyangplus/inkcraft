@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Crosshair, RotateCcw } from 'lucide-react';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { useMachineStore } from '../../stores/useMachineStore';
+import { recoverySheetText } from '../../utils/duplex';
 
 /** Continue a job cut short by an E-Stop, alarm, abort, power loss, or restart. */
 export const JobRecoveryCard: React.FC = () => {
@@ -48,7 +49,7 @@ export const JobRecoveryCard: React.FC = () => {
               ? '写字机已就绪'
               : '排除故障并解锁写字机'}
         </li>
-        <li>{freshPage ? '放好新纸' : '确认原来的纸没有移动过'}，把笔尖移到纸张左上角并「设为 0 点」</li>
+        <li>{freshPage ? recoverySheetText(job.next_sheet) : '确认原来的纸没有移动过'}，把笔尖移到纸张左上角并「设为 0 点」</li>
         <li>点「移至断点」，核对笔尖位置后续写</li>
       </ol>
       {!freshPage && (

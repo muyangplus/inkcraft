@@ -5020,6 +5020,11 @@
             "type": "integer",
             "title": "Start Page Index",
             "default": 0
+          },
+          "duplex": {
+            "type": "boolean",
+            "title": "Duplex",
+            "default": false
           }
         },
         "type": "object",
@@ -6891,6 +6896,10 @@
             "type": "array",
             "title": "Page Indices"
           },
+          "duplex": {
+            "type": "boolean",
+            "title": "Duplex"
+          },
           "current_page_index": {
             "type": "integer",
             "title": "Current Page Index"
@@ -6905,6 +6914,16 @@
               }
             ],
             "title": "Next Page Index"
+          },
+          "next_sheet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "progress": {
             "anyOf": [
@@ -6923,6 +6942,7 @@
           "layout_id",
           "job_state",
           "page_indices",
+          "duplex",
           "current_page_index",
           "progress"
         ],
@@ -6944,6 +6964,11 @@
           "page_count": {
             "type": "integer",
             "title": "Page Count"
+          },
+          "duplex": {
+            "type": "boolean",
+            "title": "Duplex",
+            "default": false
           },
           "stroke_index": {
             "type": "integer",
@@ -10468,6 +10493,20 @@
             "type": "array",
             "title": "Remaining Pages"
           },
+          "duplex": {
+            "type": "boolean",
+            "title": "Duplex"
+          },
+          "next_sheet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "interrupted_at": {
             "type": "string",
             "title": "Interrupted At"
@@ -10483,6 +10522,8 @@
           "stroke_index",
           "stroke_total",
           "remaining_pages",
+          "duplex",
+          "next_sheet",
           "interrupted_at"
         ],
         "title": "RecoverableJob",
@@ -10702,6 +10743,54 @@
           "active_writer_id"
         ],
         "title": "SetActiveWriterResponse"
+      },
+      "SheetChange": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "front",
+              "back"
+            ],
+            "title": "Side"
+          },
+          "flip": {
+            "type": "boolean",
+            "title": "Flip"
+          },
+          "sheet_page_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Page Index"
+          },
+          "on_top": {
+            "type": "boolean",
+            "title": "On Top"
+          },
+          "blank_backs": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Blank Backs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "flip",
+          "sheet_page_index",
+          "on_top",
+          "blank_backs"
+        ],
+        "title": "SheetChange",
+        "description": "How to load the next sheet of a duplex job. Also in the ``paper_change_required`` event."
       },
       "StrokeDataResponse": {
         "properties": {

@@ -17,6 +17,7 @@ from inkcraft.grbl.controller_types import (
     MachineState,
     MachineStateError,
 )
+from inkcraft.grbl.duplex import sheet_change
 from inkcraft.grbl.resume import locate_resume_point
 
 logger = logging.getLogger(__name__)
@@ -38,11 +39,14 @@ class _ControllerJobsMixin:
         start_page_index: int = 0,
         *,
         recover_from_stroke: int | None = None,
+        duplex: bool = False,
     ) -> dict[str, Any]:
         """Start writing; ``recover_from_stroke`` continues an interrupted page.
 
         Recovery never auto-zeroes: the operator has already re-zeroed on the paper corner and
         may have moved the pen over the breakpoint since.
+
+        For ``duplex``, ``page_indices`` must already be in ``duplex_order``.
         """
         with self._op_lock:
             with self._state_lock:
@@ -72,6 +76,7 @@ class _ControllerJobsMixin:
                     profile_id=prof.profile_id,
                     compiled_pages=compiled_pages,
                     page_indices=list(page_indices),
+                    duplex=duplex,
                     current_pos_in_list=start_pos,
                     resume_line_idx=first_page.stroke_to_line.get(start_stroke, 0) if start_stroke else 0,
                     resume_stroke_idx=start_stroke,
@@ -91,6 +96,7 @@ class _ControllerJobsMixin:
                     profile_id=prof.profile_id,
                     state=JobState.STREAMING.value,
                     page_indices=job.page_indices,
+                    duplex=duplex,
                     current_page_index=job.current_page_index,
                 )
                 if start_stroke:
@@ -625,9 +631,8 @@ class _ControllerJobsMixin:
             with self._state_lock:
                 if self._stream_interrupted(is_job=True):
                     return
-                has_next = (job.current_pos_in_list + 1) < len(job.page_indices)
-                next_page = job.page_indices[job.current_pos_in_list + 1] if has_next else None
-                if has_next and next_page is not None:
+                next_page = job.next_page_index
+                if next_page is not None:
                     self._machine_state = MachineState.PAPER_CHANGE
                     self._job_state = JobState.WAIT_PAPER
                     self._pen_state = "up"
@@ -636,7 +641,12 @@ class _ControllerJobsMixin:
                     self._job_state = JobState.COMPLETED
                     self._pen_state = "up"
 
-            if has_next and next_page is not None:
+            if next_page is not None:
+                sheet = sheet_change(job.page_indices, next_page) if job.duplex else None
+                if sheet is not None and sheet["flip"]:
+                    message = f"正面全部写完，请把整叠纸翻面放回，确认后写背面第 {next_page + 1} 页"
+                else:
+                    message = f"第 {page_index + 1} 页已完成，请更换新纸后确认继续第 {next_page + 1} 页"
                 if self._db is not None:
                     self._db.update_job(
                         job.job_id,
@@ -649,7 +659,9 @@ class _ControllerJobsMixin:
                         "job_id": job.job_id,
                         "event": "paper_change_required",
                         "page_index": next_page,
-                        "message": f"第 {page_index + 1} 页已完成，请更换新纸后确认继续第 {next_page + 1} 页",
+                        "completed_page_index": page_index,
+                        "sheet": sheet,
+                        "message": message,
                     },
                 )
             else:
@@ -732,6 +744,7 @@ class _ControllerJobsMixin:
             "job_state": jstate,
             "page_index": job.current_page_index,
             "page_count": len(job.page_indices),
+            "duplex": job.duplex,
             "stroke_index": s_idx,
             "stroke_total": stroke_total,
             "seg_index": clamped_line + 1,

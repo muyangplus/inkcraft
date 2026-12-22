@@ -5,6 +5,7 @@ import { telemetryBus } from '../../stores/telemetryBus';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { duplexOrder, duplexSummary, isBackPage } from '../../utils/duplex';
 import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState } from '../../utils/machineLabels';
 import { ConfirmButton } from '../common/ConfirmButton';
 
@@ -51,9 +52,10 @@ export const RunDock: React.FC = () => {
   const machinePanelOpen = useViewportStore((s) => s.machinePanelOpen);
   const setMachinePanelOpen = useViewportStore((s) => s.setMachinePanelOpen);
   const pushToast = useViewportStore((s) => s.pushToast);
-  const openPaperChangeModal = useViewportStore((s) => s.openPaperChangeModal);
+  const openModal = useViewportStore((s) => s.openModal);
 
   const [writeScope, setWriteScope] = useState<'page' | 'all'>('all');
+  const [duplex, setDuplex] = useState(false);
   const [liveProgress, setLiveProgress] = useState<JobProgressData | null>(
     () => telemetryBus.latestProgress,
   );
@@ -181,16 +183,18 @@ export const RunDock: React.FC = () => {
     if (writeScope === 'page' || layout.page_count <= 1) {
       void startJob(layout.layout_id, [currentPageIndex], currentPageIndex);
     } else {
-      const indices = Array.from(
-        { length: Math.max(1, layout.page_count - currentPageIndex) },
-        (_, i) => currentPageIndex + i,
-      );
-      void startJob(layout.layout_id, indices, currentPageIndex);
+      void startJob(layout.layout_id, rangeIndices, currentPageIndex, useDuplex);
     }
   };
 
   const isMultiPage = pageCount > 1;
   const hasMorePages = currentPageIndex + 1 < pageCount;
+  const rangeIndices = Array.from(
+    { length: Math.max(1, pageCount - currentPageIndex) },
+    (_, i) => currentPageIndex + i,
+  );
+  const canDuplex = hasMorePages && writeScope === 'all';
+  const useDuplex = canDuplex && duplex;
   const pct = Math.max(0, Math.min(100, liveProgress?.pct ?? 0));
 
   // The live controls sit on the left and the start button on the right, so a click
@@ -226,9 +230,7 @@ export const RunDock: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-lg btn-primary"
-                onClick={() =>
-                  openPaperChangeModal(useMachineStore.getState().activeJobPageIndex)
-                }
+                onClick={() => openModal('paper-change')}
               >
                 <FileCheck2 size={15} /> 换纸确认
               </button>
@@ -275,6 +277,7 @@ export const RunDock: React.FC = () => {
             {isMultiPage && (
               <span>
                 第 <strong>{(liveProgress?.page_index ?? currentPageIndex) + 1}</strong>/{pageCount} 页
+                {liveProgress?.duplex && (isBackPage(liveProgress.page_index) ? ' · 背面' : ' · 正面')}
               </span>
             )}
             <span>
@@ -377,6 +380,22 @@ export const RunDock: React.FC = () => {
               </button>
             )}
           </div>
+        )}
+
+        {!blockReason && useDuplex && (
+          <div className="dock-hint">
+            <span>{duplexSummary(duplexOrder(rangeIndices))}</span>
+          </div>
+        )}
+
+        {canDuplex && (
+          <label
+            className="dock-duplex"
+            title="先写完全部奇数页（正面），把整叠纸翻面放回，再写偶数页（背面）"
+          >
+            <input type="checkbox" checked={duplex} onChange={(e) => setDuplex(e.target.checked)} />
+            双面
+          </label>
         )}
 
         {isMultiPage && (

@@ -496,6 +496,20 @@ class MacroRunResponse(BaseModel):
 # Jobs
 # ---------------------------------------------------------------------------
 
+class SheetChange(BaseModel):
+    """How to load the next sheet of a duplex job. Also in the ``paper_change_required`` event."""
+
+    side: Literal["front", "back"]
+    # The fronts are done: turn the whole stack over.
+    flip: bool
+    # For a back: the page already written on the front of the sheet to load.
+    sheet_page_index: int | None
+    # Whether that sheet lies on top of the turned stack.
+    on_top: bool
+    # When turning over: written fronts whose back stays empty.
+    blank_backs: list[int]
+
+
 class JobProgressData(BaseModel):
     """Also the payload of the WebSocket ``job.progress`` message."""
 
@@ -503,6 +517,7 @@ class JobProgressData(BaseModel):
     job_state: JobState
     page_index: int
     page_count: int
+    duplex: bool = False  # Absent from progress stored by older versions.
     stroke_index: int
     stroke_total: int
     seg_index: int
@@ -522,9 +537,12 @@ class JobDetail(BaseModel):
     layout_id: str
     job_state: JobState
     page_indices: list[int]
+    duplex: bool
     current_page_index: int
     # The sheet to load next, while the job waits for paper.
     next_page_index: int | None = None
+    # How to load it; only for duplex jobs.
+    next_sheet: SheetChange | None = None
     progress: JobProgressData | None
 
 
@@ -539,6 +557,9 @@ class RecoverableJob(BaseModel):
     stroke_index: int
     stroke_total: int
     remaining_pages: list[int]
+    duplex: bool
+    # Set when a duplex job continues on a sheet that is not loaded yet.
+    next_sheet: SheetChange | None
     interrupted_at: str
 
 
