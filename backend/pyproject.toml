@@ -17,6 +17,7 @@ dependencies = [
     "python-multipart>=0.0.9",
     "websockets>=13.0",
     "numpy>=1.26",
+    "threadpoolctl>=3.1",
     "lxml>=5.0",
     "httpx2>=2.10",
     "mcp>=2.4,<3",

@@ -11,6 +11,7 @@ from typing import Sequence
 
 import numpy as np
 
+from hwbuilder.blas_threads import single_blas_thread
 from hwbuilder.skel_tps import _normalize_point_set, sample_polyline_fixed
 
 _MAX_SKELETON_POINTS = 360
@@ -45,6 +46,7 @@ def _stroke_directions(strokes: Sequence[np.ndarray]) -> np.ndarray:
     return stacked / np.maximum(np.linalg.norm(stacked, axis=1, keepdims=True), 1e-9)
 
 
+@single_blas_thread()
 def align_template_cpd(
     skel_points_xy: np.ndarray,
     template_strokes: Sequence[np.ndarray],

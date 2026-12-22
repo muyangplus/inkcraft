@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isMoveRequested } from '../api/restClient';
 import { useAiWritingStore } from '../stores/useAiWritingStore';
 import { useDocumentLayoutStore } from '../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../stores/useMachineStore';
@@ -13,25 +14,12 @@ const VIEW_BY_CODE: Record<string, WorkspaceView> = {
   Digit3: 'editor',
 };
 
-/** Requests that move the machine, or are about to, while its state stays IDLE (or ALARM when homing). */
-const MOVING_ACTIONS = new Set([
-  'home',
-  'gotoZero',
-  'moveTo',
-  'moveToStart',
-  'unlock', // lifts the pen
-  'rawCmd',
-  'frame',
-  'startJob',
-  'paperReady',
-]);
-
 function isMachineMoving(): boolean {
-  const { machineState: ms, grblState, busyAction } = useMachineStore.getState();
+  const { machineState: ms, grblState } = useMachineStore.getState();
   if (ms === 'DISCONNECTED' || ms === 'CONNECTING' || ms === 'ESTOPPED') return false;
   if (ms === 'RUNNING' || ms === 'FRAMING' || ms === 'JOGGING' || ms === 'HOLDING') return true;
   if (grblState === 'Run' || grblState === 'Jog' || grblState === 'Home') return true;
-  return busyAction !== null && (MOVING_ACTIONS.has(busyAction) || busyAction.startsWith('macro-'));
+  return isMoveRequested();
 }
 
 function isTextEntry(target: EventTarget | null): boolean {

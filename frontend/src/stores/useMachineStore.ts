@@ -183,8 +183,10 @@ export interface MachineStoreState {
   estop: () => Promise<void>;
 
   startJob: (layoutId: string, pageIndices: number[], startPageIndex?: number) => Promise<void>;
-  /** Re-read the live or interrupted job after a page reload, reconnect, or interruption. */
-  /** `restoreSettings`: this page was just opened, so the settings on it are not the user's yet. */
+  /**
+   * Re-read the live or interrupted job after a page reload, reconnect, or interruption.
+   * `restoreSettings`: this page was just opened, so the settings on it are not the user's yet.
+   */
   syncJob: (restoreSettings?: boolean) => Promise<void>;
   moveToBreakpoint: (strokeIndex: number) => Promise<void>;
   recoverJob: (strokeIndex: number) => Promise<void>;

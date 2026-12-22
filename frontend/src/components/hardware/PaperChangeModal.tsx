@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, CheckCircle2, FileText, Scan, XCircle } from 'lucide-react';
 import { batchRecordTitle, templatePageIndex } from '../../api/types';
 import { paintStrokes } from '../../canvas/penPaint';
@@ -8,6 +8,9 @@ import { ConfirmButton } from '../common/ConfirmButton';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+
+/** The window opens by itself: a click meant for something else must not start the next page. */
+const CONFIRM_DELAY_MS = 600;
 
 /**
  * Multi-page Paper Change Safety Modal.
@@ -34,6 +37,14 @@ export const PaperChangeModal: React.FC = () => {
 
   const thumbRef = useRef<HTMLCanvasElement>(null);
   const isOpen = activeModal === 'paper-change';
+  const [readyPage, setReadyPage] = useState<number | null>(null);
+
+  useEffect(() => {
+    setReadyPage(null);
+    if (!isOpen) return;
+    const id = window.setTimeout(() => setReadyPage(nextPage), CONFIRM_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [isOpen, nextPage]);
 
   useEffect(() => {
     if (!isOpen || !layout) return;
@@ -184,7 +195,7 @@ export const PaperChangeModal: React.FC = () => {
           </ConfirmButton>
           <button
             className="btn btn-primary"
-            disabled={confirming || machineState === 'FRAMING'}
+            disabled={confirming || readyPage !== nextPage || machineState === 'FRAMING'}
             onClick={() => void confirmPaperReady(nextPage)}
           >
             <CheckCircle2 size={14} /> {nextPen ? `已换好纸和「${nextPen.name}」笔` : '我已换好新纸'}，开始第 {nextPage + 1} 页
