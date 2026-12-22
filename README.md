@@ -40,6 +40,7 @@
   - 串口自动识别（优先 CH340），不依赖固定 COM 号；连接时读取固件参数（`$$`）并可在界面修改，`$13=1` 英寸上报自动换算；兼容 GRBL 0.9。
 - **检查更新与自动更新**：显示新版本的更新内容；Windows 便携包可自动下载并在下次启动时安装，GitHub 连接不畅时自动改用镜像源
 - **接入 AI 助手（MCP）**：Claude、Cursor 等 AI 助手可以建文稿、排版、预览并送到工作台，由你核对后开始书写，详见 [docs/mcp.md](docs/mcp.md)
+- **AI 写作**：接入你自己的模型服务（OpenAI 兼容或 Anthropic 接口），在工作台里起草、改写和校对文稿；默认关闭，详见 [docs/ai_writing.md](docs/ai_writing.md)
 - **笔迹字库构建器（本机或 Google Colab）**
   - 从书写者的 A4 手写扫描件完成矫正、格线滤除、笔顺恢复、笔迹训练、多异形生成与质检，导出 `.hwfont`。本机构建只需 CPU，扫描件不离开本机，完成后自动加入书写者列表。
 
@@ -71,7 +72,7 @@ flowchart LR
 ```text
 inkcraft/
 ├── packages/hwfont_sdk/     # 后端与 Colab 共享的 .hwfont 编解码与校验 SDK
-├── backend/inkcraft/        # FastAPI 后端：api / core / docparse / layout / writers / gcode / grbl / machine / mcp_server
+├── backend/inkcraft/        # FastAPI 后端：api / core / docparse / layout / writers / gcode / grbl / machine / mcp_server / ai_writing
 ├── frontend/                # React 18 + TypeScript + Vite + Zustand + Canvas 2D 工作台
 ├── colab_builder/           # 笔迹字库构建器：采集表、扫描切字、笔顺恢复、笔迹训练、质检导出
 │   ├── hwbuilder/           # 构建流程与命令行（python -m hwbuilder）
@@ -80,7 +81,7 @@ inkcraft/
 ├── fonts/                   # 内置演示笔迹字库
 ├── scripts/                 # OpenAPI 导出、演示笔迹字库生成、MinerU 显存压测、Windows 打包
 ├── windows/                 # Windows 一键安装 / 启动脚本
-├── docs/                    # 文档索引与术语 (README.md)、架构、功能梳理、写字机控制、AI 接入
+├── docs/                    # 文档索引与术语 (README.md)、架构、功能梳理、写字机控制、AI 接入、AI 写作
 └── tests/                   # 单元测试、确定性回归与 MockGrbl 集成测试
 ```
 
@@ -187,6 +188,7 @@ python -m inkcraft
 | `Shift+Space` | 暂停 / 续写 |
 | `Alt+1` / `Alt+2` / `Alt+3` | 切换到画布 / 分屏 / 文稿 |
 | `Alt+4` | 打开或关闭书写历史 |
+| `Alt+A` | 打开或关闭 AI 写作 |
 | `?` | 打开或关闭快捷键说明 |
 | `0` / `1`、`+` / `-` | 适应窗口 / 100% 比例、放大 / 缩小 |
 | `[` / `]` | 上一页 / 下一页 |
@@ -368,6 +370,7 @@ cd frontend && npm run typecheck && npm run build
 - 功能梳理：[docs/FEATURES.md](docs/FEATURES.md)
 - 写字机连接与控制（含奎享雕刻兼容）：[docs/machine_control.md](docs/machine_control.md)
 - 接入 AI 助手：[docs/mcp.md](docs/mcp.md)
+- AI 写作：[docs/ai_writing.md](docs/ai_writing.md)
 - Windows 安装：[windows/README_WINDOWS.md](windows/README_WINDOWS.md)
 - 更新日志：[CHANGELOG.md](CHANGELOG.md)
 

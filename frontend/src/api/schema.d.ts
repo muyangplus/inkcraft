@@ -1395,6 +1395,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ai Settings */
+        get: operations["get_ai_settings_api_v1_ai_settings_get"];
+        /**
+         * Put Ai Settings
+         * @description Changing the protocol or the address deletes the stored key and asks for consent again.
+         */
+        put: operations["put_ai_settings_api_v1_ai_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Ai Key */
+        delete: operations["delete_ai_key_api_v1_ai_key_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Ai Consent
+         * @description Record or withdraw the user's agreement to send text to the provider.
+         */
+        put: operations["put_ai_consent_api_v1_ai_consent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Text
+         * @description Write or revise text. Nothing is stored; closing the connection cancels the request upstream.
+         */
+        post: operations["generate_text_api_v1_ai_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1407,6 +1485,119 @@ export interface components {
         /** ActiveWriterResponse */
         ActiveWriterResponse: {
             writer: components["schemas"]["HwFontMeta"] | null;
+        };
+        /** AiConsentRequest */
+        AiConsentRequest: {
+            /** Accepted */
+            accepted: boolean;
+            /** Request Url */
+            request_url: string;
+        };
+        /** AiGenerateRequest */
+        AiGenerateRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "draft" | "rewrite" | "polish" | "expand" | "shorten" | "continue" | "proofread" | "custom";
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /**
+             * Instruction
+             * @default
+             */
+            instruction?: string;
+            /** Request Url */
+            request_url: string;
+            /** Model */
+            model: string;
+        };
+        /** AiPreset */
+        AiPreset: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "openai" | "anthropic";
+            /** Base Url */
+            base_url: string;
+        };
+        /**
+         * AiSettingsRequest
+         * @description Which language model writes, and where it is reached.
+         */
+        AiSettingsRequest: {
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "openai" | "anthropic";
+            /** Base Url */
+            base_url: string;
+            /** Model */
+            model: string;
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /** Api Key */
+            api_key?: string | null;
+        };
+        /**
+         * AiSettingsResponse
+         * @description The key itself, or a part of it, is never returned.
+         */
+        AiSettingsResponse: {
+            /** Protocol */
+            protocol: ("openai" | "anthropic") | null;
+            /** Base Url */
+            base_url: string;
+            /** Model */
+            model: string;
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /** Request Url */
+            request_url: string | null;
+            /** Is Local */
+            is_local: boolean;
+            /** Has Key */
+            has_key: boolean;
+            /** Key Required */
+            key_required: boolean;
+            /** Key Is Private */
+            key_is_private: boolean | null;
+            /** Confirmed */
+            confirmed: boolean;
+            /** Ready */
+            ready: boolean;
+            /** Presets */
+            presets: components["schemas"]["AiPreset"][];
+        };
+        /**
+         * AiStreamEvent
+         * @description One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one.
+         */
+        AiStreamEvent: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "thinking" | "delta" | "done" | "error";
+            /** Text */
+            text?: string | null;
+            /** Reason */
+            reason?: ("complete" | "truncated" | "filtered") | null;
+            /** Code */
+            code?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Detail */
+            detail?: string | null;
         };
         /** ApiErrorBody */
         ApiErrorBody: {
@@ -8120,6 +8311,163 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateRestartResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_ai_settings_api_v1_ai_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_ai_settings_api_v1_ai_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_ai_key_api_v1_ai_key_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_ai_consent_api_v1_ai_consent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    generate_text_api_v1_ai_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description JSON lines (application/x-ndjson), one object per line */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStreamEvent"];
                 };
             };
             /** @description Request rejected */
