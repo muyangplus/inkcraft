@@ -71,6 +71,11 @@ export const UpdateModal = lazyPanel(
   (s) => s.activeModal === 'update',
   closeModal,
 );
+export const ShortcutsModal = lazyPanel(
+  () => import('./layout/ShortcutsModal').then((m) => m.ShortcutsModal),
+  (s) => s.activeModal === 'shortcuts',
+  closeModal,
+);
 export const DocumentImportModal = lazyPanel(
   () => import('./studio/DocumentImportModal').then((m) => m.DocumentImportModal),
   (s) => s.activeModal === 'document-import',

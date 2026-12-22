@@ -7,9 +7,9 @@ import { useViewportStore, type WorkspaceView } from '../../stores/useViewportSt
 import { MACHINE_STATE_LABEL, machineLedClass } from '../../utils/machineLabels';
 
 const VIEWS: Array<{ id: WorkspaceView; label: string; title: string }> = [
-  { id: 'canvas', label: '画布', title: '只看手写画布' },
-  { id: 'split', label: '分屏', title: '左边编辑文稿，右边实时预览手写效果' },
-  { id: 'editor', label: '文稿', title: '全屏编辑文稿' },
+  { id: 'canvas', label: '画布', title: '只看手写画布 (Alt+1)' },
+  { id: 'split', label: '分屏', title: '左边编辑文稿，右边实时预览手写效果 (Alt+2)' },
+  { id: 'editor', label: '文稿', title: '全屏编辑文稿 (Alt+3)' },
 ];
 
 export const TopCommandBar: React.FC = () => {

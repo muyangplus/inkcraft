@@ -1,10 +1,16 @@
 import { useEffect } from 'react';
 import { useDocumentLayoutStore } from '../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../stores/useMachineStore';
-import { useViewportStore } from '../stores/useViewportStore';
+import { useViewportStore, type WorkspaceView } from '../stores/useViewportStore';
 
 const FOCUSABLE =
   'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+const VIEW_BY_CODE: Record<string, WorkspaceView> = {
+  Digit1: 'canvas',
+  Digit2: 'split',
+  Digit3: 'editor',
+};
 
 function isMachineMoving(): boolean {
   const ms = useMachineStore.getState().machineState;
@@ -81,6 +87,26 @@ export function useGlobalShortcuts(): void {
           e.preventDefault();
           (e.shiftKey ? last : first).focus();
         }
+        return;
+      }
+
+      // Top-row digits only: Alt with the numeric keypad types characters on Windows
+      const view = VIEW_BY_CODE[e.code];
+      if (view && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        const vp = useViewportStore.getState();
+        if (vp.activeModal || vp.formulaEditorTarget) return;
+        e.preventDefault();
+        if (!e.repeat) vp.setWorkspaceView(view);
+        return;
+      }
+
+      // A Chinese keyboard layout may report the full-width question mark
+      if ((e.key === '?' || e.key === '？') && !e.repeat && !isTextEntry(e.target)) {
+        const vp = useViewportStore.getState();
+        if (vp.formulaEditorTarget) return;
+        if (vp.activeModal !== null && vp.activeModal !== 'shortcuts') return;
+        e.preventDefault();
+        vp.openModal(vp.activeModal === 'shortcuts' ? null : 'shortcuts');
         return;
       }
 

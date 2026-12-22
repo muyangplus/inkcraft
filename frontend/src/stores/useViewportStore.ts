@@ -2,6 +2,8 @@ import { create } from 'zustand';
 
 export type LeftStudioTab = 'document' | 'paper' | 'writer' | 'refine';
 export type ThemeMode = 'dark' | 'light';
+/** What the user picked; `system` follows the operating system's light/dark setting. */
+export type ThemePreference = ThemeMode | 'system';
 export type AppMode = 'production' | 'demo';
 export type StageTool = 'pan' | 'draw_region';
 export type WorkspaceView = 'canvas' | 'split' | 'editor';
@@ -33,6 +35,7 @@ export type ActiveModal =
   | null
   | 'about'
   | 'update'
+  | 'shortcuts'
   | 'glyph-inspector'
   | 'machine-profile'
   | 'paper-change'
@@ -48,15 +51,24 @@ export interface ToastItem {
 
 const THEME_STORAGE_KEY = 'handwrite_theme_v2';
 
-function loadInitialTheme(): ThemeMode {
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+function loadThemePreference(): ThemePreference {
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === 'dark' || saved === 'light') return saved;
   } catch {
     // ignore storage errors
   }
-  return 'light';
+  return 'system';
 }
+
+function resolveTheme(preference: ThemePreference): ThemeMode {
+  if (preference !== 'system') return preference;
+  return systemDark.matches ? 'dark' : 'light';
+}
+
+const initialThemePreference = loadThemePreference();
 
 const PANEL_STORAGE_KEY = 'inkcraft_panels_v1';
 /** Below this width the side panels float over the stage, so only one is open at a time. */
@@ -101,7 +113,9 @@ function savePanels(panels: PanelState): void {
 }
 
 export interface ViewportState {
+  /** The theme on screen, with `system` already resolved. */
   theme: ThemeMode;
+  themePreference: ThemePreference;
   appMode: AppMode;
   leftTab: LeftStudioTab;
   inspectorOpen: boolean;
@@ -161,7 +175,7 @@ export interface ViewportState {
   // Toasts
   toasts: ToastItem[];
 
-  setTheme: (theme: ThemeMode) => void;
+  setThemePreference: (preference: ThemePreference) => void;
   toggleTheme: () => void;
   setAppMode: (mode: AppMode) => void;
   /** Shows a workflow step, opening the inspector if it is collapsed. */
@@ -225,7 +239,8 @@ let nextFocusNonce = 1;
 let nextEditorScrollNonce = 1;
 
 export const useViewportStore = create<ViewportState>((set, get) => ({
-  theme: loadInitialTheme(),
+  theme: resolveTheme(initialThemePreference),
+  themePreference: initialThemePreference,
   appMode: 'production',
   leftTab: 'document',
   ...loadInitialPanels(),
@@ -272,19 +287,20 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   jogKeyboardActive: false,
   toasts: [],
 
-  setTheme: (theme) => {
+  setThemePreference: (themePreference) => {
+    const theme = resolveTheme(themePreference);
     document.documentElement.setAttribute('data-theme', theme);
     try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+      window.localStorage.setItem(THEME_STORAGE_KEY, themePreference);
     } catch {
       // ignore
     }
-    set({ theme });
+    set({ theme, themePreference });
   },
 
   toggleTheme: () => {
     const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark';
-    get().setTheme(next);
+    get().setThemePreference(next);
   },
 
   setAppMode: (appMode) => set({ appMode }),
@@ -398,13 +414,17 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   pushToast: (message, tone = 'info') => {
     const id = nextToastId++;
-    // A repeated message replaces the one on screen instead of stacking up
+    // A repeated message replaces the one on screen instead of stacking up.
+    // ToastStack removes it when its time is over.
     set((s) => ({
       toasts: [...s.toasts.filter((t) => t.message !== message).slice(-3), { id, message, tone }],
     }));
-    const ttl = tone === 'error' ? 8000 : tone === 'warn' ? 5000 : 3400;
-    window.setTimeout(() => get().dismissToast(id), ttl);
   },
 
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
+
+systemDark.addEventListener('change', () => {
+  const { themePreference, setThemePreference } = useViewportStore.getState();
+  if (themePreference === 'system') setThemePreference('system');
+});

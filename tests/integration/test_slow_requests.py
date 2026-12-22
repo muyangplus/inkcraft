@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from inkcraft.api.app import create_app
+from inkcraft.api.routes import health
 from inkcraft.config import Settings
 from inkcraft.docparse import formula_ocr, preview
 
@@ -52,6 +53,22 @@ def test_estop_is_served_while_a_preview_is_rendered(
     assert not results
     gate.release.set()
     upload.join(20)
+    assert results[0].status_code == 200
+
+
+def test_estop_is_served_while_the_gpu_is_queried(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = _Gate({"available": False, "name": None, "vram_free_mb": None})
+    monkeypatch.setattr(health, "_probe_gpu", gate)
+    results = []
+    query = threading.Thread(target=lambda: results.append(client.get("/api/v1/health")))
+    query.start()
+    assert gate.running.wait(20)
+    assert client.post("/api/v1/machine/estop").status_code == 200
+    assert not results
+    gate.release.set()
+    query.join(20)
     assert results[0].status_code == 200
 
 

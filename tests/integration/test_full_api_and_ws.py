@@ -57,6 +57,7 @@ def test_full_end_to_end_workbench_and_dual_font_builder(
         h = client.get("/api/v1/health")
         assert h.status_code == 200
         assert h.json()["contract_version"] == 1
+        assert h.json()["os"] and h.json()["python"]
 
         spa = client.get("/")
         assert spa.status_code == 200
