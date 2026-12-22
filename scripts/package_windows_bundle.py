@@ -27,6 +27,10 @@ EXCLUDE_ANYWHERE_DIRS = {
     ".mypy_cache",
     ".ruff_cache",
 }
+# Local settings and credentials
+EXCLUDE_FILES = {"config/mineru.env"}
+# Any other font is modelled on somebody's personal handwriting (see .gitignore)
+BUNDLED_FONTS = {"lin_kaishu.hwfont", "chen_xingshu.hwfont", "su_engineering.hwfont"}
 EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".db", ".db-wal", ".db-shm", ".log"}
 
 
@@ -38,6 +42,12 @@ def should_include(path: Path) -> bool:
         if part in EXCLUDE_ANYWHERE_DIRS:
             return False
     if path.suffix.lower() in EXCLUDE_SUFFIXES:
+        return False
+    if rel.as_posix() in EXCLUDE_FILES:
+        return False
+    if path.name.startswith(".env") and path.name != ".env.example":
+        return False
+    if path.suffix.lower() == ".hwfont" and path.name not in BUNDLED_FONTS:
         return False
     return True
 

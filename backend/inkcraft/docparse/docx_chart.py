@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from typing import TypeVar
+
 from lxml import etree
 
 from inkcraft.docparse.docir import ChartData, ChartSeries
 from inkcraft.docparse.docx_omml import NS
+
+_T = TypeVar("_T")
+# Guards against a forged point index asking for a huge list.
+_MAX_CHART_POINTS = 10_000
 
 _SAFE_XML_PARSER = etree.XMLParser(
     resolve_entities=False,
@@ -35,32 +41,40 @@ def _extract_str_cache(parent: etree._Element | None) -> list[str]:
         pts = parent.findall(".//c:strLit/c:pt", NS)
     if not pts:
         pts = parent.findall(".//c:numLit/c:pt", NS)
-    indexed: list[tuple[int, str]] = []
+    indexed: dict[int, str] = {}
     for i, pt in enumerate(pts):
         idx = int(pt.get("idx", str(i)))
         v = pt.find("c:v", NS)
-        indexed.append((idx, (v.text or "").strip() if v is not None else ""))
-    indexed.sort(key=lambda t: t[0])
-    return [val for _, val in indexed]
+        indexed[idx] = (v.text or "").strip() if v is not None else ""
+    return _fill_gaps(indexed, "")
 
 
-def _extract_num_cache(parent: etree._Element | None) -> list[float]:
+def _indexed_num_cache(parent: etree._Element | None) -> dict[int, float]:
     if parent is None:
-        return []
+        return {}
     pts = parent.findall(".//c:numCache/c:pt", NS)
     if not pts:
         pts = parent.findall(".//c:numLit/c:pt", NS)
-    indexed: list[tuple[int, float]] = []
+    indexed: dict[int, float] = {}
     for i, pt in enumerate(pts):
         idx = int(pt.get("idx", str(i)))
         v = pt.find("c:v", NS)
         if v is not None and v.text is not None:
             try:
-                indexed.append((idx, float(v.text.strip())))
+                indexed[idx] = float(v.text.strip())
             except ValueError:
-                indexed.append((idx, 0.0))
-    indexed.sort(key=lambda t: t[0])
-    return [val for _, val in indexed]
+                indexed[idx] = 0.0
+    return indexed
+
+
+def _fill_gaps(indexed: dict[int, _T], blank: _T) -> list[_T]:
+    """Word omits empty cells from its cache; put a blank back so later points stay aligned."""
+    if not indexed:
+        return []
+    size = max(indexed) + 1
+    if min(indexed) < 0 or size > _MAX_CHART_POINTS:
+        return [indexed[i] for i in sorted(indexed)]
+    return [indexed.get(i, blank) for i in range(size)]
 
 
 def parse_drawingml_chart_xml(xml_bytes: bytes) -> ChartData | None:
@@ -111,8 +125,12 @@ def parse_drawingml_chart_xml(xml_bytes: bytes) -> ChartData | None:
             ser_name = f"S{idx + 1}"
 
         if chart_type == "scatter":
-            x_vals = _extract_num_cache(ser.find("c:xVal", NS))
-            y_vals = _extract_num_cache(ser.find("c:yVal", NS))
+            xs = _indexed_num_cache(ser.find("c:xVal", NS))
+            ys = _indexed_num_cache(ser.find("c:yVal", NS))
+            # A point missing either coordinate cannot be plotted.
+            shared = sorted(xs.keys() & ys.keys()) if xs else sorted(ys)
+            x_vals = [xs[i] for i in shared] if xs else []
+            y_vals = [ys[i] for i in shared]
             if y_vals:
                 series_list.append(
                     ChartSeries(name=ser_name, values=y_vals, x_values=x_vals or None)
@@ -120,7 +138,7 @@ def parse_drawingml_chart_xml(xml_bytes: bytes) -> ChartData | None:
         else:
             if not categories:
                 categories = _extract_str_cache(ser.find("c:cat", NS))
-            vals = _extract_num_cache(ser.find("c:val", NS))
+            vals = _fill_gaps(_indexed_num_cache(ser.find("c:val", NS)), 0.0)
             if vals:
                 series_list.append(ChartSeries(name=ser_name, values=vals))
 

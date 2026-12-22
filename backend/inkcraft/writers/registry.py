@@ -13,6 +13,10 @@ from hwfont_sdk import HwFontMeta, HwFontReader
 logger = logging.getLogger(__name__)
 
 
+def _recency(path: Path) -> tuple[int, str]:
+    return path.stat().st_mtime_ns, path.name
+
+
 class WriterRegistry:
     """Manages loaded .hwfont writers, active writer hot-swap, import, and deletion."""
 
@@ -48,8 +52,13 @@ class WriterRegistry:
                 try:
                     reader = HwFontReader(path)
                     wid = reader.meta.writer_id
-                    if wid in self._readers:
-                        self._readers[wid].close()
+                    current = self._readers.get(wid)
+                    if current is not None:
+                        # Two files for one writer: always settle on the same (newest) one
+                        if _recency(path) <= _recency(current.path):
+                            reader.close()
+                            continue
+                        current.close()
                     self._readers[wid] = reader
                 except Exception as exc:
                     logger.warning("Skipping invalid .hwfont file %s: %s", path.name, exc)
@@ -135,6 +144,7 @@ class WriterRegistry:
 
         dest = self.fonts_dir / safe_name
         with self._lock:
+            replaced = self._files_of(wid)
             # Close existing reader if overwriting same writer_id or filename
             if wid in self._readers:
                 old = self._readers.pop(wid)
@@ -147,6 +157,10 @@ class WriterRegistry:
             shutil.copy2(temp_path, dest)
             reader = HwFontReader(dest)
             self._readers[reader.meta.writer_id] = reader
+            # The new version is in place: drop older files of the same writer
+            for old_path in replaced:
+                if old_path != reader.path:
+                    old_path.unlink(missing_ok=True)
             if self._active_writer_id is None:
                 self._active_writer_id = reader.meta.writer_id
             return reader.meta
@@ -160,11 +174,23 @@ class WriterRegistry:
             ):
                 raise PermissionError("Cannot delete active or in-use writer")
             reader = self._readers.pop(writer_id)
-            path = reader.path
+            paths = {reader.path, *self._files_of(writer_id)}
             reader.close()
-            if path.exists():
-                path.unlink()
+            for path in paths:
+                path.unlink(missing_ok=True)
             return True
+
+    def _files_of(self, writer_id: str) -> list[Path]:
+        """Every file in fonts_dir belonging to ``writer_id``, loaded or not."""
+        found: list[Path] = []
+        for path in self.fonts_dir.glob("*.hwfont"):
+            try:
+                with HwFontReader(path) as probe:
+                    if probe.meta.writer_id == writer_id:
+                        found.append(probe.path)
+            except Exception as exc:
+                logger.debug("Ignoring unreadable .hwfont file %s: %s", path.name, exc)
+        return found
 
     def close(self) -> None:
         self.stop_watching()

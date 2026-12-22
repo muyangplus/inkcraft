@@ -28,28 +28,13 @@ class Settings:
 
     host: str = "127.0.0.1"
     port: int = 8765
-
-    # MinerU pipeline settings (strictly avoiding vLLM/sglang on 12GB VRAM)
-    mineru_backend: str = field(
-        default_factory=lambda: os.environ.get("MINERU_BACKEND", "pipeline")
-    )
-    mineru_device_mode: str = field(
-        default_factory=lambda: os.environ.get("MINERU_DEVICE_MODE", "cuda")
-    )
-    mineru_virtual_vram_size: int = field(
-        default_factory=lambda: int(os.environ.get("MINERU_VIRTUAL_VRAM_SIZE", "8"))
-    )
-    mineru_model_source: str = field(
-        default_factory=lambda: os.environ.get("MINERU_MODEL_SOURCE", "local")
-    )
-    mineru_chunk_pages: int = field(
-        default_factory=lambda: int(os.environ.get("MINERU_CHUNK_PAGES", "10"))
-    )
-    mineru_max_dpi: int = field(
-        default_factory=lambda: int(os.environ.get("MINERU_MAX_DPI", "200"))
-    )
-    mineru_python: str = field(
-        default_factory=lambda: os.environ.get("INKCRAFT_MINERU_PYTHON", "")
+    # Extra browser origins allowed to call the API, e.g. "http://192.168.1.5:5173"
+    allowed_origins: tuple[str, ...] = field(
+        default_factory=lambda: tuple(
+            o.strip().rstrip("/")
+            for o in os.environ.get("INKCRAFT_ALLOWED_ORIGINS", "").split(",")
+            if o.strip()
+        )
     )
 
     mock_speed_multiplier: float = field(

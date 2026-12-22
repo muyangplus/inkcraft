@@ -3252,6 +3252,7 @@
               {
                 "items": {
                   "type": "string",
+                  "format": "binary",
                   "contentMediaType": "application/octet-stream"
                 },
                 "type": "array"
@@ -3266,6 +3267,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream"
               },
               {
@@ -3315,6 +3317,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -3332,6 +3335,7 @@
               {
                 "items": {
                   "type": "string",
+                  "format": "binary",
                   "contentMediaType": "application/octet-stream"
                 },
                 "type": "array"
@@ -3346,6 +3350,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream"
               },
               {
@@ -3422,6 +3427,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -3471,6 +3477,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -3496,6 +3503,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -3510,6 +3518,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -4339,6 +4348,15 @@
             "type": "boolean",
             "title": "Pen Up",
             "default": true
+          },
+          "space": {
+            "type": "string",
+            "enum": [
+              "machine",
+              "page"
+            ],
+            "title": "Space",
+            "default": "machine"
           }
         },
         "type": "object",
@@ -4368,11 +4386,12 @@
           "travel": {
             "type": "string",
             "enum": [
+              "min_time",
               "greedy_2opt",
               "none"
             ],
             "title": "Travel",
-            "default": "greedy_2opt"
+            "default": "min_time"
           },
           "simplify_tol_mm": {
             "type": "number",
@@ -4621,6 +4640,43 @@
               }
             ],
             "title": "Line Spacing Mm"
+          },
+          "lines_per_page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines Per Page"
+          },
+          "chars_per_line": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chars Per Line"
+          },
+          "auto_font_size": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Font Size"
           },
           "paragraph_spacing_mm": {
             "anyOf": [
@@ -5313,6 +5369,44 @@
             ],
             "title": "Line Spacing Mm"
           },
+          "lines_per_page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines Per Page"
+          },
+          "chars_per_line": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chars Per Line"
+          },
+          "auto_font_size": {
+            "type": "boolean",
+            "title": "Auto Font Size",
+            "default": false
+          },
+          "auto_font_ratio": {
+            "type": "number",
+            "maximum": 0.98,
+            "minimum": 0.35,
+            "title": "Auto Font Ratio",
+            "default": 0.68
+          },
           "char_spacing": {
             "type": "number",
             "maximum": 1.5,
@@ -5565,6 +5659,43 @@
               }
             ],
             "title": "Line Spacing Mm"
+          },
+          "lines_per_page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines Per Page"
+          },
+          "chars_per_line": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chars Per Line"
+          },
+          "auto_font_size": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Font Size"
           },
           "paragraph_spacing_mm": {
             "anyOf": [

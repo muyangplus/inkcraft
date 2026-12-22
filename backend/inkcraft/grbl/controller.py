@@ -71,6 +71,7 @@ class MachineController(
         self._spindle: float = 0.0
         self._pen_state: Literal["up", "down"] = "up"
         self._buf_planner: int = 15
+        self._planner_capacity: int = 15
         self._buf_rx: int = 128
         self._alarm_code: int | None = None
 

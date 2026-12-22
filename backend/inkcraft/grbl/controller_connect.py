@@ -84,6 +84,7 @@ class _ControllerConnectMixin:
                 self._grbl_version = ver
             if planner is not None:
                 self._buf_planner = planner
+                self._planner_capacity = planner
             if rx_buf is not None:
                 self._buf_rx = rx_buf
                 if (

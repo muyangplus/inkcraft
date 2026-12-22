@@ -38,6 +38,7 @@ class VariantSelector:
         self.fallback_policy = fallback_policy
         self._recent: dict[str, deque[int]] = {}
         self._rr_counter: dict[str, int] = {}
+        self._lru_order: dict[str, list[int]] = {}
         self.fallback_counts: dict[str, int] = {}
 
     def select(self, ch: str, rng: np.random.Generator) -> ResolvedGlyph | None:
@@ -124,22 +125,18 @@ class VariantSelector:
             self._rr_counter[ch] = idx + 1
             return variants[idx]
 
-        hist = self._recent.setdefault(ch, deque(maxlen=self.no_repeat_window))
         if self.strategy == "lru":
-            # Prefer least recently used variant
-            for v in variants:
-                if v.variant_id not in hist:
-                    hist.append(v.variant_id)
-                    return v
-            # All variants in history; pick the oldest one
-            oldest_vid = hist[0]
-            for v in variants:
-                if v.variant_id == oldest_vid:
-                    hist.append(v.variant_id)
-                    return v
-            chosen = variants[0]
-            hist.append(chosen.variant_id)
+            # Needs the full usage order: a history cut to no_repeat_window would hide
+            # every variant beyond the window.
+            order = self._lru_order.setdefault(ch, [])
+            chosen = next((v for v in variants if v.variant_id not in order), None)
+            if chosen is None:
+                chosen = min(variants, key=lambda v: order.index(v.variant_id))
+                order.remove(chosen.variant_id)
+            order.append(chosen.variant_id)
             return chosen
+
+        hist = self._recent.setdefault(ch, deque(maxlen=self.no_repeat_window))
 
         # Default: random_no_repeat with weighted sampling
         candidates = [v for v in variants if v.variant_id not in hist]
