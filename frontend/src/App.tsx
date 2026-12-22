@@ -192,9 +192,15 @@ export const App: React.FC = () => {
       {toasts.length > 0 && (
         <div className="toast-stack" role="status" aria-live="polite">
           {toasts.map((t) => (
-            <div key={t.id} className={`toast-item ${t.tone}`}>
+            <button
+              key={t.id}
+              type="button"
+              className={`toast-item ${t.tone}`}
+              title="点击关闭"
+              onClick={() => useViewportStore.getState().dismissToast(t.id)}
+            >
               {t.message}
-            </div>
+            </button>
           ))}
         </div>
       )}

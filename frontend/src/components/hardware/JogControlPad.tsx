@@ -17,6 +17,7 @@ import {
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { MACHINE_STATE_LABEL } from '../../utils/machineLabels';
 
 const STEPS: Array<0.1 | 1 | 10 | 50> = [0.1, 1, 10, 50];
 
@@ -117,6 +118,7 @@ export const JogControlPad: React.FC = () => {
         <button
           type="button"
           className={`btn btn-xs ${jogKeyboardActive ? 'btn-primary' : ''}`}
+          aria-pressed={jogKeyboardActive}
           onClick={() => setJogKeyboardActive(!jogKeyboardActive)}
           title="开启/关闭键盘方向键与 WASD 直接点动控制"
         >
@@ -134,7 +136,7 @@ export const JogControlPad: React.FC = () => {
                 type="button"
                 className="jog-btn center mono"
                 disabled={!canZero}
-                title={canZero ? '将当前位置设为工作原点 G92 X0 Y0' : '仅 IDLE 态允许设为 0 点'}
+                title={canZero ? '将当前位置设为工作原点 G92 X0 Y0' : '写字机就绪后才能设为 0 点'}
                 onClick={() => void zeroXY()}
               >
                 设0
@@ -148,7 +150,7 @@ export const JogControlPad: React.FC = () => {
                 title={
                   canJog
                     ? `按纸面方向点动 ${jogStepMm}mm（→ 向右，↓ 向纸张下方）`
-                    : `当前状态 (${machineState}) 禁止点动`
+                    : `写字机就绪后才能点动（当前：${MACHINE_STATE_LABEL[machineState]}）`
                 }
                 onClick={() => void jog(d.dx * jogStepMm, d.dy * jogStepMm)}
               >

@@ -115,7 +115,7 @@ export const MachineProfileModal: React.FC = () => {
   };
 
   return (
-    <div className="modal-backdrop" onClick={() => openModal(null)}>
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="机台档案配置" onClick={() => openModal(null)}>
       <div className="modal-box" style={{ width: 570 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div className="modal-title">

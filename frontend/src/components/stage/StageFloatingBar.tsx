@@ -1,9 +1,8 @@
 import React from 'react';
 import {
   AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
   Download,
+  Frame,
   Hand,
   Image as ImageIcon,
   Layers,
@@ -52,9 +51,7 @@ export const StageFloatingBar: React.FC = () => {
   const layout = useDocumentLayoutStore((s) => s.layout);
   const config = useDocumentLayoutStore((s) => s.config);
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
-  const setCurrentPageIndex = useDocumentLayoutStore((s) => s.setCurrentPageIndex);
 
-  const pageCount = layout?.page_count ?? 1;
   const currentPageSummary = layout?.pages[currentPageIndex];
   const resolvedRule = resolvePageRuleForIndex(config.page_rules, currentPageIndex);
   const activeRuleLabel = currentPageSummary?.applied_rule_label || resolvedRule?.label || '';
@@ -78,7 +75,7 @@ export const StageFloatingBar: React.FC = () => {
 
   return (
     <div className="stage-toolbar">
-      <button className="btn btn-xs" style={{ borderRadius: 999 }} onClick={() => zoomBy(0.85)} title="缩小 (-)">
+      <button className="btn btn-xs" style={{ borderRadius: 999 }} onClick={() => zoomBy(0.85)} title="缩小 (-)" aria-label="缩小">
         <Minus size={12} />
       </button>
       <button
@@ -89,7 +86,7 @@ export const StageFloatingBar: React.FC = () => {
       >
         {Math.round(zoom * 100)}%
       </button>
-      <button className="btn btn-xs" style={{ borderRadius: 999 }} onClick={() => zoomBy(1.18)} title="放大 (+)">
+      <button className="btn btn-xs" style={{ borderRadius: 999 }} onClick={() => zoomBy(1.18)} title="放大 (+)" aria-label="放大">
         <Plus size={12} />
       </button>
       <button className="btn btn-xs" style={{ borderRadius: 999 }} onClick={requestFit} title="适应窗口 (0)">
@@ -100,97 +97,92 @@ export const StageFloatingBar: React.FC = () => {
 
       <button
         className={`tool-toggle ${stageTool === 'pan' ? 'on' : ''}`}
+        aria-pressed={stageTool === 'pan'}
         onClick={() => setStageTool('pan')}
         title="工作区左键拖拽平移 & 区域选中微调 (V)"
       >
-        <Hand size={12} /> 拖拽
+        <Hand size={12} />
+        <span className="tool-label">拖拽</span>
       </button>
       <button
         className={`tool-toggle ${stageTool === 'draw_region' ? 'on' : ''}`}
+        aria-pressed={stageTool === 'draw_region'}
         onClick={() => {
           setShowRegions(true);
           setStageTool(stageTool === 'draw_region' ? 'pan' : 'draw_region');
         }}
         title="在画布左键拖框创建书写区域 / 自定义字段 (R)"
       >
-        <Scan size={12} /> 拉图区域
+        <Scan size={12} />
+        <span className="tool-label">拉图区域</span>
       </button>
       <button
         className={`tool-toggle ${showRegions ? 'on' : ''}`}
+        aria-pressed={showRegions}
         onClick={toggleRegions}
         title="显隐书写区域框"
       >
-        <SquareDashed size={12} /> 区域框
+        <SquareDashed size={12} />
+        <span className="tool-label">区域框</span>
       </button>
       <button
         className={`tool-toggle ${showMissingGlyphs ? 'on-danger' : ''}`}
+        aria-pressed={showMissingGlyphs}
         onClick={toggleMissingGlyphs}
         title="显隐缺字红色虚线框标注"
       >
-        <AlertTriangle size={12} /> 缺字框
+        <AlertTriangle size={12} />
+        <span className="tool-label">缺字框</span>
       </button>
 
       <div className="divider-v" style={{ height: 16 }} />
 
       <button
         className={`tool-toggle ${showTravel ? 'on-amber' : ''}`}
+        aria-pressed={showTravel}
         onClick={toggleTravel}
         title="显隐 G0 抬笔空移轨迹 (T)"
       >
-        <Route size={12} /> 空移
+        <Route size={12} />
+        <span className="tool-label">空移</span>
       </button>
       <button
         className={`tool-toggle ${showBbox ? 'on-cyan' : ''}`}
+        aria-pressed={showBbox}
         onClick={toggleBbox}
         title="显隐 Frame Check 外框边界 (B)"
       >
-        <SquareDashed size={12} /> 外框
+        <Frame size={12} />
+        <span className="tool-label">外框</span>
       </button>
       <button
         className={`tool-toggle ${showUnderlay ? 'on' : ''}`}
+        aria-pressed={showUnderlay}
         onClick={toggleUnderlay}
         title="显隐背景底稿 / PDF 套打底图 (U)"
       >
-        <ImageIcon size={12} /> 底稿
+        <ImageIcon size={12} />
+        <span className="tool-label">底稿</span>
       </button>
 
       <div className="divider-v" style={{ height: 16 }} />
 
-      <div className="row-gap" style={{ gap: 5 }} title="预览墨水颜色">
+      <div className="row-gap ink-swatches" style={{ gap: 5 }} title="预览墨水颜色">
         {INK_SWATCHES.map((sw) => (
-          <span
+          <button
             key={sw.color}
+            type="button"
             className={`ink-dot ${inkColor === sw.color ? 'active' : ''}`}
             style={{ background: sw.color }}
             title={sw.label}
+            aria-label={`预览墨水：${sw.label}`}
+            aria-pressed={inkColor === sw.color}
             onClick={() => setInkColor(sw.color)}
           />
         ))}
       </div>
 
       <div className="divider-v" style={{ height: 16 }} />
-
-      <button
-        className="btn btn-xs"
-        style={{ borderRadius: 999 }}
-        disabled={currentPageIndex <= 0}
-        onClick={() => void setCurrentPageIndex(currentPageIndex - 1)}
-        title="上一页 ([)"
-      >
-        <ChevronLeft size={12} />
-      </button>
-      <span className="mono" style={{ fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap', padding: '0 2px' }}>
-        {currentPageIndex + 1} / {Math.max(1, pageCount)}
-      </span>
-      <button
-        className="btn btn-xs"
-        style={{ borderRadius: 999 }}
-        disabled={currentPageIndex >= pageCount - 1}
-        onClick={() => void setCurrentPageIndex(currentPageIndex + 1)}
-        title="下一页 (])"
-      >
-        <ChevronRight size={12} />
-      </button>
 
       {activeRuleLabel && (
         <button

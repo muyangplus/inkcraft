@@ -8,9 +8,11 @@ import {
   Scan,
   XCircle,
 } from 'lucide-react';
+import { ConfirmButton } from '../common/ConfirmButton';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { MACHINE_STATE_LABEL } from '../../utils/machineLabels';
 
 export const JobActionPanel: React.FC = () => {
   const layout = useDocumentLayoutStore((s) => s.layout);
@@ -72,6 +74,22 @@ export const JobActionPanel: React.FC = () => {
       machineState === 'PAPER_CHANGE') &&
     Boolean(activeJobId);
 
+  // Tell the operator what is missing instead of only greying the button out
+  const hasJob = Boolean(activeJobId);
+  const blockReason = hasJob
+    ? null
+    : machineState === 'DISCONNECTED'
+      ? '写字机未连接，请先在上方点击「连接」'
+      : machineState === 'ERROR'
+        ? '通信出错，请检查串口后重新连接'
+        : machineState === 'ALARM' || machineState === 'ESTOPPED'
+          ? '机台已锁定，请排查后解锁并重新对零'
+          : !layout || strokeCount === 0
+            ? '当前页没有可书写的笔画，请先导入文稿或输入文本'
+            : isOutOfBounds
+              ? `内容超出写字机幅面 ${profile.workspace_mm.x}×${profile.workspace_mm.y} mm，请缩小纸张或调整偏移`
+              : null;
+
   const handleFrame = () => {
     if (!layout) return;
     if (strokeCount === 0) {
@@ -103,7 +121,7 @@ export const JobActionPanel: React.FC = () => {
   };
 
   return (
-    <div className="section-card">
+    <div className="section-card job-card">
       <div className="section-head">
         <span>外框与书写作业</span>
         {isOutOfBounds && (
@@ -134,6 +152,12 @@ export const JobActionPanel: React.FC = () => {
         </div>
       )}
 
+      {blockReason && (
+        <div className="job-hint" role="status">
+          {blockReason}
+        </div>
+      )}
+
       <button
         type="button"
         className={`btn ${isOutOfBounds ? 'btn-danger-outline' : 'btn-cyan'}`}
@@ -144,7 +168,7 @@ export const JobActionPanel: React.FC = () => {
             ? '外框超出写字机物理工作区，已拦截'
             : machineState === 'IDLE' || machineState === 'PAPER_CHANGE'
               ? '强制抬笔沿当前页边界外框试跑一圈'
-              : `当前状态 (${machineState}) 禁止试跑外框`
+              : `当前状态（${MACHINE_STATE_LABEL[machineState]}）不能试跑外框`
         }
         onClick={handleFrame}
       >
@@ -161,7 +185,7 @@ export const JobActionPanel: React.FC = () => {
         disabled={!canStart || busyAction === 'startJob'}
         title={
           machineState !== 'IDLE'
-            ? `请先确保机台已连接并处于 IDLE 就绪态 (当前: ${machineState})`
+            ? `写字机就绪后才能开始书写（当前：${MACHINE_STATE_LABEL[machineState]}）`
             : isOutOfBounds
               ? '路径超出工作区'
               : '开始流式书写'
@@ -206,7 +230,7 @@ export const JobActionPanel: React.FC = () => {
           title={
             canPenChange
               ? '记录断点并抬笔移至前端换笔安全泊位'
-              : '请先点击“暂停”进入 PAUSED 态后再换笔'
+              : '请先点击「暂停」，停稳后再换笔'
           }
           onClick={() => void enterPenChange()}
         >
@@ -215,15 +239,15 @@ export const JobActionPanel: React.FC = () => {
       </div>
 
       <div className="grid-2">
-        <button
-          type="button"
+        <ConfirmButton
           className="btn btn-danger-outline"
           disabled={!canAbort}
-          title="中止当前作业并抬笔归位"
-          onClick={() => void abortJob()}
+          title="中止当前作业并抬笔归位，需点击两次；紧急情况请用急停"
+          confirmLabel="再点一次中止"
+          onConfirm={() => void abortJob()}
         >
           <XCircle size={12} /> 中止作业
-        </button>
+        </ConfirmButton>
 
         {machineState === 'PAPER_CHANGE' ? (
           <button

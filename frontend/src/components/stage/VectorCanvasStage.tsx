@@ -22,6 +22,7 @@ const PARSE_STAGES = [
 
 export const VectorCanvasStage: React.FC = () => {
   const mainCanvasRef = useRef<HTMLCanvasElement>(null);
+  const topStackRef = useRef<HTMLDivElement>(null);
   const topRulerRef = useRef<HTMLCanvasElement>(null);
   const leftRulerRef = useRef<HTMLCanvasElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -171,7 +172,7 @@ export const VectorCanvasStage: React.FC = () => {
     engineRef.current = engine;
     const fitRaf = requestAnimationFrame(() => {
       if (!useViewportStore.getState().cameraFocusRequest) {
-        engine.fitToViewport();
+        engine.fitToViewport(topStackRef.current?.offsetHeight);
       }
     });
     return () => {
@@ -337,8 +338,9 @@ export const VectorCanvasStage: React.FC = () => {
 
   // Fit-to-viewport requests
   useEffect(() => {
-    engineRef.current?.fitToViewport();
-  }, [fitNonce, config.page.width_mm, config.page.height_mm]);
+    if (useViewportStore.getState().cameraFocusRequest) return;
+    engineRef.current?.fitToViewport(topStackRef.current?.offsetHeight);
+  }, [fitNonce, workspaceView, config.page.width_mm, config.page.height_mm]);
 
   // Focus world box tween on Editor <-> Canvas or Missing Glyph jump (waits until new page paths are loaded)
   useEffect(() => {
@@ -373,7 +375,7 @@ export const VectorCanvasStage: React.FC = () => {
     }
   }, [zoom]);
 
-  // Global keyboard shortcuts (including Esc = E-STOP, Space = pan, arrows = nudge/jog)
+  // Global keyboard shortcuts (Space = pan, arrows = nudge/jog)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -384,23 +386,12 @@ export const VectorCanvasStage: React.FC = () => {
         target?.isContentEditable;
 
       const ms = useMachineStore.getState().machineState;
-      const isMoving =
-        ms === 'RUNNING' || ms === 'FRAMING' || ms === 'JOGGING' || ms === 'HOLDING';
 
       if (e.key === 'Escape') {
-        if (isMoving) {
-          e.preventDefault();
-          void useMachineStore.getState().estop();
-          return;
-        }
+        // E-STOP and closing dialogs live in useGlobalShortcuts
+        if (e.defaultPrevented) return;
         const vp = useViewportStore.getState();
-        if (
-          vp.activeModal &&
-          vp.activeModal !== 'paper-change' &&
-          vp.activeModal !== 'font-builder'
-        ) {
-          vp.openModal(null);
-        } else if (!vp.activeModal) {
+        if (!vp.activeModal && !vp.formulaEditorTarget) {
           if (vp.stageTool === 'draw_region') {
             vp.setStageTool('pan');
           } else if (vp.selectedRegionId) {
@@ -413,7 +404,7 @@ export const VectorCanvasStage: React.FC = () => {
       }
 
       if (inInput) return;
-      if (useViewportStore.getState().activeModal) return;
+      if (useViewportStore.getState().activeModal || useViewportStore.getState().formulaEditorTarget) return;
 
       if (e.altKey && (e.key === '[' || e.key === ']')) {
         e.preventDefault();
@@ -435,13 +426,9 @@ export const VectorCanvasStage: React.FC = () => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (e.code === 'Space') {
-        if (e.shiftKey) {
-          e.preventDefault();
-          const m = useMachineStore.getState();
-          if (m.machineState === 'RUNNING') void m.pauseJob();
-          else if (m.machineState === 'PAUSED') void m.resumeJob();
-          return;
-        }
+        if (e.shiftKey) return; // pause/resume, see useGlobalShortcuts
+        // Let Space activate a button reached with the keyboard
+        if (target?.tagName === 'BUTTON' && target.matches(':focus-visible')) return;
         e.preventDefault();
         setSpacePressed(true);
         return;
@@ -675,7 +662,9 @@ export const VectorCanvasStage: React.FC = () => {
 
         <CanvasImageToolbar />
         <div className="stage-top-stack">
-          <StageFloatingBar />
+          <div ref={topStackRef} className="stage-toolbar-slot">
+            <StageFloatingBar />
+          </div>
           <MissingGlyphNavigator />
         </div>
 
@@ -712,27 +701,7 @@ export const VectorCanvasStage: React.FC = () => {
         )}
 
         {!activePagePaths && !parseTask && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: 52,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'var(--float-bg)',
-              backdropFilter: 'blur(12px)',
-              border: '1px solid var(--float-border)',
-              borderRadius: 12,
-              padding: '8px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              boxShadow: 'var(--shadow-md)',
-              zIndex: 12,
-              fontSize: 12,
-              color: 'var(--text-secondary)',
-              whiteSpace: 'nowrap',
-            }}
-          >
+          <div className="stage-empty-hint">
             {appMode === 'demo' ? (
               <span>演示模式 · 空白画布（已关闭自动预填，可按需选取样例或直接输入测试）</span>
             ) : (
@@ -765,7 +734,7 @@ export const VectorCanvasStage: React.FC = () => {
 
         <div className={`stage-hud-bottom mono ${workspaceView === 'split' ? 'is-split' : ''}`}>
           <span ref={cursorHudRef}>X 0.0 · Y 0.0 mm</span>
-          <span style={{ fontFamily: 'var(--font-sans)', opacity: 0.85 }}>
+          <span className="hud-hint">
             {stageTool === 'draw_region'
               ? '左键在纸面拖拽拉出区域 · Esc 退出拉图'
               : config.mode === 'overlay'

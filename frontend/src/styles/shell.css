@@ -18,9 +18,7 @@
   justify-content: space-between;
   padding: 0 16px;
   gap: 12px;
-  z-index: 30;
   min-width: 0;
-  box-shadow: var(--shadow-xs);
 }
 
 .top-left,
@@ -30,6 +28,17 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+}
+
+.top-center,
+.top-right {
+  flex-shrink: 0;
+}
+
+.status-pill-sub {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 11px;
 }
 
 .brand {
@@ -241,9 +250,12 @@
   color: #fff;
   border: 1px solid #FB7185;
   border-radius: 9px;
+  /* Above .modal-backdrop: the machine can move while a dialog is open */
+  position: relative;
+  z-index: 110;
   padding: 0 14px;
   height: 34px;
-  min-width: 98px;
+  min-width: 88px;
   font-weight: 800;
   font-size: 12px;
   letter-spacing: 0.05em;
@@ -311,6 +323,56 @@
   }
   .brand-sub {
     display: none;
+  }
+}
+
+@media (max-width: 1240px) {
+  .top-bar {
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .top-left,
+  .top-center,
+  .top-right {
+    gap: 6px;
+  }
+  .top-bar .seg-btn {
+    padding: 5px 8px;
+  }
+  .top-about span,
+  .status-pill-sub,
+  .top-left .divider-v {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .brand > span,
+  .doc-pill-sub {
+    display: none;
+  }
+  .top-bar .seg-btn {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+}
+
+/* Too narrow for one row: wrap, keeping E-STOP on the first row */
+@media (max-width: 820px) {
+  .app-shell {
+    grid-template-rows: auto auto 1fr auto;
+  }
+  .top-bar {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+  .top-left {
+    flex: 1;
+  }
+  .top-center {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: center;
   }
 }
 
@@ -510,8 +572,30 @@
   gap: 10px;
 }
 
-.right-panel .panel-scroll > * {
+.panel-scroll > * {
   min-width: 0;
+  /* Scroll the panel rather than squash its cards */
+  flex-shrink: 0;
+}
+
+/* Keep start / pause / abort in reach while the cards above scroll */
+@media (min-height: 720px) {
+  .right-panel .job-card {
+    position: sticky;
+    bottom: -10px;
+    z-index: 2;
+    box-shadow: 0 -8px 18px -8px rgba(15, 23, 42, 0.18);
+  }
+}
+
+.job-hint {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--banner-warn-text);
+  background: var(--banner-warn-bg);
+  border: 1px solid var(--banner-warn-border);
+  border-radius: 8px;
+  padding: 6px 9px;
 }
 
 .right-panel .section-card {

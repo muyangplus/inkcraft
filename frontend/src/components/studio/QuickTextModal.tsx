@@ -22,8 +22,8 @@ export const QuickTextModal: React.FC = () => {
   const openModal = useViewportStore((s) => s.openModal);
   const createTextDocument = useDocumentLayoutStore((s) => s.createTextDocument);
 
-  const [title, setTitle] = useState('手写实验笔记');
-  const [text, setText] = useState(SAMPLE_TEXT);
+  const [title, setTitle] = useState('');
+  const [text, setText] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (activeModal !== 'quick-text') return null;
@@ -41,11 +41,11 @@ export const QuickTextModal: React.FC = () => {
   };
 
   return (
-    <div className="modal-backdrop" onClick={() => openModal(null)}>
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="速写文本" onClick={() => openModal(null)}>
       <div className="modal-box" style={{ width: 580 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div className="modal-title">
-            <FilePlus2 size={15} /> 快速输入手写文稿 (支持 Markdown 标题 / $LaTeX$ 公式 / 表格)
+            <FilePlus2 size={15} /> 速写文本
           </div>
           <button className="btn btn-sm" onClick={() => openModal(null)}>
             <X size={13} /> 关闭
@@ -61,17 +61,31 @@ export const QuickTextModal: React.FC = () => {
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="输入文档名称"
+                placeholder="不填则命名为「手写文稿」"
               />
             </div>
             <div>
               <div className="ctrl-label" style={{ marginBottom: 4 }}>
-                <span>正文内容（支持 # 标题、$行内公式$、$$块级公式$$、| 表格 |）</span>
+                <span>正文内容</span>
+                {!text.trim() && (
+                  <button
+                    type="button"
+                    className="btn btn-xs"
+                    onClick={() => {
+                      setText(SAMPLE_TEXT);
+                      if (!title.trim()) setTitle('手写实验笔记');
+                    }}
+                  >
+                    填入示例
+                  </button>
+                )}
               </div>
               <textarea
                 rows={12}
                 className="mono"
                 value={text}
+                autoFocus
+                placeholder={'在此输入或粘贴正文。支持：\n# 标题\n$行内公式$ 与 $$块级公式$$\n| 表格 |'}
                 onChange={(e) => setText(e.target.value)}
                 style={{ fontSize: 12, lineHeight: 1.5 }}
               />

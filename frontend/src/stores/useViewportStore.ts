@@ -166,6 +166,7 @@ export interface ViewportState {
   setJogKeyboardActive: (active: boolean) => void;
 
   pushToast: (message: string, tone?: ToastItem['tone']) => void;
+  dismissToast: (id: number) => void;
 }
 
 let nextToastId = 1;
@@ -319,9 +320,13 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   pushToast: (message, tone = 'info') => {
     const id = nextToastId++;
-    set((s) => ({ toasts: [...s.toasts.slice(-3), { id, message, tone }] }));
-    window.setTimeout(() => {
-      set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
-    }, 3400);
+    // A repeated message replaces the one on screen instead of stacking up
+    set((s) => ({
+      toasts: [...s.toasts.filter((t) => t.message !== message).slice(-3), { id, message, tone }],
+    }));
+    const ttl = tone === 'error' ? 8000 : tone === 'warn' ? 5000 : 3400;
+    window.setTimeout(() => get().dismissToast(id), ttl);
   },
+
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));

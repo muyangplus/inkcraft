@@ -43,6 +43,7 @@ export const ConnectionCard: React.FC = () => {
             disabled={isConnected}
             onClick={() => void fetchPorts()}
             title="刷新可用 USB 串口列表"
+            aria-label="刷新串口列表"
           >
             <RefreshCw size={11} />
           </button>
@@ -56,7 +57,7 @@ export const ConnectionCard: React.FC = () => {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 76px', gap: 6 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 90px', gap: 6 }}>
         <select
           disabled={isConnected || mock}
           value={mock ? 'MOCK' : selectedPort}

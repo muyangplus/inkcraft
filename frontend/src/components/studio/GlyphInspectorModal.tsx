@@ -188,7 +188,7 @@ export const GlyphInspectorModal: React.FC = () => {
   };
 
   return (
-    <div className="modal-backdrop" onClick={() => openModal(null)}>
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="字形检测器" onClick={() => openModal(null)}>
       <div className="modal-box" style={{ width: 680 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div className="modal-title">
