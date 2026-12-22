@@ -362,3 +362,46 @@ input[type="range"]::-moz-range-thumb {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* A pen of a multi-colour layout: swatch and name */
+.pen-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.pen-tag-swatch {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  /* Two rings keep a very dark or very light ink visible on any surface */
+  box-shadow: 0 0 0 1.5px var(--bg-card), 0 0 0 2.5px var(--border-strong);
+}
+
+.pen-needed {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pen-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.pen-row input[type='color'] {
+  width: 36px;
+  height: 28px;
+  padding: 2px;
+  cursor: pointer;
+}

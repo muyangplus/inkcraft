@@ -3,6 +3,7 @@ import { FileInput, SquareDashedMousePointer, Type } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import { resolvePageRuleForIndex, resolveWritingAreaTypography } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
+import { layoutPens } from '../../utils/pens';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -285,6 +286,7 @@ export const VectorCanvasStage: React.FC = () => {
       }
     }
 
+    const pens = layoutPens(layout);
     engine.updateScene({
       theme,
       colors,
@@ -310,6 +312,7 @@ export const VectorCanvasStage: React.FC = () => {
       showRegions,
       showMissingGlyphs,
       inkColor,
+      penColors: pens.length > 0 ? pens.map((p) => p.color) : null,
       stageTool,
       selectedRegionId,
       selectedBlockId,

@@ -1,5 +1,7 @@
 import React from 'react';
 import { resolveWritingAreaTypography, type HwFontMeta, type WritingRegion } from '../../../api/types';
+import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
+import { penName } from '../../../utils/pens';
 import { NumericInput } from '../layout/NumericInput';
 
 export const PAGE_SCOPE_PRESETS = [
@@ -21,6 +23,7 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
   visibleWriters,
   onUpdate,
 }) => {
+  const ink = useDocumentLayoutStore((s) => s.config.ink);
   const isKnownScopePreset = PAGE_SCOPE_PRESETS.some((p) => p.value === r.page_scope);
   const regionResolved =
     r.lines_per_page !== null || r.chars_per_line !== null
@@ -363,6 +366,23 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
           />
         </div>
       </div>
+
+      {ink.enabled && (
+        <label className="mini-field">
+          <span>区域用笔</span>
+          <select
+            value={r.pen_id ?? ''}
+            onChange={(e) => onUpdate(r.region_id, { pen_id: e.target.value || null }, true)}
+          >
+            <option value="">按内容类型选笔</option>
+            {ink.pens.map((p, i) => (
+              <option key={p.pen_id} value={p.pen_id}>
+                {penName(p.name, i)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </div>
   );
 };
