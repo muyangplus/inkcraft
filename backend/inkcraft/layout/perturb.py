@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
 import math
 
@@ -11,8 +12,9 @@ import numpy as np
 from inkcraft.api.schemas import PerturbConfig
 
 
-def _hash32(value: object) -> int:
-    raw = str(value).encode("utf-8")
+@lru_cache(maxsize=4096)
+def _hash32(text: str) -> int:
+    raw = text.encode("utf-8")
     digest = hashlib.blake2b(raw, digest_size=4).digest()
     return int.from_bytes(digest, "little", signed=False)
 
@@ -24,7 +26,7 @@ def scope_rng(seed: int, *scope: object) -> np.random.Generator:
         if isinstance(item, int) and 0 <= item <= 0xFFFFFFFF:
             entropy.append(item)
         else:
-            entropy.append(_hash32(item))
+            entropy.append(_hash32(str(item)))
     return np.random.Generator(np.random.PCG64(np.random.SeedSequence(entropy)))
 
 

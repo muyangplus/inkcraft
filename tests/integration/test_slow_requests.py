@@ -1,0 +1,89 @@
+"""Requests that take long must not hold up the E-Stop or overwrite newer edits."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+import threading
+
+from fastapi.testclient import TestClient
+import pytest
+
+from inkcraft.api.app import create_app
+from inkcraft.config import Settings
+from inkcraft.docparse import formula_ocr, preview
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    with TestClient(create_app(Settings(data_dir=tmp_path / "data", fonts_dir=tmp_path / "fonts"))) as c:
+        yield c
+
+
+class _Gate:
+    """Stands in for slow work: reports that it runs, then waits to be let through."""
+
+    def __init__(self, result: object) -> None:
+        self.result = result
+        self.running = threading.Event()
+        self.release = threading.Event()
+
+    def __call__(self, *_args: object, **_kwargs: object) -> object:
+        self.running.set()
+        assert self.release.wait(20), "blocked: other requests could not be served"
+        return self.result
+
+
+def test_estop_is_served_while_a_preview_is_rendered(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = _Gate(None)
+    render = preview.create_import_preview
+    monkeypatch.setattr(preview, "create_import_preview", lambda *a: (gate(), render(*a))[1])
+    results = []
+    upload = threading.Thread(
+        target=lambda: results.append(
+            client.post("/api/v1/documents/preview", files={"file": ("a.txt", "正文".encode())})
+        )
+    )
+    upload.start()
+    assert gate.running.wait(20)
+    assert client.post("/api/v1/machine/estop").status_code == 200
+    assert not results
+    gate.release.set()
+    upload.join(20)
+    assert results[0].status_code == 200
+
+
+def test_formula_recognition_keeps_edits_made_meanwhile(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    doc_id = client.post("/api/v1/documents/text", json={"title": "t", "text": "第一段\n\n第二段"}).json()["doc_id"]
+    ctx = client.app.state.ctx  # type: ignore[attr-defined]
+    doc = ctx.load_docir(doc_id)
+    formula, other = doc.blocks[0].block_id, doc.blocks[-1].block_id
+    assets = ctx.doc_dir(doc_id) / "assets"
+    assets.mkdir(exist_ok=True)
+    (assets / "f.png").write_bytes(b"png")
+    doc.blocks[0].asset_name = "f.png"
+    ctx.save_docir(doc)
+
+    gate = _Gate(("x^2", "test"))
+    monkeypatch.setattr(formula_ocr, "recognize_formula_image", gate)
+    results = []
+    recognize = threading.Thread(
+        target=lambda: results.append(
+            client.post(f"/api/v1/documents/{doc_id}/blocks/{formula}/recognize-formula")
+        )
+    )
+    recognize.start()
+    assert gate.running.wait(20)
+    edit = client.patch(f"/api/v1/documents/{doc_id}/blocks/{other}", json={"alt_text": "新内容"})
+    assert edit.status_code == 200
+    gate.release.set()
+    recognize.join(20)
+
+    assert results[0].status_code == 200
+    blocks = {b.block_id: b for b in ctx.load_docir(doc_id).blocks}
+    assert blocks[formula].latex == "x^2"
+    assert blocks[other].alt_text == "新内容"

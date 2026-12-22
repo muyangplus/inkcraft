@@ -49,7 +49,7 @@ router = APIRouter()
 @router.get("/machine/ports", responses={200: {"model": SerialPortsResponse}})
 async def list_machine_ports(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
-    return {"ports": ctx.machine.list_ports()}
+    return {"ports": await asyncio.to_thread(ctx.machine.list_ports)}
 
 
 @router.get("/machine/status", responses={200: {"model": MachineStatusResponse}})

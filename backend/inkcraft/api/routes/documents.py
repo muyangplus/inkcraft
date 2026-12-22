@@ -229,7 +229,7 @@ async def preview_document(
 
     previews_root = ctx.settings.cache_dir / "previews"
     try:
-        return create_import_preview(data, orig_name, previews_root)
+        return await ctx.run_slow(create_import_preview, data, orig_name, previews_root)
     except Exception as exc:
         raise ApiError(400, "PREVIEW_FAILED", f"预解析预览失败: {exc}") from exc
 
@@ -246,7 +246,9 @@ async def get_preview_thumb(
     ctx: AppContext = request.app.state.ctx
     previews_root = ctx.settings.cache_dir / "previews"
     try:
-        thumb_path = ensure_preview_thumb(previews_root, preview_id, page_index, dpi=dpi)
+        thumb_path = await ctx.run_slow(
+            ensure_preview_thumb, previews_root, preview_id, page_index, dpi=dpi
+        )
     except FileNotFoundError as exc:
         raise ApiError(404, "PREVIEW_NOT_FOUND", str(exc)) from exc
     except IndexError as exc:
@@ -304,7 +306,7 @@ async def cancel_preview(preview_id: str, request: Request) -> dict[str, Any]:
     except ValueError as exc:
         raise ApiError(400, "INVALID_PREVIEW", str(exc)) from exc
     if pdir.is_dir():
-        shutil.rmtree(pdir, ignore_errors=True)
+        await ctx.run_slow(shutil.rmtree, pdir, ignore_errors=True)
     return {"deleted": True, "preview_id": preview_id}
 
 
@@ -778,7 +780,12 @@ async def re_recognize_formula_block(
 
     from inkcraft.docparse.formula_ocr import recognize_formula_image
 
-    latex, src = recognize_formula_image(img_path)
+    latex, src = await ctx.run_slow(recognize_formula_image, img_path)
+    # The document may have been edited in the meantime; keep those edits.
+    doc = ctx.load_docir(doc_id)
+    target = next((b for b in doc.blocks if b.block_id == block_id), None) if doc else None
+    if doc is None or target is None:
+        raise ApiError(404, "BLOCK_NOT_FOUND", f"未找到文档块: {block_id}")
     target.type = "formula_block"
     target.latex = latex
     target.ocr_source = src

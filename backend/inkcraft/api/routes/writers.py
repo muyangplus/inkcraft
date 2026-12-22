@@ -54,7 +54,7 @@ async def upload_writer(
         with tempfile.NamedTemporaryFile(suffix=".hwfont", delete=False) as tmp:
             tmp.write(content)
             tmp_path = Path(tmp.name)
-        meta = ctx.writers.import_file(tmp_path, filename)
+        meta = await ctx.run_slow(ctx.writers.import_file, tmp_path, filename)
     except ValueError as exc:
         raise ApiError(422, "INVALID_HWFONT", str(exc)) from exc
     except Exception as exc:

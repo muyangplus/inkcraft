@@ -13,10 +13,7 @@ import threading
 import time
 import webbrowser
 
-import uvicorn
-
 from inkcraft import apply_legacy_env_aliases
-from inkcraft.api.app import create_app
 from inkcraft.config import Settings
 from inkcraft.core.logfile import LOG_FORMAT
 
@@ -115,6 +112,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.no_mcp:
         settings.mcp_enabled = False
+    # Imported here because page workers import this module again when they start, without the app.
+    import uvicorn
+
+    from inkcraft.api.app import create_app
+
     app = create_app(settings)
 
     if args.open_browser:

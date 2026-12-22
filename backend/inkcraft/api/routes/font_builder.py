@@ -91,7 +91,7 @@ async def get_font_builder_capabilities(request: Request) -> dict[str, Any]:
     _ensure_hwbuilder_importable(Path(settings.ROOT_DIR))
     from hwbuilder.local_runner import probe_capabilities
 
-    return probe_capabilities(settings.DATA_DIR)
+    return await request.app.state.ctx.run_slow(probe_capabilities, settings.DATA_DIR)
 
 
 @router.post("/font-builder/stroke-data", responses={200: {"model": StrokeDataResponse}})
@@ -147,7 +147,8 @@ async def create_collection_sheets(
         grid_color=body.grid_color,
         preview_dpi=150,
     )
-    manifest = generate_collection_sheets(
+    manifest = await request.app.state.ctx.run_slow(
+        generate_collection_sheets,
         chars=chars,
         out_dir=out_dir,
         config=cfg,
@@ -353,7 +354,8 @@ async def export_colab_bundle(
             if raw:
                 scan_files.append((up.filename or f"scan_{idx:03d}.png", raw))
 
-    zip_bytes = package_colab_bundle(
+    zip_bytes = await request.app.state.ctx.run_slow(
+        package_colab_bundle,
         repo_root=root_dir,
         writer_name=writer_name.strip() or "my_writer",
         writer_alias=writer_alias.strip(),

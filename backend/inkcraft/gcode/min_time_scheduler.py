@@ -26,15 +26,20 @@ def build_candidate_neighbors(
         return [[] for _ in range(n)]
     k_eff = min(n - 1, k)
     out: list[list[int]] = [[] for _ in range(n)]
-    chunk = 256
+    chunk = 64  # small enough for the work arrays to stay in the CPU cache
+    work = np.empty((3, min(n, chunk), n), dtype=np.float64)
     for lo in range(0, n, chunk):
         hi = min(n, lo + chunk)
-        dmin = np.full((hi - lo, n), np.inf)
+        dmin, dx, dy = work[:, : hi - lo]
+        dmin.fill(np.inf)
         for own in (starts_arr[lo:hi], ends_arr[lo:hi]):
             for other in (starts_arr, ends_arr):
-                dx = own[:, 0, None] - other[None, :, 0]
-                dy = own[:, 1, None] - other[None, :, 1]
-                np.minimum(dmin, dx * dx + dy * dy, out=dmin)
+                np.subtract(own[:, 0, None], other[None, :, 0], out=dx)
+                np.subtract(own[:, 1, None], other[None, :, 1], out=dy)
+                np.multiply(dx, dx, out=dx)
+                np.multiply(dy, dy, out=dy)
+                np.add(dx, dy, out=dx)
+                np.minimum(dmin, dx, out=dmin)
 
         dmin[np.arange(hi - lo), np.arange(lo, hi)] = np.inf
         if k_eff < n - 1:
