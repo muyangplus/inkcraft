@@ -55,6 +55,15 @@ cd frontend && npm run gen:api:check && npm run typecheck && npm run build
 - 新功能与 Bug 修复请附带测试；涉及 GRBL 行为的改动请在 `MockGrblTransport` 上覆盖。
 - 涉及真实运动的改动（坐标映射、抬落笔、急停、续写）请在描述中写明已在哪台机器上实测。
 
+## 发版
+
+1. 更新版本号（`backend/inkcraft/__init__.py`、`backend/pyproject.toml`、`frontend/package.json`）与 `CHANGELOG.md`，重新导出 OpenAPI，合并到 `main`。
+2. 在 GitHub 上发布标签为 `v版本号` 的 Release，说明写在正文中：用户会在「设置」里看到这段内容。
+3. 「发布安装包」工作流随后构建 `inkcraft-windows-portable.zip` 并上传到该 Release。没有这个附件，已安装的程序只能提示新版本，不能自动更新。
+
+勾选为预发布（pre-release）的版本，只提供给在设置中选择了「包括预发布版」的用户。
+`启动墨迹工坊.bat` 在更新过程中正在运行，因此不会被更新；启动逻辑请写在 `windows/start_windows.ps1` 中。
+
 ## 代码约定
 
 - Python ≥ 3.11，类型标注完整；模块分层：`api → core / layout / gcode / grbl / machine → hwfont_sdk`，下层不得导入 `inkcraft.api.app`。

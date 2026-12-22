@@ -158,6 +158,10 @@ class TaskManager:
         self._pool.submit(_runner)
         return tid
 
+    def has_running(self) -> bool:
+        with self._lock:
+            return any(t["state"] in ("pending", "running") for t in self._tasks.values())
+
     def get_task(self, task_id: str) -> dict[str, Any] | None:
         with self._lock:
             rec = self._tasks.get(task_id)

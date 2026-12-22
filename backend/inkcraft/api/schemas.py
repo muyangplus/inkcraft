@@ -532,6 +532,22 @@ class CreateLayoutRequest(ContractModel):
     config: LayoutConfig = Field(default_factory=LayoutConfig)
 
 
+class UpdateSettings(ContractModel):
+    """Where new versions come from and what happens when there is one."""
+
+    check_enabled: bool = True
+    auto_install: bool = True
+    # GitHub repository whose releases are offered
+    repo: str = Field(
+        default="muyangplus/inkcraft", max_length=140, pattern=r"^[A-Za-z0-9-]+/[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
+    )
+    include_prerelease: bool = False
+    # direct: system proxy settings apply; mirror: package through a download mirror; proxy: HTTP proxy
+    proxy_mode: Literal["direct", "mirror", "proxy"] = "direct"
+    mirror_url: str = Field(default="https://gh-proxy.com/", max_length=200)
+    proxy_url: str = Field(default="", max_length=200)
+
+
 class CreateHandoffRequest(ContractModel):
     layout_id: str
     note: str = Field(default="", max_length=200)

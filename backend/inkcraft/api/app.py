@@ -27,6 +27,7 @@ from inkcraft.api.routes import (
     layouts,
     machine,
     tasks,
+    updates,
     writers,
 )
 from inkcraft.api.responses import ApiErrorEnvelope
@@ -193,6 +194,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(machine.router, prefix=api_prefix, tags=["machine"])
     app.include_router(jobs.router, prefix=api_prefix, tags=["jobs"])
     app.include_router(handoff.router, prefix=api_prefix, tags=["handoff"])
+    app.include_router(updates.router, prefix=api_prefix, tags=["updates"])
 
     # MCP tools for AI assistants (a protocol of its own, so not part of the OpenAPI contract)
     app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint, include_in_schema=False))

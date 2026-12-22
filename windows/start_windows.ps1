@@ -26,7 +26,16 @@ Write-Host "  关闭本窗口即可停止服务" -ForegroundColor DarkGray
 Write-Host "============================================================" -ForegroundColor Cyan
 
 $runArgs = @("-m", "inkcraft", "--host", $BindHost, "--port", "$Port", "--auto-port")
-if (-not $NoBrowser) {
-    $runArgs += "--open-browser"
-}
-& $venvPy @runArgs
+# 告诉后端：退出码 75 表示「安装已下载的更新后重新启动」
+$env:INKCRAFT_LAUNCHER = "1"
+$openBrowser = -not $NoBrowser
+do {
+    # 更新在服务启动前安装，此时没有文件被占用
+    & $venvPy -m inkcraft.update
+    if ($openBrowser) {
+        & $venvPy @runArgs --open-browser
+    } else {
+        & $venvPy @runArgs
+    }
+    $openBrowser = $false
+} while ($LASTEXITCODE -eq 75)

@@ -1257,6 +1257,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Update Status */
+        get: operations["get_update_status_api_v1_updates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/updates/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Update Settings */
+        put: operations["put_update_settings_api_v1_updates_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/updates/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Updates
+         * @description Ask GitHub now. Release notes of every newer version are part of the result.
+         */
+        post: operations["check_updates_api_v1_updates_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/updates/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download Update
+         * @description Download and verify the newest version; progress arrives as ``update.status`` events.
+         */
+        post: operations["download_update_api_v1_updates_download_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/updates/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install Update
+         * @description Exit so that the launcher installs the update and starts the new version.
+         */
+        post: operations["install_update_api_v1_updates_install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4553,6 +4647,157 @@ export interface components {
             /** Markdown */
             markdown: string;
         };
+        /** UpdateRelease */
+        UpdateRelease: {
+            /** Version */
+            version: string;
+            /** Title */
+            title: string;
+            /** Published At */
+            published_at: string | null;
+            /** Url */
+            url: string;
+            /** Prerelease */
+            prerelease: boolean;
+            /** Notes */
+            notes: string;
+        };
+        /** UpdateRestartResponse */
+        UpdateRestartResponse: {
+            /** Restarting */
+            restarting: boolean;
+        };
+        /**
+         * UpdateResult
+         * @description How the last installation ended.
+         */
+        UpdateResult: {
+            /** Version */
+            version: string;
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            /** Finished At */
+            finished_at: string;
+        };
+        /**
+         * UpdateSettings
+         * @description Where new versions come from and what happens when there is one.
+         */
+        "UpdateSettings-Input": {
+            /**
+             * Check Enabled
+             * @default true
+             */
+            check_enabled?: boolean;
+            /**
+             * Auto Install
+             * @default true
+             */
+            auto_install?: boolean;
+            /**
+             * Repo
+             * @default muyangplus/inkcraft
+             */
+            repo?: string;
+            /**
+             * Include Prerelease
+             * @default false
+             */
+            include_prerelease?: boolean;
+            /**
+             * Proxy Mode
+             * @default direct
+             * @enum {string}
+             */
+            proxy_mode?: "direct" | "mirror" | "proxy";
+            /**
+             * Mirror Url
+             * @default https://gh-proxy.com/
+             */
+            mirror_url?: string;
+            /**
+             * Proxy Url
+             * @default
+             */
+            proxy_url?: string;
+        };
+        /**
+         * UpdateSettings
+         * @description Where new versions come from and what happens when there is one.
+         */
+        "UpdateSettings-Output": {
+            /**
+             * Check Enabled
+             * @default true
+             */
+            check_enabled: boolean;
+            /**
+             * Auto Install
+             * @default true
+             */
+            auto_install: boolean;
+            /**
+             * Repo
+             * @default muyangplus/inkcraft
+             */
+            repo: string;
+            /**
+             * Include Prerelease
+             * @default false
+             */
+            include_prerelease: boolean;
+            /**
+             * Proxy Mode
+             * @default direct
+             * @enum {string}
+             */
+            proxy_mode: "direct" | "mirror" | "proxy";
+            /**
+             * Mirror Url
+             * @default https://gh-proxy.com/
+             */
+            mirror_url: string;
+            /**
+             * Proxy Url
+             * @default
+             */
+            proxy_url: string;
+        };
+        /**
+         * UpdateStatusResponse
+         * @description Also the payload of the WebSocket ``update.status`` message.
+         */
+        UpdateStatusResponse: {
+            /** Current Version */
+            current_version: string;
+            settings: components["schemas"]["UpdateSettings-Output"];
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "idle" | "checking" | "downloading";
+            /** Progress */
+            progress: number;
+            /** Error */
+            error: string | null;
+            /** Checked At */
+            checked_at: string | null;
+            /** Latest Version */
+            latest_version: string | null;
+            /** Releases */
+            releases: components["schemas"]["UpdateRelease"][];
+            /** Has Package */
+            has_package: boolean;
+            /** Ready Version */
+            ready_version: string | null;
+            /** Waits For Job */
+            waits_for_job: boolean;
+            /** Install Blocked */
+            install_blocked: ("source" | "launcher") | null;
+            last_result: components["schemas"]["UpdateResult"] | null;
+        };
         /** Vec2 */
         "Vec2-Input": {
             /**
@@ -7474,6 +7719,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_update_status_api_v1_updates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_update_settings_api_v1_updates_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSettings-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    check_updates_api_v1_updates_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    download_update_api_v1_updates_download_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    install_update_api_v1_updates_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateRestartResponse"];
                 };
             };
             /** @description Request rejected */

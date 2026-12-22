@@ -7,6 +7,7 @@ import { PaperChangeModal } from './components/hardware/PaperChangeModal';
 import { PenChangePopover } from './components/hardware/PenChangePopover';
 import { EstopRecoveryBanner } from './components/layout/EstopRecoveryBanner';
 import { HandoffBanner } from './components/layout/HandoffBanner';
+import { UpdateBanner } from './components/layout/UpdateBanner';
 import { Inspector } from './components/layout/Inspector';
 import { NavRail } from './components/layout/NavRail';
 import { ToastStack } from './components/layout/ToastStack';
@@ -26,6 +27,7 @@ import {
 import { VectorCanvasStage } from './components/stage/VectorCanvasStage';
 import { useDocumentLayoutStore } from './stores/useDocumentLayoutStore';
 import { useHandoffStore } from './stores/useHandoffStore';
+import { useUpdateStore } from './stores/useUpdateStore';
 import { useMachineStore } from './stores/useMachineStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
@@ -55,6 +57,7 @@ export const App: React.FC = () => {
           // Events missed while offline (e.g. a paper change) are not replayed.
           void useMachineStore.getState().syncJob();
           void useHandoffStore.getState().syncHandoff();
+          void useUpdateStore.getState().sync();
         }
         if (connected) {
           wasConnectedOnce = true;
@@ -100,6 +103,9 @@ export const App: React.FC = () => {
       onHandoff: (handoff) => {
         useHandoffStore.getState().setHandoff(handoff);
       },
+      onUpdateStatus: (status) => {
+        useUpdateStore.getState().applyStatus(status);
+      },
       onAlarm: (alarm) => {
         useMachineStore.getState().handleAlarm(alarm);
       },
@@ -117,6 +123,7 @@ export const App: React.FC = () => {
       await useDocumentLayoutStore.getState().bootstrap();
       await useMachineStore.getState().syncJob();
       await useHandoffStore.getState().syncHandoff();
+      await useUpdateStore.getState().sync();
       prefetchLazyPanels();
     })();
 
@@ -146,6 +153,7 @@ export const App: React.FC = () => {
       <div className="banner-area">
         <EstopRecoveryBanner />
         <HandoffBanner />
+        <UpdateBanner />
       </div>
 
       <div className={`workspace view-${workspaceView}`}>

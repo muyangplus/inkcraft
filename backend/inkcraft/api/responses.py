@@ -28,6 +28,7 @@ from inkcraft.api.schemas import (
     StrokeItem,
     TaskKind,
     TaskState,
+    UpdateSettings,
     Vec2,
     Vec3,
 )
@@ -579,3 +580,53 @@ class LayoutHandoff(BaseModel):
 
 class HandoffResponse(BaseModel):
     handoff: LayoutHandoff | None
+
+
+# ---------------------------------------------------------------------------
+# Updates
+# ---------------------------------------------------------------------------
+
+class UpdateRelease(BaseModel):
+    version: str
+    title: str
+    published_at: str | None
+    url: str
+    prerelease: bool
+    # Markdown, as written by the author of the release
+    notes: str
+
+
+class UpdateResult(BaseModel):
+    """How the last installation ended."""
+
+    version: str
+    ok: bool
+    message: str
+    finished_at: str
+
+
+class UpdateStatusResponse(BaseModel):
+    """Also the payload of the WebSocket ``update.status`` message."""
+
+    current_version: str
+    settings: UpdateSettings
+    phase: Literal["idle", "checking", "downloading"]
+    progress: float
+    error: str | None
+    checked_at: str | None
+    latest_version: str | None
+    # Every newer version, newest first
+    releases: list[UpdateRelease]
+    # False while the newest release has no package that can be verified
+    has_package: bool
+    # Downloaded and verified; installed on the next start
+    ready_version: str | None
+    # A job stopped partway, so the update is not installed automatically
+    waits_for_job: bool
+    # source: not a release bundle; launcher: not started by the launcher script
+    install_blocked: Literal["source", "launcher"] | None
+    last_result: UpdateResult | None
+
+
+class UpdateRestartResponse(BaseModel):
+    restarting: bool
