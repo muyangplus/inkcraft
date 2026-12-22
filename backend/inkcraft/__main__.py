@@ -6,6 +6,7 @@ import argparse
 import logging
 import os
 from pathlib import Path
+import re
 import socket
 import sys
 import threading
@@ -19,6 +20,16 @@ from inkcraft.api.app import create_app
 from inkcraft.config import Settings
 
 
+def _parse_env_value(raw: str) -> str:
+    """Unquote a value, or drop its trailing ``# comment`` when it is not quoted."""
+    val = raw.strip()
+    if val[:1] in ("'", '"'):
+        end = val.find(val[0], 1)
+        if end > 0:
+            return val[1:end]
+    return re.split(r"(?:^|\s)#", val, maxsplit=1)[0].strip()
+
+
 def _load_dotenv(env_path: Path) -> None:
     """Load simple KEY=VALUE lines from `.env` if present (no third-party dependency)."""
     if not env_path.is_file():
@@ -30,7 +41,7 @@ def _load_dotenv(env_path: Path) -> None:
                 continue
             key, val = line.split("=", 1)
             key = key.strip()
-            val = val.strip().strip('"').strip("'")
+            val = _parse_env_value(val)
             if key and key not in os.environ:
                 os.environ[key] = val
     except OSError:
@@ -63,6 +74,7 @@ def _open_browser_later(url: str, delay_s: float = 1.4) -> None:
 def main(argv: list[str] | None = None) -> int:
     repo_root = Path(__file__).resolve().parents[2]
     _load_dotenv(repo_root / ".env")
+    _load_dotenv(repo_root / "config" / "mineru.env")
 
     parser = argparse.ArgumentParser(
         prog="inkcraft",
