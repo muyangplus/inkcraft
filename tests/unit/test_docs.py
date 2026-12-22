@@ -21,6 +21,7 @@ DOCS = [
     "SECURITY.md",
     "docs/README.md",
     "docs/FEATURES.md",
+    "docs/ai_writing.md",
     "docs/architecture.md",
     "docs/machine_control.md",
     "docs/mcp.md",

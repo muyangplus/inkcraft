@@ -4,6 +4,7 @@ import {
   Download,
   FileText,
   ImagePlus,
+  PenLine,
   Save,
   Sigma,
   Sparkles,
@@ -17,8 +18,11 @@ import {
   type DocBlock,
   type TableBorderStyle,
 } from '../../api/types';
+import { useAiWritingStore } from '../../stores/useAiWritingStore';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import type { TextRange } from '../../utils/aiEdit';
+import { AiWritingPanel } from './AiWritingPanel';
 import { InlineFigureBlock } from './InlineFigureBlock';
 import { InlineFormulaBlock } from './InlineFormulaBlock';
 import { InlineTableBlock } from './InlineTableBlock';
@@ -56,6 +60,7 @@ function createStarterTableBlock(readingOrder: number): DocBlock {
 export const DocumentEditorPane: React.FC = () => {
   const imgInputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const mdTextareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingImgAfterRef = useRef<number | null>(null);
   const lastHandledScrollNonceRef = useRef<number>(0);
 
@@ -81,12 +86,32 @@ export const DocumentEditorPane: React.FC = () => {
   const pushToast = useViewportStore((s) => s.pushToast);
 
   const [mdDraft, setMdDraft] = useState(markdown);
+  const [mdSelection, setMdSelection] = useState<TextRange | null>(null);
+  const aiPanelOpen = useAiWritingStore((s) => s.panelOpen);
+  const aiApplying = useAiWritingStore((s) => s.applying);
+  const toggleAiPanel = useAiWritingStore((s) => s.togglePanel);
   const [showHiddenMeta, setShowHiddenMeta] = useState(false);
   const [flashLocateId, setFlashLocateId] = useState<string | null>(null);
 
   useEffect(() => {
     setMdDraft(markdown);
   }, [markdown, currentDoc?.doc_id]);
+
+  useEffect(() => {
+    setMdSelection(null);
+  }, [currentDoc?.doc_id]);
+
+  // React's onSelect misses a selection whose mouse button is released outside the text field
+  useEffect(() => {
+    const remember = () => {
+      const el = mdTextareaRef.current;
+      if (!el || document.activeElement !== el) return;
+      const { selectionStart: start, selectionEnd: end } = el;
+      setMdSelection((s) => (s?.start === start && s.end === end ? s : { start, end }));
+    };
+    document.addEventListener('selectionchange', remember);
+    return () => document.removeEventListener('selectionchange', remember);
+  }, []);
 
   useEffect(() => {
     if (!editorScrollTarget || editorScrollTarget.nonce === lastHandledScrollNonceRef.current) {
@@ -160,6 +185,26 @@ export const DocumentEditorPane: React.FC = () => {
     return { formulaCnt, figCnt, tblCnt };
   }, [visibleBlocks]);
 
+  const aiButton = (
+    <button
+      type="button"
+      className={`btn btn-xs ${aiPanelOpen ? 'is-on' : ''}`}
+      aria-pressed={aiPanelOpen}
+      title="用 AI 起草、改写或校对（Alt+A）"
+      onClick={toggleAiPanel}
+    >
+      <PenLine size={11} /> AI 写作
+    </button>
+  );
+  const aiPanel = aiPanelOpen && (
+    <AiWritingPanel
+      draft={currentDoc ? mdDraft : ''}
+      onDraftChange={setMdDraft}
+      // The visual editor has no selection in the Markdown text
+      selection={editorSubMode === 'markdown' ? mdSelection : null}
+    />
+  );
+
   if (!currentDoc) {
     return (
       <section className="editor-pane empty">
@@ -172,7 +217,9 @@ export const DocumentEditorPane: React.FC = () => {
           <button type="button" className="btn btn-sm" onClick={() => setWorkspaceView('canvas')}>
             返回画布预览
           </button>
+          {aiButton}
         </div>
+        {aiPanel}
       </section>
     );
   }
@@ -317,6 +364,7 @@ export const DocumentEditorPane: React.FC = () => {
         </div>
 
         <div className="row-gap" style={{ gap: 5 }}>
+          {aiButton}
           <a
             className="btn btn-xs"
             href={restClient.getDocumentMarkdownDownloadUrl(currentDoc.doc_id)}
@@ -531,8 +579,10 @@ export const DocumentEditorPane: React.FC = () => {
       ) : (
         <div className="editor-md-wrap">
           <textarea
+            ref={mdTextareaRef}
             className="editor-md-textarea mono"
             value={mdDraft}
+            readOnly={aiApplying}
             onChange={(e) => setMdDraft(e.target.value)}
             onKeyDown={(e) => {
               if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
@@ -544,6 +594,7 @@ export const DocumentEditorPane: React.FC = () => {
           />
         </div>
       )}
+      {aiPanel}
     </section>
   );
 };

@@ -18,6 +18,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from inkcraft import CONTRACT_VERSION, __version__
 from inkcraft.api.origin_guard import LOOPBACK_ORIGIN_REGEX, OriginGuardMiddleware
 from inkcraft.api.routes import (
+    ai_writing,
     backgrounds,
     documents,
     font_builder,
@@ -164,7 +165,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             422,
             "VALIDATION_ERROR",
             "请求参数校验失败",
-            {"errors": exc.errors()},
+            # Without the rejected input: it can hold an API key or a whole manuscript
+            {"errors": [{k: e[k] for k in ("type", "loc", "msg") if k in e} for e in exc.errors()]},
         )
 
     @app.exception_handler(StarletteHTTPException)
@@ -195,6 +197,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(jobs.router, prefix=api_prefix, tags=["jobs"])
     app.include_router(handoff.router, prefix=api_prefix, tags=["handoff"])
     app.include_router(updates.router, prefix=api_prefix, tags=["updates"])
+    app.include_router(ai_writing.router, prefix=api_prefix, tags=["ai-writing"])
 
     # MCP tools for AI assistants (a protocol of its own, so not part of the OpenAPI contract)
     app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint, include_in_schema=False))

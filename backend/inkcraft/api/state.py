@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 from typing import Any, TypeVar
 
+from inkcraft.ai_writing.service import AiWritingService
 from inkcraft.api.schemas import (
     ComposedPage,
     LayoutConfig,
@@ -103,6 +104,7 @@ class AppContext:
             is_writing=self.machine.is_busy_with_job,
             has_launcher=bool(os.environ.get(LAUNCHER_ENV)),
         )
+        self.ai = AiWritingService(settings.DATA_DIR)
         # Layout an AI assistant offered to the workbench; not worth keeping across restarts.
         self.handoff: dict[str, Any] | None = None
 
