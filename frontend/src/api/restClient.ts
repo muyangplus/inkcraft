@@ -1,5 +1,5 @@
 import type { ApiOptions, ApiResult, Method, PathFor, Schemas } from './contract';
-import type { ApiErrorEnvelope, DocBlock, LayoutConfig, LayoutPreset, MachineProfile } from './types';
+import type { ApiErrorEnvelope, DocBlock, LayoutConfig, LayoutPreset, MachineProfile, UpdateSettings } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -112,6 +112,26 @@ export const restClient = {
   // System & Tasks
   health() {
     return call('get', '/api/v1/health', {});
+  },
+
+  getUpdates() {
+    return call('get', '/api/v1/updates', {});
+  },
+
+  putUpdateSettings(settings: UpdateSettings) {
+    return call('put', '/api/v1/updates/settings', { body: settings });
+  },
+
+  checkUpdates() {
+    return call('post', '/api/v1/updates/check', {});
+  },
+
+  downloadUpdate() {
+    return call('post', '/api/v1/updates/download', {});
+  },
+
+  installUpdate() {
+    return call('post', '/api/v1/updates/install', {});
   },
 
   getTask(taskId: string) {

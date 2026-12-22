@@ -1412,3 +1412,138 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* Software update card in the settings dialog */
+.update-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-l);
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+}
+
+.update-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+
+.update-row > :first-child {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.update-title,
+.update-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.update-label {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.update-hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.update-hint.is-error {
+  color: var(--state-danger);
+}
+
+.update-fields {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.update-fields select {
+  width: auto;
+}
+
+.update-releases {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px 12px;
+  border-radius: var(--radius-m);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+}
+
+.update-releases details {
+  padding: 6px 0;
+}
+
+.update-releases details + details {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.update-releases summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.update-releases summary > * {
+  margin-right: 8px;
+}
+
+.update-releases summary strong {
+  color: var(--text-primary);
+}
+
+.update-releases a {
+  color: var(--accent-primary);
+}
+
+.update-tag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.release-notes {
+  line-height: 1.6;
+  color: var(--text-secondary);
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
+.release-notes h4 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.release-notes p,
+.release-notes blockquote {
+  margin: 6px 0;
+}
+
+.release-notes blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--border-default);
+}
+
+.release-notes ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.release-notes strong {
+  color: var(--text-primary);
+}

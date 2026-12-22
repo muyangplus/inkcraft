@@ -3703,6 +3703,189 @@
           }
         }
       }
+    },
+    "/api/v1/updates": {
+      "get": {
+        "tags": [
+          "updates"
+        ],
+        "summary": "Get Update Status",
+        "operationId": "get_update_status_api_v1_updates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Update Status Api V1 Updates Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/updates/settings": {
+      "put": {
+        "tags": [
+          "updates"
+        ],
+        "summary": "Put Update Settings",
+        "operationId": "put_update_settings_api_v1_updates_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettings-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Put Update Settings Api V1 Updates Settings Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/updates/check": {
+      "post": {
+        "tags": [
+          "updates"
+        ],
+        "summary": "Check Updates",
+        "description": "Ask GitHub now. Release notes of every newer version are part of the result.",
+        "operationId": "check_updates_api_v1_updates_check_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Check Updates Api V1 Updates Check Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/updates/download": {
+      "post": {
+        "tags": [
+          "updates"
+        ],
+        "summary": "Download Update",
+        "description": "Download and verify the newest version; progress arrives as ``update.status`` events.",
+        "operationId": "download_update_api_v1_updates_download_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Download Update Api V1 Updates Download Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/updates/install": {
+      "post": {
+        "tags": [
+          "updates"
+        ],
+        "summary": "Install Update",
+        "description": "Exit so that the launcher installs the update and starts the new version.",
+        "operationId": "install_update_api_v1_updates_install_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateRestartResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Install Update Api V1 Updates Install Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11213,6 +11396,330 @@
           "markdown"
         ],
         "title": "UpdateDocumentMarkdownRequest"
+      },
+      "UpdateRelease": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "prerelease": {
+            "type": "boolean",
+            "title": "Prerelease"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "title",
+          "published_at",
+          "url",
+          "prerelease",
+          "notes"
+        ],
+        "title": "UpdateRelease"
+      },
+      "UpdateRestartResponse": {
+        "properties": {
+          "restarting": {
+            "type": "boolean",
+            "title": "Restarting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "restarting"
+        ],
+        "title": "UpdateRestartResponse"
+      },
+      "UpdateResult": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "finished_at": {
+            "type": "string",
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "ok",
+          "message",
+          "finished_at"
+        ],
+        "title": "UpdateResult",
+        "description": "How the last installation ended."
+      },
+      "UpdateSettings-Input": {
+        "properties": {
+          "check_enabled": {
+            "type": "boolean",
+            "title": "Check Enabled",
+            "default": true
+          },
+          "auto_install": {
+            "type": "boolean",
+            "title": "Auto Install",
+            "default": true
+          },
+          "repo": {
+            "type": "string",
+            "maxLength": 140,
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+            "title": "Repo",
+            "default": "muyangplus/inkcraft"
+          },
+          "include_prerelease": {
+            "type": "boolean",
+            "title": "Include Prerelease",
+            "default": false
+          },
+          "proxy_mode": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "mirror",
+              "proxy"
+            ],
+            "title": "Proxy Mode",
+            "default": "direct"
+          },
+          "mirror_url": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Mirror Url",
+            "default": "https://gh-proxy.com/"
+          },
+          "proxy_url": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Proxy Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "UpdateSettings",
+        "description": "Where new versions come from and what happens when there is one."
+      },
+      "UpdateSettings-Output": {
+        "properties": {
+          "check_enabled": {
+            "type": "boolean",
+            "title": "Check Enabled",
+            "default": true
+          },
+          "auto_install": {
+            "type": "boolean",
+            "title": "Auto Install",
+            "default": true
+          },
+          "repo": {
+            "type": "string",
+            "maxLength": 140,
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+            "title": "Repo",
+            "default": "muyangplus/inkcraft"
+          },
+          "include_prerelease": {
+            "type": "boolean",
+            "title": "Include Prerelease",
+            "default": false
+          },
+          "proxy_mode": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "mirror",
+              "proxy"
+            ],
+            "title": "Proxy Mode",
+            "default": "direct"
+          },
+          "mirror_url": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Mirror Url",
+            "default": "https://gh-proxy.com/"
+          },
+          "proxy_url": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Proxy Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "check_enabled",
+          "auto_install",
+          "repo",
+          "include_prerelease",
+          "proxy_mode",
+          "mirror_url",
+          "proxy_url"
+        ],
+        "title": "UpdateSettings",
+        "description": "Where new versions come from and what happens when there is one."
+      },
+      "UpdateStatusResponse": {
+        "properties": {
+          "current_version": {
+            "type": "string",
+            "title": "Current Version"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/UpdateSettings-Output"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "checking",
+              "downloading"
+            ],
+            "title": "Phase"
+          },
+          "progress": {
+            "type": "number",
+            "title": "Progress"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "latest_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Version"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/UpdateRelease"
+            },
+            "type": "array",
+            "title": "Releases"
+          },
+          "has_package": {
+            "type": "boolean",
+            "title": "Has Package"
+          },
+          "ready_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready Version"
+          },
+          "waits_for_job": {
+            "type": "boolean",
+            "title": "Waits For Job"
+          },
+          "install_blocked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "source",
+                  "launcher"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Install Blocked"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpdateResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_version",
+          "settings",
+          "phase",
+          "progress",
+          "error",
+          "checked_at",
+          "latest_version",
+          "releases",
+          "has_package",
+          "ready_version",
+          "waits_for_job",
+          "install_blocked",
+          "last_result"
+        ],
+        "title": "UpdateStatusResponse",
+        "description": "Also the payload of the WebSocket ``update.status`` message."
       },
       "Vec2-Input": {
         "properties": {

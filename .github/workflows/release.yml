@@ -1,0 +1,38 @@
+name: 发布安装包
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    name: 构建并上传 Windows 便携包
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 标签与版本号一致
+        run: test "$TAG" = "v$(python -c 'import sys; sys.path.insert(0, "backend"); import inkcraft; print(inkcraft.__version__)')"
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: python scripts/package_windows_bundle.py
+      - name: 上传到 Release
+        run: gh release upload "$TAG" dist/inkcraft-windows-portable.zip --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

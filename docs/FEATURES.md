@@ -18,6 +18,7 @@
 | G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、舵机/步进 Z/激光笔控、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
 | 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见 [machine_control.md](machine_control.md)） |
 | GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、急停、中断后断点续写、MockGrbl 仿真 |
+| 更新 | `backend/inkcraft/update` | 检查、下载并校验 GitHub 发布版；由启动脚本在服务启动前安装（`python -m inkcraft.update`），失败时还原 |
 | AI 接入 | `backend/inkcraft/mcp_server` | MCP 工具（`/mcp` 与 stdio 转接），通过 REST 接口排版并送到工作台；不能启动书写（见 [mcp.md](mcp.md)） |
 | 前端 | `frontend/src` | React + Zustand + Canvas 2D 工作台：文稿、纸张、笔迹、精调，画布预览与预演，写字机面板与书写控制条 |
 | 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、本机笔迹训练、质检与识字检查、导出 |

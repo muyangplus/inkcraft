@@ -3,10 +3,18 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
+import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+
+from inkcraft import __version__  # noqa: E402
+from inkcraft.update.bundle import BUNDLE_PREFIX, MANIFEST_NAME, is_updatable_path  # noqa: E402
+
 OUT_ZIP = ROOT / "dist" / "inkcraft-windows-portable.zip"
 
 EXCLUDE_TOP_LEVEL_DIRS = {
@@ -28,7 +36,7 @@ EXCLUDE_ANYWHERE_DIRS = {
     ".ruff_cache",
 }
 # Local settings and credentials
-EXCLUDE_FILES = {"config/mineru.env"}
+EXCLUDE_FILES = {"config/mineru.env", MANIFEST_NAME}
 # Any other font is modelled on somebody's personal handwriting (see .gitignore)
 BUNDLED_FONTS = {"lin_kaishu.hwfont", "chen_xingshu.hwfont", "su_engineering.hwfont"}
 EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".db", ".db-wal", ".db-shm", ".log"}
@@ -61,26 +69,27 @@ def build_bundle() -> Path:
     if OUT_ZIP.exists():
         OUT_ZIP.unlink()
 
-    count = 0
-    wrote_dist_index = False
+    files: dict[str, str] = {}
     with zipfile.ZipFile(OUT_ZIP, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for file_path in sorted(ROOT.rglob("*")):
             if not file_path.is_file():
                 continue
             if not should_include(file_path):
                 continue
-            rel = file_path.relative_to(ROOT)
-            arcname = f"inkcraft-windows/{rel.as_posix()}"
-            zf.write(file_path, arcname)
-            if arcname == "inkcraft-windows/frontend/dist/index.html":
-                wrote_dist_index = True
-            count += 1
+            rel = file_path.relative_to(ROOT).as_posix()
+            if not is_updatable_path(rel):
+                raise RuntimeError(f"Installed copies would refuse an update containing {rel}")
+            zf.write(file_path, BUNDLE_PREFIX + rel)
+            files[rel] = hashlib.sha256(file_path.read_bytes()).hexdigest()
+        # Lets an installed copy verify an update and tell edited files from original ones
+        manifest = {"version": __version__, "files": files}
+        zf.writestr(BUNDLE_PREFIX + MANIFEST_NAME, json.dumps(manifest, ensure_ascii=False, indent=1))
 
-    if not wrote_dist_index:
+    if "frontend/dist/index.html" not in files:
         raise RuntimeError("Packaged Windows bundle is missing frontend/dist/index.html")
 
     size_mb = OUT_ZIP.stat().st_size / (1024 * 1024)
-    print(f"[OK] Packaged {count} files -> {OUT_ZIP} ({size_mb:.2f} MB)")
+    print(f"[OK] Packaged {len(files)} files -> {OUT_ZIP} ({size_mb:.2f} MB)")
     return OUT_ZIP
 
 
