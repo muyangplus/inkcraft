@@ -165,13 +165,13 @@ export class VectorStageEngine {
     const ph = this.getPageHeightMm();
     this.overlayBoxes = computeOverlayBoxes(
       snapshot.blocks,
-      snapshot.pageIndex,
+      snapshot.templatePageIndex,
       snapshot.config.overlay,
       pw,
       ph,
     );
     this.activeRegions = (snapshot.config.regions || []).filter((r) =>
-      matchesPageScope(r.page_scope, snapshot.pageIndex),
+      matchesPageScope(r.page_scope, snapshot.templatePageIndex),
     );
 
     if (snapshot.underlayUrl) {

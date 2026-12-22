@@ -7,8 +7,9 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from inkcraft.api.schemas import JobState, LayoutConfig
+from inkcraft.api.schemas import BatchInfo, JobState, LayoutConfig
 from inkcraft.api.state import ApiError, AppContext
+from inkcraft.layout.batch import record_number_at, record_title
 from inkcraft.layout.compose.rules import resolve_page_rule
 
 REGIONS_ONLY_DOC_ID = "__regions_only__"
@@ -32,10 +33,18 @@ def record_names(ctx: AppContext, layout: dict[str, Any] | None) -> dict[str, st
     if layout is None:
         return {}
     doc = ctx.db.get_document(layout["doc_id"])
+    batch = BatchInfo.model_validate(layout["batch"]) if layout["batch"] else None
     return {
-        "document_name": doc["filename"] if doc else None,
+        "document_name": job_name(doc["filename"] if doc else None, batch),
         "writer_name": _name_of_writer(ctx, layout["writer_id"]),
     }
+
+
+def job_name(document_name: str | None, batch: BatchInfo | None) -> str | None:
+    """A form filled in from a name list goes by the list; without a document there is nothing else."""
+    if batch is None:
+        return document_name
+    return f"{document_name} · {batch.source_name}" if document_name else batch.source_name
 
 
 def list_history(ctx: AppContext, *, limit: int, offset: int) -> dict[str, Any]:
@@ -54,6 +63,7 @@ def _history_item(ctx: AppContext, row: dict[str, Any], active_id: str | None) -
     elif status == "active":
         stopped_at = None
     ended_at = None if status == "active" else row["updated_at"]
+    batch = BatchInfo.model_validate(row["batch"]) if row["batch"] else None
     return {
         "job_id": row["job_id"],
         "status": status,
@@ -63,6 +73,7 @@ def _history_item(ctx: AppContext, row: dict[str, Any], active_id: str | None) -
         "page_indices": pages,
         "layout_page_count": row["layout_page_count"],
         "pages_done": pages_done,
+        "batch": _batch_progress(batch, pages, pages_done) if batch else None,
         "stopped_at": stopped_at,
         "started_at": row["created_at"],
         "ended_at": ended_at,
@@ -135,9 +146,19 @@ def _reached(row: dict[str, Any], pages: list[int]) -> tuple[int, dict[str, Any]
     return position, {"page_index": page_index, "stroke_index": stroke_index, "stroke_total": total}
 
 
+def _batch_progress(batch: BatchInfo, pages: list[int], pages_done: int) -> dict[str, Any]:
+    left = {record_number_at(batch, page) for page in pages[pages_done:]}
+    return {
+        "source_name": batch.source_name,
+        "record_count": len({record_number_at(batch, page) for page in pages}),
+        "records_done": len({record_number_at(batch, page) for page in pages[:pages_done]} - left),
+        "next_record": record_title(batch, pages[pages_done]) if pages_done < len(pages) else None,
+    }
+
+
 def _document_name(row: dict[str, Any]) -> str | None:
     if row["doc_id"] == REGIONS_ONLY_DOC_ID:
-        return REGIONS_ONLY_NAME
+        return row["document_name"] or REGIONS_ONLY_NAME
     # The name at the time; older records have only the document's present one, if it still exists.
     return row["document_name"] or row["current_document_name"]
 
@@ -211,6 +232,9 @@ def _source_changed(ctx: AppContext, row: dict[str, Any]) -> bool:
     # Built-in glyphs are used only while no writer is installed.
     reader = ctx.writers.get(None if writer_id == BUILTIN_WRITER_ID else writer_id)
     key = ctx.layout_cache_key_for(doc_id, doc_sha, reader, config)
+    if row["batch"]:
+        batch = BatchInfo.model_validate(row["batch"])
+        key = ctx.batch_cache_key(key, batch.source_name, batch.columns, list(batch.records))
     return key != row["cache_key"]
 
 

@@ -48,6 +48,7 @@ export type ActiveModal =
   | 'update'
   | 'shortcuts'
   | 'history'
+  | 'batch-fill'
   | 'glyph-inspector'
   | 'machine-profile'
   | 'paper-change'

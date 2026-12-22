@@ -3,7 +3,7 @@ import { FileInput, SquareDashedMousePointer, Type } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import { resolveDirectedTypography, resolvePageRuleForIndex } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
-import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { CanvasImageToolbar } from './CanvasImageToolbar';
@@ -66,6 +66,7 @@ export const VectorCanvasStage: React.FC = () => {
   const backgrounds = useDocumentLayoutStore((s) => s.backgrounds);
   const layout = useDocumentLayoutStore((s) => s.layout);
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
+  const templatePage = useDocumentLayoutStore(selectTemplatePageIndex);
   const activePagePaths = useDocumentLayoutStore((s) => s.activePagePaths);
   const parseTask = useDocumentLayoutStore((s) => s.parseTask);
   const setOverlayBlockNudge = useDocumentLayoutStore((s) => s.setOverlayBlockNudge);
@@ -119,7 +120,7 @@ export const VectorCanvasStage: React.FC = () => {
           role,
           field_key: role === 'field' ? `field_${countSame}` : '',
           text: '',
-          page_scope: String(docState.currentPageIndex + 1),
+          page_scope: String(selectTemplatePageIndex(docState) + 1),
           x_mm: rect.x_mm,
           y_mm: rect.y_mm,
           width_mm: rect.width_mm,
@@ -195,18 +196,18 @@ export const VectorCanvasStage: React.FC = () => {
     if (!engine) return;
 
     const pageSummary = layout?.pages[currentPageIndex];
-    const resolvedRule = resolvePageRuleForIndex(config.page_rules, currentPageIndex);
+    const resolvedRule = resolvePageRuleForIndex(config.page_rules, templatePage);
     const effectiveBgId = pageSummary?.background_id ?? resolvedRule?.background_id ?? null;
     const effectiveBgOpacity =
       typeof pageSummary?.background_opacity === 'number'
         ? pageSummary.background_opacity
         : resolvedRule?.background_opacity ?? 0.72;
 
-    const pageInfo = currentDoc?.pages?.[currentPageIndex];
+    const pageInfo = currentDoc?.pages?.[templatePage];
     const hasPdfImage = Boolean(currentDoc && (pageInfo?.image || currentDoc.source.type === 'pdf'));
     const pdfUnderlayUrl =
       config.mode === 'overlay' && hasPdfImage && currentDoc
-        ? restClient.getPageImageUrl(currentDoc.doc_id, currentPageIndex)
+        ? restClient.getPageImageUrl(currentDoc.doc_id, templatePage)
         : null;
 
     const underlayUrl =
@@ -295,6 +296,7 @@ export const VectorCanvasStage: React.FC = () => {
       placedBlocks: pageSummary?.placed_blocks ?? [],
       missingGlyphs: pageSummary?.missing_glyphs ?? [],
       pageIndex: currentPageIndex,
+      templatePageIndex: templatePage,
       underlayUrl,
       underlayOpacity,
       underlayRectMm,
@@ -329,6 +331,7 @@ export const VectorCanvasStage: React.FC = () => {
     blocks,
     currentDoc,
     currentPageIndex,
+    templatePage,
     showTravel,
     showBbox,
     showUnderlay,
@@ -629,7 +632,7 @@ export const VectorCanvasStage: React.FC = () => {
     !currentDoc &&
     stageTool !== 'draw_region' &&
     config.regions.length === 0 &&
-    !resolvePageRuleForIndex(config.page_rules, currentPageIndex)?.background_id;
+    !resolvePageRuleForIndex(config.page_rules, templatePage)?.background_id;
 
   return (
     <main

@@ -8,7 +8,7 @@ import uuid
 
 from fastapi import APIRouter, Query, Request
 
-from inkcraft.api.job_history import list_history, prepare_rewrite, record_names
+from inkcraft.api.job_history import job_name, list_history, prepare_rewrite, record_names
 from inkcraft.api.responses import (
     CurrentJobResponse,
     JobControlResponse,
@@ -20,6 +20,7 @@ from inkcraft.api.responses import (
     PaperReadyResponse,
 )
 from inkcraft.api.schemas import (
+    BatchInfo,
     CreateJobRequest,
     JobState,
     MachineProfile,
@@ -28,6 +29,7 @@ from inkcraft.api.schemas import (
 )
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.gcode.compiler import CompiledGcode, page_stroke_count
+from inkcraft.layout.batch import record_title
 
 router = APIRouter()
 
@@ -120,16 +122,19 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
 
     layout = ctx.db.get_layout(row["layout_id"])
     doc = ctx.db.get_document(layout["doc_id"]) if layout else None
+    batch = BatchInfo.model_validate(layout["batch"]) if layout and layout["batch"] else None
+    title = record_title(batch, page_index) if batch else None
     return {
         "job_id": row["job_id"],
         "layout_id": row["layout_id"],
         "job_state": row["job_state"],
-        "document_name": doc["filename"] if doc else None,
+        "document_name": job_name(doc["filename"] if doc else None, batch),
         "page_index": page_index,
         "stroke_index": stroke_index,
         "stroke_total": stroke_total,
         "remaining_pages": page_indices[page_indices.index(page_index) :],
         "interrupted_at": checkpoint["created_at"],
+        "record_title": title,
     }
 
 

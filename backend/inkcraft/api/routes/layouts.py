@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import json
+from pathlib import Path
 from typing import Any, Literal
 import uuid
 
-from fastapi import APIRouter, Path as PathParam, Query, Request
+from fastapi import APIRouter, File, Form, Path as PathParam, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
+from hwfont_sdk.reader import HwFontReader
 from inkcraft.api.job_history import REGIONS_ONLY_DOC_ID, REGIONS_ONLY_NAME, REGIONS_ONLY_SHA
 from inkcraft.api.responses import (
     DeletedResponse,
@@ -20,9 +23,13 @@ from inkcraft.api.responses import (
     LayoutTaskResponse,
     MathPreviewResponse,
     PagePathsJson,
+    RosterResponse,
 )
 from inkcraft.api.schemas import (
+    BatchInfo,
     ChartConfig,
+    ComposedPage,
+    CreateBatchLayoutRequest,
     CreateLayoutRequest,
     FormulaConfig,
     LayoutConfig,
@@ -39,8 +46,12 @@ from inkcraft.api.schemas import (
     TextConfig,
 )
 from inkcraft.api.state import ApiError, AppContext
+from inkcraft.docparse.docir import DocIR
+from inkcraft.layout.compose.rules import ComposeProgressCB
 
 router = APIRouter()
+
+MAX_ROSTER_BYTES = 20 * 1024 * 1024
 
 
 def _builtin_presets() -> list[LayoutPreset]:
@@ -338,8 +349,89 @@ async def create_layout(
     request: Request,
 ) -> JSONResponse:
     ctx: AppContext = request.app.state.ctx
+    doc, reader = _layout_sources(ctx, body)
+    cache_key = ctx.layout_cache_key_for(doc.doc_id, doc.source.sha256, reader, body.config)
+
+    def _compose(progress_cb: ComposeProgressCB) -> tuple[list[ComposedPage], None]:
+        from inkcraft.layout.composer import compose_document
+
+        pages = compose_document(
+            doc,
+            reader,
+            body.config,
+            progress_cb=progress_cb,
+            writer_resolver=ctx.writers.get,
+        )
+        return pages, None
+
+    return _submit_layout(ctx, doc, reader, body.config, cache_key, _compose)
+
+
+@router.post("/layouts/batch", status_code=202, responses={202: {"model": LayoutTaskResponse}})
+async def create_batch_layout(body: CreateBatchLayoutRequest, request: Request) -> JSONResponse:
+    """Fill the writing regions in with each row of a name list, every row on sheets of its own."""
+    ctx: AppContext = request.app.state.ctx
+    fields = {region.region_id for region in body.config.regions if region.enabled and region.role == "field"}
+    unknown = [column for region_id, column in body.columns.items() if region_id not in fields]
+    if unknown:
+        raise ApiError(422, "REGION_NOT_FOUND", f"「{'、'.join(unknown)}」对应的书写区域不存在或已停用")
+    if any(set(record.texts) - set(body.columns) for record in body.records):
+        raise ApiError(422, "REGION_NOT_FOUND", "名单中有内容没有对应的列")
+    doc, reader = _layout_sources(ctx, body)
+    template_key = ctx.layout_cache_key_for(doc.doc_id, doc.source.sha256, reader, body.config)
+    cache_key = ctx.batch_cache_key(template_key, body.source_name, body.columns, body.records)
+
+    def _compose(progress_cb: ComposeProgressCB) -> tuple[list[ComposedPage], BatchInfo]:
+        from inkcraft.layout.batch import compose_batch
+
+        return compose_batch(
+            doc,
+            reader,
+            body.config,
+            body.source_name,
+            body.columns,
+            body.records,
+            progress_cb=progress_cb,
+            writer_resolver=ctx.writers.get,
+        )
+
+    return _submit_layout(ctx, doc, reader, body.config, cache_key, _compose)
+
+
+@router.post("/roster", responses={200: {"model": RosterResponse}})
+async def read_name_list(
+    request: Request,
+    file: UploadFile = File(...),
+    sheet: str | None = Form(default=None),
+) -> dict[str, Any]:
+    """Read a name list (.xlsx or .csv) as text. Nothing is stored."""
+    from inkcraft.docparse.roster import RosterError, read_roster
+
+    ctx: AppContext = request.app.state.ctx
+    filename = Path(file.filename or "").name
+    data = await file.read(MAX_ROSTER_BYTES + 1)
+    if len(data) > MAX_ROSTER_BYTES:
+        raise ApiError(413, "FILE_TOO_LARGE", "名单文件超过 20MB 限制")
+    try:
+        roster = await ctx.run_slow(read_roster, data, filename, sheet)
+    except RosterError as exc:
+        raise ApiError(422, "INVALID_ROSTER", str(exc)) from exc
+    return {
+        "filename": filename,
+        "sheet": roster.sheet,
+        "sheets": roster.sheets,
+        "columns": roster.columns,
+        "rows": [{"row": row, "cells": cells} for row, cells in roster.rows],
+        "notices": roster.notices,
+    }
+
+
+def _layout_sources(
+    ctx: AppContext, body: CreateLayoutRequest | CreateBatchLayoutRequest
+) -> tuple[DocIR, HwFontReader | None]:
+    """The document and writer to compose with."""
     if not body.doc_id or body.doc_id == REGIONS_ONLY_DOC_ID:
-        from inkcraft.docparse.docir import DocIR, DocPageInfo, DocSource
+        from inkcraft.docparse.docir import DocPageInfo, DocSource
 
         doc = DocIR(
             doc_id=REGIONS_ONLY_DOC_ID,
@@ -368,10 +460,19 @@ async def create_layout(
     reader = ctx.writers.get(writer_id) if writer_id else None
     if body.writer_id and reader is None:
         raise ApiError(404, "WRITER_NOT_FOUND", f"未找到书写者: {body.writer_id}")
+    return doc, reader
 
+
+def _submit_layout(
+    ctx: AppContext,
+    doc: DocIR,
+    reader: HwFontReader | None,
+    config: LayoutConfig,
+    cache_key: str,
+    compose: Callable[[ComposeProgressCB], tuple[list[ComposedPage], BatchInfo | None]],
+) -> JSONResponse:
+    """Compose in the background, or point at the stored result of the same input."""
     resolved_writer_id = reader.meta.writer_id if reader is not None else "builtin"
-    cache_key = ctx.layout_cache_key_for(doc.doc_id, doc.source.sha256, reader, body.config)
-
     cached = ctx.db.find_layout_by_cache_key(cache_key)
     if cached is not None:
         cached_id = cached["layout_id"]
@@ -400,27 +501,20 @@ async def create_layout(
     layout_id = f"ly_{uuid.uuid4().hex[:10]}"
 
     def _run_compose(_task_id: str, report) -> dict[str, Any]:
-        from inkcraft.layout.composer import compose_document
-
         def _cb(stage: str, pct: float, msg: str) -> None:
             norm_pct = pct * 100.0 if 0.0 <= pct <= 1.0 else pct
             report(stage, min(88.0, norm_pct), msg, None, None)
 
-        pages = compose_document(
-            doc,
-            reader,
-            body.config,
-            progress_cb=_cb,
-            writer_resolver=ctx.writers.get,
-        )
+        pages, batch = compose(_cb)
         report("optimize", 92.0, "正在执行路径优化与矢量打包", None, None)
         meta = ctx.save_layout_pages(
             layout_id=layout_id,
             doc_id=doc.doc_id,
             writer_id=resolved_writer_id,
             cache_key=cache_key,
-            config=body.config,
+            config=config,
             pages=pages,
+            batch=batch,
         )
         return {
             "layout_id": layout_id,
@@ -455,6 +549,7 @@ async def get_layout(layout_id: str, request: Request) -> dict[str, Any]:
         "page_count": row["page_count"],
         "config": row["config"],
         "pages": row["pages"],
+        "batch": row["batch"],
     }
 
 

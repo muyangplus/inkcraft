@@ -19,6 +19,7 @@ import {
   FontBuilderModal,
   FormulaEditorModal,
   GlyphInspectorModal,
+  BatchFillModal,
   HistoryModal,
   MachineProfileModal,
   QuickTextModal,
@@ -174,6 +175,7 @@ export const App: React.FC = () => {
       <UpdateModal />
       <ShortcutsModal />
       <HistoryModal />
+      <BatchFillModal />
       <DocumentImportModal />
       <GlyphInspectorModal />
       <FontBuilderModal />
