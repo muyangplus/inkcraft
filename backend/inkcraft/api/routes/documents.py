@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 import shutil
 from typing import Any
+from urllib.parse import quote
 import uuid
 
 from fastapi import APIRouter, File, Form, Path as PathParam, Query, Request, UploadFile
@@ -27,6 +28,11 @@ router = APIRouter()
 
 ALLOWED_EXTENSIONS = {".docx", ".pdf", ".txt", ".md"}
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+
+
+def _attachment_header(filename: str, ascii_fallback: str) -> str:
+    """RFC 6266 attachment header; HTTP headers cannot carry raw non-Latin-1 names."""
+    return f"attachment; filename=\"{ascii_fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
 @router.get("/documents")
@@ -496,7 +502,7 @@ async def get_document_markdown(
         return PlainTextResponse(
             content=md,
             media_type="text/markdown; charset=utf-8",
-            headers={"Content-Disposition": f'attachment; filename="{stem}.md"'},
+            headers={"Content-Disposition": _attachment_header(f"{stem}.md", f"{doc_id}.md")},
         )
     return {
         "doc_id": doc.doc_id,

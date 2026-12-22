@@ -28,6 +28,14 @@ class Settings:
 
     host: str = "127.0.0.1"
     port: int = 8765
+    # Extra browser origins allowed to call the API, e.g. "http://192.168.1.5:5173"
+    allowed_origins: tuple[str, ...] = field(
+        default_factory=lambda: tuple(
+            o.strip().rstrip("/")
+            for o in os.environ.get("INKCRAFT_ALLOWED_ORIGINS", "").split(",")
+            if o.strip()
+        )
+    )
 
     # MinerU pipeline settings (strictly avoiding vLLM/sglang on 12GB VRAM)
     mineru_backend: str = field(

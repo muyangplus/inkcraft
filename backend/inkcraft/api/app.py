@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from inkcraft import CONTRACT_VERSION, __version__
+from inkcraft.api.origin_guard import LOOPBACK_ORIGIN_REGEX, OriginGuardMiddleware
 from inkcraft.api.routes import (
     backgrounds,
     documents,
@@ -79,10 +80,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(OriginGuardMiddleware, allowed_origins=cfg.allowed_origins)
     # CORS for local browser dev (Vite dev server & direct localhost)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=list(cfg.allowed_origins),
+        allow_origin_regex=LOOPBACK_ORIGIN_REGEX,
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
