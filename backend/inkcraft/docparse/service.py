@@ -229,8 +229,13 @@ def parse_document(
     out_dir: Path,
     mode_hint: str | None = None,
     progress_cb: ProgressHook | None = None,
+    title: str | None = None,
 ) -> DocIR:
-    """Route an uploaded `.docx`, `.pdf`, or `.txt`/`.md` file to the appropriate parser."""
+    """Route an uploaded `.docx`, `.pdf`, or `.txt`/`.md` file to the appropriate parser.
+
+    Text files without a heading get ``title`` as theirs. Pass the name the user knows when
+    ``file_path`` is a renamed copy; it defaults to the stem of ``file_path``.
+    """
     path = Path(file_path).resolve()
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -241,10 +246,11 @@ def parse_document(
     elif suffix == ".pdf":
         doc_ir = parse_pdf(path, doc_id=doc_id, out_dir=out_path, progress_cb=progress_cb)
     elif suffix in {".txt", ".md"}:
+        text_title = path.stem if title is None else title
         if progress_cb is not None:
-            progress_cb("convert", 0.3, 0, 1, f"正在解析文本: {path.name}")
+            progress_cb("convert", 0.3, 0, 1, f"正在解析文本: {text_title}{suffix}")
         content = decode_text_bytes(path.read_bytes())
-        doc_ir = parse_plain_text(path.stem, content, doc_id=doc_id)
+        doc_ir = parse_plain_text(text_title, content, doc_id=doc_id)
         if progress_cb is not None:
             progress_cb("done", 1.0, 1, 1, "文本解析完成")
     else:

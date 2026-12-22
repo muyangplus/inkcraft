@@ -144,6 +144,7 @@ async def upload_document(
                 out_dir=out_dir,
                 mode_hint=mode_hint,
                 progress_cb=_cb,
+                title=Path(orig_name).stem,
             )
             # Preserve user-facing original filename in DocSource
             doc.source.filename = orig_name
