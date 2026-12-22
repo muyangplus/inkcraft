@@ -1,7 +1,8 @@
 /* ============================================================================
-   Design tokens
-   Cutting-mat greens for the stage, ink black for the main action, cobalt for
-   selection. Red and yellow are reserved for the E-STOP and machine faults.
+   Design tokens that every palette shares
+   Surfaces, text, accent and canvas colours come from src/theme/palette.ts, which
+   sets them on the root element. Red and yellow are reserved for the E-STOP and
+   machine faults, so no palette may change them.
    ============================================================================ */
 
 :root,
@@ -15,54 +16,11 @@
   --radius-m: 8px;
   --radius-l: 12px;
 
-  /* Surfaces */
-  --bg-stage: #D3DFD8;
-  --bg-shell: #FFFFFF;
-  --bg-panel: #FFFFFF;
-  --bg-card: #FFFFFF;
-  --bg-card-hover: #F4F7F5;
-  --bg-elevated: #FFFFFF;
-  --bg-input: #F4F7F5;
-  --bg-subtle: #EAEFEC;
-
-  --border-subtle: #E8EDEA;
-  --border-default: #DAE1DD;
-  --border-strong: #B9C5BF;
-  --border-focus: #2A55D9;
   --shadow-xs: none;
-  --shadow-sm: 0 1px 3px rgba(16, 38, 30, 0.12);
-  --shadow-md: 0 6px 20px rgba(16, 38, 30, 0.14);
-  --shadow-lg: 0 24px 60px rgba(16, 38, 30, 0.24);
-  --scrim: rgba(12, 26, 20, 0.46);
 
-  --text-primary: #14201B;
-  --text-secondary: #46554E;
-  --text-muted: #64736B;
-
-  --ruler-bg: #F7F9F8;
-  --ruler-text: #64736B;
-  --float-bg: #FFFFFF;
-  --float-border: rgba(16, 38, 30, 0.12);
-
-  --paper-surface: #FFFEFA;
-
-  /* Main action: ink */
-  --primary-bg: #14201B;
-  --primary-hover: #2B3B34;
-  --on-primary: #FFFFFF;
-
-  /* Selection and focus: cobalt */
-  --accent-primary: #2A55D9;
-  --accent-hover: #2147BC;
-  --on-accent: #FFFFFF;
-  --accent-soft: #EBF0FD;
-  --accent-ring: rgba(42, 85, 217, 0.2);
   --overlay-selected: #0284C7;
   --formula-accent: #7C3AED;
 
-  --rule-a-bg: #EBF0FD;
-  --rule-a-border: #B9C9F6;
-  --rule-a-text: #2147BC;
   --rule-b-bg: #E3F4F0;
   --rule-b-border: #A5D8CC;
   --rule-b-text: #0B6B5E;
@@ -71,7 +29,6 @@
   /* Machine state */
   --state-ready: #14915F;
   --state-ready-text: #0B6B45;
-  --state-running: #2A55D9;
   --state-framing: #0891B2;
   --state-warn: #C77700;
   --state-danger: #CF2A1E;
@@ -90,9 +47,6 @@
   --banner-warn-border: #EFCB78;
   --banner-warn-text: #7A4B00;
 
-  --cyan-bg: #E2F3F7;
-  --cyan-border: #A3D5E1;
-  --cyan-text: #0B6680;
   --fallback-text: #B01E3C;
   --fallback-bg: #FDEEF1;
   --fallback-border: #F4C2CC;
@@ -101,57 +55,15 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-stage: #0F1B17;
-  --bg-shell: #151B19;
-  --bg-panel: #151B19;
-  --bg-card: #1A2220;
-  --bg-card-hover: #232D2A;
-  --bg-elevated: #1F2826;
-  --bg-input: #1F2826;
-  --bg-subtle: #26312D;
-
-  --border-subtle: #232D29;
-  --border-default: #2E3A35;
-  --border-strong: #4A5952;
-  --border-focus: #8FAEFF;
-  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
-  --scrim: rgba(3, 8, 6, 0.64);
-
-  --text-primary: #EDF3F0;
-  --text-secondary: #B3C0BA;
-  --text-muted: #8A9A92;
-
-  --ruler-bg: #171E1B;
-  --ruler-text: #8A9A92;
-  --float-bg: #1F2826;
-  --float-border: #34413B;
-
-  --paper-surface: #FAF8F2;
-
-  --primary-bg: #E9F0EC;
-  --primary-hover: #FFFFFF;
-  --on-primary: #14201B;
-
-  --accent-primary: #8FAEFF;
-  --accent-hover: #ABC2FF;
-  --on-accent: #0E1730;
-  --accent-soft: #222E4B;
-  --accent-ring: rgba(143, 174, 255, 0.28);
   --overlay-selected: #38BDF8;
   --formula-accent: #B79BFF;
 
-  --rule-a-bg: #222E4B;
-  --rule-a-border: #3F5488;
-  --rule-a-text: #B4C8FF;
   --rule-b-bg: #17332E;
   --rule-b-border: #2C6357;
   --rule-b-text: #7ADBC8;
 
   --state-ready: #3CC78A;
   --state-ready-text: #6FDDAA;
-  --state-running: #8FAEFF;
   --state-framing: #22B8D6;
   --state-warn: #F0A93A;
   --state-danger: #FF7568;
@@ -170,9 +82,6 @@
   --banner-warn-border: #6F5520;
   --banner-warn-text: #FFD68A;
 
-  --cyan-bg: #14313A;
-  --cyan-border: #28606F;
-  --cyan-text: #7FD8EC;
   --fallback-text: #FFA9B9;
   --fallback-bg: #381A22;
   --fallback-border: #733343;

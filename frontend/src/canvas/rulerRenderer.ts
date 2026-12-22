@@ -1,3 +1,5 @@
+import type { StageColors } from '../theme/palette';
+
 export interface RulerRenderParams {
   topCanvas: HTMLCanvasElement;
   leftCanvas: HTMLCanvasElement;
@@ -5,7 +7,7 @@ export interface RulerRenderParams {
   offsetX: number;
   offsetY: number;
   cursorMm: { x: number; y: number } | null;
-  theme: 'dark' | 'light';
+  colors: StageColors;
 }
 
 function chooseTickStep(scalePxPerMm: number): { major: number; minor: number } {
@@ -24,12 +26,9 @@ function chooseTickStep(scalePxPerMm: number): { major: number; minor: number } 
 }
 
 export function renderRulers(params: RulerRenderParams): void {
-  const { topCanvas, leftCanvas, scalePxPerMm, offsetX, offsetY, cursorMm, theme } = params;
+  const { topCanvas, leftCanvas, scalePxPerMm, offsetX, offsetY, cursorMm, colors } = params;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const bg = theme === 'dark' ? '#171E1B' : '#F7F9F8';
-  const tickColor = theme === 'dark' ? '#3B4943' : '#BCC8C2';
-  const textColor = theme === 'dark' ? '#8A9A92' : '#64736B';
-  const cursorColor = theme === 'dark' ? '#8FAEFF' : '#2A55D9';
+  const { rulerBg: bg, rulerTick: tickColor, rulerText: textColor, rulerCursor: cursorColor } = colors;
 
   const { major, minor } = chooseTickStep(scalePxPerMm);
 

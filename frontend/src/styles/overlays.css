@@ -353,8 +353,8 @@
 
 .import-crop-box {
   position: absolute;
-  border: 2px solid #2A55D9;
-  background: rgba(42, 85, 217, 0.12);
+  border: 2px solid var(--accent-on-paper);
+  background: color-mix(in srgb, var(--accent-on-paper) 12%, transparent);
   box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.34);
   cursor: move;
 }
@@ -364,7 +364,7 @@
   width: 10px;
   height: 10px;
   background: #FFFFFF;
-  border: 2px solid #2A55D9;
+  border: 2px solid var(--accent-on-paper);
   border-radius: 2px;
   transform: translate(-50%, -50%);
 }
@@ -419,7 +419,7 @@
   font-size: 12px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #2A55D9;
+  background: var(--accent-on-paper);
   color: #FFFFFF;
   line-height: 14px;
 }

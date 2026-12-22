@@ -25,9 +25,9 @@ export function renderMatBackgroundLayer(
   panX: number,
   panY: number,
   s: number,
-  theme: 'dark' | 'light',
+  colors: StageColors,
 ): void {
-  ctx.fillStyle = theme === 'dark' ? '#0F1B17' : '#D3DFD8';
+  ctx.fillStyle = colors.stage;
   ctx.fillRect(0, 0, w, h);
 
   const grid10 = 10 * s;
@@ -38,7 +38,7 @@ export function renderMatBackgroundLayer(
   const startY = Math.floor(-panY / (10 * s)) * 10;
   const endY = Math.ceil((h - panY) / (10 * s)) * 10;
 
-  ctx.strokeStyle = theme === 'dark' ? '#15251F' : '#C6D5CD';
+  ctx.strokeStyle = colors.gridMinor;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let mm = startX; mm <= endX; mm += 10) {
@@ -53,7 +53,7 @@ export function renderMatBackgroundLayer(
   }
   ctx.stroke();
 
-  ctx.strokeStyle = theme === 'dark' ? '#1E352C' : '#B2C6BC';
+  ctx.strokeStyle = colors.gridMajor;
   ctx.beginPath();
   for (let mm = Math.floor(startX / 50) * 50; mm <= endX; mm += 50) {
     const x = Math.round(mm * s + panX) + 0.5;
@@ -78,10 +78,10 @@ export function renderPaperSheetAndGuidesLayer(
 ): void {
   // Archival paper sheet with elevation shadow
   ctx.save();
-  ctx.shadowColor = scene.theme === 'dark' ? 'rgba(0, 0, 0, 0.56)' : 'rgba(16, 38, 30, 0.24)';
+  ctx.shadowColor = scene.colors.paperShadow;
   ctx.shadowBlur = 32;
   ctx.shadowOffsetY = 10;
-  ctx.fillStyle = scene.theme === 'dark' ? '#FAF8F2' : '#FFFEFA';
+  ctx.fillStyle = scene.colors.paper;
   ctx.fillRect(0, 0, pw, ph);
   ctx.restore();
 

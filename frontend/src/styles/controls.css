@@ -356,6 +356,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .switch input:checked + .switch-slider::before {
+  background: var(--on-accent);
   transform: translateX(16px);
 }
 
