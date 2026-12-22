@@ -55,6 +55,8 @@ export type ActiveModal =
   | 'paper-change'
   | 'quick-text'
   | 'font-builder'
+  | 'font-supplement'
+  | 'copybook'
   | 'document-import';
 
 export interface ToastItem {
@@ -242,6 +244,8 @@ export interface ViewportState extends PaletteChoice {
   serialDrawerOpen: boolean;
   activeModal: ActiveModal;
   glyphInspectorChar: string;
+  /** Characters the supplement dialog was opened with, on top of those the layout lacks. */
+  supplementChars: string;
   penChangeOpen: boolean;
 
   // Paper change modal context
@@ -306,6 +310,7 @@ export interface ViewportState extends PaletteChoice {
 
   setSerialDrawerOpen: (open: boolean) => void;
   openModal: (modal: ActiveModal) => void;
+  openSupplement: (chars?: string) => void;
   openGlyphInspector: (char?: string) => void;
   setGlyphInspectorChar: (char: string) => void;
   setPenChangeOpen: (open: boolean) => void;
@@ -367,6 +372,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   serialDrawerOpen: false,
   activeModal: null,
+  supplementChars: '',
   glyphInspectorChar: '永',
   penChangeOpen: false,
 
@@ -509,6 +515,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   setSerialDrawerOpen: (serialDrawerOpen) => set({ serialDrawerOpen }),
   openModal: (activeModal) => set({ activeModal }),
+  openSupplement: (chars = '') => set({ activeModal: 'font-supplement', supplementChars: chars }),
   openGlyphInspector: (char) =>
     set((s) => ({
       activeModal: 'glyph-inspector',

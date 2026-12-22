@@ -352,7 +352,7 @@ class LocalBuildResult:
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
 
-def _variation_strength(strokes: Sequence[np.ndarray]) -> float:
+def variation_strength(strokes: Sequence[np.ndarray]) -> float:
     """Vary dense glyphs less: their strokes sit so close that the usual amount makes them collide."""
     return 1.25 * min(1.0, math.sqrt(9.0 / max(1, len(strokes))))
 
@@ -591,7 +591,7 @@ def _run_local_font_build_inner(
         styled = training.applied and _is_hanzi(ch)
         base = style_model.apply(priors[ch]) if styled else priors[ch]
         source = variation if styled else augmentor
-        return source.synthesize_variants(ch, base, n_variants=count, seed=seed, diversity_boost=_variation_strength(base))
+        return source.synthesize_variants(ch, base, n_variants=count, seed=seed, diversity_boost=variation_strength(base))
 
     sdt_trainer: SDTTrainer | None = None
     actual_engine_used: ResolvedEngine = "local_cpu"
@@ -654,7 +654,7 @@ def _run_local_font_build_inner(
                     base,
                     n_variants=rem + 2,
                     seed=config.seed,
-                    diversity_boost=_variation_strength(base),
+                    diversity_boost=variation_strength(base),
                 )
             if rem > 0:
                 for syn in synths:
@@ -678,7 +678,7 @@ def _run_local_font_build_inner(
                 base,
                 n_variants=missing + 2,
                 seed=config.seed + 1,
-                diversity_boost=_variation_strength(base),
+                diversity_boost=variation_strength(base),
             )
         else:
             return []

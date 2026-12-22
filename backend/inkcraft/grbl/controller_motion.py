@@ -448,12 +448,12 @@ class _ControllerMotionMixin:
                     )
                 if self._transport is None or not self._transport.is_open():
                     raise MachineStateError("Machine is not connected")
+                if changes_coordinates(cmd):
+                    self._forbid_with_aligned_job("改变 0 点或步数")
                 if self._machine_state in (MachineState.PAUSED, MachineState.PEN_CHANGE) and (
                     changes_coordinates(cmd) or ("G92" in cmd.upper() and not _Z_ZERO_RE.fullmatch(cmd))
                 ):
                     raise MachineStateError(_XY_ZERO_LOCKED)
-                if changes_coordinates(cmd):
-                    self._forbid_with_aligned_job("改变 0 点或步数")
                 estopped = self._machine_state == MachineState.ESTOPPED
                 if estopped and (not cmd.startswith("$") or cmd.upper().startswith(("$J", "$H"))):
                     raise MachineStateError("已急停：请先解锁，再发送会让写字机动作的指令")

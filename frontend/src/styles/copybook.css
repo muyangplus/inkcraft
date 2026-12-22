@@ -1,0 +1,108 @@
+/* ============================================================================
+   Copybooks
+   ============================================================================ */
+.modal-body.copybook-body {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 18px;
+}
+
+.copybook-form {
+  flex: 1 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.copybook-form textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+}
+
+.copybook-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.copybook-row > span:first-child {
+  flex: 0 0 60px;
+  color: var(--text-secondary);
+}
+
+.copybook-row select,
+.copybook-row input[type='number'] {
+  width: auto;
+}
+
+.copybook-row input[type='range'] {
+  flex: 1;
+  min-width: 100px;
+}
+
+.copybook-row output {
+  min-width: 40px;
+  text-align: right;
+}
+
+.copybook-missing {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+}
+
+.copybook-missing p {
+  max-height: 80px;
+  margin: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.copybook-missing .btn {
+  flex-shrink: 0;
+}
+
+.copybook-preview {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.copybook-sheet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 210 / 297;
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+
+.copybook-sheet img {
+  width: 100%;
+  height: 100%;
+}
+
+.copybook-sheet.is-stale img {
+  opacity: 0.5;
+}

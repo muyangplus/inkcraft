@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, Eye, FileSearch } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, Eye, FileSearch, PenLine } from 'lucide-react';
 import type { MissingGlyphBox } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -16,6 +16,7 @@ export const MissingGlyphNavigator: React.FC = () => {
   const requestEditorScroll = useViewportStore((s) => s.requestEditorScroll);
   const setWorkspaceView = useViewportStore((s) => s.setWorkspaceView);
   const workspaceView = useViewportStore((s) => s.workspaceView);
+  const openSupplement = useViewportStore((s) => s.openSupplement);
   const openGlyphInspector = useViewportStore((s) => s.openGlyphInspector);
 
   const allMissing = useMemo<MissingGlyphBox[]>(() => {
@@ -103,6 +104,15 @@ export const MissingGlyphNavigator: React.FC = () => {
         title={`在字形检测器中查看「${currentMg.char}」`}
       >
         <Eye size={11} /> 字形
+      </button>
+
+      <button
+        type="button"
+        className="mgn-action-btn"
+        onClick={() => openSupplement()}
+        title="打印这些缺字的采集表，手写后扫描并入字库"
+      >
+        <PenLine size={11} /> 补写
       </button>
 
       {listOpen && (
