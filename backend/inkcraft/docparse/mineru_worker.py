@@ -92,6 +92,17 @@ def is_mineru_available(explicit_bin: str | Path | None = None) -> bool:
     return find_mineru_executable(explicit_bin) is not None
 
 
+def _env_int(name: str, default: int, minimum: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return max(minimum, int(raw))
+    except ValueError:
+        logger.warning("Ignoring invalid %s=%r; using %d", name, raw, default)
+        return default
+
+
 def _build_mineru_env(*, device_mode: str = "cuda", virtual_vram_gb: int = 8) -> dict[str, str]:
     env = os.environ.copy()
     env.setdefault("MINERU_MODEL_SOURCE", "local")
@@ -195,6 +206,7 @@ def _run_range_with_fallback(
     *,
     method: str,
     lang: str,
+    device_mode: str,
     virtual_vram_gb: int,
     timeout_s: int,
 ) -> tuple[list[dict], list[dict], bool]:
@@ -205,52 +217,55 @@ def _run_range_with_fallback(
     chunk_out = work_dir / f"out_{tag}"
     _split_pdf_chunk(src_doc, start_page, end_page, chunk_pdf)
 
-    # Tier 1: GPU with configured virtual VRAM budget (default 8 GB)
-    try:
-        pdf_info, cl = _invoke_mineru_chunk(
-            mineru_bin,
-            chunk_pdf,
-            chunk_out,
-            method=method,
-            lang=lang,
-            device_mode="cuda",
-            virtual_vram_gb=virtual_vram_gb,
-            timeout_s=timeout_s,
-        )
-        return pdf_info, cl, False
-    except (MinerUExecutionError, subprocess.TimeoutExpired) as exc:
-        logger.warning("MinerU tier-1 failed for %s: %s", tag, exc)
-
-    # Tier 2: Half-chunk split + halved virtual VRAM on GPU
-    half_vram = max(4, virtual_vram_gb // 2)
-    if page_span > 1:
-        mid = start_page + page_span // 2
+    if device_mode != "cpu":
+        # Tier 1: GPU with configured virtual VRAM budget (default 8 GB)
         try:
-            pi1, cl1, cpu1 = _run_range_with_fallback(
+            pdf_info, cl = _invoke_mineru_chunk(
                 mineru_bin,
-                src_doc,
-                start_page,
-                mid,
-                work_dir,
+                chunk_pdf,
+                chunk_out,
                 method=method,
                 lang=lang,
-                virtual_vram_gb=half_vram,
+                device_mode=device_mode,
+                virtual_vram_gb=virtual_vram_gb,
                 timeout_s=timeout_s,
             )
-            pi2, cl2, cpu2 = _run_range_with_fallback(
-                mineru_bin,
-                src_doc,
-                mid,
-                end_page,
-                work_dir,
-                method=method,
-                lang=lang,
-                virtual_vram_gb=half_vram,
-                timeout_s=timeout_s,
-            )
-            return pi1 + pi2, cl1 + cl2, (cpu1 or cpu2)
-        except MinerUExecutionError as exc:
-            logger.warning("MinerU tier-2 half-chunk GPU retry failed for %s: %s", tag, exc)
+            return pdf_info, cl, False
+        except (MinerUExecutionError, subprocess.TimeoutExpired) as exc:
+            logger.warning("MinerU tier-1 failed for %s: %s", tag, exc)
+
+        # Tier 2: Half-chunk split + halved virtual VRAM on GPU
+        half_vram = min(virtual_vram_gb, max(4, virtual_vram_gb // 2))
+        if page_span > 1:
+            mid = start_page + page_span // 2
+            try:
+                pi1, cl1, cpu1 = _run_range_with_fallback(
+                    mineru_bin,
+                    src_doc,
+                    start_page,
+                    mid,
+                    work_dir,
+                    method=method,
+                    lang=lang,
+                    device_mode=device_mode,
+                    virtual_vram_gb=half_vram,
+                    timeout_s=timeout_s,
+                )
+                pi2, cl2, cpu2 = _run_range_with_fallback(
+                    mineru_bin,
+                    src_doc,
+                    mid,
+                    end_page,
+                    work_dir,
+                    method=method,
+                    lang=lang,
+                    device_mode=device_mode,
+                    virtual_vram_gb=half_vram,
+                    timeout_s=timeout_s,
+                )
+                return pi1 + pi2, cl1 + cl2, (cpu1 or cpu2)
+            except MinerUExecutionError as exc:
+                logger.warning("MinerU tier-2 half-chunk GPU retry failed for %s: %s", tag, exc)
 
     # Tier 3: CPU fallback
     cpu_out = work_dir / f"out_{tag}_cpu"
@@ -274,13 +289,18 @@ def run_mineru_pipeline(
     backend: str = "pipeline",
     method: str = "auto",
     lang: str = "ch",
-    chunk_size: int = 10,
-    virtual_vram_gb: int = 8,
+    chunk_size: int | None = None,
+    virtual_vram_gb: int | None = None,
+    device_mode: str | None = None,
     timeout_s: int = 300,
     mineru_bin: str | Path | None = None,
     progress_cb: ProgressHook | None = None,
 ) -> MinerUResult:
-    """Execute MinerU strictly in `pipeline` mode over 10-page chunks with VRAM safety."""
+    """Execute MinerU strictly in `pipeline` mode over page chunks with VRAM safety.
+
+    Limits left as ``None`` come from ``MINERU_CHUNK_PAGES`` (10), ``MINERU_VIRTUAL_VRAM_SIZE``
+    (8) and ``MINERU_DEVICE_MODE`` (cuda).
+    """
     if backend != "pipeline" or backend in FORBIDDEN_BACKENDS:
         raise ValueError(
             f"Unsupported MinerU backend '{backend}'. Only 'pipeline' is allowed "
@@ -288,6 +308,13 @@ def run_mineru_pipeline(
         )
     if method not in {"auto", "txt", "ocr"}:
         raise ValueError(f"Unsupported MinerU method: {method}")
+
+    if chunk_size is None:
+        chunk_size = _env_int("MINERU_CHUNK_PAGES", 10, 1)
+    if virtual_vram_gb is None:
+        virtual_vram_gb = _env_int("MINERU_VIRTUAL_VRAM_SIZE", 8, 2)
+    if device_mode is None:
+        device_mode = os.environ.get("MINERU_DEVICE_MODE", "").strip().lower() or "cuda"
 
     exe = find_mineru_executable(mineru_bin)
     if exe is None:
@@ -337,6 +364,7 @@ def run_mineru_pipeline(
                         resolved_work,
                         method=method,
                         lang=lang,
+                        device_mode=device_mode,
                         virtual_vram_gb=virtual_vram_gb,
                         timeout_s=timeout_s,
                     )

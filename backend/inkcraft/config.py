@@ -37,29 +37,6 @@ class Settings:
         )
     )
 
-    # MinerU pipeline settings (strictly avoiding vLLM/sglang on 12GB VRAM)
-    mineru_backend: str = field(
-        default_factory=lambda: os.environ.get("MINERU_BACKEND", "pipeline")
-    )
-    mineru_device_mode: str = field(
-        default_factory=lambda: os.environ.get("MINERU_DEVICE_MODE", "cuda")
-    )
-    mineru_virtual_vram_size: int = field(
-        default_factory=lambda: int(os.environ.get("MINERU_VIRTUAL_VRAM_SIZE", "8"))
-    )
-    mineru_model_source: str = field(
-        default_factory=lambda: os.environ.get("MINERU_MODEL_SOURCE", "local")
-    )
-    mineru_chunk_pages: int = field(
-        default_factory=lambda: int(os.environ.get("MINERU_CHUNK_PAGES", "10"))
-    )
-    mineru_max_dpi: int = field(
-        default_factory=lambda: int(os.environ.get("MINERU_MAX_DPI", "200"))
-    )
-    mineru_python: str = field(
-        default_factory=lambda: os.environ.get("INKCRAFT_MINERU_PYTHON", "")
-    )
-
     mock_speed_multiplier: float = field(
         default_factory=lambda: float(os.environ.get("INKCRAFT_MOCK_SPEED", "10.0"))
     )
