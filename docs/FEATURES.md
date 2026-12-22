@@ -18,7 +18,7 @@ DOCX / PDF / TXT / MD ──(docparse)──▶ DocIR ─┼─(layout: 重排 /
 | 模块 | 目录 | 主要功能 |
 | --- | --- | --- |
 | 笔迹字库 SDK | `packages/hwfont_sdk` | `.hwfont`（SQLite + HWS1 笔画编码）读写与校验，同字多异形 |
-| 后端入口 | `backend/inkcraft/__main__.py` | `python -m inkcraft`，读取 `.env`，自动选端口并打开浏览器 |
+| 后端入口 | `backend/inkcraft/__main__.py` | `python -m inkcraft`，读取 `.env` 与 `config/mineru.env`；可选自动选端口（`--auto-port`）与打开浏览器（`--open-browser`） |
 | 配置 | `backend/inkcraft/config.py` | 目录与环境变量（`INKCRAFT_*`，兼容旧 `HANDWRITE_*`） |
 | API | `backend/inkcraft/api` | FastAPI REST（`/api/v1`）+ WebSocket 遥测，Contract v1 Pydantic 模型 |
 | 持久化 | `backend/inkcraft/core` | SQLite（文档、排版、任务、机台档案）、事件总线、后台任务、版式预设文件库 |
@@ -38,10 +38,12 @@ DOCX / PDF / TXT / MD ──(docparse)──▶ DocIR ─┼─(layout: 重排 /
 | --- | --- | --- |
 | GET | `/ports` | 列出串口，标注适配器类型与推荐端口（`recommended`） |
 | GET / PUT | `/profiles`、`/profiles/{id}` | 机台档案 |
-| POST | `/connect` | `port` 为 `auto` 时自动识别 CH340/CP210x/FTDI 等；连接后读取 `$$` |
+| POST | `/connect`、`/disconnect` | `port` 为 `auto` 时自动识别 CH340/CP210x/FTDI 等；连接后读取 `$$` |
 | GET / PUT | `/grbl-settings` | 读取固件 `$$`（含版本、英寸上报、告警）/ 写入 `$N=值` |
 | POST | `/macros/{index}/run` | 执行档案中的自定义宏 |
-| POST | `/jog`、`/zero`、`/pen`、`/move-to`、`/move-to-start`、`/frame`、`/home`、`/raw`、`/unlock`、`/estop` | 点动（纸面方向）、置零、抬落笔、移动、外框试跑、回零、原始指令、解锁、急停 |
+| POST | `/jog`、`/jog/cancel`、`/zero`、`/goto-zero`、`/pen` | 点动（纸面方向）、取消点动、置零、回到零点、抬落笔 |
+| POST | `/move-to`、`/move-to-start`、`/frame`、`/home` | 移动到坐标、移至书写起点或续写断点、外框试跑、硬件回零 |
+| POST | `/raw`、`/unlock`、`/estop` | 原始指令、解锁、急停 |
 
 版式预设：`GET /layout/presets`（代码内置 + 可选的 `config/presets/*.json` + 用户的 `data/presets/*.json`），
 `PUT/DELETE /layout/presets/{id}` 维护用户预设。
