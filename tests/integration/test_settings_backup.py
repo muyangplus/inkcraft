@@ -16,6 +16,7 @@ from inkcraft.api.app import create_app
 from inkcraft.api.schemas import MachineState
 from inkcraft.config import Settings
 from inkcraft.core.backup import MAX_BACKUP_BYTES
+from inkcraft.grbl.controller import MachineController
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVO = "corexy_servo_a4"
@@ -416,6 +417,28 @@ def _start_job(client: TestClient) -> str:
     return job.json()["job_id"]
 
 
+def _connect_at_rest(client: TestClient) -> MachineController:
+    """Connect the simulator, wait until its first pen lift is over, and stop the status polling.
+
+    Importing is rightly refused while the pen still moves, which would hide what a test is about.
+    The poll thread writes the reported state into the controller, so it must not run while a test
+    sets states by hand.
+    """
+    connect = {"port": "MOCK", "profile_id": SERVO, "mock": True}
+    assert client.post("/api/v1/machine/connect", json=connect).status_code == 200
+    machine: MachineController = client.app.state.ctx.machine
+    poller = machine._poll_thread
+    assert poller is not None
+    machine._stop_poll.set()
+    machine._poll_wake.set()
+    poller.join(timeout=10)
+    assert not poller.is_alive()
+    # Asks for the state anew: the one known so far may date from before the pen lift
+    assert machine._wait_grbl_idle(timeout=20)
+    assert machine.profile_change_blocked() is None and not machine._op_lock.locked()
+    return machine
+
+
 def test_import_is_refused_while_writing_or_paused(old: TestClient) -> None:
     backup = _export(old)
     _servo(backup)["feed_draw"] = 1234.0
@@ -439,12 +462,13 @@ def test_import_is_refused_while_writing_or_paused(old: TestClient) -> None:
 
 def test_only_a_machine_at_rest_accepts_an_import(old: TestClient) -> None:
     backup = _export(old)
-    machine = old.app.state.ctx.machine
-    old.post("/api/v1/machine/connect", json={"port": "MOCK", "profile_id": SERVO, "mock": True})
+    machine = _connect_at_rest(old)
+    assert _import(old, backup).status_code == 200
     for state in MachineState:
         if state not in (MachineState.DISCONNECTED, MachineState.IDLE):
             machine._machine_state = state
             assert _import(old, backup).status_code == 409, state
+            assert machine._machine_state == state  # nothing changed it meanwhile
     machine._machine_state = MachineState.IDLE
     assert _import(old, backup).status_code == 200
 
@@ -458,19 +482,13 @@ def test_import_does_not_wait_for_a_move_to_end(old: TestClient) -> None:
 def test_import_never_talks_to_an_idle_machine(old: TestClient) -> None:
     backup = _export(old)
     _servo(backup)["feed_draw"] = 1234.0
-    old.post("/api/v1/machine/connect", json={"port": "MOCK", "profile_id": SERVO, "mock": True})
-    machine = old.app.state.ctx.machine
-    sent: list[str] = []
+    machine = _connect_at_rest(old)
+    sent: list[str | bytes] = []
     machine.transport.send_line = sent.append
+    machine.transport.send_realtime = sent.append
 
     assert _preview(old, backup).json()["active_profile"] is None
-    # Connecting may lift the pen; importing is refused, rightly, until that move is over
-    deadline = time.monotonic() + 20
-    while True:
-        result = _import(old, backup, choices={f"profile:{SERVO}": "overwrite"}, use_active_profile=True)
-        if result.status_code != 409 or time.monotonic() > deadline:
-            break
-        time.sleep(0.05)
+    result = _import(old, backup, choices={f"profile:{SERVO}": "overwrite"}, use_active_profile=True)
     assert result.status_code == 200, result.text
     assert sent == [] and machine.machine_state == MachineState.IDLE
     assert machine.profile.feed_draw == 1234.0  # as after editing the profile by hand
