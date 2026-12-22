@@ -41,6 +41,7 @@ from hwbuilder.model_sdt import (
     SDTTrainer,
     is_torch_available,
 )
+from hwbuilder.ocr_check import is_ocr_available, load_glyph_recognizer
 from hwbuilder.qc_export import (
     QCConfig,
     VariantCandidate,
@@ -73,6 +74,7 @@ ResolvedEngine = Literal["local_gpu", "local_cpu"]
 BuilderModeId = Literal["local_gpu", "local_cpu", "colab_cloud"]
 SheetPreset = Literal["quick", "standard", "custom"]
 TargetPreset = Literal["quick", "standard", "scanned_only"]
+OcrCheckMode = Literal["auto", "on", "off"]
 StageProgressCB = Callable[[str, float, str], None]
 
 # Fast 1-page collection preset covering digits, sample Latin, punctuation/math & key CJK chars
@@ -172,6 +174,7 @@ def probe_capabilities() -> dict[str, Any]:
         "vram_mb": vram_mb,
         "torch_available": torch_available,
         "cv2_available": cv2_available,
+        "ocr_available": is_ocr_available(),
         "recommended_mode": recommended_mode,
         "modes": [
             {
@@ -302,6 +305,9 @@ class LocalBuildConfig:
     makemeahanzi_path: Path | None = None
     seed: int = 2026
     sdt_epochs: int = 25
+    # "auto": check real scans when the `ocr` extra is installed. Demo scans are skipped because they
+    # fill characters without a stroke prior with placeholder shapes. "on": always check, or fail.
+    ocr_check: OcrCheckMode = "auto"
 
 
 @dataclass
@@ -316,6 +322,9 @@ class LocalBuildResult:
     scanned_glyphs_count: int
     accepted_variants: int
     rejected_variants: int
+    ocr_checked: bool = False
+    ocr_rejected_variants: int = 0
+    ocr_dropped_chars: list[str] = field(default_factory=list)
     review_html_path: Path | None = None
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
@@ -372,6 +381,12 @@ def _run_local_font_build_inner(
     emit: StageProgressCB,
 ) -> LocalBuildResult:
     _emit = emit
+
+    recognizer = None
+    if config.ocr_check == "on" or (config.ocr_check == "auto" and not demo_synthetic):
+        recognizer = load_glyph_recognizer()
+        if recognizer is None and config.ocr_check == "on":
+            raise RuntimeError("识字检查不可用：请安装 onnxruntime 与 rapidocr-onnxruntime，或关闭识字检查。")
 
     resolved_engine = resolve_engine(config.engine)
     _emit("segment", 5.0, f"初始化本机构建引擎：{resolved_engine}")
@@ -574,7 +589,19 @@ def _run_local_font_build_inner(
             char_variants[ch] = cands
 
     # 4. QC gate + verified .hwfont export
-    _emit("qc", 85.0, "正在执行自动化质检门禁（点密度、外接框与异形多样性）…")
+    ocr_label = "、识字检查" if recognizer is not None else ""
+    _emit("qc", 85.0, f"正在执行自动化质检门禁（点密度、外接框与异形多样性{ocr_label}）…")
+
+    def _resample(ch: str, missing: int, accepted: Sequence[VariantCandidate]) -> list[VariantCandidate]:
+        # Never start again from the strokes that were just judged unreadable
+        base = priors.get(ch) or (accepted[0].strokes if accepted else None)
+        if not base:
+            return []
+        synths = augmentor.synthesize_variants(
+            ch, base, n_variants=missing + 2, seed=config.seed + 1, diversity_boost=1.25
+        )
+        return [VariantCandidate(strokes=s, source="generated", quality=0.92, weight=1.0) for s in synths]
+
     tags = [t.strip() for t in config.style_tags if t.strip()]
     if not tags:
         tags = ["本机构建", "GPU-SDT" if actual_engine_used == "local_gpu" else "CPU风格迁移"]
@@ -590,19 +617,32 @@ def _run_local_font_build_inner(
         license=f"Authorized personal handwriting font of {config.writer_name}",
     )
 
-    _emit("export", 93.0, "正在写入单文件 .hwfont 并校验 content_sha256…")
-    qc_cfg = QCConfig(min_chamfer_diversity_u=14.0, embed_thumbnails=False)
+    qc_cfg = QCConfig(
+        min_chamfer_diversity_u=14.0,
+        embed_thumbnails=False,
+        ocr_reject_on_miss=True,
+        ocr_resample_target=config.variants_per_char,
+    )
     exp = export_hwfont_detailed(
         meta,
         char_variants,
         out_path,
         qc_config=qc_cfg,
         priors=priors,
+        ocr_fn=recognizer,
+        resample_fn=_resample,
     )
+    if exp.ocr_dropped_chars and exp.total_chars == 0:
+        out_path.unlink(missing_ok=True)
+        raise RuntimeError("所有字都没有通过识字检查，未生成字库。请检查扫描件与采集表是否对应，或关闭识字检查后重试。")
+    _emit("export", 93.0, "已写入单文件 .hwfont 并校验 content_sha256…")
     if not exp.verify_report.ok:
         raise RuntimeError(f".hwfont 校验失败: {exp.verify_report.errors}")
 
-    _emit("done", 100.0, f"完成！已生成 {exp.verify_report.glyph_count} 字 / {exp.verify_report.variant_count} 异形")
+    done_msg = f"完成！已生成 {exp.verify_report.glyph_count} 字 / {exp.verify_report.variant_count} 异形"
+    if exp.ocr_rejected_variants:
+        done_msg += f"，识字检查拦下 {exp.ocr_rejected_variants} 个写坏的字形"
+    _emit("done", 100.0, done_msg)
     return LocalBuildResult(
         out_hwfont=exp.out_path,
         verify_report=exp.verify_report,
@@ -612,6 +652,9 @@ def _run_local_font_build_inner(
         scanned_glyphs_count=len(scanned_by_char),
         accepted_variants=exp.accepted_variants,
         rejected_variants=exp.rejected_variants,
+        ocr_checked=recognizer is not None,
+        ocr_rejected_variants=exp.ocr_rejected_variants,
+        ocr_dropped_chars=exp.ocr_dropped_chars,
         review_html_path=None if auto_tmp else review_html_path,
         diagnostics={
             "segmentation": seg_diags,

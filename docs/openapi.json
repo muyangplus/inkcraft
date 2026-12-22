@@ -3939,6 +3939,16 @@
             "type": "boolean",
             "title": "Demo Synthetic",
             "default": false
+          },
+          "ocr_check": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "title": "Ocr Check",
+            "default": "auto"
           }
         },
         "type": "object",
@@ -5480,6 +5490,10 @@
             "type": "boolean",
             "title": "Cv2 Available"
           },
+          "ocr_available": {
+            "type": "boolean",
+            "title": "Ocr Available"
+          },
           "recommended_mode": {
             "type": "string",
             "enum": [
@@ -5504,6 +5518,7 @@
           "vram_mb",
           "torch_available",
           "cv2_available",
+          "ocr_available",
           "recommended_mode",
           "modes"
         ],

@@ -1353,6 +1353,12 @@ export interface components {
              * @default false
              */
             demo_synthetic?: boolean;
+            /**
+             * Ocr Check
+             * @default auto
+             * @enum {string}
+             */
+            ocr_check?: "auto" | "on" | "off";
         };
         /** Body_upload_background_api_v1_backgrounds_post */
         Body_upload_background_api_v1_backgrounds_post: {
@@ -1977,6 +1983,8 @@ export interface components {
             torch_available: boolean;
             /** Cv2 Available */
             cv2_available: boolean;
+            /** Ocr Available */
+            ocr_available: boolean;
             /**
              * Recommended Mode
              * @enum {string}

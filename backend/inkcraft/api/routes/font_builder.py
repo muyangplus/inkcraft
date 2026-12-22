@@ -173,6 +173,7 @@ async def start_local_font_build(
     variants_per_char: int = Form(default=3, ge=1, le=8),
     target_preset: Literal["quick", "standard", "scanned_only"] = Form(default="standard"),
     demo_synthetic: bool = Form(default=False),
+    ocr_check: Literal["auto", "on", "off"] = Form(default="auto"),
 ) -> dict[str, Any]:
     writers, tasks, settings = _get_services(request)
     _ensure_hwbuilder_importable(Path(settings.ROOT_DIR))
@@ -233,6 +234,7 @@ async def start_local_font_build(
         engine=engine_selected,
         variants_per_char=variants_per_char,
         target_preset=target_preset,
+        ocr_check=ocr_check,
     )
 
     def _run_task(_tid: str, report: Any) -> dict[str, Any]:
@@ -259,6 +261,9 @@ async def start_local_font_build(
             "glyph_count": meta.glyph_count,
             "variant_count": meta.variant_count,
             "engine_used": res.engine_used,
+            "ocr_checked": res.ocr_checked,
+            "ocr_rejected_variants": res.ocr_rejected_variants,
+            "ocr_dropped_chars": res.ocr_dropped_chars,
         }
 
     task_id = tasks.submit(

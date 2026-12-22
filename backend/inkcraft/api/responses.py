@@ -149,6 +149,7 @@ class FontBuilderCapabilities(BaseModel):
     vram_mb: int | None
     torch_available: bool
     cv2_available: bool
+    ocr_available: bool
     recommended_mode: FontBuilderModeId
     modes: list[FontBuilderModeInfo]
 
