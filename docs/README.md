@@ -13,20 +13,12 @@
 
 | 文档 | 内容 |
 | --- | --- |
+| [架构说明](architecture.md) | 数据格式、处理流程、写字机控制、界面约定、字库构建与已知限制 |
 | [功能梳理](FEATURES.md) | 模块清单、机器接口一览、坐标约定 |
 | [openapi.json](openapi.json) | REST 接口定义（由 `scripts/export_openapi.py` 生成） |
 | [参与贡献](../CONTRIBUTING.md) | 开发环境、提交前检查、代码约定 |
 | [安全策略](../SECURITY.md) | 漏洞报告与本机运行安全须知 |
-
-## 设计蓝图（历史文档）
-
-以下文档写于开发初期，描述设计目标与交互规范，部分模块名、路径与当前实现不同；以代码和上方文档为准。
-
-| 文档 | 内容 |
-| --- | --- |
-| [framework_architecture.md](framework_architecture.md) | 系统架构蓝图与 Contract v1 数据契约 |
-| [ui_design.md](ui_design.md) | 工作台 UI / 交互设计规范 |
-| [ui_prototype.html](ui_prototype.html) | 静态可交互视觉原型 |
+| [更新日志](../CHANGELOG.md) | 各版本的主要改动 |
 
 ---
 
@@ -45,7 +37,7 @@
 | 笔控 | 抬落笔机构：舵机、步进 Z、激光 | `pen.mode` |
 | 纸面坐标 | mm，原点在纸张左上角，x 向右、y 向下；排版、预览、换笔位均使用 | page space |
 | 机器坐标 | GRBL 工作坐标（WPos），由机台档案从纸面坐标换算 | machine space |
-| 重排 / 套打 | 两种排版模式：重新排版书写 / 按原文档位置书写 | `reflow` / `overlay` |
+| 重排 / 套打 | 两种排版模式，界面中为「智能重排」「原稿套打」：重新排版书写 / 按原文档位置书写 | `reflow` / `overlay` |
 | 外框试跑 | 抬笔沿内容外接矩形走一圈 | frame check |
 | 固件参数 | GRBL `$N` 设置 | `$$` |
 

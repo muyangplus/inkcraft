@@ -24,7 +24,7 @@ BoxMM = Annotated[
 
 
 # ---------------------------------------------------------------------------
-# State Enums (§12.1)
+# State Enums
 # ---------------------------------------------------------------------------
 
 class MachineState(StrEnum):
@@ -83,7 +83,7 @@ class Vec3(ContractModel):
 
 
 # ---------------------------------------------------------------------------
-# LayoutConfig (§12.5)
+# LayoutConfig
 # ---------------------------------------------------------------------------
 
 class MarginsMM(ContractModel):
@@ -299,7 +299,7 @@ class LayoutPreset(ContractModel):
 
 
 # ---------------------------------------------------------------------------
-# MachineProfile (§12.6)
+# MachineProfile
 # ---------------------------------------------------------------------------
 
 class PenConfig(ContractModel):
@@ -379,7 +379,7 @@ class MachineProfile(ContractModel):
 
 
 # ---------------------------------------------------------------------------
-# Paths / Layout Output (§12.3)
+# Paths / Layout Output
 # ---------------------------------------------------------------------------
 
 class StrokeItem(ContractModel):
@@ -458,7 +458,7 @@ class LayoutPageSummary(ContractModel):
 
 
 # ---------------------------------------------------------------------------
-# REST Request / Response Payloads (§12.2)
+# REST Request / Response Payloads
 # ---------------------------------------------------------------------------
 
 class ActiveWriterRequest(ContractModel):

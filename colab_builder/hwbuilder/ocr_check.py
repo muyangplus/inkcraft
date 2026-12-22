@@ -1,4 +1,4 @@
-"""Offline single-glyph recognizer backing the readability gate (§16.5) of `qc_export`.
+"""Offline single-glyph recognizer backing the readability gate of `qc_export`.
 
 Uses the Chinese PP-OCR recognition model bundled in the `rapidocr-onnxruntime` wheel, so nothing is
 downloaded and no scan leaves the machine. Install with the `ocr` extra; without it
@@ -70,7 +70,7 @@ class GlyphRecognizer:
     def supports(self, char: str) -> bool:
         """Whether a miss on `char` is evidence of a malformed glyph.
 
-        Limited to GB2312 level-1 characters, the target charset of §16.4. The model misreads many
+        Limited to GB2312 level-1 characters, the font builder's target charset. The model misreads many
         well-formed level-2 characters, and isolated letters, digits and punctuation are ambiguous
         without context (`O`/`0`, `l`/`1`).
         """

@@ -8,7 +8,7 @@ from inkcraft.api.schemas import ComposedPage
 
 
 def export_page_json(layout_id: str, page: ComposedPage) -> dict:
-    """Serialize a `ComposedPage` to Contract v1 §12.3 `format=json` dictionary."""
+    """Serialize a `ComposedPage` to Contract v1 `format=json` dictionary."""
     return {
         "layout_id": layout_id,
         "page_index": page.page_index,
@@ -32,7 +32,7 @@ def export_page_json(layout_id: str, page: ComposedPage) -> dict:
 def export_page_f32(page: ComposedPage) -> tuple[bytes, dict[str, str]]:
     """Serialize a `ComposedPage` to little-endian IEEE-754 Float32 triples `(x, y, flag)`.
 
-    Flag encoding (§12.3):
+    Flag encoding:
     - `0.0`: travel-to (pen up, start of stroke)
     - `1.0`: draw-to (pen down, intermediate stroke vertex)
     - `2.0`: draw-to & stroke boundary (pen down, final vertex of stroke)

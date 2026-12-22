@@ -19,25 +19,26 @@
 ## 核心特性
 
 - **开放的单文件笔迹字库 `.hwfont`（SQLite v1 + `HWS1` 二进制笔画编码）**
-  - 每位书写者对应一个可拷贝、只读、可热插拔的笔迹字库文件（`0..1000` 整数坐标系，保留笔顺与起收笔方向）。
+  - 每位书写者对应一个可拷贝、只读、可热插拔的笔迹字库文件（`0..1000` 整数坐标系，保存笔顺与起收笔方向）。
   - 支持**同字异形**（每字 3–4 个以上异形，最近 N 次不重复抽样）、**拟人化扰动**（逐字缩放、倾角、基线波动、字符微偏移）与**多字体混写**（多位书写者按权重逐字混排）。
   - 仓库 `fonts/` 预置 3 套演示笔迹字库（林清河行楷、陈墨白行书、苏工图工程体）。
 - **文档解析与两种排版模式**
-  - 支持导入 `.docx`、`.pdf`、`.txt` / `.md`（自动识别 UTF-8 / GBK），包括正文、LaTeX 数学公式、表格与柱 / 折 / 饼 / 散点数据图表。
-  - **重排（Reflow）**：重新排版书写，支持中文禁则、横线 / 方格对齐、孤寡行控制、自动分页。
-  - **套打（Overlay）**：叠加原 PDF 的半透明底图，按原位置书写（面向 PDF，DOCX 请先另存为 PDF）；支持整页平移 / 旋转 / 缩放校准与块级 `nudge_mm` 微调，适合打印好的表格或作业纸。
+  - 支持导入 `.docx`、`.pdf`、`.txt` / `.md`（自动识别 UTF-8 / UTF-16 / GBK），包括正文、LaTeX 数学公式、表格与柱 / 折 / 饼 / 散点数据图表。
+  - **智能重排（Reflow）**：重新排版书写，支持中文禁则、横线 / 方格对齐、孤寡行控制、自动分页。
+  - **原稿套打（Overlay）**：叠加原 PDF 的半透明底图，按原位置书写（面向 PDF，DOCX 请先另存为 PDF）；支持整页平移 / 旋转 / 缩放校准与块级 `nudge_mm` 微调，适合打印好的表格或作业纸。
   - **公式与图表单线化**：内置 LaTeX 子集单线盒模型（分式、根号、积分、矩阵、上下标），图表转为手绘单线并以不同剖面线（Hatching）填充。
 - **浏览器工作台与写字机安全控制**
-  - 分页矢量预览（`Float32Array` 零拷贝路径流）、空移路径显示、**外框试跑（Frame Check）**。
+  - 分页矢量预览（`Float32Array` 零拷贝路径流）、空移路径显示、书写顺序预演、**外框试跑（Frame Check）**。
   - 按纸面方向点动（`$J=`）、工作坐标置零（`G92 X0 Y0`）、**暂停 → 换笔 → 原位续写**、多页换纸提示、**带抬笔的急停（E-Stop）**、断点续写。
+  - 默认按最短书写时间排列笔画，书写时不遵循笔顺；需要保留文字笔顺时，在「精调」的路径优化中选择「保留文字笔顺」。
   - 内置 **MockGrbl 仿真器**：无需写字机即可完整联调与自动化测试，在「设置 → GRBL 仿真模式」中开启。
 - **写字机控制方案（兼容奎享雕刻式 GRBL 写字机）**，详见 [docs/machine_control.md](docs/machine_control.md)
   - 舵机 / 步进 Z / 激光三种笔控；落笔后与抬笔前暂停、开始时自动置零、完成后休眠、单步发送、自定义起止代码与宏。
   - 通用坐标换算（四角原点、机器轴向、XY 互换、偏移、旋转），支持「左上原点、向下书写为 -Y」的写字机。
   - 串口自动识别（优先 CH340），不依赖固定 COM 号；连接时读取固件参数（`$$`）并可在界面修改，`$13=1` 英寸上报自动换算；兼容 GRBL 0.9。
 - **接入 AI 助手（MCP）**：Claude、Cursor 等 AI 助手可以建文稿、排版、预览并送到工作台，由你核对后开始书写，详见 [docs/mcp.md](docs/mcp.md)
-- **笔迹字库构建器（本机 GPU / CPU 与 Google Colab 两种方式）**
-  - 只需书写者 1–4 页 A4 手写扫描件，即可完成 ArUco 矫正、青 / 红格线滤除、TPS 笔顺恢复、少样本多异形生成与质检，导出 `.hwfont` 并自动加入书写者列表。
+- **笔迹字库构建器（本机或 Google Colab）**
+  - 从书写者的 A4 手写扫描件完成矫正、格线滤除、笔顺恢复、笔迹训练、多异形生成与质检，导出 `.hwfont`。本机构建只需 CPU，扫描件不离开本机，完成后自动加入书写者列表。
 
 ---
 
@@ -45,9 +46,9 @@
 
 ```mermaid
 flowchart LR
-    subgraph Cloud["Google Colab 笔迹字库构建"]
-        C1["01 生成 A4 采集表<br/>ArUco + 青/红网格"] --> C2["02 扫描矫正切片<br/>+ review.html 复核"]
-        C2 --> C3["TPS 笔顺恢复<br/>+ SDT-LoRA 少样本"] --> C4["质检门禁<br/>导出 .hwfont"]
+    subgraph Builder["笔迹字库构建（本机或 Google Colab）"]
+        C1["生成 A4 采集表<br/>ArUco + 青/红网格"] --> C2["扫描件矫正<br/>去格线、切字"]
+        C2 --> C3["笔顺恢复<br/>笔迹训练与异形生成"] --> C4["质检与识字检查<br/>导出 .hwfont"]
     end
 
     subgraph Local["上位机（本机，可选 NVIDIA GPU）"]
@@ -55,6 +56,7 @@ flowchart LR
         API --> PARSE["DOCX / PDF 解析<br/>MinerU Pipeline 子进程"]
         API --> COMP["单线排版引擎<br/>重排 / 套打 / 公式 / 图表"]
         API --> GRBL["GRBL 1.1 控制与流控<br/>128B 字符计数 / MockGrbl"]
+        AI["AI 助手（MCP）"] --> API
     end
 
     C4 -- ".hwfont 笔迹字库热插拔" --> API
@@ -66,16 +68,16 @@ flowchart LR
 ```text
 inkcraft/
 ├── packages/hwfont_sdk/     # 后端与 Colab 共享的 .hwfont 编解码与校验 SDK
-├── backend/inkcraft/        # FastAPI 后端：api / core / docparse / layout / writers / gcode / grbl / machine
+├── backend/inkcraft/        # FastAPI 后端：api / core / docparse / layout / writers / gcode / grbl / machine / mcp_server
 ├── frontend/                # React 18 + TypeScript + Vite + Zustand + Canvas 2D 工作台
-├── colab_builder/           # 笔迹字库构建器：扫描切字、骨架笔顺恢复、SDT-LoRA 与 Colab Notebook
-│   ├── hwbuilder/           # sheet_gen / segment / skeleton_align / model_sdt / qc_export
-│   └── notebooks/           # 01_generate_sheets / 02_scan_to_trajectories / 03_train_and_export
+├── colab_builder/           # 笔迹字库构建器：采集表、扫描切字、笔顺恢复、笔迹训练、质检导出
+│   ├── hwbuilder/           # 构建流程与命令行（python -m hwbuilder）
+│   └── notebooks/           # 3 份 Google Colab Notebook
 ├── config/                  # 内置机台档案 (default_profiles.json) 与 MinerU 配置模板
 ├── fonts/                   # 内置演示笔迹字库
 ├── scripts/                 # OpenAPI 导出、演示笔迹字库生成、MinerU 显存压测、Windows 打包
 ├── windows/                 # Windows 一键安装 / 启动脚本
-├── docs/                    # 文档索引与术语 (README.md)、功能梳理、写字机连接与控制、设计蓝图
+├── docs/                    # 文档索引与术语 (README.md)、架构、功能梳理、写字机控制、AI 接入
 └── tests/                   # 单元测试、确定性回归与 MockGrbl 集成测试
 ```
 
@@ -95,12 +97,13 @@ DOCX（含 OMML 公式）由内置解析器处理，不需要安装 pandoc 或 L
 
 ### 1. 安装 Python Workspace（`uv`）
 
+在仓库根目录执行，会同步全部成员包（`hwfont_sdk`、`backend`、`colab_builder`）与测试依赖：
+
 ```bash
-# 在仓库根目录同步全部成员包 (hwfont_sdk, backend, colab_builder) 与测试依赖
 uv sync
 ```
 
-构建笔迹字库时如需识字检查（拦下写坏、识别不出的字形），再安装 `ocr` 可选依赖（模型随包安装，离线运行）：
+如需构建字库时的识字检查，或识别 PDF 图片中的公式，再安装 `ocr` 可选依赖：
 
 ```bash
 uv sync --all-packages --extra ocr
@@ -154,6 +157,7 @@ python -m inkcraft
 | `--port` | `INKCRAFT_PORT` | 端口，默认 `8765` |
 | `--auto-port` | — | 端口被占用时自动顺延 |
 | `--open-browser` | — | 启动后自动打开浏览器 |
+| `--mock-speed` | `INKCRAFT_MOCK_SPEED` | GRBL 仿真的速度倍率，默认 `10` |
 | `--fonts-dir` | `INKCRAFT_FONTS_DIR` | 笔迹字库目录，默认 `fonts/` |
 | `--no-mcp` | `INKCRAFT_MCP=0` | 关闭供 AI 助手使用的 MCP 服务 |
 | `--data-dir` | `INKCRAFT_DATA_DIR` | 运行数据目录（文档、排版、机台档案、日志），默认 `data/` |
@@ -183,6 +187,8 @@ python -m inkcraft
 | `R` / `V` | 框选书写区域 / 拖拽画布 |
 | `T` / `B` / `U` | 显示或隐藏空移 / 外框 / 底稿 |
 | `K` | 播放或暂停书写顺序预演 |
+
+开启「键盘控制」后，`W` `A` `S` `D` 与方向键点动写字机，`P` 切换抬落笔；套打时选中一块内容，可用方向键微调位置。
 
 快捷键只在工作台页面处于焦点时有效；真机书写时请同时准备好物理断电手段。
 
@@ -257,23 +263,17 @@ uv run python scripts/bench_mineru_vram.py \
 
 支持标准 **GRBL 1.1** USB 串口固件（兼容 GRBL 0.9，波特率默认 `115200`）。写字机的全部参数保存在**机台档案**中，内置机台档案见 [config/default_profiles.json](config/default_profiles.json)，参数说明见 [docs/machine_control.md](docs/machine_control.md)。串口默认「自动识别」，连接时自动读取固件参数（`$$`）并校验关键项。
 
-1. **`kx_grbl_stepper_z` / `kx_grbl_laser`（奎享兼容控制方案）**：步进 Z（Z0 抬笔 / Z4.5 落笔）或激光笔控；左上原点、向下书写为 -Y；默认不加停顿，出墨不畅时再调「落笔后暂停」；开始时自动置零。步进 Z 笔控下 `$32=1` 不影响书写。
-2. **`corexy_servo_a4`（舵机笔控）**
-   - **抬笔安全约定**：接线与固件须满足 **`M5`（PWM=0）= 抬笔**、**`M3 S90` = 落笔**，确保上电、报警（Alarm）或软复位（`0x18`）时笔尖自动抬起，不压断笔尖、不拖脏纸面。
-   - **关闭激光模式**：连接前确认固件参数 **`$32=0`**，否则 `G0` 空移期间 PWM 会被关闭，影响舵机角度。
-   - 建议 `$10=3`，状态报告包含 `MPos` 与 `Bf` 缓冲计数。
-3. **`gantry_z_a3`（步进 Z 笔控）**
-   - 抬笔 `G0 Z5.0`，落笔 `G1 Z0.0 F1200`；急停（`0x18`）后，收到固件重启欢迎语即朝抬笔方向退刀。
-4. **标准书写流程**
-   - **连接与点动**：用方向键（按纸面方向）把笔尖移到纸张左上角基准点（`$J=` 点动，`0x85` 即时取消），点击 **设为 0 点**（`G92 X0 Y0`）。
-   - **外框试跑**：正式书写前，全程抬笔沿本页内容外接矩形走一圈，核对纸张位置与工作区边界。
-   - **暂停与换笔**：点击 **暂停** → 等待完全静止 → 点击 **换笔** 移至换笔位 → 更换笔芯并测试抬落笔 → 点击 **换笔完成，回位续写**，回到断点原位继续书写。
-   - **急停**：随时点击急停按钮，或在运动中按 `Esc`，立即发送 `0x18` 软复位并抬笔；排查后须手动 **解锁**（`$X`）并重新置零，才能再次书写。
-   - **断点续写**：急停、报警、中止、断电或程序退出后，未写完的作业会显示在右侧「写字机」面板的「上次作业未写完」卡片中。纸张没有移动时，重新置零并点击 **移至断点** 核对位置，再点击 **从断点续写**。
+首次使用真实写字机前，请先阅读[写字机连接与控制](docs/machine_control.md)，并确认以下几点：
+
+- **选对机台档案**：奎享兼容写字机用 `kx_grbl_stepper_z`（步进 Z）或 `kx_grbl_laser`（激光）；坐标恒为正的机器用 `corexy_servo_a4`（舵机）或 `gantry_z_a3`（步进 Z）。
+- **舵机抬笔方向**：`M5`（PWM=0）必须是抬笔，`M3 S90` 是落笔，这样上电、报警或急停时笔尖会自动抬起。舵机笔控还须设置 `$32=0`。
+- **书写顺序**：连接 → 点动到纸张左上角并点击 **设为 0 点** → **外框试跑** → **开始书写**。
+- **急停**：点击急停按钮，或在运动中按 `Esc`。排查后须 **解锁** 并重新置零，才能再次书写。
+- **未写完的作业**：显示在「写字机」面板的「上次作业未写完」卡片中，纸张没有移动时可从断点续写。
 
 ---
 
-## 构建笔迹字库：本机（GPU / CPU）与 Google Colab
+## 构建笔迹字库：本机与 Google Colab
 
 只有书写者纸面扫描件、没有书写过程轨迹时，可用笔迹字库构建器从扫描件恢复笔顺并生成 `.hwfont`。构建可在本机完成，也可在 Google Colab 完成；在浏览器工作台「笔迹 → **`+ 构建新笔迹`**」中切换，或使用命令行 `python -m hwbuilder`。
 
@@ -287,7 +287,7 @@ uv run python scripts/bench_mineru_vram.py \
 
 无法访问 GitHub 时，可在别处下载 `graphics.txt`，再用 `python -m hwbuilder stroke-data --from-file graphics.txt` 导入；也可用环境变量 `INKCRAFT_STROKE_DATA_URL` 指定镜像地址，下载后同样会核对校验值。
 
-**识字检查**：安装 `ocr` 可选依赖后，导出前会用离线中文识别模型检查 GB2312 一级常用字，认不出的字形不入库并重新生成；仍不合格的字会列在构建结果里，建议重写。字迹较草、误拦较多时，可在工作台取消勾选，或在命令行加 `--ocr-check off`。
+**识字检查**：安装 `ocr` 可选依赖后（Windows 安装脚本已包含），导出前会用离线中文识别模型检查 GB2312 一级常用字，认不出的字形不入库并重新生成；仍不合格的字会列在构建结果里，建议重写。字迹较草、误拦较多时，可在工作台取消勾选，或在命令行加 `--ocr-check off`。
 
 **工作台操作**：
 1. 点击 **`+ 构建新笔迹`**，选择**本机训练**，首次使用时先点击 **下载笔顺数据**；
@@ -320,13 +320,13 @@ uv run python -m hwbuilder build \
 
 ### 方式 B：Google Colab 构建
 
-不方便在本机运行，或想用 Colab 的 T4 / L4 / A100 GPU 试验神经网络微调时：
+不方便在本机运行时使用。
 
 - **打包任务**：在 **`+ 构建新笔迹`** 中切换到 **Google Colab 构建**，上传扫描件后点击「打包下载 Colab 任务包（.zip）」（接口 `POST /api/v1/font-builder/colab-bundle`），得到包含 3 份 Notebook、`hwbuilder` 与 `hwfont_sdk` 源码、配置文件、`manifest.json` 和扫描件的 `inkcraft_colab_bundle.zip`。扫描件会随任务包上传到你自己的 Google Drive。
 - **运行 Notebook**：解压到 Google Drive 后在 Colab 依次运行：
   1. **[`01_generate_sheets.ipynb`](colab_builder/notebooks/01_generate_sheets.ipynb)** — 生成带 4 角 `DICT_4X4_50` ArUco 定位码与淡青/淡红色可滤除格线的 A4 PDF 与 `manifest.json`（彩色 100% 打印，0.5–0.7 mm 黑色中性笔书写，300–600 DPI 彩色扫描）。
   2. **[`02_scan_to_trajectories.ipynb`](colab_builder/notebooks/02_scan_to_trajectories.ipynb)** — 透视矫正、光照归一化、去网格切片、导出交互式 **`review.html`** 人工复核（可导出 `kept_ids.json`），再执行 Zhang-Suen 细化 + 标准笔顺先验（MakeMeAHanzi / Hershey）**TPS 非刚性配准**。
-  3. **[`03_train_and_export.ipynb`](colab_builder/notebooks/03_train_and_export.ipynb)** — GPU SDT-LoRA 少样本微调，自动质检（`0..1000` 边界、RDP 点密度、Chamfer 异形差异 `≥ 18u`、识字检查），用 `HwFontWriter` 导出并通过 `HwFontReader.verify()` 校验。
+  3. **[`03_train_and_export.ipynb`](colab_builder/notebooks/03_train_and_export.ipynb)** — 学习书写风格参数并生成同字异形，自动质检（`0..1000` 边界、RDP 点密度、Chamfer 异形差异 `≥ 18u`、识字检查），导出并校验 `.hwfont`。样本足够时还会训练并保存 SDT-LoRA 模型（实验性），但生成字形时不使用它。
 - 下载生成的 `.hwfont`，在工作台「笔迹」中导入，或复制到 `fonts/`，即可直接使用。导入同一书写者的新版字库会替换 `fonts/` 中的旧文件，需要保留旧版时请先备份。
 
 ---
@@ -350,18 +350,19 @@ cd frontend && npm run gen:api && cd ..
 cd frontend && npm run typecheck && npm run build
 ```
 
-用 `pip` 安装时，先执行 `pip install pytest pytest-asyncio httpx`，再去掉以上命令中的 `uv run`。测试使用 MockGrbl 仿真与合成样例，不需要写字机、GPU 或已构建的前端；依赖本地样例 PDF 的 5 项用例会自动跳过。
+用 `pip` 安装时，先执行 `pip install pytest pytest-asyncio httpx`，再去掉以上命令中的 `uv run`。测试使用 MockGrbl 仿真与合成样例，不需要写字机、GPU 或已构建的前端；依赖本地样例 PDF 的 5 项用例会自动跳过；未安装 `ocr` 可选依赖时，另有 2 项跳过。
 
 ---
 
 ## 相关文档
 
 - 文档索引、术语表与写作口径：[docs/README.md](docs/README.md)
+- 架构说明：[docs/architecture.md](docs/architecture.md)
 - 功能梳理：[docs/FEATURES.md](docs/FEATURES.md)
 - 写字机连接与控制（含奎享雕刻兼容）：[docs/machine_control.md](docs/machine_control.md)
 - 接入 AI 助手：[docs/mcp.md](docs/mcp.md)
 - Windows 安装：[windows/README_WINDOWS.md](windows/README_WINDOWS.md)
-- 设计蓝图（历史文档）：[架构](docs/framework_architecture.md)、[UI 设计规范](docs/ui_design.md)、[视觉原型](docs/ui_prototype.html)
+- 更新日志：[CHANGELOG.md](CHANGELOG.md)
 
 ---
 

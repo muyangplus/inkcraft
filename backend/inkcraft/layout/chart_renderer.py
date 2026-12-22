@@ -17,7 +17,7 @@ from inkcraft.writers.selector import VariantSelector
 
 
 # ---------------------------------------------------------------------------
-# Shapely Single-Line Polygon Hatching (§10.3)
+# Shapely Single-Line Polygon Hatching
 # ---------------------------------------------------------------------------
 
 def _extract_segments_from_geom(geom) -> list[tuple[tuple[float, float], tuple[float, float]]]:
