@@ -35,7 +35,15 @@ export interface StageEngineOptions {
     pageIndex: number,
     bboxMm: [number, number, number, number],
   ) => void;
+  onPickMark?: (mm: { x: number; y: number }) => void;
   onCursorStyleChange?: (cursor: string) => void;
+}
+
+export interface AlignmentMarkView {
+  index: number;
+  x: number;
+  y: number;
+  recorded: boolean;
 }
 
 export interface StageSceneSnapshot {
@@ -65,9 +73,11 @@ export interface StageSceneSnapshot {
   showRegions: boolean;
   showMissingGlyphs: boolean;
   inkColor: string;
+  stageTool: 'pan' | 'draw_region' | 'pick_mark';
+  /** Page points used to locate the sheet; empty while the guide is closed. */
+  alignmentMarks: AlignmentMarkView[];
   /** Colours of a multi-colour layout by pen index; null when `inkColor` applies to everything */
   penColors: string[] | null;
-  stageTool: 'pan' | 'draw_region';
   selectedRegionId: string | null;
   selectedBlockId: string | null;
   selectedObjectId: string | null;

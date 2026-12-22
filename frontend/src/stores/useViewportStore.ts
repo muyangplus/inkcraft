@@ -16,7 +16,7 @@ export type ThemeMode = 'dark' | 'light';
 /** What the user picked; `system` follows the operating system's light/dark setting. */
 export type ThemePreference = ThemeMode | 'system';
 export type AppMode = 'production' | 'demo';
-export type StageTool = 'pan' | 'draw_region';
+export type StageTool = 'pan' | 'draw_region' | 'pick_mark';
 export type WorkspaceView = 'canvas' | 'split' | 'editor';
 export type EditorSubMode = 'visual' | 'markdown';
 
@@ -52,6 +52,7 @@ export type ActiveModal =
   | 'batch-fill'
   | 'glyph-inspector'
   | 'machine-profile'
+  | 'calibration'
   | 'paper-change'
   | 'quick-text'
   | 'font-builder'

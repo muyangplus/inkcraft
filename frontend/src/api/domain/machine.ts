@@ -22,6 +22,12 @@ export type RecoverableJob = Schemas['RecoverableJob'];
 /** One entry of the writing history. Fields older versions did not record are null. */
 export type JobHistoryItem = Schemas['JobHistoryItem'];
 
+export type FramingKind = NonNullable<Schemas['MachineStatusResponse']['framing_kind']>;
+export type WorkZero = Schemas['MachineStatusResponse']['work_zero'];
+export type CalibrationState = Schemas['CalibrationResponse'];
+export type PenTrialGrid = Schemas['PenTrialGrid'];
+export type AlignmentState = Schemas['AlignmentResponse'];
+export type StepCorrection = Schemas['StepCorrection'];
 /** A pen of a multi-colour layout. */
 export type JobPen = Schemas['JobPen'];
 
@@ -48,6 +54,12 @@ export interface MachineStatusData {
   /** Pen position in page coordinates (mm, top-left origin). */
   page_pos?: Vec2;
   report_inches?: boolean;
+  work_zero: WorkZero;
+  framing_kind: FramingKind | null;
+  /** Pages are placed by two marks on the sheet, not only by the zero point. */
+  aligned: boolean;
+  /** Marks recorded so far for the next alignment (0-2). */
+  alignment_marks: number;
 }
 
 export type JobProgressData = Schemas['JobProgressData'];

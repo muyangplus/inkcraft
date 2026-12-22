@@ -417,6 +417,8 @@ class MachineProfile(ContractModel):
     end_gcode: str = ""  # extra lines before parking
     macros: list[MachineMacro] = Field(default_factory=list, max_length=8)
     grbl_expected: dict[str, float] = Field(default_factory=dict)  # "$100": 80.0 ...
+    # Firmware steps before the last size calibration, so that it can be undone.
+    previous_steps: dict[str, float] = Field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -730,6 +732,42 @@ class RawCommandRequest(ContractModel):
 class FrameCheckRequest(ContractModel):
     layout_id: str
     page_index: int = 0
+
+
+class DrawSizeLinesRequest(ContractModel):
+    """Lengths default to the longest round value that fits; the paper starts at the work zero."""
+
+    horizontal_mm: float | None = Field(default=None, ge=50.0, le=2000.0)
+    vertical_mm: float | None = Field(default=None, ge=50.0, le=2000.0)
+    paper_width_mm: float = Field(default=210.0, ge=50.0, le=2000.0)
+    paper_height_mm: float = Field(default=297.0, ge=50.0, le=2000.0)
+
+
+class SizeMeasurementRequest(ContractModel):
+    """Ruler readings of the lines drawn last; a direction left out keeps its steps."""
+
+    horizontal_mm: float | None = Field(default=None, gt=0.0, le=5000.0)
+    vertical_mm: float | None = Field(default=None, gt=0.0, le=5000.0)
+
+
+class DrawPenTrialRequest(ContractModel):
+    level_step: float | None = Field(default=None, gt=0.0)
+
+
+class ApplyPenTrialRequest(ContractModel):
+    """The best cell of the grid drawn last (0-based row and column)."""
+
+    level_index: int = Field(ge=0)
+    feed_index: int = Field(ge=0)
+
+
+class AlignmentMarkRequest(ContractModel):
+    """A point of the page (mm, from its top-left corner) the pen has been moved onto."""
+
+    x_mm: float
+    y_mm: float
+    page_width_mm: float = Field(ge=50.0, le=2000.0)
+    page_height_mm: float = Field(ge=50.0, le=2000.0)
 
 
 class CreateJobRequest(ContractModel):

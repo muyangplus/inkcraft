@@ -33,6 +33,7 @@ from inkcraft.core.tasks import TaskManager
 from inkcraft.docparse.docir import DocIR
 from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
 from inkcraft.grbl.controller import MachineController
+from inkcraft.machine.alignment import PaperAlignment
 from inkcraft.update.bundle import LAUNCHER_ENV
 from inkcraft.update.service import UpdateService
 from inkcraft.writers.registry import WriterRegistry
@@ -313,7 +314,7 @@ class AppContext:
         pdir.mkdir(parents=True, exist_ok=True)
 
         active_profile = (
-            self.machine.profile
+            self.machine.base_profile
             if self.machine.machine_state.value != "DISCONNECTED"
             else self.get_active_profile()
         )
@@ -368,6 +369,7 @@ class AppContext:
         profile: MachineProfile,
         *,
         validate_bounds: bool = True,
+        alignment: PaperAlignment | None = None,
     ) -> CompiledGcode:
         page = self.load_composed_page(layout_id, page_index)
         if page is None:
@@ -376,7 +378,9 @@ class AppContext:
                 "PAGE_NOT_FOUND",
                 f"Layout '{layout_id}' page {page_index} not found",
             )
-        compiled = compile_page_gcode(page, profile, validate_bounds=validate_bounds)
+        compiled = compile_page_gcode(
+            page, profile, validate_bounds=validate_bounds, alignment=alignment
+        )
         pdir = self.layout_dir(layout_id) / "pages"
         pdir.mkdir(parents=True, exist_ok=True)
         (pdir / f"{page_index}.gcode").write_text(compiled.to_text(), encoding="utf-8")
