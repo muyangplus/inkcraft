@@ -1207,7 +1207,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Jobs
+         * @description Everything written so far, newest first.
+         */
+        get: operations["list_jobs_api_v1_jobs_get"];
         put?: never;
         /** Create Job */
         post: operations["create_job_api_v1_jobs_post"];
@@ -1253,6 +1257,26 @@ export interface paths {
          *     The sheet must not have moved and the operator must have re-zeroed on its corner.
          */
         post: operations["recover_job_api_v1_jobs__job_id__recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Job Rewrite
+         * @description What to load into the workbench to write a past job again. Starts nothing.
+         */
+        get: operations["get_job_rewrite_api_v1_jobs__job_id__rewrite_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3028,6 +3052,51 @@ export interface components {
             progress: components["schemas"]["JobProgressData"] | null;
         };
         /**
+         * JobHistoryItem
+         * @description One past or running job. Fields that older versions did not record are null.
+         */
+        JobHistoryItem: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "completed" | "aborted" | "failed" | "interrupted";
+            /** End Reason */
+            end_reason: string | null;
+            /** Document Name */
+            document_name: string | null;
+            /** Writer Name */
+            writer_name: string | null;
+            /** Page Indices */
+            page_indices: number[];
+            /** Layout Page Count */
+            layout_page_count: number | null;
+            /** Pages Done */
+            pages_done: number;
+            stopped_at: components["schemas"]["JobStopPoint"] | null;
+            /** Started At */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Duration S */
+            duration_s: number | null;
+            /** Recovered From */
+            recovered_from: string | null;
+            /** Continued By */
+            continued_by: string | null;
+            /** Rewrite Blocker */
+            rewrite_blocker: string | null;
+        };
+        /** JobHistoryResponse */
+        JobHistoryResponse: {
+            /** Jobs */
+            jobs: components["schemas"]["JobHistoryItem"][];
+            /** Total */
+            total: number;
+        };
+        /**
          * JobProgressData
          * @description Also the payload of the WebSocket ``job.progress`` message.
          */
@@ -3063,6 +3132,21 @@ export interface components {
             /** Travel Mm */
             travel_mm: number;
         };
+        /** JobRewriteResponse */
+        JobRewriteResponse: {
+            /** Job Id */
+            job_id: string;
+            /** Layout Id */
+            layout_id: string;
+            /** Doc Id */
+            doc_id: string | null;
+            /** Document Name */
+            document_name: string | null;
+            /** Page Indices */
+            page_indices: number[];
+            /** Source Changed */
+            source_changed: boolean;
+        };
         /** JobStartedResponse */
         JobStartedResponse: {
             /** Job Id */
@@ -3077,6 +3161,18 @@ export interface components {
         /** JobStateResponse */
         JobStateResponse: {
             job_state: components["schemas"]["JobState"];
+        };
+        /**
+         * JobStopPoint
+         * @description Where the pen stopped, 0-based.
+         */
+        JobStopPoint: {
+            /** Page Index */
+            page_index: number;
+            /** Stroke Index */
+            stroke_index: number;
+            /** Stroke Total */
+            stroke_total: number | null;
         };
         /** JogRequest */
         JogRequest: {
@@ -5046,6 +5142,12 @@ export interface components {
         /** TextConfig */
         "TextConfig-Input": {
             /**
+             * Writing Direction
+             * @default horizontal
+             * @enum {string}
+             */
+            writing_direction?: "horizontal" | "vertical";
+            /**
              * Font Size Mm
              * @default 6
              */
@@ -5106,6 +5208,12 @@ export interface components {
         };
         /** TextConfig */
         "TextConfig-Output": {
+            /**
+             * Writing Direction
+             * @default horizontal
+             * @enum {string}
+             */
+            writing_direction: "horizontal" | "vertical";
             /**
              * Font Size Mm
              * @default 6
@@ -8174,6 +8282,38 @@ export interface operations {
             };
         };
     };
+    list_jobs_api_v1_jobs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobHistoryResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     create_job_api_v1_jobs_post: {
         parameters: {
             query?: never;
@@ -8258,6 +8398,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobStartedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_job_rewrite_api_v1_jobs__job_id__rewrite_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRewriteResponse"];
                 };
             };
             /** @description Request rejected */

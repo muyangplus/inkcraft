@@ -625,6 +625,56 @@ class CurrentJobResponse(BaseModel):
     recoverable: RecoverableJob | None
 
 
+class JobStopPoint(BaseModel):
+    """Where the pen stopped, 0-based."""
+
+    page_index: int
+    stroke_index: int
+    # Unknown when the job ended before its first progress report.
+    stroke_total: int | None
+
+
+class JobHistoryItem(BaseModel):
+    """One past or running job. Fields that older versions did not record are null."""
+
+    job_id: str
+    # "interrupted": the program or the computer went down while writing
+    status: Literal["active", "completed", "aborted", "failed", "interrupted"]
+    end_reason: str | None
+    document_name: str | None
+    writer_name: str | None
+    page_indices: list[int]
+    # Pages of the whole layout, of which `page_indices` were to be written
+    layout_page_count: int | None
+    pages_done: int
+    stopped_at: JobStopPoint | None
+    started_at: str
+    ended_at: str | None
+    # From start to end, pauses and paper changes included
+    duration_s: int | None
+    # The interrupted job this one continued, and the job that continued this one
+    recovered_from: str | None
+    continued_by: str | None
+    # Why it cannot be written again; null when it can
+    rewrite_blocker: str | None
+
+
+class JobHistoryResponse(BaseModel):
+    jobs: list[JobHistoryItem]
+    total: int
+
+
+class JobRewriteResponse(BaseModel):
+    job_id: str
+    layout_id: str
+    # Null when only writing regions were written, without a document
+    doc_id: str | None
+    document_name: str | None
+    page_indices: list[int]
+    # The document, writer, or program changed since: composing again would give another result
+    source_changed: bool
+
+
 class JobStartedResponse(BaseModel):
     job_id: str
     job_state: JobState

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FileInput, SquareDashedMousePointer, Type } from 'lucide-react';
 import { restClient } from '../../api/restClient';
-import { resolvePageRuleForIndex, resolveWritingAreaTypography } from '../../api/types';
+import { resolveDirectedTypography, resolvePageRuleForIndex } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -237,7 +237,7 @@ export const VectorCanvasStage: React.FC = () => {
       resolvedRule?.chars_per_line !== null && resolvedRule?.chars_per_line !== undefined
         ? resolvedRule.chars_per_line
         : config.text.chars_per_line;
-    const stageResolved = resolveWritingAreaTypography({
+    const stageResolved = resolveDirectedTypography(config.text.writing_direction, {
       areaW: Math.max(10, pageW - activeMargins.left - activeMargins.right),
       areaH: Math.max(10, pageH - activeMargins.top - activeMargins.bottom),
       fontSizeMm: resolvedRule?.font_size_mm ?? config.text.font_size_mm,

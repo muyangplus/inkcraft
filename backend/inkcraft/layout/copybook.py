@@ -19,6 +19,9 @@ from pydantic import Field
 from hwfont_sdk import HwFontReader
 from inkcraft.api.schemas import ComposedPage, ContractModel, MissingGlyphBox, StrokeItem
 
+# Stands in for the document of a layout made from a copybook
+COPYBOOK_DOC_ID = "__copybook__"
+
 PAGE_W_MM, PAGE_H_MM = 210.0, 297.0
 MARGIN_MM = 15.0
 MM_TO_PT = 72.0 / 25.4
@@ -114,6 +117,11 @@ def plan_copybook(config: CopybookConfig) -> CopybookPlan:
         for col, ch, role in line
     ]
     return CopybookPlan(config, cols, rows, page_count, cells)
+
+
+def copybook_cache_prefix(reader: HwFontReader) -> str:
+    """Start of the cache key of layouts made from this version of the font. They are never reused."""
+    return f"copybook:{reader.meta.content_sha256}:"
 
 
 class _Glyphs:

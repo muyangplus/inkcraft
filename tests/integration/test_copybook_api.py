@@ -60,6 +60,12 @@ def test_machine_writes_a_copybook(client: TestClient) -> None:
         assert time.monotonic() < deadline, job
         time.sleep(0.05)
 
+    # The history knows it as a copybook, and can set it up again without a document
+    (item,) = client.get(f"{API}/jobs").json()["jobs"]
+    assert (item["document_name"], item["rewrite_blocker"]) == ("字帖", None)
+    again = client.get(f"{API}/jobs/{item['job_id']}/rewrite").json()
+    assert (again["layout_id"], again["doc_id"], again["source_changed"]) == (layout_id, None, False)
+
 
 @pytest.mark.parametrize(
     ("what", "body", "status", "code"),

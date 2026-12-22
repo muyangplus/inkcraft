@@ -1,10 +1,8 @@
 import { create } from 'zustand';
 import { restClient } from '../api/restClient';
-import { normalizeLayoutConfig, type LayoutHandoff } from '../api/types';
-import { cancelPendingCompose, enforceUniformSSOT } from './slices/storeTypes';
-import { useDocumentLayoutStore } from './useDocumentLayoutStore';
+import type { LayoutHandoff } from '../api/types';
+import { loadStoredLayout } from './loadStoredLayout';
 import { useViewportStore } from './useViewportStore';
-import { useWriterStore } from './useWriterStore';
 
 interface HandoffStoreState {
   /** Layout an AI assistant sent over, waiting for the person to open or ignore it. */
@@ -15,48 +13,6 @@ interface HandoffStoreState {
   syncHandoff: () => Promise<void>;
   openHandoff: () => Promise<void>;
   dismissHandoff: () => Promise<void>;
-}
-
-/** Load the handed-over document, settings and layout together, so later edits start from them. */
-async function loadHandoff(handoff: LayoutHandoff): Promise<void> {
-  const [layout, doc, blocks, markdown, documents] = await Promise.all([
-    restClient.getLayout(handoff.layout_id),
-    restClient.getDocument(handoff.doc_id),
-    restClient.getDocumentBlocks(handoff.doc_id),
-    restClient.getDocumentMarkdown(handoff.doc_id),
-    restClient.listDocuments(),
-  ]);
-
-  const writers = useWriterStore.getState();
-  if (
-    writers.activeWriterId !== layout.writer_id &&
-    writers.writers.some((w) => w.writer_id === layout.writer_id)
-  ) {
-    // Set locally first: the server's writer.changed event would otherwise recompose the old document.
-    writers.setActiveWriterLocal(layout.writer_id);
-    await restClient.setActiveWriter(layout.writer_id);
-  }
-
-  cancelPendingCompose();
-  const vp = useViewportStore.getState();
-  vp.setSelectedBlockId(null);
-  vp.setSelectedObjectId(null);
-  vp.setActiveMissingGlyphId(null);
-  useDocumentLayoutStore.setState({
-    documents,
-    currentDoc: doc,
-    blocks: blocks.blocks,
-    markdown: markdown.markdown,
-    config: enforceUniformSSOT(normalizeLayoutConfig(layout.config)),
-    layout,
-    activePagePaths: null,
-    currentPageIndex: 0,
-    composing: false,
-  });
-  if (vp.workspaceView === 'editor') vp.setWorkspaceView('canvas');
-  if (layout.config.mode === 'overlay') vp.setShowUnderlay(true);
-  await useDocumentLayoutStore.getState().setCurrentPageIndex(0);
-  void useWriterStore.getState().fetchCoverage(undefined, handoff.doc_id);
 }
 
 export const useHandoffStore = create<HandoffStoreState>((set, get) => ({
@@ -78,7 +34,7 @@ export const useHandoffStore = create<HandoffStoreState>((set, get) => ({
     if (!handoff || opening) return;
     set({ opening: true });
     try {
-      await loadHandoff(handoff);
+      await loadStoredLayout(handoff.layout_id, handoff.doc_id);
       await get().dismissHandoff();
     } catch (err) {
       useViewportStore

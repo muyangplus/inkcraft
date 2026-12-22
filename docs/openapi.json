@@ -3533,14 +3533,14 @@
         "summary": "Create Job",
         "operationId": "create_job_api_v1_jobs_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateJobRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -3548,10 +3548,68 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStartedResponse",
-                  "additionalProperties": true,
                   "type": "object",
-                  "title": "Response Create Job Api V1 Jobs Post"
+                  "additionalProperties": true,
+                  "title": "Response Create Job Api V1 Jobs Post",
+                  "$ref": "#/components/schemas/JobStartedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "List Jobs",
+        "description": "Everything written so far, newest first.",
+        "operationId": "list_jobs_api_v1_jobs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Jobs Api V1 Jobs Get",
+                  "$ref": "#/components/schemas/JobHistoryResponse"
                 }
               }
             }
@@ -3643,6 +3701,52 @@
                   "additionalProperties": true,
                   "title": "Response Recover Job Api V1 Jobs  Job Id  Recover Post",
                   "$ref": "#/components/schemas/JobStartedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{job_id}/rewrite": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Get Job Rewrite",
+        "description": "What to load into the workbench to write a past job again. Starts nothing.",
+        "operationId": "get_job_rewrite_api_v1_jobs__job_id__rewrite_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Job Rewrite Api V1 Jobs  Job Id  Rewrite Get",
+                  "$ref": "#/components/schemas/JobRewriteResponse"
                 }
               }
             }
@@ -7728,6 +7832,190 @@
         ],
         "title": "JobDetail"
       },
+      "JobHistoryItem": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "aborted",
+              "failed",
+              "interrupted"
+            ],
+            "title": "Status"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "writer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Name"
+          },
+          "page_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Page Indices"
+          },
+          "layout_page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout Page Count"
+          },
+          "pages_done": {
+            "type": "integer",
+            "title": "Pages Done"
+          },
+          "stopped_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobStopPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "recovered_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovered From"
+          },
+          "continued_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continued By"
+          },
+          "rewrite_blocker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rewrite Blocker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "end_reason",
+          "document_name",
+          "writer_name",
+          "page_indices",
+          "layout_page_count",
+          "pages_done",
+          "stopped_at",
+          "started_at",
+          "ended_at",
+          "duration_s",
+          "recovered_from",
+          "continued_by",
+          "rewrite_blocker"
+        ],
+        "title": "JobHistoryItem",
+        "description": "One past or running job. Fields that older versions did not record are null."
+      },
+      "JobHistoryResponse": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobHistoryItem"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs",
+          "total"
+        ],
+        "title": "JobHistoryResponse"
+      },
       "JobProgressData": {
         "properties": {
           "job_id": {
@@ -7815,6 +8103,61 @@
         "title": "JobProgressData",
         "description": "Also the payload of the WebSocket ``job.progress`` message."
       },
+      "JobRewriteResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "layout_id": {
+            "type": "string",
+            "title": "Layout Id"
+          },
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "page_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Page Indices"
+          },
+          "source_changed": {
+            "type": "boolean",
+            "title": "Source Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "layout_id",
+          "doc_id",
+          "document_name",
+          "page_indices",
+          "source_changed"
+        ],
+        "title": "JobRewriteResponse"
+      },
       "JobStartedResponse": {
         "properties": {
           "job_id": {
@@ -7858,6 +8201,37 @@
           "job_state"
         ],
         "title": "JobStateResponse"
+      },
+      "JobStopPoint": {
+        "properties": {
+          "page_index": {
+            "type": "integer",
+            "title": "Page Index"
+          },
+          "stroke_index": {
+            "type": "integer",
+            "title": "Stroke Index"
+          },
+          "stroke_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stroke Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_index",
+          "stroke_index",
+          "stroke_total"
+        ],
+        "title": "JobStopPoint",
+        "description": "Where the pen stopped, 0-based."
       },
       "JogRequest": {
         "properties": {
@@ -12245,6 +12619,15 @@
       },
       "TextConfig-Input": {
         "properties": {
+          "writing_direction": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "title": "Writing Direction",
+            "default": "horizontal"
+          },
           "font_size_mm": {
             "type": "number",
             "maximum": 40.0,
@@ -12365,6 +12748,15 @@
       },
       "TextConfig-Output": {
         "properties": {
+          "writing_direction": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "title": "Writing Direction",
+            "default": "horizontal"
+          },
           "font_size_mm": {
             "type": "number",
             "maximum": 40.0,
@@ -12482,6 +12874,7 @@
         },
         "type": "object",
         "required": [
+          "writing_direction",
           "font_size_mm",
           "char_scale_x",
           "char_scale_y",

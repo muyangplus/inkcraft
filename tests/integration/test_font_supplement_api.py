@@ -98,6 +98,38 @@ def test_missing_list_covers_formulas_tables_and_regions(client: TestClient) -> 
     assert _error(client.get(f"{API}/font-supplements/missing", params=bad)) == (404, "LAYOUT_NOT_FOUND")
 
 
+def test_missing_list_covers_vertical_layouts(client: TestClient) -> None:
+    md = "永和“中”国，中\n\n$$\\frac{x}{2}$$\n\n| 学 | 永 |\n| --- | --- |\n| 习 | 和 |\n"
+    doc = client.post(f"{API}/documents/text", json={"title": "永", "text": md}).json()
+    region = {"region_id": "r", "role": "field", "text": "工", "page_scope": "1", "x_mm": 30, "y_mm": 200,
+              "width_mm": 60, "height_mm": 20}  # fmt: skip
+    layout = _layout(client, doc["doc_id"], text={"writing_direction": "vertical"}, regions=[region])
+    missing = _missing(client, layout)
+    assert set("中国x2学习工") <= set(missing)
+    assert missing["中"]["count"] == 2
+    # What it lists are characters of the text, not the shapes used in vertical writing
+    assert set(missing) <= set(md + "工")
+
+
+def test_a_past_job_can_be_rewritten_after_a_supplement(client: TestClient, tmp_path: Path) -> None:
+    doc = client.post(f"{API}/documents/text", json={"title": "永", "text": "永和中"}).json()
+    layout = _layout(client, doc["doc_id"])
+    pages = f"{API}/layouts/{layout['layout_id']}/pages/0/paths?format=json"
+    before = client.get(pages).json()
+    client.post(f"{API}/machine/connect", json={"port": "mock"})
+    job_id = client.post(f"{API}/jobs", json={"layout_id": layout["layout_id"]}).json()["job_id"]
+    deadline = time.monotonic() + 60
+    while client.get(f"{API}/jobs/{job_id}").json()["job_state"] != "COMPLETED":
+        assert time.monotonic() < deadline
+        time.sleep(0.05)
+    assert client.get(f"{API}/jobs/{job_id}/rewrite").json()["source_changed"] is False
+
+    _scan(client, tmp_path, _sheet(client, "中"))
+    again = client.get(f"{API}/jobs/{job_id}/rewrite").json()
+    assert (again["layout_id"], again["source_changed"]) == (layout["layout_id"], True)
+    assert client.get(pages).json() == before
+
+
 def test_supplement_retry_and_restore(client: TestClient, tmp_path: Path) -> None:
     font = tmp_path / "fonts" / "mine.hwfont"
     original, rows = font.read_bytes(), dump(font)

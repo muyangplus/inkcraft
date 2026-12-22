@@ -23,7 +23,15 @@ from hwfont_sdk import HwFontReader
 from inkcraft.api.responses import CopybookLayoutResponse, CopybookPreviewResponse
 from inkcraft.api.schemas import LayoutConfig
 from inkcraft.api.state import ApiError, AppContext
-from inkcraft.layout.copybook import CopybookConfig, CopybookPlan, machine_pages, plan_copybook, render_pdf
+from inkcraft.layout.copybook import (
+    COPYBOOK_DOC_ID,
+    CopybookConfig,
+    CopybookPlan,
+    copybook_cache_prefix,
+    machine_pages,
+    plan_copybook,
+    render_pdf,
+)
 
 router = APIRouter()
 
@@ -106,9 +114,9 @@ async def create_copybook_layout(body: CopybookLayoutRequest, request: Request) 
         layout_id = f"ly_{uuid.uuid4().hex[:10]}"
         return ctx.save_layout_pages(
             layout_id=layout_id,
-            doc_id="__copybook__",
+            doc_id=COPYBOOK_DOC_ID,
             writer_id=body.writer_id,
-            cache_key=f"copybook:{layout_id}",
+            cache_key=copybook_cache_prefix(reader) + layout_id,
             config=LayoutConfig(),
             pages=pages,
         )
