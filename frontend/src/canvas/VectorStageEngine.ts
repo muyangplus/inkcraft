@@ -248,7 +248,8 @@ export class VectorStageEngine {
     this.cameraTweenRaf = requestAnimationFrame(step);
   }
 
-  fitToViewport(): void {
+  /** `toolbarHeight`: px covered by the floating toolbar, so the page fits below it. */
+  fitToViewport(toolbarHeight = 0): void {
     const w = this.mainCanvas.clientWidth;
     const h = this.mainCanvas.clientHeight;
     if (w <= 0 || h <= 0) return;
@@ -256,7 +257,7 @@ export class VectorStageEngine {
     const ph = this.getPageHeightMm();
 
     const padX = 56;
-    const padTop = 68;
+    const padTop = Math.max(68, toolbarHeight + 26);
     const padBottom = 56;
     const availW = Math.max(120, w - padX * 2);
     const availH = Math.max(120, h - padTop - padBottom);

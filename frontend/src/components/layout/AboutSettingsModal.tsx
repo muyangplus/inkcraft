@@ -102,7 +102,7 @@ export const AboutSettingsModal: React.FC = () => {
   };
 
   return (
-    <div className="modal-backdrop" onClick={() => openModal(null)}>
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="关于与设置" onClick={() => openModal(null)}>
       <div className="modal-box" style={{ width: 560 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div className="modal-title">
@@ -300,7 +300,31 @@ export const AboutSettingsModal: React.FC = () => {
                 <span className="mono" style={{ color: 'var(--state-danger)', fontWeight: 600 }}>
                   Esc
                 </span>
-                ：运行中急停 / 取消当前工具
+                ：机台运动时急停 / 关闭弹窗、取消当前工具
+              </div>
+              <div>
+                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                  Shift + 空格
+                </span>
+                ：暂停 / 续写
+              </div>
+              <div>
+                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                  [ / ]
+                </span>
+                ：上一页 / 下一页
+              </div>
+              <div>
+                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                  K
+                </span>
+                ：播放 / 暂停轨迹预演
+              </div>
+              <div>
+                <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                  Alt + [ / ]
+                </span>
+                ：上一处 / 下一处缺字
               </div>
             </div>
           </div>

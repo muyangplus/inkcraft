@@ -9,25 +9,11 @@ import {
   Upload,
 } from 'lucide-react';
 import type { MachineState } from '../../api/types';
+import { useGlobalShortcuts } from '../../hooks/useGlobalShortcuts';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
-
-const STATE_LABEL: Record<MachineState, string> = {
-  DISCONNECTED: '未连接',
-  CONNECTING: '握手中',
-  IDLE: '就绪',
-  JOGGING: '点动',
-  FRAMING: '试框',
-  RUNNING: '书写中',
-  HOLDING: '减速',
-  PAUSED: '已暂停',
-  PEN_CHANGE: '换笔',
-  PAPER_CHANGE: '待换纸',
-  ALARM: '告警',
-  ESTOPPED: '已急停',
-  ERROR: '错误',
-};
+import { MACHINE_STATE_LABEL } from '../../utils/machineLabels';
 
 function ledClass(state: MachineState): string {
   switch (state) {
@@ -54,6 +40,8 @@ function ledClass(state: MachineState): string {
 }
 
 export const TopCommandBar: React.FC = () => {
+  useGlobalShortcuts();
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const currentDoc = useDocumentLayoutStore((s) => s.currentDoc);
@@ -139,9 +127,10 @@ export const TopCommandBar: React.FC = () => {
       </div>
 
       <div className="top-center" style={{ gap: 8 }}>
-        <div className="seg-group" role="tablist" aria-label="排版模式切换">
+        <div className="seg-group" role="group" aria-label="排版模式切换">
           <button
             className={`seg-btn ${mode === 'reflow' ? 'active' : ''}`}
+            aria-pressed={mode === 'reflow'}
             disabled={isJobLocked}
             title={isJobLocked ? '书写作业进行中，请先停止后再切换排版模式' : '智能手写重排模式'}
             onClick={() => {
@@ -153,6 +142,7 @@ export const TopCommandBar: React.FC = () => {
           </button>
           <button
             className={`seg-btn ${mode === 'overlay' ? 'active' : ''}`}
+            aria-pressed={mode === 'overlay'}
             disabled={isJobLocked}
             title={isJobLocked ? '书写作业进行中，请先停止后再切换排版模式' : '原版坐标套打模式'}
             onClick={() => {
@@ -164,9 +154,10 @@ export const TopCommandBar: React.FC = () => {
           </button>
         </div>
 
-        <div className="seg-group" role="tablist" aria-label="视图布局切换">
+        <div className="seg-group" role="group" aria-label="视图布局切换">
           <button
             className={`seg-btn ${workspaceView === 'canvas' ? 'active' : ''}`}
+            aria-pressed={workspaceView === 'canvas'}
             onClick={() => setWorkspaceView('canvas')}
             title="全屏手写画布视图"
           >
@@ -174,6 +165,7 @@ export const TopCommandBar: React.FC = () => {
           </button>
           <button
             className={`seg-btn ${workspaceView === 'split' ? 'active' : ''}`}
+            aria-pressed={workspaceView === 'split'}
             onClick={() => setWorkspaceView('split')}
             title="左侧可自由编辑 Word/Markdown · 右侧实时手写画布"
           >
@@ -181,6 +173,7 @@ export const TopCommandBar: React.FC = () => {
           </button>
           <button
             className={`seg-btn ${workspaceView === 'editor' ? 'active' : ''}`}
+            aria-pressed={workspaceView === 'editor'}
             onClick={() => setWorkspaceView('editor')}
             title="全屏 Word / Markdown 文档编辑器"
           >
@@ -191,17 +184,17 @@ export const TopCommandBar: React.FC = () => {
 
       <div className="top-right">
         {!wsConnected && (
-          <span className="ws-tag mono" title="后端 WebSocket 遥测断线重连中">
-            WS 重连#{wsReconnectAttempt || 1}
+          <span className="ws-tag mono" role="status" title="与后端的实时连接已断开，正在自动重连；期间界面状态可能不是最新">
+            后端断线，重连中 {wsReconnectAttempt || 1}
           </span>
         )}
 
-        <div className="status-pill" title={`机台状态: ${machineState} / GRBL: ${grblState}`}>
+        <div className="status-pill" title={`机台状态：${MACHINE_STATE_LABEL[machineState]} (${machineState}) / GRBL: ${grblState}`}>
           <span className={ledClass(machineState)} />
-          <span>{STATE_LABEL[machineState]}</span>
-          <span className="mono" style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: 11 }}>
-            {grblState}
-          </span>
+          <span>{MACHINE_STATE_LABEL[machineState]}</span>
+          {machineState !== 'DISCONNECTED' && (
+            <span className="mono status-pill-sub">{grblState}</span>
+          )}
         </div>
 
         {mock && (
@@ -229,7 +222,7 @@ export const TopCommandBar: React.FC = () => {
         )}
 
         <button
-          className="btn btn-sm"
+          className="btn btn-sm top-about"
           onClick={() => openModal('about')}
           title="关于本软件与高级设置（含演示模式与 GRBL 仿真开关）"
         >
@@ -239,6 +232,7 @@ export const TopCommandBar: React.FC = () => {
 
         <button
           className="btn btn-icon"
+          aria-label="切换明暗主题"
           onClick={toggleTheme}
           title={theme === 'dark' ? '切换为明亮日间画室 (Light)' : '切换为曜石深色模式 (Dark)'}
         >
@@ -248,10 +242,10 @@ export const TopCommandBar: React.FC = () => {
         <button
           className="btn-estop"
           onClick={() => void estop()}
-          title="紧急停止并强制抬笔 (0x18 + 抬笔 · 全局快捷键 Esc)"
+          title="紧急停止并强制抬笔 (0x18 + 抬笔 · 机台运动时按 Esc)"
         >
           <OctagonAlert size={14} />
-          <span>E-STOP</span>
+          <span>急停</span>
         </button>
       </div>
     </header>

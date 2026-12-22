@@ -10,7 +10,8 @@
   display: grid;
   place-items: center;
   z-index: 100;
-  padding: 20px;
+  /* Top inset leaves the E-STOP button uncovered */
+  padding: 60px 20px 20px;
 }
 
 .modal-box {
@@ -19,7 +20,7 @@
   border-radius: 16px;
   width: 640px;
   max-width: 96vw;
-  max-height: 88vh;
+  max-height: calc(100vh - 80px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -120,7 +121,7 @@
 
 .toast-stack {
   position: fixed;
-  bottom: 64px;
+  bottom: 108px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -139,19 +140,25 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
+  font-family: inherit;
+  max-width: min(640px, 92vw);
+  cursor: pointer;
+  pointer-events: auto;
   box-shadow: var(--shadow-md);
 }
 
 .toast-item.error {
   border-color: var(--banner-danger-border);
   color: var(--banner-danger-text);
-  background: var(--banner-danger-bg);
+  /* The tint is translucent in the dark theme, so keep an opaque base */
+  background: linear-gradient(var(--banner-danger-bg), var(--banner-danger-bg)) var(--bg-elevated);
 }
 
 .toast-item.warn {
   border-color: var(--banner-warn-border);
   color: var(--banner-warn-text);
-  background: var(--banner-warn-bg);
+  /* The tint is translucent in the dark theme, so keep an opaque base */
+  background: linear-gradient(var(--banner-warn-bg), var(--banner-warn-bg)) var(--bg-elevated);
 }
 
 .toast-item.success {
@@ -168,7 +175,8 @@
   border: 1px solid var(--banner-warn-border);
   border-radius: 14px;
   box-shadow: var(--shadow-lg);
-  z-index: 80;
+  /* Above .toast-stack so toasts never cover its controls */
+  z-index: 121;
   overflow: hidden;
 }
 
@@ -241,7 +249,7 @@
   width: 1080px;
   max-width: 96vw;
   height: 88vh;
-  max-height: 88vh;
+  max-height: calc(100vh - 80px);
   display: flex;
   flex-direction: column;
   overflow: hidden;

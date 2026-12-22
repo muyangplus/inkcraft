@@ -307,6 +307,9 @@ export const FontBuilderModal: React.FC = () => {
   return (
     <div
       className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="构建新笔迹"
       onClick={() => !building && !bundlingColab && openModal(null)}
     >
       <div className="modal-box" style={{ width: 720 }} onClick={(e) => e.stopPropagation()}>

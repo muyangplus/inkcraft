@@ -6,6 +6,7 @@ import { telemetryBus, type SerialLogEntry } from '../../stores/telemetryBus';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { JOB_STATE_LABEL } from '../../utils/machineLabels';
 
 function formatDuration(sec: number): string {
   const s = Math.max(0, Math.round(sec));
@@ -265,6 +266,7 @@ export const BottomTransportBar: React.FC = () => {
 
             <select
               className="mono"
+              aria-label="预演速度"
               style={{ width: 62, padding: '3px 5px', fontSize: 11.5 }}
               value={playbackSpeed}
               onChange={(e) => setPlaybackSpeed(Number(e.target.value) as 1 | 4 | 16)}
@@ -277,6 +279,7 @@ export const BottomTransportBar: React.FC = () => {
             <div className="scrubber-wrap">
               <input
                 type="range"
+                aria-label="预演进度"
                 min={0}
                 max={1000}
                 value={Math.round(playbackProgress * 1000)}
@@ -298,7 +301,7 @@ export const BottomTransportBar: React.FC = () => {
                 whiteSpace: 'nowrap',
               }}
             >
-              {jobState ?? 'STREAMING'}
+              {JOB_STATE_LABEL[jobState ?? 'STREAMING']}
             </span>
             <div className="bar-track" style={{ flex: 1, height: 7 }}>
               <div

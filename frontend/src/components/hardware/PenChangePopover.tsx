@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, PenLine, RotateCcw, XCircle } from 'lucide-react';
+import { ConfirmButton } from '../common/ConfirmButton';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 
@@ -17,7 +18,7 @@ export const PenChangePopover: React.FC = () => {
     <div className="pen-popover" role="dialog" aria-label="换笔安全泊位">
       <div className="modal-head" style={{ padding: '10px 13px' }}>
         <div className="modal-title" style={{ color: 'var(--state-warn)', fontSize: 13 }}>
-          <PenLine size={14} /> 换笔安全泊位 (PEN_CHANGE)
+          <PenLine size={14} /> 换笔安全泊位
         </div>
         <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
           {pen === 'down' ? '↓ 落笔' : '↑ 抬笔'}
@@ -39,9 +40,13 @@ export const PenChangePopover: React.FC = () => {
       </div>
 
       <div className="modal-foot" style={{ padding: '9px 13px', justifyContent: 'space-between' }}>
-        <button className="btn btn-xs btn-danger-outline" onClick={() => void abortJob()}>
+        <ConfirmButton
+          className="btn btn-xs btn-danger-outline"
+          confirmLabel="再点一次中止"
+          onConfirm={() => void abortJob()}
+        >
           <XCircle size={12} /> 中止
-        </button>
+        </ConfirmButton>
         <button className="btn btn-sm btn-primary" onClick={() => void resumeJob()}>
           <RotateCcw size={12} /> 换笔完成，回位续写 (~)
         </button>

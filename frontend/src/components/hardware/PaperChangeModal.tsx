@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrowUp, CheckCircle2, FileText, Scan, XCircle } from 'lucide-react';
+import { ConfirmButton } from '../common/ConfirmButton';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -77,14 +78,14 @@ export const PaperChangeModal: React.FC = () => {
   const nextStats = layout?.pages[nextPage]?.stats;
 
   return (
-    <div className="modal-backdrop">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="更换纸张">
       <div className="modal-box" style={{ width: 590 }}>
         <div className="modal-head">
           <div className="modal-title" style={{ color: 'var(--state-warn)' }}>
             <FileText size={16} /> 第 {completedPage + 1} 页已书写完成 — 请更换空白新纸
           </div>
           <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-            PAPER_CHANGE · WAIT_PAPER
+            {machineState === 'FRAMING' ? '正在试跑外框…' : '等待换纸'}
           </span>
         </div>
 
@@ -158,16 +159,13 @@ export const PaperChangeModal: React.FC = () => {
         </div>
 
         <div className="modal-foot" style={{ justifyContent: 'space-between' }}>
-          <button
+          <ConfirmButton
             className="btn btn-danger-outline"
-            onClick={() => {
-              if (window.confirm('确认中止剩余页面的书写任务吗？')) {
-                void abortJob();
-              }
-            }}
+            confirmLabel="再点一次，中止剩余页面"
+            onConfirm={() => void abortJob()}
           >
             <XCircle size={13} /> 中止剩余页面
-          </button>
+          </ConfirmButton>
           <button
             className="btn btn-primary"
             disabled={machineState === 'FRAMING'}
