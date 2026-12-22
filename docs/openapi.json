@@ -11201,6 +11201,15 @@
       },
       "TextConfig-Input": {
         "properties": {
+          "writing_direction": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "title": "Writing Direction",
+            "default": "horizontal"
+          },
           "font_size_mm": {
             "type": "number",
             "maximum": 40.0,
@@ -11321,6 +11330,15 @@
       },
       "TextConfig-Output": {
         "properties": {
+          "writing_direction": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "title": "Writing Direction",
+            "default": "horizontal"
+          },
           "font_size_mm": {
             "type": "number",
             "maximum": 40.0,
@@ -11438,6 +11456,7 @@
         },
         "type": "object",
         "required": [
+          "writing_direction",
           "font_size_mm",
           "char_scale_x",
           "char_scale_y",

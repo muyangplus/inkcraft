@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
-import { resolvePageRuleForIndex, resolveWritingAreaTypography } from '../../../api/types';
+import { isVerticalText, resolveDirectedTypography, resolvePageRuleForIndex } from '../../../api/types';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../../stores/useMachineStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
@@ -50,7 +50,7 @@ export const PaperGeometryCard: React.FC = () => {
       ? activeRule.lines_per_page
       : config.text.lines_per_page) ?? null;
 
-  const resolvedPreview = resolveWritingAreaTypography({
+  const resolvedPreview = resolveDirectedTypography(config.text.writing_direction, {
     areaW: writableW,
     areaH: writableH,
     fontSizeMm: config.text.font_size_mm,
@@ -70,6 +70,8 @@ export const PaperGeometryCard: React.FC = () => {
   const wsX = activeProfile?.workspace_mm.x ?? 210;
   const wsY = activeProfile?.workspace_mm.y ?? 297;
   const ruledLockedByLines = effLpp !== null && config.text.ruled.style !== 'none';
+
+  const isVertical = isVerticalText(config);
 
   const patchPage = (fn: (page: typeof config.page) => typeof config.page, immediate = true) =>
     updateConfig((p) => ({ ...p, preset_id: null, page: fn(p.page) }), immediate);
@@ -200,8 +202,8 @@ export const PaperGeometryCard: React.FC = () => {
               )
             }
           >
-            <option value="none">纯白自由行距</option>
-            <option value="lines">横线贴线对齐</option>
+            <option value="none">{isVertical ? '纯白自由列距' : '纯白自由行距'}</option>
+            <option value="lines">{isVertical ? '竖向界栏对齐' : '横线贴线对齐'}</option>
             <option value="grid">方格逐字对齐</option>
           </select>
         </div>

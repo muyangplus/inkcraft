@@ -28,6 +28,7 @@ from inkcraft.api.schemas import (
     LayoutPreset,
     MarginsMM,
     MathPreviewRequest,
+    OptimizeConfig,
     OverlayConfig,
     PageConfig,
     PageRuleOverride,
@@ -204,6 +205,45 @@ def _builtin_presets() -> list[LayoutPreset]:
                         background_opacity=0.85,
                     ),
                 ),
+            ),
+        ),
+        # Letter paper: the margins hold a whole number of rules, which the preview draws.
+        LayoutPreset(
+            preset_id="letter_vertical",
+            name="竖排信笺",
+            category="letter",
+            description="文字从上到下、列从右到左，写在 12mm 竖向界栏之间；格线只在预览中显示，可另选由写字机画出",
+            tags=["竖排", "12mm 界栏", "信笺"],
+            config=LayoutConfig(
+                preset_id="letter_vertical",
+                page=PageConfig(margins_mm=MarginsMM(top=28.0, right=21.0, bottom=25.0, left=21.0)),
+                text=TextConfig(
+                    writing_direction="vertical",
+                    font_size_mm=7.0,
+                    line_spacing=1.5,
+                    char_spacing=0.08,
+                    paragraph_spacing_mm=0.0,
+                    ruled=RuledConfig(style="lines", pitch_mm=12.0, draw=False),
+                ),
+                optimize=OptimizeConfig(travel="greedy_2opt"),
+            ),
+        ),
+        LayoutPreset(
+            preset_id="letter_horizontal",
+            name="横排信笺",
+            category="letter",
+            description="文字写在 10mm 横线之间；格线只在预览中显示，可另选由写字机画出",
+            tags=["横排", "10mm 横线", "信笺"],
+            config=LayoutConfig(
+                preset_id="letter_horizontal",
+                page=PageConfig(margins_mm=MarginsMM(top=32.0, right=22.0, bottom=25.0, left=22.0)),
+                text=TextConfig(
+                    font_size_mm=6.0,
+                    line_spacing=1.25,
+                    paragraph_spacing_mm=0.0,
+                    ruled=RuledConfig(style="lines", pitch_mm=10.0, draw=False),
+                ),
+                optimize=OptimizeConfig(travel="greedy_2opt"),
             ),
         ),
         LayoutPreset(
