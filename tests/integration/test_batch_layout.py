@@ -175,3 +175,41 @@ def test_writing_stops_between_sheets_and_goes_on_at_the_right_record(client: Te
     assert (newest["record_count"], newest["records_done"], newest["next_record"]) == (1, 1, None)
     rewrite = client.get(f"{API}/jobs/{again}/rewrite").json()
     assert rewrite["page_indices"] == [0, 1, 2] and rewrite["source_changed"] is False
+
+
+def test_every_record_asks_for_its_pens_and_goes_on_with_the_right_one(client: TestClient) -> None:
+    config = {
+        "regions": [_region("name", 30), _region("no", 60, pen_id="red")],
+        "ink": {"enabled": True, "text_pen": "black"},
+    }
+    records = [
+        {"row": 2, "label": "永和", "texts": {"name": "永和", "no": "001"}},
+        {"row": 3, "label": "九年", "texts": {"name": "九年", "no": "002"}},
+    ]
+    layout = _layout(client, records, config=config, columns={"name": "姓名", "no": "编号"})
+    assert [[run["pen"] for run in page["pen_runs"]] for page in layout["pages"]] == [[0, 1], [1, 0]]
+
+    client.post(f"{API}/machine/connect", json={"port": "MOCK", "profile_id": "corexy_servo_a4", "mock": True})
+    job_id = client.post(f"{API}/jobs", json={"layout_id": layout["layout_id"]}).json()["job_id"]
+
+    def reach(job: str, state: str) -> dict[str, Any]:
+        _wait(lambda: client.get(f"{API}/jobs/{job}").json()["job_state"] == state)
+        return client.get(f"{API}/jobs/current").json()
+
+    assert reach(job_id, "PEN_CHANGE")["active"]["pen"]["name"] == "红色"
+    client.post(f"{API}/jobs/{job_id}/resume")
+    # The next record goes on with the pen in the holder, so only the paper is changed.
+    waiting = reach(job_id, "WAIT_PAPER")["active"]
+    assert waiting["next_page_index"] == 1 and waiting["pen"]["name"] == "红色" and not waiting["pen_change"]
+    client.post(f"{API}/jobs/{job_id}/paper-ready", json={"page_index": 1})
+    reach(job_id, "PEN_CHANGE")
+    client.post(f"{API}/machine/estop")
+
+    point = client.get(f"{API}/jobs/current").json()["recoverable"]
+    assert point["page_index"] == 1 and point["stroke_index"] == layout["pages"][1]["pen_runs"][0]["strokes"]
+    assert point["record_title"].startswith("第 2 / 2 份「九年」") and point["pen"]["name"] == "黑色"
+    client.post(f"{API}/machine/unlock")
+    again = client.post(f"{API}/jobs/{job_id}/recover", json={}).json()["job_id"]
+    reach(again, "COMPLETED")
+    newest = client.get(f"{API}/jobs").json()["jobs"][0]
+    assert newest["status"] == "completed" and newest["batch"]["records_done"] == 1

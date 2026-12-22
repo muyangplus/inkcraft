@@ -912,7 +912,13 @@ export class VectorStageEngine {
     const isPartialMode = isLiveRunning || scene.playbackProgress < 0.999;
 
     if (paths && paths.vertexCount > 0) {
-      const strokeCanvas = this.strokeCache.ensure(paths, s, scene.inkColor, isPartialMode);
+      const strokeCanvas = this.strokeCache.ensure(
+        paths,
+        s,
+        scene.inkColor,
+        scene.penColors,
+        isPartialMode,
+      );
       ctx.drawImage(strokeCanvas, 0, 0, pw, ph);
       renderTravelAndBboxLayer(
         ctx,

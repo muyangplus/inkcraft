@@ -65,6 +65,8 @@ export interface StageSceneSnapshot {
   showRegions: boolean;
   showMissingGlyphs: boolean;
   inkColor: string;
+  /** Colours of a multi-colour layout by pen index; null when `inkColor` applies to everything */
+  penColors: string[] | null;
   stageTool: 'pan' | 'draw_region';
   selectedRegionId: string | null;
   selectedBlockId: string | null;

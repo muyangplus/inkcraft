@@ -47,6 +47,7 @@ from inkcraft.api.schemas import (
 )
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.docparse.docir import DocIR
+from inkcraft.gcode.pens import layout_pens
 from inkcraft.layout.compose.rules import ComposeProgressCB
 
 router = APIRouter()
@@ -629,8 +630,10 @@ async def get_layout_page_gcode(
         profile,
         validate_bounds=False,
     )
+    layout = ctx.db.get_layout(layout_id)
+    pens = layout_pens(layout["config"]) if layout else []
     return PlainTextResponse(
-        content=compiled.to_text(),
+        content=compiled.to_download_text([p["color"] for p in pens]),
         headers={
             "Content-Disposition": f'attachment; filename="{layout_id}_p{page_index}.gcode"'
         },

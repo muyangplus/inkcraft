@@ -119,6 +119,7 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
         widthMm: res.widthMm,
         heightMm: res.heightMm,
         bbox: res.bbox,
+        penRuns: res.penRuns,
       });
       set((s) => {
         const nextCache: Record<string, DecodedPagePaths> = { ...s.pagePathsCache };
