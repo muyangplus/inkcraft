@@ -45,6 +45,7 @@ from hwbuilder.segment import (
     SegmentConfig,
     assign_scan_pages,
     export_review_html,
+    identify_scan_pages,
     segment_scan,
 )
 from hwbuilder.sheet_gen import (

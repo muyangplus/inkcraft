@@ -1,7 +1,9 @@
 // Default layout configuration, normalizers, and page rule helpers.
 
 import type {
+  BatchInfo,
   LayoutConfig,
+  LayoutDetail,
   PageRuleOverride,
   PageRulesConfig,
   TableBorderStyle,
@@ -437,3 +439,29 @@ export function resolvePageRuleForIndex(
 }
 
 export { resolveDirectedTypography, resolveWritingAreaTypography, type ResolvedAreaTypography } from './areaTypography';
+
+/** The template page shown on a page of the layout. They differ once a name list fills it in. */
+export function templatePageIndex(layout: LayoutDetail | null, pageIndex: number): number {
+  return layout?.batch?.template_pages[pageIndex] ?? pageIndex;
+}
+
+/** Position in the name list of the record written on a page, or -1. */
+export function batchRecordNumber(batch: BatchInfo | null | undefined, pageIndex: number): number {
+  return (
+    batch?.records.findIndex(
+      (r) =>
+        r.first_page !== null && pageIndex >= r.first_page && pageIndex < r.first_page + r.page_count,
+    ) ?? -1
+  );
+}
+
+/** Same wording as `record_title` on the server. */
+export function batchRecordTitle(
+  batch: BatchInfo | null | undefined,
+  pageIndex: number,
+): string | null {
+  const number = batchRecordNumber(batch, pageIndex);
+  if (!batch || number < 0) return null;
+  const record = batch.records[number];
+  return `第 ${number + 1} / ${batch.records.length} 份「${record.label}」（名单第 ${record.row} 行）`;
+}

@@ -472,6 +472,36 @@ def read_page_index(aligned: Image.Image, manifest: SheetManifest) -> int | None
     return index if index < len(manifest.pages) else None
 
 
+def identify_scan_pages(
+    scans: Sequence[str | Path],
+    manifest: SheetManifest,
+    config: SegmentConfig | None = None,
+    *,
+    strict: bool = False,
+) -> list[int | None]:
+    """Read the printed page ID of every scan; ``None`` where it is illegible.
+
+    A file that is no readable image also gives ``None``, or raises when `strict`.
+    """
+    # The boxes are large, so a small copy is enough and several times faster to align.
+    cfg = replace(config or SegmentConfig(grid_color=manifest.grid_color), target_dpi=_PAGE_ID_DPI)
+    long_side = int(max(manifest.page_width_mm, manifest.page_height_mm) / 25.4 * _PAGE_ID_DPI)
+    pages: list[int | None] = []
+    for scan in scans:
+        try:
+            with Image.open(scan) as img:
+                small = img.convert("RGB")
+        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):  # what Pillow raises on bad data
+            if strict:
+                raise
+            pages.append(None)
+            continue
+        small.thumbnail((long_side, long_side), Image.Resampling.BOX)
+        aligned, method = align_scan_to_manifest(small, manifest, cfg)
+        pages.append(None if method == "fallback_resize" else read_page_index(aligned, manifest))
+    return pages
+
+
 def assign_scan_pages(
     scans: Sequence[str | Path], manifest: SheetManifest, config: SegmentConfig | None = None
 ) -> list[int | None]:
@@ -480,16 +510,7 @@ def assign_scan_pages(
     A scan with an illegible ID takes the page of its own position, or else the first page nobody
     claims; ``None`` means that no page is left for it. The same page may be scanned repeatedly.
     """
-    # The boxes are large, so a small copy is enough and several times faster to align.
-    cfg = replace(config or SegmentConfig(grid_color=manifest.grid_color), target_dpi=_PAGE_ID_DPI)
-    long_side = int(max(manifest.page_width_mm, manifest.page_height_mm) / 25.4 * _PAGE_ID_DPI)
-    pages: list[int | None] = []
-    for scan in scans:
-        with Image.open(scan) as img:
-            small = img.convert("RGB")
-        small.thumbnail((long_side, long_side), Image.Resampling.BOX)
-        aligned, method = align_scan_to_manifest(small, manifest, cfg)
-        pages.append(None if method == "fallback_resize" else read_page_index(aligned, manifest))
+    pages = identify_scan_pages(scans, manifest, config, strict=True)
     free = [p for p in range(len(manifest.pages)) if p not in pages]
     unread = [i for i, page in enumerate(pages) if page is None]
     for i in [i for i in unread if i in free]:

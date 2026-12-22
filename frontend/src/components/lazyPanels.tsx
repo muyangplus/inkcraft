@@ -86,6 +86,11 @@ export const HistoryModal = lazyPanel(
   (s) => s.activeModal === 'history',
   closeModal,
 );
+export const BatchFillModal = lazyPanel(
+  () => import('./studio/BatchFillModal').then((m) => m.BatchFillModal),
+  (s) => s.activeModal === 'batch-fill',
+  closeModal,
+);
 export const DocumentImportModal = lazyPanel(
   () => import('./studio/DocumentImportModal').then((m) => m.DocumentImportModal),
   (s) => s.activeModal === 'document-import',

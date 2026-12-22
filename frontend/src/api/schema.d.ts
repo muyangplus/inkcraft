@@ -392,6 +392,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/font-supplements/sheets/{sheet_id}/scan-pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Identify Supplement Scan Pages
+         * @description Read the printed page IDs. A suggestion for the user to confirm: nothing is stored or merged.
+         */
+        post: operations["identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/font-supplements/sheets/{sheet_id}/scans": {
         parameters: {
             query?: never;
@@ -932,6 +952,46 @@ export interface paths {
         put?: never;
         /** Create Layout */
         post: operations["create_layout_api_v1_layouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/layouts/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Batch Layout
+         * @description Fill the writing regions in with each row of a name list, every row on sheets of its own.
+         */
+        post: operations["create_batch_layout_api_v1_layouts_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Name List
+         * @description Read a name list (.xlsx or .csv) as text. Nothing is stored.
+         */
+        post: operations["read_name_list_api_v1_roster_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2394,6 +2454,67 @@ export interface components {
             /** Backgrounds */
             backgrounds: components["schemas"]["BackgroundTemplate"][];
         };
+        /**
+         * BatchInfo
+         * @description How the pages of a layout made from a name list belong to its rows.
+         */
+        BatchInfo: {
+            /** Source Name */
+            source_name: string;
+            /** Columns */
+            columns: {
+                [key: string]: string;
+            };
+            /** Records */
+            records: components["schemas"]["BatchRecord"][];
+            /** Template Pages */
+            template_pages: number[];
+        };
+        /** BatchIssue */
+        BatchIssue: {
+            /** Region Id */
+            region_id: string;
+            /** Column */
+            column: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "empty" | "missing_glyph" | "overflow" | "shrunk";
+            /** Message */
+            message: string;
+        };
+        /** BatchRecord */
+        BatchRecord: {
+            /** Row */
+            row: number;
+            /** Label */
+            label: string;
+            /** Texts */
+            texts: {
+                [key: string]: string;
+            };
+            /** First Page */
+            first_page: number | null;
+            /** Page Count */
+            page_count: number;
+            /** Issues */
+            issues: components["schemas"]["BatchIssue"][];
+        };
+        /**
+         * BatchRecordInput
+         * @description One sheet (or set of sheets) to fill in: a row of the name list.
+         */
+        BatchRecordInput: {
+            /** Row */
+            row: number;
+            /** Label */
+            label: string;
+            /** Texts */
+            texts: {
+                [key: string]: string;
+            };
+        };
         /** Body_export_colab_bundle_api_v1_font_builder_colab_bundle_post */
         Body_export_colab_bundle_api_v1_font_builder_colab_bundle_post: {
             /** Files */
@@ -2423,6 +2544,11 @@ export interface components {
              */
             variants_per_char?: number;
         };
+        /** Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post */
+        Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post: {
+            /** Files */
+            files: string[];
+        };
         /** Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post */
         Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
             /** Files */
@@ -2447,6 +2573,16 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Body_read_name_list_api_v1_roster_post */
+        Body_read_name_list_api_v1_roster_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Sheet */
+            sheet?: string | null;
         };
         /** Body_start_local_font_build_api_v1_font_builder_build_post */
         Body_start_local_font_build_api_v1_font_builder_build_post: {
@@ -3041,6 +3177,22 @@ export interface components {
              * @default 0
              */
             symbol: number;
+        };
+        /** CreateBatchLayoutRequest */
+        CreateBatchLayoutRequest: {
+            /** Doc Id */
+            doc_id?: string | null;
+            /** Writer Id */
+            writer_id?: string | null;
+            config?: components["schemas"]["LayoutConfig-Input"];
+            /** Source Name */
+            source_name: string;
+            /** Columns */
+            columns: {
+                [key: string]: string;
+            };
+            /** Records */
+            records: components["schemas"]["BatchRecordInput"][];
         };
         /** CreateHandoffRequest */
         CreateHandoffRequest: {
@@ -4033,6 +4185,17 @@ export interface components {
              */
             color: string;
         };
+        /** JobBatchProgress */
+        JobBatchProgress: {
+            /** Source Name */
+            source_name: string;
+            /** Record Count */
+            record_count: number;
+            /** Records Done */
+            records_done: number;
+            /** Next Record */
+            next_record: string | null;
+        };
         /** JobControlResponse */
         JobControlResponse: {
             job_state: components["schemas"]["JobState"];
@@ -4083,6 +4246,7 @@ export interface components {
             layout_page_count: number | null;
             /** Pages Done */
             pages_done: number;
+            batch: components["schemas"]["JobBatchProgress"] | null;
             stopped_at: components["schemas"]["JobStopPoint"] | null;
             /** Started At */
             started_at: string;
@@ -4307,6 +4471,7 @@ export interface components {
             config: components["schemas"]["LayoutConfig-Output"];
             /** Pages */
             pages: components["schemas"]["LayoutPageSummary"][];
+            batch: components["schemas"]["BatchInfo"] | null;
         };
         /** LayoutHandoff */
         LayoutHandoff: {
@@ -5846,6 +6011,8 @@ export interface components {
             remaining_pages: number[];
             /** Interrupted At */
             interrupted_at: string;
+            /** Record Title */
+            record_title: string | null;
             /** Aligned */
             aligned: boolean;
             pen?: components["schemas"]["JobPen"] | null;
@@ -5889,6 +6056,31 @@ export interface components {
         RestoreVariantRequest: {
             /** Base Revision */
             base_revision: string;
+        };
+        /**
+         * RosterResponse
+         * @description A name list as text, with the header row taken out.
+         */
+        RosterResponse: {
+            /** Filename */
+            filename: string;
+            /** Sheet */
+            sheet: string | null;
+            /** Sheets */
+            sheets: string[];
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: components["schemas"]["RosterRow"][];
+            /** Notices */
+            notices: string[];
+        };
+        /** RosterRow */
+        RosterRow: {
+            /** Row */
+            row: number;
+            /** Cells */
+            cells: string[];
         };
         /** RuledConfig */
         "RuledConfig-Input": {
@@ -6106,6 +6298,14 @@ export interface components {
             sheets: components["schemas"]["SupplementSheet"][];
             /** Restorable */
             restorable: components["schemas"]["SupplementMerge"][];
+        };
+        /** SupplementScanPagesResponse */
+        SupplementScanPagesResponse: {
+            /**
+             * Pages
+             * @description 各文件对应的页码（从 0 起），与上传顺序一致；认不出或不是图片时为 null
+             */
+            pages: (number | null)[];
         };
         /** SupplementSheet */
         SupplementSheet: {
@@ -7749,6 +7949,41 @@ export interface operations {
             };
         };
     };
+    identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplementScanPagesResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
         parameters: {
             query?: never;
@@ -8988,6 +9223,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LayoutTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_batch_layout_api_v1_layouts_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBatchLayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    read_name_list_api_v1_roster_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_name_list_api_v1_roster_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
                 };
             };
             /** @description Request rejected */

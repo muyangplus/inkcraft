@@ -26,6 +26,7 @@ import {
   GlyphBrowserModal,
   GlyphEditorModal,
   GlyphInspectorModal,
+  BatchFillModal,
   HistoryModal,
   MachineProfileModal,
   QuickTextModal,
@@ -184,6 +185,7 @@ export const App: React.FC = () => {
       <AiSettingsModal />
       <ShortcutsModal />
       <HistoryModal />
+      <BatchFillModal />
       <DocumentImportModal />
       <GlyphInspectorModal />
       <FontBuilderModal />

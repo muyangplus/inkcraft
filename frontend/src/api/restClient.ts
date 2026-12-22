@@ -4,6 +4,7 @@ import type {
   AiSettingsRequest,
   AiStreamEvent,
   ApiErrorEnvelope,
+  CreateBatchLayoutRequest,
   DocBlock,
   LayoutConfig,
   LayoutPreset,
@@ -436,6 +437,16 @@ export const restClient = {
     });
   },
 
+  readRoster(file: File, sheet?: string) {
+    const body = fileForm(file);
+    if (sheet) body.append('sheet', sheet);
+    return call('post', '/api/v1/roster', { body });
+  },
+
+  createBatchLayout(body: CreateBatchLayoutRequest) {
+    return call('post', '/api/v1/layouts/batch', { body });
+  },
+
   getLayout(layoutId: string) {
     return call('get', '/api/v1/layouts/{layout_id}', { path: { layout_id: layoutId } });
   },
@@ -734,6 +745,15 @@ export const restClient = {
 
   createSupplementSheet(payload: Schemas['CreateSupplementSheetRequest']) {
     return call('post', '/api/v1/font-supplements/sheets', { body: payload });
+  },
+
+  identifySupplementScanPages(sheetId: string, files: File[]) {
+    const fd = new FormData();
+    for (const f of files) fd.append('files', f);
+    return call('post', '/api/v1/font-supplements/sheets/{sheet_id}/scan-pages', {
+      path: { sheet_id: sheetId },
+      body: fd,
+    });
   },
 
   mergeSupplementScans(sheetId: string, files: File[], pages: number[], ocrCheck: boolean) {

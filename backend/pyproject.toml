@@ -26,6 +26,7 @@ dependencies = [
     "pyserial>=3.5",
     "shapely>=2.0",
     "watchdog>=4.0",
+    "openpyxl>=3.1",
 ]
 
 [project.optional-dependencies]

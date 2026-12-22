@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, Loader2, Merge, Upload } from 'lucide-react';
+import { Download, Loader2, Merge, Upload, X } from 'lucide-react';
 import { restClient } from '../../../api/restClient';
 import type { SupplementOutcome, SupplementSheet } from '../../../api/types';
 import { useViewportStore } from '../../../stores/useViewportStore';
@@ -15,8 +15,18 @@ interface ScanMergeCardProps {
 
 interface Scan {
   file: File;
-  page: number;
+  page: number | null;
+  /** Where the page comes from, or why there is none yet */
+  state: 'reading' | 'read' | 'unread' | 'failed' | 'chosen';
 }
+
+const NO_PAGE_TEXT = {
+  reading: '正在识别页码…',
+  read: '',
+  unread: '没认出，请选页码',
+  failed: '请选页码',
+  chosen: '',
+} satisfies Record<Scan['state'], string>;
 
 function label(sheet: SupplementSheet): string {
   const when = new Date(sheet.created_at).toLocaleString('zh-CN', {
@@ -61,11 +71,48 @@ export const ScanMergeCard: React.FC<ScanMergeCardProps> = ({
       pushToast(`这张采集表只有 ${sheet.page_count} 页，多出的文件没有选入`, 'warn');
     }
     picked.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
-    setScans(picked.map((file, page) => ({ file, page })));
     setOutcome(null);
+    if (sheet.page_count === 1) {
+      setScans(picked.map((file) => ({ file, page: 0, state: 'read' })));
+      return;
+    }
+    setScans(picked.map((file) => ({ file, page: null, state: 'reading' })));
+    void identify(sheet.sheet_id, picked);
   };
 
-  const duplicatePage = new Set(scans.map((s) => s.page)).size !== scans.length;
+  // Results are matched by File object, so a late answer cannot touch files picked since, and only
+  // scans still waiting take one, so it cannot undo a page the user chose meanwhile.
+  const identify = async (forSheet: string, files: File[]) => {
+    let found: Map<File, number | null> | null = null;
+    try {
+      const { pages } = await restClient.identifySupplementScanPages(forSheet, files);
+      found = new Map(files.map((file, i) => [file, pages[i] ?? null]));
+    } catch {
+      // The pages can still be chosen by hand
+    }
+    setScans((prev) =>
+      prev.map((s) => {
+        if (s.state !== 'reading' || !files.includes(s.file)) return s;
+        if (!found) return { ...s, state: 'failed' };
+        const page = found.get(s.file) ?? null;
+        return { ...s, page, state: page === null ? 'unread' : 'read' };
+      }),
+    );
+  };
+
+  const pagesTaken = scans.flatMap((s) => (s.page === null ? [] : [s.page]));
+  const repeated = [...new Set(pagesTaken.filter((p, i) => pagesTaken.indexOf(p) !== i))].sort((a, b) => a - b);
+  const allPagesSet = pagesTaken.length === scans.length;
+
+  const pageNote = () => {
+    if (repeated.length) {
+      return `第 ${repeated.map((p) => p + 1).join('、')} 页有多张扫描件，每页只能留一张：请移除多余的，或改正页码。`;
+    }
+    if (scans.some((s) => s.state === 'reading')) return '正在按纸上方的页码条识别页码，也可以直接手动选。';
+    if (scans.some((s) => s.state === 'failed')) return '自动识别没有成功，请对照纸上方的 Page 手动选页码。';
+    if (!allPagesSet) return '有扫描件没认出页码，请对照纸上方的 Page 选好再并入。';
+    return '页码已填好。如有不对，请对照纸上方的 Page 改正，选错会把字认错。';
+  };
 
   const merge = async () => {
     setOutcome(null);
@@ -74,7 +121,7 @@ export const ScanMergeCard: React.FC<ScanMergeCardProps> = ({
       const { task_id } = await restClient.mergeSupplementScans(
         sheet.sheet_id,
         scans.map((s) => s.file),
-        scans.map((s) => s.page),
+        pagesTaken,
         ocrCheck,
       );
       for (;;) {
@@ -142,25 +189,44 @@ export const ScanMergeCard: React.FC<ScanMergeCardProps> = ({
 
           {sheet.page_count > 1 &&
             scans.map((scan, i) => (
-              <label key={scan.file.name + i} className="supplement-page">
-                <span>{scan.file.name}</span>
+              <div key={scan.file.name + i} className="supplement-page">
+                <span title={scan.file.name}>{scan.file.name}</span>
+                {scan.page !== null && repeated.includes(scan.page) && <em>页码重复</em>}
                 <select
-                  value={scan.page}
-                  onChange={(e) =>
-                    setScans((prev) => prev.map((s, k) => (k === i ? { ...s, page: Number(e.target.value) } : s)))
-                  }
+                  aria-label={`${scan.file.name} 的页码`}
+                  className={scan.state === 'unread' || scan.state === 'failed' ? 'is-needed' : undefined}
+                  value={scan.page ?? ''}
+                  disabled={progress !== null}
+                  onChange={(e) => {
+                    const page = Number(e.target.value);
+                    setScans((prev) => prev.map((s) => (s.file === scan.file ? { ...s, page, state: 'chosen' } : s)));
+                  }}
                 >
+                  {scan.page === null && (
+                    <option value="" disabled>
+                      {NO_PAGE_TEXT[scan.state]}
+                    </option>
+                  )}
                   {Array.from({ length: sheet.page_count }, (_, p) => (
                     <option key={p} value={p}>
                       第 {p + 1} 页
                     </option>
                   ))}
                 </select>
-              </label>
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  aria-label={`移除 ${scan.file.name}`}
+                  disabled={progress !== null}
+                  onClick={() => setScans((prev) => prev.filter((s) => s.file !== scan.file))}
+                >
+                  <X size={11} /> 移除
+                </button>
+              </div>
             ))}
           {sheet.page_count > 1 && scans.length > 0 && (
-            <p className="supplement-note">
-              {duplicatePage ? '有两张扫描件选了同一页，请改正。' : '请核对页码与纸上方的 Page 一致，选错会把字认错。'}
+            <p className="supplement-note" role="status">
+              {pageNote()}
             </p>
           )}
 
@@ -172,7 +238,7 @@ export const ScanMergeCard: React.FC<ScanMergeCardProps> = ({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={progress !== null || scans.length === 0 || duplicatePage}
+              disabled={progress !== null || scans.length === 0 || !allPagesSet || repeated.length > 0}
               onClick={() => void merge()}
             >
               {progress ? <Loader2 size={13} className="spin" /> : <Merge size={13} />}
