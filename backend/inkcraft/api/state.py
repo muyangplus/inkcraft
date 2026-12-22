@@ -9,6 +9,7 @@ from functools import partial
 import hashlib
 import json
 import logging
+import os
 from pathlib import Path
 import re
 from typing import Any, TypeVar
@@ -28,6 +29,8 @@ from inkcraft.core.tasks import TaskManager
 from inkcraft.docparse.docir import DocIR
 from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
 from inkcraft.grbl.controller import MachineController
+from inkcraft.update.bundle import LAUNCHER_ENV
+from inkcraft.update.service import UpdateService
 from inkcraft.writers.registry import WriterRegistry
 
 logger = logging.getLogger(__name__)
@@ -92,6 +95,14 @@ class AppContext:
         # thread because PyMuPDF is not thread-safe.
         self._slow_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slow-request")
         self.page_exporter = PageExporter()
+        self.updates = UpdateService(
+            root_dir=settings.ROOT_DIR,
+            data_dir=settings.DATA_DIR,
+            db_path=settings.DB_PATH,
+            event_bus=self.event_bus,
+            is_writing=self.machine.is_busy_with_job,
+            has_launcher=bool(os.environ.get(LAUNCHER_ENV)),
+        )
         # Layout an AI assistant offered to the workbench; not worth keeping across restarts.
         self.handoff: dict[str, Any] | None = None
 
@@ -117,8 +128,11 @@ class AppContext:
         self.run_log.start()
         self.writers.start_watching()
         self.seed_demo_document()
+        if self.settings.update_check_enabled:
+            self.updates.start()
 
     def shutdown(self) -> None:
+        self.updates.stop()
         try:
             self.machine.disconnect()
         except Exception:

@@ -43,6 +43,12 @@ class Settings:
         not in ("0", "false", "no", "off")
     )
 
+    # Look for new versions in the background (the user can also turn this off in the settings)
+    update_check_enabled: bool = field(
+        default_factory=lambda: os.environ.get("INKCRAFT_UPDATE_CHECK", "1").strip().lower()
+        not in ("0", "false", "no", "off")
+    )
+
     mock_speed_multiplier: float = field(
         default_factory=lambda: float(os.environ.get("INKCRAFT_MOCK_SPEED", "10.0"))
     )

@@ -6,6 +6,7 @@ are generated from the documented models, so this is where a wrong description i
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from fastapi import FastAPI
@@ -16,6 +17,9 @@ import pytest
 from starlette.routing import compile_path
 
 from inkcraft.api import responses
+
+# Tests must not ask GitHub for new versions.
+os.environ["INKCRAFT_UPDATE_CHECK"] = "0"
 
 
 def _documented_model(app: FastAPI, response: httpx.Response) -> type[BaseModel]:

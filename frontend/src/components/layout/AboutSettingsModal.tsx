@@ -5,6 +5,7 @@ import type { HealthResponse } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { UpdateCard } from './UpdateCard';
 import { useWriterStore } from '../../stores/useWriterStore';
 
 export const AboutSettingsModal: React.FC = () => {
@@ -149,6 +150,8 @@ export const AboutSettingsModal: React.FC = () => {
               </div>
             </div>
           </div>
+
+          <UpdateCard />
 
           {/* Hardware / GPU Capabilities */}
           <div

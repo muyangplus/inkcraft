@@ -16,6 +16,7 @@ import webbrowser
 from inkcraft import apply_legacy_env_aliases
 from inkcraft.config import Settings
 from inkcraft.core.logfile import LOG_FORMAT
+from inkcraft.update.bundle import LAUNCHER_ENV, RESTART_EXIT_CODE, installed_manifest, running_marker
 
 
 def _parse_env_value(raw: str) -> str:
@@ -50,6 +51,10 @@ def _load_dotenv(env_path: Path) -> None:
 def _find_available_port(host: str, start_port: int, max_tries: int = 32) -> int:
     for p in range(start_port, start_port + max_tries):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if os.name != "nt":
+                # As the server does: a port it has just left counts as free. Restarting for an
+                # update would otherwise move to another port. (Windows already works this way.)
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind((host, p))
                 return p
@@ -124,8 +129,29 @@ def main(argv: list[str] | None = None) -> int:
         logging.getLogger(__name__).info("Opening browser at %s", url)
         _open_browser_later(url)
 
-    uvicorn.run(app, host=settings.host, port=settings.port, log_level=args.log_level)
-    return 0
+    # The time limit is for connections that stay open, such as AI assistants
+    server = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host=settings.host,
+            port=settings.port,
+            log_level=args.log_level,
+            timeout_graceful_shutdown=5,
+        )
+    )
+    restart = threading.Event()
+
+    def request_restart() -> None:
+        restart.set()
+        server.should_exit = True
+
+    if not os.environ.get(LAUNCHER_ENV) or installed_manifest(settings.ROOT_DIR) is None:
+        server.run()
+        return 0
+    app.state.request_restart = request_restart
+    with running_marker(settings.ROOT_DIR):
+        server.run()
+    return RESTART_EXIT_CODE if restart.is_set() else 0
 
 
 if __name__ == "__main__":
