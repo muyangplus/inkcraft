@@ -402,6 +402,22 @@ export const restClient = {
     return res.text();
   },
 
+  /** PDF or SVG of the layout, named by the server; without `page_index` the PDF has all pages. */
+  async exportLayout(
+    layoutId: string,
+    query: { format: 'pdf' | 'svg'; page_index?: number; ink: string; underlay: boolean },
+  ): Promise<{ blob: Blob; filename: string }> {
+    const res = await send('get', '/api/v1/layouts/{layout_id}/export', {
+      path: { layout_id: layoutId },
+      query,
+    });
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(res.headers.get('Content-Disposition') ?? '')?.[1];
+    return {
+      blob: await res.blob(),
+      filename: encoded ? decodeURIComponent(encoded) : `${layoutId}.${query.format}`,
+    };
+  },
+
   getPageGcodeUrl(layoutId: string, pageIndex: number): string {
     return urlOf('/api/v1/layouts/{layout_id}/pages/{page_index}/gcode', {
       path: { layout_id: layoutId, page_index: pageIndex },

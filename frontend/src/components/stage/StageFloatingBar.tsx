@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Download, Hand, Layers, SquareDashedMousePointer } from 'lucide-react';
-import { restClient } from '../../api/restClient';
+import React from 'react';
+import { Hand, Layers, SquareDashedMousePointer } from 'lucide-react';
 import { resolvePageRuleForIndex } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { StageExportMenu } from './StageExportMenu';
+import { StageMenu } from './StageMenu';
 
 const INK_SWATCHES = [
   { color: '#1B365D', label: '蓝黑钢笔' },
@@ -29,51 +30,14 @@ export const StageFloatingBar: React.FC = () => {
   const setShowRegions = useViewportStore((s) => s.setShowRegions);
   const setInkColor = useViewportStore((s) => s.setInkColor);
   const setLeftTab = useViewportStore((s) => s.setLeftTab);
-  const pushToast = useViewportStore((s) => s.pushToast);
 
   const layout = useDocumentLayoutStore((s) => s.layout);
   const config = useDocumentLayoutStore((s) => s.config);
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    window.addEventListener('pointerdown', onPointerDown, true);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown, true);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [menuOpen]);
-
   const currentPageSummary = layout?.pages[currentPageIndex];
   const resolvedRule = resolvePageRuleForIndex(config.page_rules, currentPageIndex);
   const activeRuleLabel = currentPageSummary?.applied_rule_label || resolvedRule?.label || '';
-
-  const handleDownloadGcode = async () => {
-    if (!layout) return;
-    try {
-      const gcode = await restClient.getPageGcode(layout.layout_id, currentPageIndex);
-      const blob = new Blob([gcode], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${layout.layout_id}_page_${currentPageIndex + 1}.gcode`;
-      a.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      pushToast(`已导出第 ${currentPageIndex + 1} 页 G-code`, 'success');
-    } catch (err) {
-      pushToast(`导出 G-code 失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
-    }
-  };
 
   const layers = [
     { label: '书写外框', hint: 'B', on: showBbox, toggle: toggleBbox },
@@ -113,22 +77,19 @@ export const StageFloatingBar: React.FC = () => {
 
       <div className="divider-v" />
 
-      <div className="tool-menu" ref={menuRef}>
-        <button
-          type="button"
-          className={`tool-toggle ${menuOpen ? 'on' : ''}`}
-          aria-expanded={menuOpen}
-          aria-haspopup="true"
-          onClick={() => setMenuOpen((v) => !v)}
-          title="选择画布上显示的内容和墨色"
-        >
-          <Layers size={15} />
-          <span className="tool-label">显示</span>
-          <span className="ink-chip" style={{ background: inkColor }} />
-          <ChevronDown size={13} />
-        </button>
-        {menuOpen && (
-          <div className="tool-popover" role="group" aria-label="显示内容">
+      <StageMenu
+        label="显示内容"
+        title="选择画布上显示的内容和墨色"
+        trigger={
+          <>
+            <Layers size={15} />
+            <span className="tool-label">显示</span>
+            <span className="ink-chip" style={{ background: inkColor }} />
+          </>
+        }
+      >
+        {() => (
+          <>
             {layers.map((l) => (
               <label key={l.label} className="layer-row">
                 <input type="checkbox" checked={l.on} onChange={l.toggle} />
@@ -153,9 +114,9 @@ export const StageFloatingBar: React.FC = () => {
                 ))}
               </div>
             </div>
-          </div>
+          </>
         )}
-      </div>
+      </StageMenu>
 
       {config.page_rules.strategy !== 'uniform' && activeRuleLabel && (
         <button
@@ -170,16 +131,7 @@ export const StageFloatingBar: React.FC = () => {
 
       <div className="divider-v" />
 
-      <button
-        type="button"
-        className="tool-toggle"
-        disabled={!layout}
-        onClick={() => void handleDownloadGcode()}
-        title="导出当前页的 G-code"
-      >
-        <Download size={15} />
-        <span className="tool-label">G-code</span>
-      </button>
+      <StageExportMenu />
     </div>
   );
 };

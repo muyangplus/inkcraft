@@ -590,6 +590,12 @@
   z-index: 20;
 }
 
+/* The export menu is the last tool, so it opens towards the middle of the stage */
+.tool-popover.align-end {
+  right: 0;
+  left: auto;
+}
+
 .layer-row {
   display: flex;
   align-items: center;
@@ -611,6 +617,42 @@
 
 .layer-row kbd {
   margin-left: auto;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-row:hover:not(:disabled) {
+  background: var(--bg-subtle);
+}
+
+.menu-row:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.menu-option {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.menu-status {
+  padding: 4px 8px 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 .ink-row {

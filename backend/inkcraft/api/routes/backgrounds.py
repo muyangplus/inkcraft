@@ -233,6 +233,35 @@ def _render_builtin_png(bg_id: str) -> bytes:
     return buf.getvalue()
 
 
+def background_image_path(ctx: AppContext, background_id: str) -> Path:
+    """PNG of a background. It may be missing; built-in ones are rendered on first use."""
+    bg_id = _validate_bg_id(background_id)
+    bg_root = _bg_dir(ctx).resolve()
+    folder = bg_root / "builtin_cache" if bg_id in _BUILTIN_MAP else bg_root
+    img_path = (folder / f"{bg_id}.png").resolve()
+    if not img_path.is_relative_to(bg_root):
+        raise ApiError(400, "INVALID_BACKGROUND_ID", f"非法的背景模板路径: {background_id}")
+    return img_path
+
+
+def render_builtin_background(bg_id: str, img_path: Path) -> None:
+    img_path.parent.mkdir(parents=True, exist_ok=True)
+    img_path.write_bytes(_render_builtin_png(bg_id))
+
+
+def load_background(ctx: AppContext, background_id: str) -> tuple[Path, tuple[float, float] | None]:
+    """Image file and sheet size (mm) of a background. Blocking: may render a built-in image."""
+    img_path = background_image_path(ctx, background_id)
+    template = _BUILTIN_MAP.get(background_id)
+    if template is None:
+        with _BG_INDEX_LOCK:
+            uploaded = _load_uploaded(ctx)
+        template = next((b for b in uploaded if b.background_id == background_id), None)
+    elif not img_path.is_file():
+        render_builtin_background(background_id, img_path)
+    return img_path, (template.width_mm, template.height_mm) if template else None
+
+
 @router.get("/backgrounds", responses={200: {"model": BackgroundsResponse}})
 async def list_backgrounds(
     request: Request,
@@ -356,21 +385,11 @@ async def upload_background(
 @router.get("/backgrounds/{background_id}/image")
 async def get_background_image(background_id: str, request: Request) -> Response:
     ctx: AppContext = request.app.state.ctx
-    bg_id = _validate_bg_id(background_id)
-    if bg_id in _BUILTIN_MAP:
-        cache_dir = _bg_dir(ctx) / "builtin_cache"
-        cache_dir.mkdir(parents=True, exist_ok=True)
-        cached_png = cache_dir / f"{bg_id}.png"
-        if not cached_png.is_file():
-            cached_png.write_bytes(await ctx.run_slow(_render_builtin_png, bg_id))
-        return FileResponse(cached_png, media_type="image/png")
-
-    bg_root = _bg_dir(ctx).resolve()
-    img_path = (bg_root / f"{bg_id}.png").resolve()
-    if not img_path.is_relative_to(bg_root):
-        raise ApiError(400, "INVALID_BACKGROUND_ID", f"非法的背景模板路径: {background_id}")
+    img_path = background_image_path(ctx, background_id)
+    if background_id in _BUILTIN_MAP and not img_path.is_file():
+        await ctx.run_slow(render_builtin_background, background_id, img_path)
     if not img_path.is_file():
-        raise ApiError(404, "BACKGROUND_NOT_FOUND", f"未找到背景底稿: {bg_id}")
+        raise ApiError(404, "BACKGROUND_NOT_FOUND", f"未找到背景底稿: {background_id}")
     return FileResponse(img_path, media_type="image/png")
 
 
