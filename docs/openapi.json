@@ -4131,6 +4131,204 @@
           }
         }
       }
+    },
+    "/api/v1/ai/settings": {
+      "get": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Get Ai Settings",
+        "operationId": "get_ai_settings_api_v1_ai_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Ai Settings Api V1 Ai Settings Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Put Ai Settings",
+        "description": "Changing the protocol or the address deletes the stored key and asks for consent again.",
+        "operationId": "put_ai_settings_api_v1_ai_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Put Ai Settings Api V1 Ai Settings Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/key": {
+      "delete": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Delete Ai Key",
+        "operationId": "delete_ai_key_api_v1_ai_key_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Delete Ai Key Api V1 Ai Key Delete"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/consent": {
+      "put": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Put Ai Consent",
+        "description": "Record or withdraw the user's agreement to send text to the provider.",
+        "operationId": "put_ai_consent_api_v1_ai_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Put Ai Consent Api V1 Ai Consent Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/generate": {
+      "post": {
+        "tags": [
+          "ai-writing"
+        ],
+        "summary": "Generate Text",
+        "description": "Write or revise text. Nothing is stored; closing the connection cancels the request upstream.",
+        "operationId": "generate_text_api_v1_ai_generate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiGenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "JSON lines (application/x-ndjson), one object per line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStreamEvent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4166,6 +4364,335 @@
           "writer"
         ],
         "title": "ActiveWriterResponse"
+      },
+      "AiConsentRequest": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "request_url": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Request Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "request_url"
+        ],
+        "title": "AiConsentRequest"
+      },
+      "AiGenerateRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "rewrite",
+              "polish",
+              "expand",
+              "shorten",
+              "continue",
+              "proofread",
+              "custom"
+            ],
+            "title": "Action"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Text",
+            "default": ""
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Instruction",
+            "default": ""
+          },
+          "request_url": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Request Url"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "request_url",
+          "model"
+        ],
+        "title": "AiGenerateRequest"
+      },
+      "AiPreset": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic"
+            ],
+            "title": "Protocol"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "protocol",
+          "base_url"
+        ],
+        "title": "AiPreset"
+      },
+      "AiSettingsRequest": {
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic"
+            ],
+            "title": "Protocol"
+          },
+          "base_url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Base Url"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "max_output_tokens": {
+            "type": "integer",
+            "maximum": 65536.0,
+            "minimum": 256.0,
+            "title": "Max Output Tokens"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "protocol",
+          "base_url",
+          "model",
+          "max_output_tokens"
+        ],
+        "title": "AiSettingsRequest",
+        "description": "Which language model writes, and where it is reached."
+      },
+      "AiSettingsResponse": {
+        "properties": {
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "anthropic"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "max_output_tokens": {
+            "type": "integer",
+            "title": "Max Output Tokens"
+          },
+          "request_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Url"
+          },
+          "is_local": {
+            "type": "boolean",
+            "title": "Is Local"
+          },
+          "has_key": {
+            "type": "boolean",
+            "title": "Has Key"
+          },
+          "key_required": {
+            "type": "boolean",
+            "title": "Key Required"
+          },
+          "key_is_private": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Is Private"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/AiPreset"
+            },
+            "type": "array",
+            "title": "Presets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "protocol",
+          "base_url",
+          "model",
+          "max_output_tokens",
+          "request_url",
+          "is_local",
+          "has_key",
+          "key_required",
+          "key_is_private",
+          "confirmed",
+          "ready",
+          "presets"
+        ],
+        "title": "AiSettingsResponse",
+        "description": "The key itself, or a part of it, is never returned."
+      },
+      "AiStreamEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "thinking",
+              "delta",
+              "done",
+              "error"
+            ],
+            "title": "Type"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "complete",
+                  "truncated",
+                  "filtered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "AiStreamEvent",
+        "description": "One line of the answer of ``/ai/generate``. ``done`` or ``error`` is always the last one."
       },
       "ApiErrorBody": {
         "properties": {
