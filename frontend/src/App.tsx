@@ -5,20 +5,23 @@ import { ConnectionCard } from './components/hardware/ConnectionCard';
 import { DroTelemetryCard } from './components/hardware/DroTelemetryCard';
 import { JobActionPanel } from './components/hardware/JobActionPanel';
 import { JogControlPad } from './components/hardware/JogControlPad';
-import { MachineProfileModal } from './components/hardware/MachineProfileModal';
 import { PaperChangeModal } from './components/hardware/PaperChangeModal';
 import { PenChangePopover } from './components/hardware/PenChangePopover';
-import { AboutSettingsModal } from './components/layout/AboutSettingsModal';
 import { BottomTransportBar } from './components/layout/BottomTransportBar';
 import { EstopRecoveryBanner } from './components/layout/EstopRecoveryBanner';
 import { TopCommandBar } from './components/layout/TopCommandBar';
-import { DocumentEditorPane } from './components/editor/DocumentEditorPane';
-import { FormulaEditorModal } from './components/editor/FormulaEditorModal';
+import {
+  AboutSettingsModal,
+  DocumentEditorPane,
+  DocumentImportModal,
+  FontBuilderModal,
+  FormulaEditorModal,
+  GlyphInspectorModal,
+  MachineProfileModal,
+  QuickTextModal,
+  prefetchLazyPanels,
+} from './components/lazyPanels';
 import { VectorCanvasStage } from './components/stage/VectorCanvasStage';
-import { DocumentImportModal } from './components/studio/DocumentImportModal';
-import { FontBuilderModal } from './components/studio/FontBuilderModal';
-import { GlyphInspectorModal } from './components/studio/GlyphInspectorModal';
-import { QuickTextModal } from './components/studio/QuickTextModal';
 import { StepDocumentPanel } from './components/studio/steps/StepDocumentPanel';
 import { StepPaperPanel } from './components/studio/steps/StepPaperPanel';
 import { StepRefinePanel } from './components/studio/steps/StepRefinePanel';
@@ -96,6 +99,7 @@ export const App: React.FC = () => {
         useMachineStore.getState().fetchProfiles(),
       ]);
       await useDocumentLayoutStore.getState().bootstrap();
+      prefetchLazyPanels();
     })();
 
     return () => {

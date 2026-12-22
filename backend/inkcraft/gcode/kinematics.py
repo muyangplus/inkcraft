@@ -133,16 +133,58 @@ class StrokeTimingModel:
 def _dedup_points(pts: np.ndarray, eps: float = 1e-5) -> np.ndarray:
     if len(pts) <= 1:
         return pts
-    diffs = np.diff(pts, axis=0)
-    dists = np.hypot(diffs[:, 0], diffs[:, 1])
+    diffs = pts[1:] - pts[:-1]
+    far = np.hypot(diffs[:, 0], diffs[:, 1]) > eps
+    if far.all():
+        return pts
     keep = np.empty(len(pts), dtype=bool)
     keep[0] = True
-    keep[1:] = dists > eps
+    keep[1:] = far
     out = pts[keep]
     if len(out) == 1 and len(pts) >= 2:
         if np.hypot(*(pts[-1] - pts[0])) > 0.0:
             return np.vstack([pts[0], pts[-1]])
     return out
+
+
+# Below this vertex count plain Python beats NumPy's per-call overhead (typical glyph strokes).
+_SCALAR_RDP_MAX_POINTS = 48
+
+
+def _rdp_keep_scalar(pts: np.ndarray, tol_sq: float) -> list[int]:
+    """Scalar twin of the vectorized loop in ``rdp_simplify`` (same arithmetic, same result)."""
+    xs = pts[:, 0].tolist()
+    ys = pts[:, 1].tolist()
+    n = len(xs)
+    kept = [0, n - 1]
+    stack: list[tuple[int, int]] = [(0, n - 1)]
+    while stack:
+        start, end = stack.pop()
+        if end - start <= 1:
+            continue
+        x0, y0 = xs[start], ys[start]
+        sx, sy = xs[end] - x0, ys[end] - y0
+        seg_len_sq = sx * sx + sy * sy
+        best = -1.0
+        split = start + 1
+        for i in range(start + 1, end):
+            x, y = xs[i], ys[i]
+            if seg_len_sq < 1e-12:
+                dx, dy = x - x0, y - y0
+            else:
+                t = ((x - x0) * sx + (y - y0) * sy) / seg_len_sq
+                t = 0.0 if t < 0.0 else 1.0 if t > 1.0 else t
+                dx, dy = x - (x0 + t * sx), y - (y0 + t * sy)
+            dist_sq = dx * dx + dy * dy
+            if dist_sq > best:
+                best = dist_sq
+                split = i
+        if best > tol_sq:
+            kept.append(split)
+            stack.append((start, split))
+            stack.append((split, end))
+    kept.sort()
+    return kept
 
 
 def rdp_simplify(pts: np.ndarray, tol: float) -> np.ndarray:
@@ -153,6 +195,9 @@ def rdp_simplify(pts: np.ndarray, tol: float) -> np.ndarray:
         return pts
 
     tol_sq = tol * tol
+    if n <= _SCALAR_RDP_MAX_POINTS:
+        return pts[_rdp_keep_scalar(pts, tol_sq)]
+
     keep = np.zeros(n, dtype=bool)
     keep[0] = True
     keep[n - 1] = True

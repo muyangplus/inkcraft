@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import math
 
 import numpy as np
@@ -28,26 +29,21 @@ def build_candidate_neighbors(
     chunk = 256
     for lo in range(0, n, chunk):
         hi = min(n, lo + chunk)
-        cs = starts_arr[lo:hi, None, :]
-        ce = ends_arr[lo:hi, None, :]
-        os_ = starts_arr[None, :, :]
-        oe = ends_arr[None, :, :]
+        dmin = np.full((hi - lo, n), np.inf)
+        for own in (starts_arr[lo:hi], ends_arr[lo:hi]):
+            for other in (starts_arr, ends_arr):
+                dx = own[:, 0, None] - other[None, :, 0]
+                dy = own[:, 1, None] - other[None, :, 1]
+                np.minimum(dmin, dx * dx + dy * dy, out=dmin)
 
-        d1 = np.sum((cs - os_) ** 2, axis=2)
-        d2 = np.sum((cs - oe) ** 2, axis=2)
-        d3 = np.sum((ce - os_) ** 2, axis=2)
-        d4 = np.sum((ce - oe) ** 2, axis=2)
-        dmin = np.minimum(np.minimum(d1, d2), np.minimum(d3, d4))
-
-        for bi in range(hi - lo):
-            row = dmin[bi]
-            row[lo + bi] = np.inf
-            if k_eff < n - 1:
-                idx = np.argpartition(row, k_eff)[:k_eff]
-                idx = idx[np.argsort(row[idx])]
-            else:
-                idx = np.argsort(row)[:k_eff]
-            out[lo + bi] = [int(x) for x in idx]
+        dmin[np.arange(hi - lo), np.arange(lo, hi)] = np.inf
+        if k_eff < n - 1:
+            idx = np.argpartition(dmin, k_eff, axis=1)[:, :k_eff]
+            order = np.argsort(np.take_along_axis(dmin, idx, axis=1), axis=1)
+            idx = np.take_along_axis(idx, order, axis=1)
+        else:
+            idx = np.argsort(dmin, axis=1)[:, :k_eff]
+        out[lo:hi] = idx.tolist()
     return out
 
 
@@ -61,33 +57,33 @@ def greedy_nn_tour(
     n = len(starts_arr)
     if n == 0:
         return []
-    visited = np.zeros(n, dtype=bool)
+    # Visited strokes are moved to infinity so argmin skips them without masking.
+    sx, sy = starts_arr[:, 0].copy(), starts_arr[:, 1].copy()
+    ex, ey = ends_arr[:, 0].copy(), ends_arr[:, 1].copy()
     tour: list[tuple[int, bool]] = []
+    cx, cy = float(start_xy[0]), float(start_xy[1])
+
+    def visit(idx: int, rev: bool) -> None:
+        nonlocal cx, cy
+        tour.append((idx, rev))
+        cx, cy = (sx.item(idx), sy.item(idx)) if rev else (ex.item(idx), ey.item(idx))
+        sx[idx] = sy[idx] = ex[idx] = ey[idx] = np.inf
 
     if first_choice is not None:
-        idx, rev = first_choice
-        visited[idx] = True
-        tour.append((idx, rev))
-        cur = starts_arr[idx] if rev else ends_arr[idx]
-    else:
-        cur = np.array(start_xy, dtype=np.float64)
-
-    inf = np.inf
+        visit(*first_choice)
     for _ in range(n - len(tour)):
-        ds = np.sum((starts_arr - cur) ** 2, axis=1)
-        de = np.sum((ends_arr - cur) ** 2, axis=1)
-        ds[visited] = inf
-        de[visited] = inf
-        best_s = int(np.argmin(ds))
-        best_e = int(np.argmin(de))
+        dx = sx - cx
+        dy = sy - cy
+        ds = dx * dx + dy * dy
+        dx = ex - cx
+        dy = ey - cy
+        de = dx * dx + dy * dy
+        best_s = int(ds.argmin())
+        best_e = int(de.argmin())
         if ds[best_s] <= de[best_e]:
-            idx, rev = best_s, False
-            cur = ends_arr[idx]
+            visit(best_s, False)
         else:
-            idx, rev = best_e, True
-            cur = starts_arr[idx]
-        visited[idx] = True
-        tour.append((idx, rev))
+            visit(best_e, True)
     return tour
 
 
@@ -150,6 +146,163 @@ class _FastCostEval:
         return self.pen_cycle + self.two_over_sqrt_a * math.sqrt(d)
 
 
+# Rows screened per batch: small right after a move (likely more moves), growing while idle.
+_MIN_WINDOW = 32
+_MAX_WINDOW = 512
+# Slack on the screening threshold; the scalar pass below always makes the final decision.
+_SCREEN_SLACK = 1e-9
+
+
+class _TourScreen:
+    """Array mirror of the tour that finds the next position where a move may pay off.
+
+    Most positions admit no improving move, so whole windows are evaluated with NumPy and only
+    the promising ones are handed to the exact scalar search. Results are identical to scanning
+    every position in Python.
+
+    Edge ``k`` joins ``exit_pts[k]`` to ``entry_pts[k]``: edge 0 starts at ``start_xy`` and edge
+    ``n`` ends at ``park_xy`` (zero cost when there is no park position).
+    """
+
+    def __init__(
+        self,
+        tour: list[tuple[int, bool]],
+        cands_arr: np.ndarray,
+        starts_arr: np.ndarray,
+        ends_arr: np.ndarray,
+        start_xy: tuple[float, float],
+        park_xy: tuple[float, float] | None,
+        cost: _FastCostEval,
+        eps: float,
+    ) -> None:
+        self.n = n = len(tour)
+        self.tour = tour
+        self.cands = cands_arr
+        self.starts = starts_arr
+        self.ends = ends_arr
+        self.cost = cost
+        self.has_park = park_xy is not None
+        self.threshold = eps - _SCREEN_SLACK
+        self.order = np.empty(n, dtype=np.intp)
+        self.pos = np.empty(n, dtype=np.intp)
+        self.exit_pts = np.empty((n + 1, 2), dtype=np.float64)
+        self.entry_pts = np.empty((n + 1, 2), dtype=np.float64)
+        self.exit_pts[0] = start_xy
+        self.entry_pts[n] = park_xy if park_xy is not None else (0.0, 0.0)
+        self.edge = np.empty(n + 1, dtype=np.float64)
+        self.sync(0, n)
+
+    def sync(self, lo: int, hi: int) -> None:
+        """Refresh the mirror after ``tour[lo:hi]`` changed."""
+        steps = np.array(self.tour[lo:hi], dtype=np.intp)
+        idx = steps[:, 0]
+        rev = steps[:, 1:] != 0
+        self.order[lo:hi] = idx
+        self.pos[idx] = np.arange(lo, hi)
+        s, e = self.starts[idx], self.ends[idx]
+        self.entry_pts[lo:hi] = np.where(rev, e, s)
+        self.exit_pts[lo + 1 : hi + 1] = np.where(rev, s, e)
+        k = np.arange(lo, hi + 1)
+        self.edge[lo : hi + 1] = self._cost(self.exit_pts[k], self.entry_pts[k], k == 0, k == self.n)
+
+    def _cost(
+        self,
+        a: np.ndarray,
+        b: np.ndarray,
+        is_start: np.ndarray | None,
+        is_park: np.ndarray | None,
+    ) -> np.ndarray:
+        """Vectorized ``transition`` with ``travel_only`` applied on start/park edges."""
+        c = self.cost
+        dx = a[..., 0] - b[..., 0]
+        dy = a[..., 1] - b[..., 1]
+        d_sq = dx * dx + dy * dy
+        d = np.sqrt(d_sq)
+        travel = np.where(
+            d >= c.d_acc_travel,
+            d * c.inv_v_travel + c.v_travel_over_a,
+            c.two_over_sqrt_a * np.sqrt(d),
+        )
+        out = travel + c.pen_cycle
+        near = np.nonzero(d_sq <= c.join_tol_sq)
+        if near[0].size:
+            dn = d[near]
+            out[near] = np.where(
+                dn >= c.d_acc_draw,
+                dn * c.inv_v_draw + c.v_draw_over_a,
+                c.two_over_sqrt_a * np.sqrt(dn),
+            )
+        if is_start is not None and is_start.any():
+            np.copyto(out, travel, where=is_start)
+        if is_park is not None and is_park.any():
+            np.copyto(out, travel if self.has_park else 0.0, where=is_park)
+        out[d_sq <= 1e-12] = 0.0
+        return out
+
+    def _next(self, i: int, stop: int, screen: Callable[[np.ndarray], np.ndarray]) -> int:
+        window = _MIN_WINDOW
+        while i < stop:
+            rows = np.arange(i, min(stop, i + window))
+            hits = screen(rows)
+            first = int(hits.argmax())
+            if hits[first]:
+                return i + first
+            i += len(rows)
+            window = min(_MAX_WINDOW, window * 2)
+        return stop
+
+    def next_two_opt(self, i: int) -> int:
+        """First position ``>= i`` with a possibly improving reversal (``n - 1`` if none)."""
+        return self._next(i, self.n - 1, self._screen_two_opt)
+
+    def _screen_two_opt(self, rows: np.ndarray) -> np.ndarray:
+        order = self.order
+        # Position 0 has no predecessor; reusing its own candidates only repeats checks.
+        pool = np.hstack((self.cands[order[rows]], self.cands[order[np.maximum(rows - 1, 0)]]))
+        j = self.pos[pool]
+        nxt = j + 1
+        at_start = np.broadcast_to(rows[:, None] == 0, j.shape)
+        gain = (
+            self.edge[rows][:, None]
+            + self.edge[nxt]
+            - self._cost(self.exit_pts[rows][:, None], self.exit_pts[nxt], at_start, None)
+            - self._cost(self.entry_pts[rows][:, None], self.entry_pts[nxt], None, nxt == self.n)
+        )
+        return ((gain > self.threshold) & (j > rows[:, None])).any(axis=1)
+
+    def next_or_opt(self, i: int, seg_len: int) -> int:
+        """First position ``>= i`` whose chain may move profitably (``n - seg_len + 1`` if none)."""
+        return self._next(i, self.n - seg_len + 1, lambda rows: self._screen_or_opt(rows, seg_len))
+
+    def _screen_or_opt(self, rows: np.ndarray, seg_len: int) -> np.ndarray:
+        n = self.n
+        after = rows + seg_len
+        pool = self.cands[self.order[rows]]
+        if seg_len > 1:
+            pool = np.hstack((pool, self.cands[self.order[after - 1]]))
+        j = self.pos[pool]
+        k = np.hstack((j, j + 1))  # candidate insertion edges on either side of each neighbour
+
+        rem_gain = (
+            self.edge[rows]
+            + self.edge[after]
+            - self._cost(self.exit_pts[rows], self.entry_pts[after], rows == 0, after == n)
+        )
+        head = self.entry_pts[rows][:, None]
+        tail = self.exit_pts[after][:, None]
+        before_pt, after_pt = self.exit_pts[k], self.entry_pts[k]
+        is_start, is_park = k == 0, k == n
+        ins_fwd = self._cost(before_pt, head, is_start, None) + self._cost(
+            tail, after_pt, None, is_park
+        )
+        ins_rev = self._cost(before_pt, tail, is_start, None) + self._cost(
+            head, after_pt, None, is_park
+        )
+        saving = rem_gain[:, None] + self.edge[k] - np.minimum(ins_fwd, ins_rev)
+        inside = (k >= rows[:, None]) & (k <= after[:, None])
+        return ((saving > self.threshold) & ~inside).any(axis=1)
+
+
 def _refine_single_flips(
     tour: list[tuple[int, bool]],
     starts: list[tuple[float, float]],
@@ -202,11 +355,13 @@ def _refine_two_opt(
     park_xy: tuple[float, float] | None,
     cost: _FastCostEval,
     eps: float,
+    screen: _TourScreen,
 ) -> bool:
     """Pass 2b: candidate-pruned 2-opt subsequence reversal with orientation inversion."""
     n = len(tour)
     improved = False
-    for i in range(n - 1):
+    i = -1
+    while (i := screen.next_two_opt(i + 1)) < n - 1:
         at_start = i == 0
         if at_start:
             prev_pt = start_xy
@@ -244,6 +399,7 @@ def _refine_two_opt(
                 tour[i : j + 1] = [(s_i, not s_r) for s_i, s_r in reversed(tour[i : j + 1])]
                 for p in range(i, j + 1):
                     pos_of[tour[p][0]] = p
+                screen.sync(i, j + 1)
                 improved = True
                 a_idx, a_rev = tour[i]
                 a_entry = ends[a_idx] if a_rev else starts[a_idx]
@@ -265,6 +421,7 @@ def _refine_or_opt(
     park_xy: tuple[float, float] | None,
     cost: _FastCostEval,
     eps: float,
+    screen: _TourScreen,
 ) -> bool:
     """Pass 2c: candidate-pruned Or-opt relocating 1- and 2-stroke chains."""
     n = len(tour)
@@ -289,7 +446,10 @@ def _refine_or_opt(
             continue
         i = 0
         relocs = 0
-        while i <= n - seg_len and relocs < reloc_cap:
+        while relocs < reloc_cap:
+            i = screen.next_or_opt(i, seg_len)
+            if i > n - seg_len:
+                break
             seg_first = tour[i]
             seg_last = tour[i + seg_len - 1]
             at_start = i == 0
@@ -359,6 +519,7 @@ def _refine_or_opt(
                 hi_u = max(i + seg_len, insert_idx + seg_len)
                 for p in range(lo_u, min(n, hi_u)):
                     pos_of[tour[p][0]] = p
+                screen.sync(lo_u, min(n, hi_u))
                 improved = True
                 relocs += 1
             else:
@@ -415,6 +576,7 @@ def schedule_min_time_strokes(
         tour = tour_alt
 
     cands = build_candidate_neighbors(starts_arr, ends_arr, k=20 if n <= 2000 else 16)
+    cands_arr = np.asarray(cands, dtype=np.intp)
     pos_of = [0] * n
     for pos, (idx, _) in enumerate(tour):
         pos_of[idx] = pos
@@ -423,8 +585,13 @@ def schedule_min_time_strokes(
     eps = 1e-5
     for _ in range(max_passes):
         changed = _refine_single_flips(tour, starts, ends, start_xy, park_xy, cost, eps)
-        changed |= _refine_two_opt(tour, pos_of, cands, starts, ends, start_xy, park_xy, cost, eps)
-        changed |= _refine_or_opt(tour, pos_of, cands, starts, ends, start_xy, park_xy, cost, eps)
+        screen = _TourScreen(tour, cands_arr, starts_arr, ends_arr, start_xy, park_xy, cost, eps)
+        changed |= _refine_two_opt(
+            tour, pos_of, cands, starts, ends, start_xy, park_xy, cost, eps, screen
+        )
+        changed |= _refine_or_opt(
+            tour, pos_of, cands, starts, ends, start_xy, park_xy, cost, eps, screen
+        )
         if not changed:
             break
 

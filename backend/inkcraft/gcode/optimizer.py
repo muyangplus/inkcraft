@@ -184,7 +184,7 @@ def optimize_page(
 
     final_strokes: list[StrokeItem] = []
     for new_id, (orig, arr) in enumerate(output_pairs):
-        flat_pts = [round(float(v), 3) for v in arr.reshape(-1)]
+        flat_pts = [round(v, 3) for v in arr.reshape(-1).tolist()]
         final_strokes.append(
             StrokeItem(
                 id=new_id,
