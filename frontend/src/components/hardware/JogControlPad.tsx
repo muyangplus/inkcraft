@@ -53,6 +53,7 @@ export const JogControlPad: React.FC = () => {
   const runMacro = useMachineStore((s) => s.runMacro);
   const cancelJog = useMachineStore((s) => s.cancelJog);
   const zeroXY = useMachineStore((s) => s.zeroXY);
+  const zeroZ = useMachineStore((s) => s.zeroZ);
   const gotoZero = useMachineStore((s) => s.gotoZero);
   const moveTo = useMachineStore((s) => s.moveTo);
   const moveToStart = useMachineStore((s) => s.moveToStart);
@@ -77,7 +78,10 @@ export const JogControlPad: React.FC = () => {
     useMachineStore.getState().getActiveProfile();
 
   const canJog = machineState === 'IDLE';
-  const canZero = machineState === 'IDLE' || machineState === 'PEN_CHANGE';
+  // A new pen may sit higher or lower, but moving X/Y zero now would shift the rest of the page.
+  const changingPen = machineState === 'PEN_CHANGE';
+  const canJogZ = canJog || changingPen;
+  const canZero = machineState === 'IDLE';
   const canMove =
     machineState === 'IDLE' ||
     machineState === 'PEN_CHANGE' ||
@@ -180,7 +184,7 @@ export const JogControlPad: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-xs mono"
-                disabled={!canJog}
+                disabled={!canJogZ}
                 title={`Z 轴向抬笔方向移动 ${profile.z_jog_step_mm}mm`}
                 onClick={() =>
                   void jogZ(
@@ -194,7 +198,7 @@ export const JogControlPad: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-xs mono"
-                disabled={!canJog}
+                disabled={!canJogZ}
                 title={`Z 轴向落笔方向移动 ${profile.z_jog_step_mm}mm`}
                 onClick={() =>
                   void jogZ(
@@ -231,7 +235,11 @@ export const JogControlPad: React.FC = () => {
           type="button"
           className="btn btn-sm"
           disabled={!canZero || busyAction !== null}
-          title="执行 G92 X0 Y0 将当前位置设为工作 0 点"
+          title={
+            changingPen
+              ? '本页还没写完，换笔时不能更改 X/Y 零点'
+              : '执行 G92 X0 Y0 将当前位置设为工作 0 点'
+          }
           onClick={() => void zeroXY()}
         >
           <Target size={12} /> 设为 0 点
@@ -264,6 +272,18 @@ export const JogControlPad: React.FC = () => {
           <ArrowDown size={12} /> 落笔
         </button>
       </div>
+
+      {changingPen && profile.pen.mode === 'z' && (
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={busyAction !== null}
+          title={`先用 Z↑ / Z↓ 调整高度。抬笔高度为 Z ${profile.pen.z_up_mm}，落笔高度为 Z ${profile.pen.z_down_mm}`}
+          onClick={() => void zeroZ()}
+        >
+          <Target size={12} /> 把当前高度设为 Z 0 点
+        </button>
+      )}
 
       <button
         type="button"

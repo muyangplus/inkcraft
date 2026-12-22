@@ -15,6 +15,8 @@ from inkcraft.core.events import EventBus
 from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
 from inkcraft.grbl import controller_io
 from inkcraft.grbl.controller import MachineController
+from inkcraft.grbl.controller_types import MachineStateError
+from inkcraft.grbl.resume import locate_resume_point
 
 SERVO = MachineProfile(profile_id="servo")
 STEPPER = MachineProfile(
@@ -61,9 +63,20 @@ def make(db: Database) -> Iterator[Callable[..., MachineController]]:
         ctrl.disconnect()
 
 
+def _progress(ctrl: MachineController) -> int:
+    snap = ctrl._snapshot_breakpoint()
+    if snap is None:
+        return 0
+    wpos = snap.wpos["x"], snap.wpos["y"]
+    return locate_resume_point(
+        snap.compiled, snap.acked_line, wpos, start_line=snap.start_line, planner_blocks=snap.planner_blocks
+    )[0]
+
+
 def _writing(ctrl: MachineController, profile: MachineProfile = SERVO) -> Any:
     ctrl.start_job("job", "ly", {0: _bars(40, 20.0, profile)}, [0])
-    _wait(lambda: ctrl.streamer.last_acked_line > 25)
+    # Lines are acknowledged well before they are drawn, so also wait until some strokes are done.
+    _wait(lambda: ctrl.streamer.last_acked_line > 25 and _progress(ctrl) > 1, timeout_s=30.0)
     return ctrl.transport
 
 
@@ -160,3 +173,29 @@ def test_a_reboot_without_a_greeting_does_not_hang_the_job(
     transport.inject_restart(banner=False)
     _wait(lambda: ctrl.job_state == JobState.FAILED, 5.0)
     assert ctrl.machine_state == MachineState.ALARM
+
+
+def test_only_the_pen_height_can_be_zeroed_while_changing_the_pen(make: Callable[..., MachineController]) -> None:
+    """Moving X/Y zero half-way through a page would shift everything still to be written."""
+    ctrl = make(STEPPER)
+    transport = _writing(ctrl, STEPPER)
+    ctrl.enter_pen_change("job")
+    before = list(transport._wco)
+    for attempt in (
+        ctrl.zero,
+        lambda: ctrl.zero(["X", "Z"]),
+        lambda: ctrl.send_raw_command("G92 X0 Y0"),
+        lambda: ctrl.send_raw_command("G92.1"),
+        lambda: ctrl.send_raw_command("G90 G92 Z0 Y0"),
+    ):
+        with pytest.raises(MachineStateError, match="X/Y 零点"):
+            attempt()
+    assert transport._wco == before
+
+    ctrl.jog(0.0, 0.0, dz=1.5)  # The new pen sits higher
+    ctrl._wait_grbl_idle(2.0)
+    ctrl.zero(["Z"])
+    assert transport._wco[:2] == before[:2]
+    assert transport._wco[2] == pytest.approx(before[2] + 1.5, abs=0.01)
+    ctrl.send_raw_command("G92 Z0")
+    assert ctrl.resume_job("job")["job_state"] == "STREAMING"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from typing import Any, Literal
@@ -24,6 +25,10 @@ from inkcraft.machine.geometry import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Changing the X/Y zero point half-way through a page would shift the rest of it.
+_XY_ZERO_LOCKED = "本页还没写完，不能更改 X/Y 零点，否则后面的内容会整体偏移；换笔后可重设 Z 零点"
+_Z_ZERO_RE = re.compile(r"\s*G92\s*Z\s*[-+]?[\d.]+\s*", re.IGNORECASE)
 
 
 class _ControllerMotionMixin:
@@ -125,24 +130,29 @@ class _ControllerMotionMixin:
         return {"accepted": True}
 
     def zero(self, axes: list[str] | None = None) -> dict[str, Any]:
-        axes = axes or ["X", "Y"]
+        axes = [a.upper() for a in axes or ["X", "Y"]]
+        z_only = set(axes) == {"Z"}
         with self._op_lock:
             with self._state_lock:
                 if self._machine_state not in (MachineState.IDLE, MachineState.PEN_CHANGE):
                     raise MachineStateError(
                         f"Cannot zero axes in state {self._machine_state.value}"
                     )
+                if self._machine_state == MachineState.PEN_CHANGE and not z_only:
+                    raise MachineStateError(_XY_ZERO_LOCKED)
                 prof = self._profile
 
-            self._send_sync_lines(pen_up_commands(prof, include_dwell=False), timeout=2.0)
-            parts = [f"{a.upper()}0" for a in axes if a.upper() in ("X", "Y", "Z")]
+            if not z_only:  # The height to be called zero is the one the pen is at now.
+                self._send_sync_lines(pen_up_commands(prof, include_dwell=False), timeout=2.0)
+            parts = [f"{a}0" for a in axes if a in ("X", "Y", "Z")]
             if not parts:
                 parts = ["X0", "Y0"]
             self._send_sync_lines([f"G92 {' '.join(parts)}"], timeout=2.0)
             self._wait_grbl_idle(timeout=1.5)
             self._query_status_sync(timeout=0.5)
             with self._state_lock:
-                self._pen_state = "up"
+                if not z_only:
+                    self._pen_state = "up"
                 wpos = {
                     "x": round(self._wpos.x, 3),
                     "y": round(self._wpos.y, 3),
@@ -420,6 +430,12 @@ class _ControllerMotionMixin:
                     )
                 if self._transport is None or not self._transport.is_open():
                     raise MachineStateError("Machine is not connected")
+                if (
+                    self._machine_state in (MachineState.PAUSED, MachineState.PEN_CHANGE)
+                    and "G92" in cmd.upper()
+                    and not _Z_ZERO_RE.fullmatch(cmd)
+                ):
+                    raise MachineStateError(_XY_ZERO_LOCKED)
                 estopped = self._machine_state == MachineState.ESTOPPED
                 if estopped and (not cmd.startswith("$") or cmd.upper().startswith(("$J", "$H"))):
                     raise MachineStateError("已急停：请先解锁，再发送会让写字机动作的指令")
