@@ -79,6 +79,24 @@ def test_reimport_under_same_filename_replaces_writer(registry: WriterRegistry, 
     assert len(registry.list_writers()) == 1
 
 
+def test_another_writers_font_of_the_same_name_is_kept(registry: WriterRegistry, tmp_path: Path) -> None:
+    """Every build makes a new writer, so building "张三" again used to overwrite the first font."""
+    for i, wid in enumerate(["a", "b", "c"]):
+        registry.import_file(_font(tmp_path / f"v{i}", wid), "张三.hwfont")
+    assert {m.writer_id for m in registry.list_writers()} == {"a", "b", "c"}
+    assert {p.name for p in registry.fonts_dir.glob("*")} == {"张三.hwfont", "张三_2.hwfont", "张三_3.hwfont"}
+    registry.import_file(_font(tmp_path / "b2", "b", version="2.0.0"), "张三_2.hwfont")
+    assert len(registry.list_writers()) == 3
+    assert registry.get("b").meta.version == "2.0.0"  # type: ignore[union-attr]
+
+
+def test_unused_name_counts_up(registry: WriterRegistry, tmp_path: Path) -> None:
+    assert registry.unused_name("张三") == "张三"
+    for i, name in enumerate(["张三", "张三 (2)"]):
+        registry.import_file(_font(tmp_path / f"n{i}", name), f"{i}.hwfont")
+    assert registry.unused_name("张三") == "张三 (3)"
+
+
 @pytest.fixture
 def six(tmp_path: Path):
     with HwFontReader(_font(tmp_path / "six.hwfont", "six", variants=6)) as reader:

@@ -66,6 +66,7 @@ class MockGrblTransport(SerialTransport):
         self._spindle: float = 0.0
         self._current_feed: float = 0.0
         self._hold_decel_s: float = 0.0
+        self._halted = False  # After a limit alarm GRBL waits for a soft reset and nothing else
 
         # Buffers
         self._rx_queue: deque[tuple[str, int]] = deque()
@@ -99,6 +100,7 @@ class MockGrblTransport(SerialTransport):
         with self._lock:
             self._stop.clear()
             self._open = True
+            self._halted = False
             self._grbl_state = "Idle"
             self._rx_queue.clear()
             self._rx_bytes = 0
@@ -163,6 +165,9 @@ class MockGrblTransport(SerialTransport):
             label = f"0x{b[0]:02x}" if b[0] < 32 or b[0] >= 127 else b.decode("ascii", "ignore")
             self._on_log("tx", label)
 
+        if self._halted and b != b"\x18":
+            return
+
         if b == b"?":
             self._emit(self._format_status(), log_rx=False)
             return
@@ -170,6 +175,7 @@ class MockGrblTransport(SerialTransport):
         if b == b"\x18":
             # Soft reset: immediate halt, clear RX & planner, fail-safe servo M5, Alarm state
             with self._lock:
+                self._halted = False
                 self._rx_queue.clear()
                 self._rx_bytes = 0
                 self._planner.clear()
@@ -235,7 +241,27 @@ class MockGrblTransport(SerialTransport):
             self._current_feed = 0.0
             self._planned_mpos = list(self._mpos)
             self._grbl_state = "Alarm"
+            self._halted = code in (1, 2)
         self._emit(f"ALARM:{code}")
+
+    def inject_restart(self, *, banner: bool = True) -> None:
+        """The board reboots: queue, offsets and machine position are gone; the pen stays where it is."""
+        with self._lock:
+            self._halted = False
+            self._rx_queue.clear()
+            self._rx_bytes = 0
+            self._planner.clear()
+            self._active = None
+            self._spindle = 0.0
+            self._current_feed = 0.0
+            self._mpos = [0.0, 0.0, 0.0]
+            self._planned_mpos = list(self._mpos)
+            self._wco = [0.0, 0.0, 0.0]
+            self._modal_motion = "G0"
+            self._modal_distance = "G90"
+            self._grbl_state = "Idle"
+        if banner:
+            self._emit("Grbl 1.1h ['$' for help]")
 
     def inject_error(self, code: int = 20) -> None:
         self._emit(f"error:{code}")
@@ -279,7 +305,7 @@ class MockGrblTransport(SerialTransport):
     def _drain_rx_to_planner(self) -> None:
         responses: list[str] = []
         with self._lock:
-            while self._rx_queue:
+            while self._rx_queue and not self._halted:
                 cmd, nbytes = self._rx_queue[0]
                 upper = cmd.upper()
 

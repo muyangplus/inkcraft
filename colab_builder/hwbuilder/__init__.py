@@ -43,6 +43,7 @@ from hwbuilder.qc_export import (
 from hwbuilder.segment import (
     CroppedGlyph,
     SegmentConfig,
+    assign_scan_pages,
     export_review_html,
     segment_scan,
 )
