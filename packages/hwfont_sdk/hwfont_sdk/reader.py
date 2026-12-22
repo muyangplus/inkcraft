@@ -136,6 +136,14 @@ class HwFontReader:
         with self._lock:
             return verify_database(self._conn)
 
+    def detach(self) -> None:
+        """Release the file but stay readable, so that it can be replaced while a layout uses it."""
+        with self._lock:
+            memory = sqlite3.connect(":memory:", check_same_thread=False)
+            memory.deserialize(self._conn.serialize())
+            self._conn.close()
+            self._conn = memory
+
     def close(self) -> None:
         with self._lock:
             self._variants_cached.cache_clear()

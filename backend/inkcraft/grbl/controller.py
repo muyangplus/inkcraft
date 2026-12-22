@@ -10,6 +10,14 @@ from typing import Any, Literal
 from inkcraft.core.db import Database
 from inkcraft.core.events import EventBus
 from inkcraft.gcode.compiler import pen_up_commands
+from inkcraft.grbl.controller_alignment import _ControllerAlignmentMixin
+from inkcraft.grbl.controller_calibration import (
+    FramingKind,
+    PenDrawing,
+    SizeDrawing,
+    WorkZero,
+    _ControllerCalibrationMixin,
+)
 from inkcraft.grbl.controller_connect import _ControllerConnectMixin
 from inkcraft.grbl.controller_io import _ControllerIOMixin
 from inkcraft.grbl.controller_jobs import _ControllerJobsMixin
@@ -27,6 +35,7 @@ from inkcraft.grbl.controller_types import (
 from inkcraft.grbl.mock import MockGrblTransport
 from inkcraft.grbl.streamer import CharacterCountingStreamer
 from inkcraft.grbl.transport import PySerialTransport, SerialTransport
+from inkcraft.machine.alignment import AlignmentMark, PaperAlignment
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +46,8 @@ _ESTOP_REPEAT_S = 0.3
 class MachineController(
     _ControllerJobsMixin,
     _ControllerMotionMixin,
+    _ControllerCalibrationMixin,
+    _ControllerAlignmentMixin,
     _ControllerConnectMixin,
     _ControllerIOMixin,
 ):
@@ -58,9 +69,17 @@ class MachineController(
 
         self._machine_state: MachineState = MachineState.DISCONNECTED
         self._framing_return_state: MachineState = MachineState.IDLE
+        self._framing_kind: FramingKind = "frame"
+        self._work_zero: WorkZero = "unknown"
+        self._size_drawing: SizeDrawing | None = None
+        self._pen_drawing: PenDrawing | None = None
         self._job_state: JobState | None = None
         self._grbl_state: str = "Idle"
-        self._profile: MachineProfile = MachineProfile()
+        self._base_profile: MachineProfile = MachineProfile()
+        self._profile: MachineProfile = self._base_profile
+        self._alignment: PaperAlignment | None = None
+        self._marks: dict[int, AlignmentMark] = {}
+        self._marks_page: tuple[float, float] | None = None
         self._mock: bool = False
         self._port: str = ""
         self._baud: int = 115200
@@ -136,6 +155,7 @@ class MachineController(
 
     @property
     def profile(self) -> MachineProfile:
+        """The profile in force, including the alignment of the current sheet."""
         with self._state_lock:
             return self._profile
 
@@ -179,6 +199,12 @@ class MachineController(
                 "page_pos": self._page_pos_snapshot(),
                 "report_inches": self._report_scale != 1.0,
                 "grbl_version": self._grbl_version,
+                "work_zero": self._work_zero,
+                "aligned": self._alignment is not None,
+                "alignment_marks": len(self._marks),
+                "framing_kind": (
+                    self._framing_kind if self._machine_state == MachineState.FRAMING else None
+                ),
             }
 
     def get_active_job_snapshot(self, job_id: str | None = None) -> dict[str, Any] | None:
@@ -226,7 +252,7 @@ class MachineController(
                 or self._profile.profile_id != profile.profile_id
             ):
                 return False
-            self._profile = profile
+            moved = self._adopt_profile(profile)
             if not self._streaming_active:
                 eff_buf = profile.rx_buffer
                 if profile.stream_mode == "char_count" and self._buf_rx > profile.rx_buffer:
@@ -237,6 +263,8 @@ class MachineController(
                 )
             if self._transport is not None and hasattr(self._transport, "profile"):
                 self._transport.profile = profile  # type: ignore[union-attr]
+        if moved:
+            self._invalidate_alignment("机台档案的坐标设置已修改")
         self._publish_status()
         return True
 
@@ -289,6 +317,7 @@ class MachineController(
 
         transport.clear_tx_queue()
         transport.send_realtime(b"\x18")
+        self._set_work_zero("unknown", "急停会清除 0 点")
 
         with self._rx_cond:
             self._streamer.reset()

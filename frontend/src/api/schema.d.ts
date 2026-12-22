@@ -244,6 +244,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/font-supplements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Supplements */
+        get: operations["get_supplements_api_v1_font_supplements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-supplements/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Missing In Layout
+         * @description Characters the layout reported as missing and that this writer still lacks, most frequent first.
+         *
+         *     Taken from the composed layout and not from the document text, where a formula is LaTeX source
+         *     (`\frac` is not four missing letters) and the text of writing regions does not appear at all.
+         */
+        get: operations["get_missing_in_layout_api_v1_font_supplements_missing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-supplements/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Supplement Sheet */
+        post: operations["create_supplement_sheet_api_v1_font_supplements_sheets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-supplements/sheets/{sheet_id}/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge Supplement Scans */
+        post: operations["merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-supplements/merges/{merge_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Before Supplement
+         * @description Put back the font as it was before a supplement. Only the latest one can be undone, step by step.
+         */
+        post: operations["restore_before_supplement_api_v1_font_supplements_merges__merge_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/copybooks/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Copybook */
+        post: operations["preview_copybook_api_v1_copybooks_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/copybooks/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download Copybook */
+        post: operations["download_copybook_api_v1_copybooks_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/copybooks/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Copybook Layout
+         * @description Save the models as an ordinary layout. Framing, writing and resuming then work as for any other.
+         */
+        post: operations["create_copybook_layout_api_v1_copybooks_layout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/backgrounds": {
         parameters: {
             query?: never;
@@ -1052,6 +1200,207 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/machine/alignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Alignment
+         * @description Recorded marks, what they give, and the alignment in force.
+         */
+        get: operations["get_alignment_api_v1_machine_alignment_get"];
+        put?: never;
+        post?: never;
+        /** Clear Alignment */
+        delete: operations["clear_alignment_api_v1_machine_alignment_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/alignment/marks/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record Mark
+         * @description The pen stands on this page point now: record where that is (index 0 or 1), then lift it.
+         */
+        put: operations["record_mark_api_v1_machine_alignment_marks__index__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/alignment/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Alignment
+         * @description Use the result of the two marks until the work zero changes or it is cleared.
+         */
+        post: operations["confirm_alignment_api_v1_machine_alignment_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calibration
+         * @description What can be drawn on this machine and paper, and what has been drawn.
+         */
+        get: operations["get_calibration_api_v1_machine_calibration_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Size Lines
+         * @description Draw one line along each machine axis. The pen must be zeroed on the paper corner.
+         */
+        post: operations["draw_size_lines_api_v1_machine_calibration_size_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Steps
+         * @description Old and new steps for the measured lengths. Writes nothing.
+         */
+        post: operations["preview_steps_api_v1_machine_calibration_size_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Steps
+         * @description Write the corrected steps to the firmware. The work zero has to be set again afterwards.
+         */
+        post: operations["apply_steps_api_v1_machine_calibration_size_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/size/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Steps
+         * @description Undo the last size calibration.
+         */
+        post: operations["restore_steps_api_v1_machine_calibration_size_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/pen/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Pen Trial
+         * @description Draw the grid of pen pressures and speeds. The pen must be zeroed on the paper corner.
+         */
+        post: operations["draw_pen_trial_api_v1_machine_calibration_pen_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/pen/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Pen Trial
+         * @description Save the pen pressure and speed of the chosen cell in the active profile.
+         */
+        post: operations["apply_pen_trial_api_v1_machine_calibration_pen_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -1656,6 +2005,57 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
+        /**
+         * AlignmentMarkRequest
+         * @description A point of the page (mm, from its top-left corner) the pen has been moved onto.
+         */
+        AlignmentMarkRequest: {
+            /** X Mm */
+            x_mm: number;
+            /** Y Mm */
+            y_mm: number;
+            /** Page Width Mm */
+            page_width_mm: number;
+            /** Page Height Mm */
+            page_height_mm: number;
+        };
+        /** AlignmentMarkResponse */
+        AlignmentMarkResponse: {
+            /** Index */
+            index: number;
+            page: components["schemas"]["Vec2-Output"];
+            machine: components["schemas"]["Vec2-Output"];
+        };
+        /**
+         * AlignmentResponse
+         * @description ``result`` or ``error`` is set once both marks are recorded; ``active`` is what is in force.
+         */
+        AlignmentResponse: {
+            /** Marks */
+            marks: components["schemas"]["AlignmentMarkResponse"][];
+            page_mm: components["schemas"]["Vec2-Output"] | null;
+            result: components["schemas"]["AlignmentResult"] | null;
+            /** Error */
+            error: string | null;
+            active: components["schemas"]["AlignmentResult"] | null;
+        };
+        /** AlignmentResult */
+        AlignmentResult: {
+            page_mm: components["schemas"]["Vec2-Output"];
+            offset_mm: components["schemas"]["Vec2-Output"];
+            /** Rotation Deg */
+            rotation_deg: number;
+            /** Turned Deg */
+            turned_deg: number;
+            /** Page Distance Mm */
+            page_distance_mm: number;
+            /** Measured Distance Mm */
+            measured_distance_mm: number;
+            /** Residual Mm */
+            residual_mm: number;
+            /** Needs Size Calibration */
+            needs_size_calibration: boolean;
+        };
         /** ApiErrorBody */
         ApiErrorBody: {
             /** Code */
@@ -1693,6 +2093,16 @@ export interface components {
             updated_count: number;
             /** Image Render Mode */
             image_render_mode: "inherit" | ("major_outline" | "outline" | "hatch" | "crosshatch" | "sketch" | "skip");
+        };
+        /**
+         * ApplyPenTrialRequest
+         * @description The best cell of the grid drawn last (0-based row and column).
+         */
+        ApplyPenTrialRequest: {
+            /** Level Index */
+            level_index: number;
+            /** Feed Index */
+            feed_index: number;
         };
         /** BackgroundResponse */
         BackgroundResponse: {
@@ -1769,6 +2179,23 @@ export interface components {
              * @default 4
              */
             variants_per_char?: number;
+        };
+        /** Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post */
+        Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
+            /** Files */
+            files: string[];
+            /**
+             * Pages
+             * @description 各文件对应的页码（从 0 起，逗号分隔）；留空时按顺序
+             * @default
+             */
+            pages?: string;
+            /**
+             * Ocr Check
+             * @default auto
+             * @enum {string}
+             */
+            ocr_check?: "auto" | "off";
         };
         /** Body_preview_document_api_v1_documents_preview_post */
         Body_preview_document_api_v1_documents_preview_post: {
@@ -1904,6 +2331,37 @@ export interface components {
              * @constant
              */
             t: "break";
+        };
+        /**
+         * CalibrationAxis
+         * @description One size line: which firmware setting scales it and how long it may be.
+         */
+        CalibrationAxis: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "$100" | "$101";
+            /** Steps */
+            steps: number | null;
+            /** Default Mm */
+            default_mm: number;
+            /** Max Mm */
+            max_mm: number;
+        };
+        /** CalibrationResponse */
+        CalibrationResponse: {
+            horizontal: components["schemas"]["CalibrationAxis"];
+            vertical: components["schemas"]["CalibrationAxis"];
+            drawn_lines: components["schemas"]["SizeLines"] | null;
+            /** Previous Steps */
+            previous_steps: {
+                [key: string]: number;
+            };
+            pen_plan: components["schemas"]["PenTrialGrid"] | null;
+            /** Pen Plan Error */
+            pen_plan_error: string | null;
+            drawn_pen_trial: components["schemas"]["PenTrialGrid"] | null;
         };
         /** ChangelogResponse */
         ChangelogResponse: {
@@ -2096,6 +2554,223 @@ export interface components {
             /** Page Count */
             page_count: number;
         };
+        /** CopybookLayoutRequest */
+        CopybookLayoutRequest: {
+            /** Text */
+            text: string;
+            /**
+             * Mode
+             * @description practice：每字一行，范字、描红、空格；copy：按原文逐格排
+             * @default practice
+             * @enum {string}
+             */
+            mode?: "practice" | "copy";
+            /**
+             * Grid
+             * @description 田字格、米字格、方格
+             * @default tian
+             * @enum {string}
+             */
+            grid?: "tian" | "mi" | "square";
+            /**
+             * Cell Mm
+             * @default 15
+             */
+            cell_mm?: number;
+            /**
+             * Grid Color
+             * @default green
+             * @enum {string}
+             */
+            grid_color?: "red" | "green" | "blue" | "gray";
+            /**
+             * Shade
+             * @description 描红与通篇临摹范字的深浅，1 为黑
+             * @default 0.35
+             */
+            shade?: number;
+            /**
+             * Traces
+             * @description practice：每行描红几格
+             * @default 3
+             */
+            traces?: number;
+            /**
+             * Blank Rows
+             * @description copy：每行范字下面留一行空格
+             * @default false
+             */
+            blank_rows?: boolean;
+            /**
+             * Print Models
+             * @description 为 false 时只印格子，范字留给写字机写
+             * @default true
+             */
+            print_models?: boolean;
+            /** Writer Id */
+            writer_id: string;
+            /**
+             * With Grid
+             * @description 连同格子的边线一起写
+             * @default false
+             */
+            with_grid?: boolean;
+        };
+        /** CopybookLayoutResponse */
+        CopybookLayoutResponse: {
+            /** Layout Id */
+            layout_id: string;
+            /** Page Count */
+            page_count: number;
+        };
+        /** CopybookMissing */
+        CopybookMissing: {
+            /** Char */
+            char: string;
+            /**
+             * Count
+             * @description 留空的处数；逐字练习中每字算一处
+             */
+            count: number;
+        };
+        /** CopybookPreviewRequest */
+        CopybookPreviewRequest: {
+            /** Text */
+            text: string;
+            /**
+             * Mode
+             * @description practice：每字一行，范字、描红、空格；copy：按原文逐格排
+             * @default practice
+             * @enum {string}
+             */
+            mode?: "practice" | "copy";
+            /**
+             * Grid
+             * @description 田字格、米字格、方格
+             * @default tian
+             * @enum {string}
+             */
+            grid?: "tian" | "mi" | "square";
+            /**
+             * Cell Mm
+             * @default 15
+             */
+            cell_mm?: number;
+            /**
+             * Grid Color
+             * @default green
+             * @enum {string}
+             */
+            grid_color?: "red" | "green" | "blue" | "gray";
+            /**
+             * Shade
+             * @description 描红与通篇临摹范字的深浅，1 为黑
+             * @default 0.35
+             */
+            shade?: number;
+            /**
+             * Traces
+             * @description practice：每行描红几格
+             * @default 3
+             */
+            traces?: number;
+            /**
+             * Blank Rows
+             * @description copy：每行范字下面留一行空格
+             * @default false
+             */
+            blank_rows?: boolean;
+            /**
+             * Print Models
+             * @description 为 false 时只印格子，范字留给写字机写
+             * @default true
+             */
+            print_models?: boolean;
+            /** Writer Id */
+            writer_id: string;
+            /**
+             * Page Index
+             * @default 0
+             */
+            page_index?: number;
+        };
+        /** CopybookPreviewResponse */
+        CopybookPreviewResponse: {
+            /** Page Index */
+            page_index: number;
+            /** Page Count */
+            page_count: number;
+            /** Cols */
+            cols: number;
+            /** Rows */
+            rows: number;
+            /**
+             * Missing
+             * @description 字库没有的字，对应的格子留空
+             */
+            missing: components["schemas"]["CopybookMissing"][];
+            /**
+             * Image
+             * @description PNG 图片的 data URL
+             */
+            image: string;
+        };
+        /** CopybookRequest */
+        CopybookRequest: {
+            /** Text */
+            text: string;
+            /**
+             * Mode
+             * @description practice：每字一行，范字、描红、空格；copy：按原文逐格排
+             * @default practice
+             * @enum {string}
+             */
+            mode?: "practice" | "copy";
+            /**
+             * Grid
+             * @description 田字格、米字格、方格
+             * @default tian
+             * @enum {string}
+             */
+            grid?: "tian" | "mi" | "square";
+            /**
+             * Cell Mm
+             * @default 15
+             */
+            cell_mm?: number;
+            /**
+             * Grid Color
+             * @default green
+             * @enum {string}
+             */
+            grid_color?: "red" | "green" | "blue" | "gray";
+            /**
+             * Shade
+             * @description 描红与通篇临摹范字的深浅，1 为黑
+             * @default 0.35
+             */
+            shade?: number;
+            /**
+             * Traces
+             * @description practice：每行描红几格
+             * @default 3
+             */
+            traces?: number;
+            /**
+             * Blank Rows
+             * @description copy：每行范字下面留一行空格
+             * @default false
+             */
+            blank_rows?: boolean;
+            /**
+             * Print Models
+             * @description 为 false 时只印格子，范字留给写字机写
+             * @default true
+             */
+            print_models?: boolean;
+            /** Writer Id */
+            writer_id: string;
+        };
         /** CoverageSummary */
         CoverageSummary: {
             /**
@@ -2153,6 +2828,37 @@ export interface components {
             /** Writer Id */
             writer_id?: string | null;
             config?: components["schemas"]["LayoutConfig-Input"];
+        };
+        /** CreateSupplementSheetRequest */
+        CreateSupplementSheetRequest: {
+            /** Writer Id */
+            writer_id: string;
+            /**
+             * Chars
+             * @description 要补写的字；空白、重复和字库已有的字会被去掉
+             */
+            chars: string;
+            /**
+             * Repeats
+             * @description 每字写几遍
+             * @default 2
+             */
+            repeats?: number;
+            /**
+             * Grid Color
+             * @default cyan
+             * @enum {string}
+             */
+            grid_color?: "cyan" | "red";
+        };
+        /** CreateSupplementSheetResponse */
+        CreateSupplementSheetResponse: {
+            sheet: components["schemas"]["SupplementSheet"];
+            /**
+             * Skipped
+             * @description 字库里已有、未放进采集表的字
+             */
+            skipped: string[];
         };
         /** CreateTextDocumentRequest */
         CreateTextDocumentRequest: {
@@ -2419,6 +3125,31 @@ export interface components {
         DocumentsResponse: {
             /** Documents */
             documents: components["schemas"]["DocumentListItem"][];
+        };
+        /** DrawPenTrialRequest */
+        DrawPenTrialRequest: {
+            /** Level Step */
+            level_step?: number | null;
+        };
+        /**
+         * DrawSizeLinesRequest
+         * @description Lengths default to the longest round value that fits; the paper starts at the work zero.
+         */
+        DrawSizeLinesRequest: {
+            /** Horizontal Mm */
+            horizontal_mm?: number | null;
+            /** Vertical Mm */
+            vertical_mm?: number | null;
+            /**
+             * Paper Width Mm
+             * @default 210
+             */
+            paper_width_mm?: number;
+            /**
+             * Paper Height Mm
+             * @default 297
+             */
+            paper_height_mm?: number;
         };
         /** FallbackConfig */
         "FallbackConfig-Input": {
@@ -3607,6 +4338,10 @@ export interface components {
             grbl_expected?: {
                 [key: string]: number;
             };
+            /** Previous Steps */
+            previous_steps?: {
+                [key: string]: number;
+            };
         };
         /**
          * MachineProfile
@@ -3752,6 +4487,10 @@ export interface components {
             grbl_expected: {
                 [key: string]: number;
             };
+            /** Previous Steps */
+            previous_steps: {
+                [key: string]: number;
+            };
         };
         /** MachineProfileResponse */
         MachineProfileResponse: {
@@ -3800,6 +4539,17 @@ export interface components {
             report_inches: boolean;
             /** Grbl Version */
             grbl_version: string;
+            /**
+             * Work Zero
+             * @enum {string}
+             */
+            work_zero: "unknown" | "set" | "stale";
+            /** Aligned */
+            aligned: boolean;
+            /** Alignment Marks */
+            alignment_marks: number;
+            /** Framing Kind */
+            framing_kind: ("frame" | "size_lines" | "pen_trial") | null;
         };
         /** MacroRunResponse */
         MacroRunResponse: {
@@ -3966,6 +4716,22 @@ export interface components {
              * @enum {string}
              */
             policy: "blank" | "builtin_single_line" | "skip" | "box";
+        };
+        /** MissingInLayout */
+        MissingInLayout: {
+            /** Char */
+            char: string;
+            /** Count */
+            count: number;
+            /** Sources */
+            sources: ("text" | "formula" | "table" | "region" | "chart")[];
+        };
+        /** MissingInLayoutResponse */
+        MissingInLayoutResponse: {
+            /** Writer Id */
+            writer_id: string;
+            /** Missing */
+            missing: components["schemas"]["MissingInLayout"][];
         };
         /** MoveToRequest */
         MoveToRequest: {
@@ -4579,6 +5345,31 @@ export interface components {
              */
             pen: "up" | "down";
         };
+        /**
+         * PenTrialGrid
+         * @description Rows are ``levels`` (lightest first), columns are ``feeds`` (slowest first).
+         */
+        PenTrialGrid: {
+            /**
+             * Setting
+             * @enum {string}
+             */
+            setting: "z_down_mm" | "servo_down" | "laser_power";
+            /** Levels */
+            levels: number[];
+            /** Feeds */
+            feeds: number[];
+            /** Current Level */
+            current_level: number;
+            /** Current Feed */
+            current_feed: number;
+            /** Level Step */
+            level_step: number;
+            /** Level Step Max */
+            level_step_max: number;
+            /** Note */
+            note: string | null;
+        };
         /** PerturbConfig */
         "PerturbConfig-Input": {
             /**
@@ -4770,6 +5561,8 @@ export interface components {
             remaining_pages: number[];
             /** Interrupted At */
             interrupted_at: string;
+            /** Aligned */
+            aligned: boolean;
             pen?: components["schemas"]["JobPen"] | null;
             /** Pen Runs */
             pen_runs?: components["schemas"]["JobPenRun"][];
@@ -4796,6 +5589,16 @@ export interface components {
             doc_id: string;
             /** Filename */
             filename: string;
+        };
+        /** RestoreSupplementResponse */
+        RestoreSupplementResponse: {
+            /**
+             * Writer Id
+             * @description 恢复后应使用的书写者
+             */
+            writer_id: string;
+            /** Removed Writer */
+            removed_writer: boolean;
         };
         /** RuledConfig */
         "RuledConfig-Input": {
@@ -4862,6 +5665,63 @@ export interface components {
             /** Active Writer Id */
             active_writer_id: string;
         };
+        /** SizeLines */
+        SizeLines: {
+            /** Horizontal Mm */
+            horizontal_mm: number;
+            /** Vertical Mm */
+            vertical_mm: number;
+        };
+        /**
+         * SizeMeasurementRequest
+         * @description Ruler readings of the lines drawn last; a direction left out keeps its steps.
+         */
+        SizeMeasurementRequest: {
+            /** Horizontal Mm */
+            horizontal_mm?: number | null;
+            /** Vertical Mm */
+            vertical_mm?: number | null;
+        };
+        /** StepCorrection */
+        StepCorrection: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "horizontal" | "vertical";
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "$100" | "$101";
+            /** Commanded Mm */
+            commanded_mm: number;
+            /** Measured Mm */
+            measured_mm: number;
+            /** Error Mm */
+            error_mm: number;
+            /** Error Pct */
+            error_pct: number;
+            /** Old Steps */
+            old_steps: number;
+            /** New Steps */
+            new_steps: number;
+            /** Needed */
+            needed: boolean;
+        };
+        /** StepCorrectionResponse */
+        StepCorrectionResponse: {
+            /** Corrections */
+            corrections: components["schemas"]["StepCorrection"][];
+        };
+        /** StepsWrittenResponse */
+        StepsWrittenResponse: {
+            /** Steps */
+            steps: {
+                [key: string]: number;
+            };
+            profile: components["schemas"]["MachineProfile-Output"];
+        };
         /** StorageSettings */
         StorageSettings: {
             /** Auto Clean Layouts */
@@ -4904,6 +5764,80 @@ export interface components {
              * @default 0
              */
             pen: number;
+        };
+        /** SupplementMerge */
+        SupplementMerge: {
+            /** Merge Id */
+            merge_id: string;
+            /** Writer Id */
+            writer_id: string;
+            /** Writer Name */
+            writer_name: string;
+            /** Added */
+            added: string[];
+            /** Created At */
+            created_at: string;
+            /**
+             * Created Writer
+             * @description 这次补写新建了该书写者，恢复时会移除它
+             */
+            created_writer: boolean;
+        };
+        /** SupplementOverview */
+        SupplementOverview: {
+            /** Sheets */
+            sheets: components["schemas"]["SupplementSheet"][];
+            /** Restorable */
+            restorable: components["schemas"]["SupplementMerge"][];
+        };
+        /** SupplementSheet */
+        SupplementSheet: {
+            /** Sheet Id */
+            sheet_id: string;
+            /**
+             * Code
+             * @description 印在采集表页眉上的编号
+             */
+            code: string;
+            /**
+             * Writer Id
+             * @description 生成采集表时选择的书写者
+             */
+            writer_id: string;
+            /** Writer Name */
+            writer_name: string;
+            /**
+             * Target Writer Id
+             * @description 补写会并入的书写者；会新建书写者或书写者已删除时为 null
+             */
+            target_writer_id: string | null;
+            /**
+             * Creates Writer
+             * @description 演示字库不可修改，补写会另存为新书写者
+             */
+            creates_writer: boolean;
+            /** Writer Available */
+            writer_available: boolean;
+            /** Chars */
+            chars: string[];
+            /**
+             * Remaining
+             * @description 字库里仍然没有的字
+             */
+            remaining: string[];
+            /** Repeats */
+            repeats: number;
+            /** Page Count */
+            page_count: number;
+            /** Created At */
+            created_at: string;
+            /** Pdf Url */
+            pdf_url: string;
+        };
+        /** SupplementTaskResponse */
+        SupplementTaskResponse: {
+            /** Task Id */
+            task_id: string;
         };
         /** TableCell */
         TableCell: {
@@ -5058,7 +5992,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "parse" | "compose" | "font_import";
+            kind: "parse" | "compose" | "font_import" | "font_supplement";
             /**
              * State
              * @enum {string}
@@ -6219,6 +7153,265 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_supplements_api_v1_font_supplements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplementOverview"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_missing_in_layout_api_v1_font_supplements_missing_get: {
+        parameters: {
+            query: {
+                writer_id: string;
+                layout_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingInLayoutResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_supplement_sheet_api_v1_font_supplements_sheets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplementSheetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateSupplementSheetResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplementTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    restore_before_supplement_api_v1_font_supplements_merges__merge_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreSupplementResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    preview_copybook_api_v1_copybooks_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopybookPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopybookPreviewResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    download_copybook_api_v1_copybooks_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopybookRequest"];
+            };
+        };
+        responses: {
+            /** @description A4 字帖 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_copybook_layout_api_v1_copybooks_layout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopybookLayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopybookLayoutResponse"];
                 };
             };
             /** @description Request rejected */
@@ -7956,6 +9149,355 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MacroRunResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_alignment_api_v1_machine_alignment_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    clear_alignment_api_v1_machine_alignment_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    record_mark_api_v1_machine_alignment_marks__index__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlignmentMarkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    confirm_alignment_api_v1_machine_alignment_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_calibration_api_v1_machine_calibration_get: {
+        parameters: {
+            query?: {
+                paper_width_mm?: number;
+                paper_height_mm?: number;
+                level_step?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_size_lines_api_v1_machine_calibration_size_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawSizeLinesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    preview_steps_api_v1_machine_calibration_size_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeMeasurementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepCorrectionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    apply_steps_api_v1_machine_calibration_size_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeMeasurementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepsWrittenResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    restore_steps_api_v1_machine_calibration_size_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepsWrittenResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_pen_trial_api_v1_machine_calibration_pen_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawPenTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    apply_pen_trial_api_v1_machine_calibration_pen_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyPenTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineProfileResponse"];
                 };
             };
             /** @description Request rejected */

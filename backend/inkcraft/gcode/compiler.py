@@ -12,6 +12,7 @@ from inkcraft.gcode.optimizer import (
     stroke_draw_time_s,
     trapezoidal_time_s,
 )
+from inkcraft.machine.alignment import PaperAlignment, check_travel
 from inkcraft.gcode.pens import PenRun
 from inkcraft.machine.geometry import make_frame, frame_page_to_machine, page_to_machine
 
@@ -29,6 +30,7 @@ class CompiledGcode:
     stroke_start_xy: dict[int, tuple[float, float]] = field(default_factory=dict)
     page_w_mm: float = 0.0
     page_h_mm: float = 0.0
+    alignment_id: str | None = None  # The sheet position these coordinates are meant for.
     pen_runs: list[PenRun] = field(default_factory=list)
 
     def to_text(self) -> str:
@@ -187,8 +189,15 @@ def compile_page_gcode(
     profile: MachineProfile,
     *,
     validate_bounds: bool = True,
+    alignment: PaperAlignment | None = None,
 ) -> CompiledGcode:
-    """Compile an optimized ComposedPage into compact GRBL 1.1 G-code."""
+    """Compile an optimized ComposedPage into compact GRBL 1.1 G-code.
+
+    ``alignment`` places the drawing on a sheet that was located by two marks. Parking places keep
+    to ``profile``.
+    """
+    if alignment is not None:
+        alignment.check_page(float(page.width_mm), float(page.height_mm))
     if validate_bounds:
         violations = check_bounds(page, profile.workspace_mm)
         if violations:
@@ -214,7 +223,9 @@ def compile_page_gcode(
     for cmd in split_custom_gcode(profile.start_gcode):
         emit(cmd, -1)
 
-    frame = make_frame(profile, page.width_mm, page.height_mm)
+    drawing = alignment.applied_to(profile) if alignment is not None else profile
+    frame = make_frame(drawing, page.width_mm, page.height_mm)
+    parking = make_frame(profile, page.width_mm, page.height_mm)  # never follows the sheet
     draw_mm = 0.0
     travel_mm = 0.0
     est_s = 0.0
@@ -231,11 +242,20 @@ def compile_page_gcode(
         z_up_t = _segment_time_s(z_dist, max(profile.pen.z_feed, 6000.0), accel_mm_s2=4000.0)
 
     fused_strokes = _fuse_touching_strokes(page.strokes, tol_mm=0.02)
+    if alignment is not None and validate_bounds:
+        check_travel(
+            profile,
+            [
+                frame_page_to_machine(frame, pts[i], pts[i + 1])
+                for _, pts in fused_strokes
+                for i in range(0, len(pts) - 1, 2)
+            ],
+        )
 
     pen_runs: list[PenRun] = []
     run_pen, run_first = (fused_strokes[0][0] if fused_strokes else 0), 0
     change_x, change_y = frame_page_to_machine(
-        frame, profile.pen_change_pos_mm.x, profile.pen_change_pos_mm.y
+        parking, profile.pen_change_pos_mm.x, profile.pen_change_pos_mm.y
     )
 
     for idx, (pen, pts) in enumerate(fused_strokes):
@@ -315,7 +335,9 @@ def compile_page_gcode(
             emit(cmd, -1)
 
     park_x, park_y = frame_page_to_machine(
-        frame, profile.paper_change_pos_mm.x, profile.paper_change_pos_mm.y
+        parking,
+        profile.paper_change_pos_mm.x,
+        profile.paper_change_pos_mm.y,
     )
     emit(f"G0 X{_fmt_coord(park_x)} Y{_fmt_coord(park_y)} F{feed_travel_int}", -1)
     td = math.hypot(park_x - cur_x, park_y - cur_y)
@@ -335,6 +357,7 @@ def compile_page_gcode(
         stroke_start_xy=stroke_start_xy,
         page_w_mm=float(page.width_mm),
         page_h_mm=float(page.height_mm),
+        alignment_id=alignment.alignment_id if alignment is not None else None,
         pen_runs=pen_runs,
     )
 

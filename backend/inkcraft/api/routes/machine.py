@@ -26,6 +26,7 @@ from inkcraft.api.responses import (
     SerialPortsResponse,
     ZeroResponse,
 )
+from inkcraft.api.routes.jobs import require_same_placement
 from inkcraft.api.schemas import (
     FrameCheckRequest,
     GrblSettingsWriteRequest,
@@ -205,12 +206,18 @@ async def move_to_start_machine(
         )
     target = None
     if body.stroke_index is not None:
+        profile, alignment = ctx.machine.page_mapping()
+        job_id = ctx.db.get_latest_job_id()
+        row = ctx.db.get_job(job_id) if job_id else None
+        if row is not None and row["layout_id"] == body.layout_id:
+            require_same_placement(row, alignment)
         compiled = await asyncio.to_thread(
             ctx.compile_layout_page,
             body.layout_id,
             body.page_index,
-            ctx.machine.profile,
+            profile,
             validate_bounds=False,
+            alignment=alignment,
         )
         xy = compiled.stroke_start_xy.get(body.stroke_index)
         if xy is None:

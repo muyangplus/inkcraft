@@ -1,0 +1,186 @@
+/* ============================================================================
+   Adding missing characters to a font
+   ============================================================================ */
+.supplement-writer,
+.supplement-field {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.supplement-writer {
+  align-items: center;
+}
+
+.supplement-writer > span {
+  flex-shrink: 0;
+}
+
+.supplement-writer select {
+  flex: 1;
+  min-width: 0;
+}
+
+.supplement-field {
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.supplement-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.supplement-chars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.supplement-char {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.supplement-char small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.supplement-char.is-off {
+  background: transparent;
+  border-color: var(--border-strong);
+  border-style: dashed;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.supplement-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.supplement-options select {
+  width: auto;
+}
+
+.supplement-options .btn-primary {
+  margin-left: auto;
+}
+
+.supplement-ready,
+.supplement-restore,
+.supplement-page {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.supplement-ready {
+  padding: 8px 10px;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  border-radius: var(--radius-m);
+}
+
+.supplement-ready .btn,
+.supplement-restore .btn {
+  flex-shrink: 0;
+}
+
+.supplement-page span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.supplement-page select {
+  width: auto;
+}
+
+button.dropzone {
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+}
+
+.supplement-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+
+.supplement-progress .bar-track {
+  grid-column: 1 / -1;
+}
+
+.supplement-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  font-size: 13px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-m);
+}
+
+.supplement-result p {
+  margin: 0;
+}
+
+.supplement-glyphs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.supplement-glyphs figure {
+  margin: 0;
+  text-align: center;
+}
+
+.supplement-glyphs figcaption {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.glyph-preview {
+  display: block;
+  background: var(--paper-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-s);
+}
+
+.glyph-preview path {
+  fill: none;
+  stroke: var(--accent-on-paper);
+  stroke-width: 34;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -1,4 +1,4 @@
-import type { JobState, MachineState } from '../api/types';
+import type { FramingKind, JobState, MachineState } from '../api/types';
 
 export const MACHINE_STATE_LABEL: Record<MachineState, string> = {
   DISCONNECTED: '未连接',
@@ -15,6 +15,16 @@ export const MACHINE_STATE_LABEL: Record<MachineState, string> = {
   ESTOPPED: '已急停',
   ERROR: '错误',
 };
+
+const FRAMING_LABEL: Record<FramingKind, string> = {
+  frame: '试框',
+  size_lines: '画标准线段',
+  pen_trial: '试写',
+};
+
+export function machineStateLabel(state: MachineState, framing: FramingKind | null): string {
+  return state === 'FRAMING' && framing ? FRAMING_LABEL[framing] : MACHINE_STATE_LABEL[state];
+}
 
 export const JOB_STATE_LABEL: Record<JobState, string> = {
   QUEUED: '排队中',

@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     progress_json      TEXT,
     error_message      TEXT,
     created_at         TEXT NOT NULL,
-    updated_at         TEXT NOT NULL
+    updated_at         TEXT NOT NULL,
+    aligned            INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS job_checkpoints (
@@ -94,7 +95,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 """
 
 # Columns added after a table was first released. `CREATE TABLE IF NOT EXISTS` leaves existing
-# databases without them; rows from before keep NULL, which means "not recorded".
+# databases without them; rows from before keep the default; NULL means "not recorded".
 _ADDED_COLUMNS: dict[str, dict[str, str]] = {
     "layouts": {
         "last_used_at": "TEXT",  # NULL: not since created_at
@@ -104,6 +105,7 @@ _ADDED_COLUMNS: dict[str, dict[str, str]] = {
         "document_name": "TEXT",
         "writer_name": "TEXT",
         "recovered_from": "TEXT",
+        "aligned": "INTEGER NOT NULL DEFAULT 0",
     },
 }
 
@@ -502,6 +504,7 @@ class Database:
         state: str,
         page_indices: list[int],
         current_page_index: int = 0,
+        aligned: bool = False,
         document_name: str | None = None,
         writer_name: str | None = None,
         recovered_from: str | None = None,
@@ -513,8 +516,8 @@ class Database:
                 INSERT INTO jobs
                     (job_id, layout_id, profile_id, state, page_indices_json,
                      current_page_index, last_stroke_index, last_line_acked,
-                     created_at, updated_at, document_name, writer_name, recovered_from)
-                VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?)
+                     created_at, updated_at, aligned, document_name, writer_name, recovered_from)
+                VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job_id,
@@ -525,6 +528,7 @@ class Database:
                     current_page_index,
                     now,
                     now,
+                    int(aligned),
                     document_name,
                     writer_name,
                     recovered_from,
@@ -602,6 +606,7 @@ class Database:
                 "error_message": row["error_message"],
                 "created_at": row["created_at"],
                 "updated_at": row["updated_at"],
+                "aligned": bool(row["aligned"]),
             }
 
     # Joined by hand: layouts and documents may be gone, and their large JSON columns are not needed.

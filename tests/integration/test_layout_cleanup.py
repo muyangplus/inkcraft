@@ -192,6 +192,7 @@ def test_layout_that_could_not_be_made_again_stays(client: TestClient) -> None:
     kept.append(_put(client, "ly_later", 100))
     _sql(client, "ALTER TABLE layouts ADD COLUMN batch_json TEXT")
     _sql(client, "UPDATE layouts SET batch_json = '{}' WHERE layout_id = 'ly_later'")
+    kept.append(_put(client, "ly_copybook", 100, doc_id="__copybook__"))
     regions_only = _put(client, "ly_regions", 100, doc_id="__regions_only__")
     _fill(client)
 

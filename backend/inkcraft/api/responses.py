@@ -201,6 +201,84 @@ class FontBuildResponse(BaseModel):
     engine_selected: Literal["local_gpu", "local_cpu"]
 
 
+class MissingInLayout(BaseModel):
+    char: str
+    count: int
+    sources: list[Literal["text", "formula", "table", "region", "chart"]]
+
+
+class MissingInLayoutResponse(BaseModel):
+    writer_id: str
+    missing: list[MissingInLayout]
+
+
+class SupplementSheet(BaseModel):
+    sheet_id: str
+    code: str = Field(description="印在采集表页眉上的编号")
+    writer_id: str = Field(description="生成采集表时选择的书写者")
+    writer_name: str
+    target_writer_id: str | None = Field(description="补写会并入的书写者；会新建书写者或书写者已删除时为 null")
+    creates_writer: bool = Field(description="演示字库不可修改，补写会另存为新书写者")
+    writer_available: bool
+    chars: list[str]
+    remaining: list[str] = Field(description="字库里仍然没有的字")
+    repeats: int
+    page_count: int
+    created_at: str
+    pdf_url: str
+
+
+class SupplementMerge(BaseModel):
+    merge_id: str
+    writer_id: str
+    writer_name: str
+    added: list[str]
+    created_at: str
+    created_writer: bool = Field(description="这次补写新建了该书写者，恢复时会移除它")
+
+
+class SupplementOverview(BaseModel):
+    sheets: list[SupplementSheet]
+    restorable: list[SupplementMerge]
+
+
+class CreateSupplementSheetResponse(BaseModel):
+    sheet: SupplementSheet
+    skipped: list[str] = Field(description="字库里已有、未放进采集表的字")
+
+
+class SupplementTaskResponse(BaseModel):
+    task_id: str
+
+
+class RestoreSupplementResponse(BaseModel):
+    writer_id: str = Field(description="恢复后应使用的书写者")
+    removed_writer: bool
+
+
+# ---------------------------------------------------------------------------
+# Copybooks
+# ---------------------------------------------------------------------------
+
+class CopybookMissing(BaseModel):
+    char: str
+    count: int = Field(description="留空的处数；逐字练习中每字算一处")
+
+
+class CopybookPreviewResponse(BaseModel):
+    page_index: int
+    page_count: int
+    cols: int
+    rows: int
+    missing: list[CopybookMissing] = Field(description="字库没有的字，对应的格子留空")
+    image: str = Field(description="PNG 图片的 data URL")
+
+
+class CopybookLayoutResponse(BaseModel):
+    layout_id: str
+    page_count: int
+
+
 # ---------------------------------------------------------------------------
 # Backgrounds
 # ---------------------------------------------------------------------------
@@ -444,6 +522,14 @@ class MachineStatusResponse(MachineStateResponse):
     page_pos: Vec2
     report_inches: bool
     grbl_version: str
+    # "stale": the steps changed, so the pen has to be zeroed again before writing
+    work_zero: Literal["unknown", "set", "stale"]
+    # Pages are placed by two marks instead of the profile's offset and rotation
+    aligned: bool
+    # How many marks of a new alignment have been recorded (0-2)
+    alignment_marks: int
+    # What a FRAMING machine is doing
+    framing_kind: Literal["frame", "size_lines", "pen_trial"] | None
 
 
 class JogResponse(BaseModel):
@@ -509,6 +595,96 @@ class GrblSettingsResponse(BaseModel):
 class GrblSettingsWriteResponse(BaseModel):
     written: list[str]
     settings: dict[str, float]
+
+
+class AlignmentMarkResponse(BaseModel):
+    index: int
+    page: Vec2
+    machine: Vec2
+
+
+class AlignmentResult(BaseModel):
+    page_mm: Vec2
+    offset_mm: Vec2
+    rotation_deg: float
+    # Rotation compared with the profile's own
+    turned_deg: float
+    page_distance_mm: float
+    measured_distance_mm: float
+    # How far each mark is missed
+    residual_mm: float
+    needs_size_calibration: bool
+
+
+class AlignmentResponse(BaseModel):
+    """``result`` or ``error`` is set once both marks are recorded; ``active`` is what is in force."""
+
+    marks: list[AlignmentMarkResponse]
+    page_mm: Vec2 | None
+    result: AlignmentResult | None
+    error: str | None
+    active: AlignmentResult | None
+
+
+class CalibrationAxis(BaseModel):
+    """One size line: which firmware setting scales it and how long it may be."""
+
+    key: Literal["$100", "$101"]
+    steps: float | None
+    default_mm: float
+    max_mm: float
+
+
+class SizeLines(BaseModel):
+    horizontal_mm: float
+    vertical_mm: float
+
+
+class PenTrialGrid(BaseModel):
+    """Rows are ``levels`` (lightest first), columns are ``feeds`` (slowest first)."""
+
+    setting: Literal["z_down_mm", "servo_down", "laser_power"]
+    levels: list[float]
+    feeds: list[float]
+    current_level: int
+    current_feed: int
+    level_step: float
+    level_step_max: float
+    note: str | None
+
+
+class CalibrationResponse(BaseModel):
+    horizontal: CalibrationAxis
+    vertical: CalibrationAxis
+    # Lines that are on the paper and not measured yet
+    drawn_lines: SizeLines | None
+    previous_steps: dict[str, float]
+    pen_plan: PenTrialGrid | None
+    pen_plan_error: str | None
+    # Grid that is on the paper
+    drawn_pen_trial: PenTrialGrid | None
+
+
+class StepCorrection(BaseModel):
+    direction: Literal["horizontal", "vertical"]
+    key: Literal["$100", "$101"]
+    commanded_mm: float
+    measured_mm: float
+    error_mm: float
+    error_pct: float
+    old_steps: float
+    new_steps: float
+    # False: within what a ruler can tell, so the steps stay
+    needed: bool
+
+
+class StepCorrectionResponse(BaseModel):
+    corrections: list[StepCorrection]
+
+
+class StepsWrittenResponse(BaseModel):
+    steps: dict[str, float]
+    profile: MachineProfile
 
 
 class MacroRunResponse(BaseModel):
@@ -585,6 +761,8 @@ class RecoverableJob(BaseModel):
     stroke_total: int
     remaining_pages: list[int]
     interrupted_at: str
+    # Written with an alignment, which has to be measured again before going on
+    aligned: bool
     # Multi-colour jobs: the pen the breakpoint needs, and those of the whole page.
     pen: JobPen | None = None
     pen_runs: list[JobPenRun] = Field(default_factory=list)
