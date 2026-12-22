@@ -15,6 +15,7 @@ from inkcraft.grbl.controller_io import _ControllerIOMixin
 from inkcraft.grbl.controller_jobs import _ControllerJobsMixin
 from inkcraft.grbl.controller_motion import _ControllerMotionMixin
 from inkcraft.grbl.controller_types import (
+    LIVE_JOB_STATES,
     ActiveJobContext,
     JobState,
     MachineProfile,
@@ -139,14 +140,7 @@ class MachineController(
 
     def is_busy_with_job(self) -> bool:
         with self._state_lock:
-            return self._job is not None and self._job_state in (
-                JobState.QUEUED,
-                JobState.PREPARING,
-                JobState.STREAMING,
-                JobState.PAUSED,
-                JobState.PEN_CHANGE,
-                JobState.WAIT_PAPER,
-            )
+            return self._job is not None and self._job_state in LIVE_JOB_STATES
 
     def get_status_snapshot(self) -> dict[str, Any]:
         with self._state_lock:
@@ -191,6 +185,13 @@ class MachineController(
                 "job_state": self._job_state.value if self._job_state else JobState.QUEUED.value,
                 "page_indices": list(job.page_indices),
                 "current_page_index": job.current_page_index,
+                # The sheet to load next; only meaningful while waiting for paper.
+                "next_page_index": (
+                    job.page_indices[job.current_pos_in_list + 1]
+                    if self._job_state == JobState.WAIT_PAPER
+                    and job.current_pos_in_list + 1 < len(job.page_indices)
+                    else None
+                ),
                 "progress": dict(job.last_progress) if job.last_progress else None,
             }
 
@@ -239,6 +240,7 @@ class MachineController(
             prof = self._profile
             welcome_before = self._welcome_count
             job = self._job
+            breakpoint_ = self._snapshot_breakpoint()
             # Capture Z offset & pen state BEFORE sending 0x18 so status updates cannot race.
             has_z_offset = abs(self._wco.z) >= 1e-4
             pen_was_down = self._pen_state == "down"
@@ -294,6 +296,8 @@ class MachineController(
                         state=JobState.ABORTED.value,
                         error_message="Emergency stop triggered",
                     )
+
+        self._save_breakpoint(breakpoint_)
 
         if job is not None:
             self._bus.publish(

@@ -27,7 +27,7 @@ DOCX / PDF / TXT / MD ──(docparse)──▶ DocIR ─┼─(layout: 重排 /
 | 书写者 | `backend/inkcraft/writers` | 笔迹字库热插拔注册表、异形选择器、多字体混写、Hershey 单线兜底 |
 | G-code | `backend/inkcraft/gcode` | RDP 简化 + 贪心/2-opt 空移优化、舵机/步进 Z/激光笔控、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
 | 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见 [machine_control.md](machine_control.md)） |
-| GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、急停、MockGrbl 仿真 |
+| GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、急停、中断后断点续写、MockGrbl 仿真 |
 | 前端 | `frontend/src` | React + Zustand + Canvas 2D 工作台：导入、版式、预览、点动、作业控制 |
 | 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、SDT-LoRA 训练、质检导出 |
 | Windows 打包 | `windows/`、`*.bat`、`scripts/package_windows_bundle.py` | 一键安装/启动、MinerU GPU 环境、便携包 |

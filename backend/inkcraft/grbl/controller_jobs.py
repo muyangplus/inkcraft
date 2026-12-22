@@ -7,9 +7,12 @@ import threading
 import time
 from typing import Any
 
+from inkcraft.core.db import Database
 from inkcraft.gcode.compiler import CompiledGcode, pen_up_commands
 from inkcraft.grbl.controller_types import (
+    LIVE_JOB_STATES,
     ActiveJobContext,
+    BreakpointSnapshot,
     JobState,
     MachineState,
     MachineStateError,
@@ -17,6 +20,10 @@ from inkcraft.grbl.controller_types import (
 from inkcraft.grbl.resume import locate_resume_point
 
 logger = logging.getLogger(__name__)
+
+# Persist a breakpoint at least this often while strokes are being drawn.
+_CHECKPOINT_STROKES = 20
+_CHECKPOINT_INTERVAL_S = 1.0
 
 
 class _ControllerJobsMixin:
@@ -29,7 +36,14 @@ class _ControllerJobsMixin:
         compiled_pages: dict[int, CompiledGcode],
         page_indices: list[int],
         start_page_index: int = 0,
+        *,
+        recover_from_stroke: int | None = None,
     ) -> dict[str, Any]:
+        """Start writing; ``recover_from_stroke`` continues an interrupted page.
+
+        Recovery never auto-zeroes: the operator has already re-zeroed on the paper corner and
+        may have moved the pen over the breakpoint since.
+        """
         with self._op_lock:
             with self._state_lock:
                 if self._machine_state != MachineState.IDLE:
@@ -47,6 +61,10 @@ class _ControllerJobsMixin:
                     else 0
                 )
                 prof = self._profile
+                start_stroke = recover_from_stroke or 0
+                first_page = compiled_pages[page_indices[start_pos]]
+                if start_stroke != 0 and start_stroke not in first_page.stroke_to_line:
+                    raise ValueError(f"起始笔画 {start_stroke} 超出本页范围")
 
                 job = ActiveJobContext(
                     job_id=job_id,
@@ -55,10 +73,11 @@ class _ControllerJobsMixin:
                     compiled_pages=compiled_pages,
                     page_indices=list(page_indices),
                     current_pos_in_list=start_pos,
-                    resume_line_idx=0,
-                    resume_stroke_idx=0,
+                    resume_line_idx=first_page.stroke_to_line.get(start_stroke, 0) if start_stroke else 0,
+                    resume_stroke_idx=start_stroke,
                 )
                 self._job = job
+                self._streamer.reset()  # A stale acknowledged line must not pass for this page's.
                 self._job_state = JobState.PREPARING
                 self._machine_state = MachineState.RUNNING
                 self._estop_event.clear()
@@ -74,6 +93,14 @@ class _ControllerJobsMixin:
                     page_indices=job.page_indices,
                     current_page_index=job.current_page_index,
                 )
+                if start_stroke:
+                    # A second interruption before any progress must not lose the breakpoint.
+                    self._db.save_checkpoint(
+                        job_id=job_id,
+                        page_index=job.current_page_index,
+                        stroke_index=start_stroke,
+                        line_acked=job.resume_line_idx,
+                    )
 
             with self._state_lock:
                 self._job_state = JobState.STREAMING
@@ -84,10 +111,14 @@ class _ControllerJobsMixin:
                     "job_id": job_id,
                     "event": "started",
                     "page_index": job.current_page_index,
-                    "message": f"开始书写第 {job.current_page_index + 1} 页",
+                    "message": (
+                        f"从第 {job.current_page_index + 1} 页第 {start_stroke + 1} 笔断点续写"
+                        if start_stroke
+                        else f"开始书写第 {job.current_page_index + 1} 页"
+                    ),
                 },
             )
-            if prof.auto_zero_on_start:
+            if prof.auto_zero_on_start and recover_from_stroke is None:
                 # 自动设置原点: the pen's current position becomes the work origin.
                 try:
                     self._send_sync_lines(["G92 X0 Y0"], timeout=2.0)
@@ -101,9 +132,95 @@ class _ControllerJobsMixin:
                         self._db.update_job(job_id, state=JobState.FAILED.value, error_message="G92 auto-zero failed")
                     self._publish_status()
                     raise
+            if start_stroke:
+                try:
+                    self._approach_stroke(first_page, start_stroke, prof)
+                except Exception as exc:
+                    with self._state_lock:
+                        if not self._estop_event.is_set():
+                            self._machine_state = MachineState.IDLE
+                        self._job_state = JobState.FAILED
+                        self._job = None
+                    if self._db is not None:
+                        self._db.update_job(
+                            job_id, state=JobState.FAILED.value, error_message=f"Recovery approach failed: {exc}"
+                        )
+                    self._publish_status()
+                    raise
+                if self._estop_event.is_set():
+                    return {"job_id": job_id, "job_state": JobState.ABORTED.value}
             self._publish_status()
-            self._launch_job_stream_thread(start_line=0)
+            self._launch_job_stream_thread(start_line=job.resume_line_idx)
             return {"job_id": job_id, "job_state": JobState.STREAMING.value}
+
+    def _approach_stroke(self, compiled: CompiledGcode, stroke: int, prof: Any) -> None:
+        """Replay the page preamble (units, custom start G-code), then travel pen-up to ``stroke``."""
+        x, y = compiled.stroke_start_xy[stroke]
+        cmds = compiled.lines[: compiled.stroke_to_line[0]]
+        cmds += pen_up_commands(prof)
+        cmds.append(f"G0 X{x:.3f} Y{y:.3f} F{int(round(prof.feed_travel))}")
+        self._send_sync_lines(cmds, timeout=5.0)
+        self._wait_grbl_idle(timeout=12.0)
+
+    # ------------------------------------------------------------------
+    # Breakpoints of interrupted jobs (E-Stop, alarm, abort, lost connection)
+    # ------------------------------------------------------------------
+
+    def _snapshot_breakpoint(self) -> BreakpointSnapshot | None:
+        """Capture the stream position. Must run before anything resets GRBL or the streamer."""
+        with self._state_lock:
+            job = self._job
+            if (
+                job is None
+                or self._job_state != JobState.STREAMING
+                or self._machine_state not in (MachineState.RUNNING, MachineState.HOLDING)
+            ):
+                return None
+            acked = self._streamer.last_acked_line
+            if acked < job.stream_start_line:
+                return None  # Nothing of this stream was executed: the previous breakpoint stands.
+            return BreakpointSnapshot(
+                job_id=job.job_id,
+                page_index=job.current_page_index,
+                compiled=job.current_compiled,
+                start_line=job.stream_start_line,
+                acked_line=acked,
+                wpos={"x": self._wpos.x, "y": self._wpos.y, "z": self._wpos.z},
+                planner_blocks=self._planner_capacity,
+            )
+
+    def _save_breakpoint(self, snap: BreakpointSnapshot | None) -> None:
+        """Persist ``snap``. Never raises: it runs inside E-Stop and disconnect handling."""
+        db: Database | None = self._db
+        if snap is None or db is None:
+            return
+        try:
+            stroke, line = locate_resume_point(
+                snap.compiled,
+                snap.acked_line,
+                (snap.wpos["x"], snap.wpos["y"]),
+                start_line=snap.start_line,
+                planner_blocks=snap.planner_blocks,
+            )
+            db.save_checkpoint(
+                job_id=snap.job_id,
+                page_index=snap.page_index,
+                stroke_index=stroke,
+                line_acked=line,
+                wpos={k: round(v, 3) for k, v in snap.wpos.items()},
+            )
+        except Exception as exc:
+            logger.warning("Could not save breakpoint of %s: %s", snap.job_id, exc)
+
+    def _fail_live_job(self, reason: str) -> None:
+        """An alarm ends the job for good: GRBL dropped its queue and may have lost steps."""
+        with self._state_lock:
+            job = self._job
+            if job is None or self._job_state not in LIVE_JOB_STATES:
+                return
+            self._job_state = JobState.FAILED
+        if self._db is not None:
+            self._db.update_job(job.job_id, state=JobState.FAILED.value, error_message=reason)
 
     def _enter_sleep(self) -> None:
         """文件完成后自动休眠: `$SLP` de-energises steppers (soft-reset to wake)."""
@@ -294,6 +411,7 @@ class _ControllerJobsMixin:
                     }
                 self._pause_event.clear()
                 self._abort_event.clear()
+                self._streamer.reset()
                 self._machine_state = MachineState.RUNNING
                 self._job_state = JobState.STREAMING
 
@@ -336,6 +454,7 @@ class _ControllerJobsMixin:
                 job.resume_stroke_idx = 0
                 self._pause_event.clear()
                 self._abort_event.clear()
+                self._streamer.reset()
                 self._machine_state = MachineState.RUNNING
                 self._job_state = JobState.STREAMING
 
@@ -366,6 +485,7 @@ class _ControllerJobsMixin:
             with self._state_lock:
                 job = self._require_job(job_id)
                 was_running = self._machine_state in (MachineState.RUNNING, MachineState.HOLDING)
+                breakpoint_ = self._snapshot_breakpoint()
                 self._abort_event.set()
                 transport = self._transport
                 prof = self._profile
@@ -413,6 +533,7 @@ class _ControllerJobsMixin:
                 self._pen_state = "up"
                 page_idx = job.current_page_index
 
+            self._save_breakpoint(breakpoint_)
             if self._db is not None:
                 self._db.update_job(job.job_id, state=JobState.ABORTED.value)
 
@@ -548,6 +669,7 @@ class _ControllerJobsMixin:
 
         except Exception as exc:
             logger.exception("Job streaming worker failed: %s", exc)
+            self._save_breakpoint(self._snapshot_breakpoint())
             with self._state_lock:
                 self._job_state = JobState.FAILED
                 if self._machine_state == MachineState.RUNNING and not self._estop_event.is_set():
@@ -623,15 +745,35 @@ class _ControllerJobsMixin:
         job.last_progress = payload
         self._bus.publish("job.progress", payload)
 
-        if self._db is not None and (
-            force or (s_idx >= 0 and s_idx - job.last_checkpoint_stroke >= 20)
+        if self._db is None:
+            return
+        # The acknowledged line runs ahead of the pen by a full planner; a breakpoint taken from it
+        # would skip every queued stroke after a power loss.
+        stroke, line = s_idx, clamped_line + 1
+        if not force:
+            if acked_line < job.stream_start_line:
+                return
+            stroke, line = locate_resume_point(
+                compiled,
+                clamped_line,
+                (wpos_snap["x"], wpos_snap["y"]),
+                start_line=job.stream_start_line,
+                planner_blocks=self._planner_capacity,
+            )
+        now = time.monotonic()
+        advanced = stroke - job.last_checkpoint_stroke
+        if (
+            force
+            or advanced >= _CHECKPOINT_STROKES
+            or (advanced > 0 and now - job.last_checkpoint_at >= _CHECKPOINT_INTERVAL_S)
         ):
-            job.last_checkpoint_stroke = s_idx
+            job.last_checkpoint_stroke = stroke
+            job.last_checkpoint_at = now
             self._db.save_checkpoint(
                 job_id=job.job_id,
                 page_index=job.current_page_index,
-                stroke_index=s_idx,
-                line_acked=clamped_line + 1,
+                stroke_index=stroke,
+                line_acked=line,
                 wpos=wpos_snap,
             )
             self._db.update_job(job.job_id, progress=payload)

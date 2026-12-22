@@ -561,6 +561,7 @@ class MoveToRequest(BaseModel):
 class MoveToStartRequest(BaseModel):
     layout_id: str
     page_index: int = Field(default=0, ge=0)
+    stroke_index: int | None = Field(default=None, ge=0)
 
 
 class RawCommandRequest(BaseModel):
@@ -576,6 +577,13 @@ class CreateJobRequest(BaseModel):
     layout_id: str
     page_indices: list[int] | None = None
     start_page_index: int = 0
+
+
+class RecoverJobRequest(BaseModel):
+    """Where to continue an interrupted job; omitted fields use the saved breakpoint."""
+
+    page_index: int | None = Field(default=None, ge=0)
+    stroke_index: int | None = Field(default=None, ge=0)
 
 
 class PaperReadyRequest(BaseModel):

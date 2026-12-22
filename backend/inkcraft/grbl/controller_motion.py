@@ -254,8 +254,15 @@ class _ControllerMotionMixin:
             self._publish_status()
             return {"wpos": wpos, "target": {"x": round(tx, 3), "y": round(ty, 3)}}
 
-    def move_to_start(self, page: ComposedPage) -> dict[str, Any]:
-        """Lift pen and move to next writing start point (paused breakpoint or page first stroke)."""
+    def move_to_start(
+        self,
+        page: ComposedPage,
+        breakpoint_stroke: tuple[int, tuple[float, float]] | None = None,
+    ) -> dict[str, Any]:
+        """Lift pen and move to next writing start point (paused breakpoint or page first stroke).
+
+        ``breakpoint_stroke`` is ``(stroke index, machine XY)`` of an interrupted job's breakpoint.
+        """
         with self._op_lock:
             with self._state_lock:
                 if self._machine_state not in (
@@ -277,6 +284,10 @@ class _ControllerMotionMixin:
                         s_idx,
                         (self._job.saved_wpos["x"], self._job.saved_wpos["y"]),
                     )
+                    source = "resume_breakpoint"
+                elif breakpoint_stroke is not None:
+                    s_idx, (tx, ty) = breakpoint_stroke
+                    self._view_page_mm = (float(page.width_mm), float(page.height_mm))
                     source = "resume_breakpoint"
                 else:
                     first_stroke = next(

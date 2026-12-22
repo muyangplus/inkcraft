@@ -247,6 +247,7 @@ class _ControllerIOMixin:
         self._bus.publish("serial.log", {"dir": direction, "line": line})
 
     def _handle_disconnect(self, reason: str) -> None:
+        self._save_breakpoint(self._snapshot_breakpoint())
         with self._state_lock:
             self._machine_state = MachineState.ERROR
             if self._job is not None and self._job_state not in (
@@ -322,6 +323,7 @@ class _ControllerIOMixin:
                 or self._pause_event.is_set()
                 or self._abort_event.is_set()
             )
+            breakpoint_ = None if suppressed else self._snapshot_breakpoint()
             with self._rx_cond:
                 self._alarm_code = code
                 self._grbl_state = "Alarm"
@@ -331,6 +333,8 @@ class _ControllerIOMixin:
                 self._rx_cond.notify_all()
             if suppressed:
                 return
+            self._save_breakpoint(breakpoint_)
+            self._fail_live_job(f"GRBL ALARM:{code}")
             self._bus.publish(
                 "alarm",
                 {"code": code, "message": f"GRBL 报警 ALARM:{code} — {msg}", "severity": "critical"},
@@ -384,6 +388,7 @@ class _ControllerIOMixin:
 
     def _apply_status(self, st: GrblStatus) -> None:
         state_changed = False
+        breakpoint_ = self._snapshot_breakpoint() if st.state == "Alarm" else None
         raw_mpos = st.mpos
         raw_wpos = st.wpos
         raw_wco = st.wco
@@ -480,6 +485,9 @@ class _ControllerIOMixin:
             self._rx_cond.notify_all()
 
         if state_changed:
+            if self.machine_state == MachineState.ALARM:
+                self._save_breakpoint(breakpoint_)
+                self._fail_live_job("GRBL reported Alarm state")
             self._publish_status()
 
     def _publish_status(self) -> None:

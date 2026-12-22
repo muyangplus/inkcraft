@@ -14,6 +14,7 @@ import type {
   HwFontMeta,
   ImportPreviewManifest,
   JobDetail,
+  RecoverableJob,
   JobState,
   GrblSettingsResponse,
   LayoutConfig,
@@ -554,6 +555,7 @@ export const restClient = {
   moveToStartMachine(
     layoutId: string,
     pageIndex: number,
+    strokeIndex?: number,
   ): Promise<{
     wpos: Vec3;
     target: { x: number; y: number };
@@ -562,7 +564,11 @@ export const restClient = {
   }> {
     return requestJson('/machine/move-to-start', {
       method: 'POST',
-      body: JSON.stringify({ layout_id: layoutId, page_index: pageIndex }),
+      body: JSON.stringify({
+        layout_id: layoutId,
+        page_index: pageIndex,
+        stroke_index: strokeIndex ?? null,
+      }),
     });
   },
 
@@ -624,6 +630,21 @@ export const restClient = {
     return requestJson('/jobs', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  getCurrentJob(): Promise<{ active: JobDetail | null; recoverable: RecoverableJob | null }> {
+    return requestJson('/jobs/current');
+  },
+
+  recoverJob(
+    jobId: string,
+    pageIndex: number,
+    strokeIndex: number,
+  ): Promise<{ job_id: string; job_state: JobState }> {
+    return requestJson(`/jobs/${encodeURIComponent(jobId)}/recover`, {
+      method: 'POST',
+      body: JSON.stringify({ page_index: pageIndex, stroke_index: strokeIndex }),
     });
   },
 
