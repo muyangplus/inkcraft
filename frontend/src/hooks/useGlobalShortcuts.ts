@@ -39,6 +39,7 @@ function closeTopDialog(): boolean {
     case null:
     case 'paper-change': // needs explicit operator confirmation
     case 'font-builder': // handles Esc itself while a build is running
+    case 'glyph-editor': // asks first when there are unsaved changes
       return false;
     case 'document-import': {
       const doc = useDocumentLayoutStore.getState();

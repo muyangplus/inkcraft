@@ -35,11 +35,23 @@ export type SupplementOutcome = {
       | 'ocr_failed';
     variants: number;
     detail: string;
+    /** Took the place of an auto-generated character */
+    replaced: boolean;
   }>;
   added: number;
   ocr_checked: boolean;
   writer_id: string;
   created_writer: boolean;
   merge_id: string | null;
+};
+export type AutofillOptions = Schemas['AutofillOptions'];
+export type AutofillPreview = Schemas['AutofillPreview'];
+/** Result of the `font_autofill` task that adds a preview (see font_autofill.py). */
+export type AutofillOutcome = {
+  added: string[];
+  writer_id: string;
+  writer_name: string;
+  created_writer: boolean;
+  merge_id: string;
 };
 export type FontBuildResponse = Schemas['FontBuildResponse'];

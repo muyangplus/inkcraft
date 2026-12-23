@@ -18,12 +18,13 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
-from typing import Any, Literal
+from typing import Any, Literal, Mapping, Sequence
 import uuid
 
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from hwfont_sdk import HwFontMeta
 from inkcraft.api.responses import (
     CreateSupplementSheetResponse,
     MissingInLayoutResponse,
@@ -34,7 +35,7 @@ from inkcraft.api.responses import (
 )
 from inkcraft.api.routes.font_builder import _ensure_hwbuilder_importable, _sanitize_id, _slugify_filename
 from inkcraft.api.state import ApiError, AppContext
-from inkcraft.writers.supplement import is_demo_writer
+from inkcraft.writers.supplement import EditsWouldBeLost, is_demo_writer, needs_writing
 
 router = APIRouter()
 
@@ -50,12 +51,12 @@ class CreateSupplementSheetRequest(BaseModel):
 
 
 def _busy_error() -> ApiError:
-    return ApiError(409, "SUPPLEMENT_BUSY", "另一次补写或恢复正在进行，请等它完成")
+    return ApiError(409, "SUPPLEMENT_BUSY", "另一次补字或恢复正在进行，请等它完成")
 
 
 def _public_merge(merge: dict[str, Any]) -> dict[str, Any]:
     keys = ("merge_id", "writer_id", "writer_name", "added", "created_at", "created_writer")
-    return {k: merge[k] for k in keys}
+    return {"kind": merge.get("kind", "scan"), **{k: merge[k] for k in keys}}
 
 
 @router.get("/font-supplements", responses={200: {"model": SupplementOverview}})
@@ -111,7 +112,7 @@ async def create_supplement_sheet(body: CreateSupplementSheetRequest, request: R
     target = (ctx.writers.get(target_id) if target_id else None) or source
 
     asked = list(dict.fromkeys(ch for ch in body.chars if not ch.isspace() and ch.isprintable()))
-    chars = [ch for ch in asked if not target.has(ch)]
+    chars = [ch for ch in asked if needs_writing(target, ch)]
     if not chars:
         message = "这些字字库里都有，不需要补写" if asked else "请至少填一个要补写的字"
         raise ApiError(422, "NO_CHARS", message)
@@ -141,7 +142,7 @@ async def create_supplement_sheet(body: CreateSupplementSheetRequest, request: R
     record = ctx.supplements.add_sheet(sheet_id, source.meta, chars, body.repeats, len(manifest.pages))
     return {
         "sheet": ctx.supplements.describe_sheet(record),
-        "skipped": [ch for ch in asked if target.has(ch)],
+        "skipped": [ch for ch in asked if ch not in chars],
     }
 
 
@@ -246,7 +247,7 @@ def _merge(
     ctx: AppContext,
     sheet: dict[str, Any],
     base_path: Path,
-    base_meta: Any,
+    base_meta: HwFontMeta,
     target_id: str | None,
     scans: list[tuple[int, Path]],
     ocr_check: str,
@@ -255,7 +256,7 @@ def _merge(
     from hwbuilder.ocr_check import load_glyph_recognizer
     from hwbuilder.sheet_gen import SheetManifest
     from hwbuilder.stroke_data import is_stroke_data_ready, stroke_data_path
-    from hwbuilder.supplement import merge_glyphs, read_supplement_scans
+    from hwbuilder.supplement import read_supplement_scans
 
     store = ctx.supplements
     sheet_dir = store.sheets_dir / sheet["sheet_id"]
@@ -282,6 +283,38 @@ def _merge(
         return outcome  # the font stays as it is
 
     report("export", 92.0, "正在并入字库并核对原有字形…", None, None)
+    meta, record = merge_into_font(
+        ctx,
+        base_path=base_path,
+        base_meta=base_meta,
+        target_id=target_id,
+        source_writer_id=sheet["writer_id"],
+        work_dir=sheet_dir,
+        char_variants=result.char_variants,
+        sheet_id=sheet["sheet_id"],
+    )
+    outcome.update(writer_id=meta.writer_id, created_writer=target_id is None, merge_id=record["merge_id"])
+    return outcome
+
+
+def merge_into_font(
+    ctx: AppContext,
+    *,
+    base_path: Path,
+    base_meta: HwFontMeta,
+    target_id: str | None,
+    source_writer_id: str,
+    work_dir: Path,
+    char_variants: Mapping[str, Sequence[Any]],
+    kind: Literal["scan", "autofill", "copy"] = "scan",
+    sheet_id: str | None = None,
+) -> tuple[HwFontMeta, dict[str, Any]]:
+    """Merge new characters, install the result and tell the workbench.
+
+    `target_id` is None for a demo font, which is copied instead of changed.
+    """
+    from hwbuilder.supplement import merge_glyphs
+
     changes: dict[str, Any] = {}
     name = base_path.name
     if target_id is None:
@@ -292,35 +325,45 @@ def _merge(
             "builder": "hwbuilder 1.0.0 (supplement)",
         }
         name = f"{_slugify_filename(changes['writer_name'])}_{changes['writer_id'][:6]}.hwfont"
-    merged_file = sheet_dir / name
+    merged_file = work_dir / name
     try:
-        merge_glyphs(base_path, merged_file, result.char_variants, meta_changes=changes)
-        meta, record = store.commit(
-            sheet_id=sheet["sheet_id"],
-            source_writer_id=sheet["writer_id"],
+        merge_glyphs(
+            base_path, merged_file, char_variants, meta_changes=changes, auto_generated=kind == "autofill"
+        )
+        meta, record = ctx.supplements.commit(
+            kind=kind,
+            sheet_id=sheet_id,
+            source_writer_id=source_writer_id,
             merged_file=merged_file,
             base_sha=base_meta.content_sha256,
-            added=list(result.char_variants),
+            added=list(char_variants),
         )
     finally:
         merged_file.unlink(missing_ok=True)
-    if target_id is None and ctx.writers.active_writer_id == sheet["writer_id"]:
+    if target_id is None and ctx.writers.active_writer_id == source_writer_id:
         ctx.writers.set_active(meta.writer_id)
     ctx.announce_writer_update(meta.writer_id)
-    outcome.update(writer_id=meta.writer_id, created_writer=target_id is None, merge_id=record["merge_id"])
-    return outcome
+    return meta, record
 
 
 @router.post(
     "/font-supplements/merges/{merge_id}/restore", responses={200: {"model": RestoreSupplementResponse}}
 )
-async def restore_before_supplement(merge_id: str, request: Request) -> dict[str, Any]:
+async def restore_before_supplement(
+    merge_id: str,
+    request: Request,
+    discard_edits: bool = Query(default=False, description="有微调会随之丢失时，仍然恢复"),
+) -> dict[str, Any]:
     """Put back the font as it was before a supplement. Only the latest one can be undone, step by step."""
     ctx: AppContext = request.app.state.ctx
     if not ctx.supplements.busy.acquire(blocking=False):
         raise _busy_error()
     try:
-        merge = await ctx.run_slow(ctx.supplements.restore, merge_id)
+        merge = await ctx.run_slow(ctx.supplements.restore, merge_id, discard_edits=discard_edits)
+    except EditsWouldBeLost as exc:
+        raise ApiError(
+            409, "EDITS_WOULD_BE_LOST", f"这些字的微调会随恢复一起丢失：{'、'.join(exc.chars)}", {"chars": exc.chars}
+        ) from exc
     except KeyError as exc:
         raise ApiError(409, "NOT_RESTORABLE", "字库在这次补写之后又有改动，或备份已清理，不能恢复") from exc
     except PermissionError as exc:
