@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { matchesPageScope, type WritingRegion } from '../../api/types';
-import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { useWriterStore } from '../../stores/useWriterStore';
 import { RegionItemCard } from './regions/RegionItemCard';
@@ -14,7 +14,7 @@ export const WritingRegionsPanel: React.FC<WritingRegionsPanelProps> = ({ embedd
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
 
   const config = useDocumentLayoutStore((s) => s.config);
-  const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
+  const currentPageIndex = useDocumentLayoutStore(selectTemplatePageIndex);
   const addRegion = useDocumentLayoutStore((s) => s.addRegion);
   const updateRegion = useDocumentLayoutStore((s) => s.updateRegion);
   const removeRegion = useDocumentLayoutStore((s) => s.removeRegion);

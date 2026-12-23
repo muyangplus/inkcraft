@@ -16,6 +16,7 @@ import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
   BackupImportModal,
+  AutofillModal,
   CalibrationModal,
   AiSettingsModal,
   CopybookModal,
@@ -24,7 +25,10 @@ import {
   FontBuilderModal,
   FontSupplementModal,
   FormulaEditorModal,
+  GlyphBrowserModal,
+  GlyphEditorModal,
   GlyphInspectorModal,
+  BatchFillModal,
   HistoryModal,
   MachineProfileModal,
   QuickTextModal,
@@ -38,6 +42,7 @@ import { useGuideStore, watchGuideSteps } from './stores/useGuideStore';
 import { useHandoffStore } from './stores/useHandoffStore';
 import { useUpdateStore } from './stores/useUpdateStore';
 import { useMachineStore } from './stores/useMachineStore';
+import { useReminderStore } from './stores/useReminderStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
 import { isJobLockedState } from './utils/machineLabels';
@@ -72,6 +77,7 @@ export const App: React.FC = () => {
       },
       onMachineDiscreteChange: (status) => {
         useMachineStore.getState().applyDiscreteStatus(status);
+        void useReminderStore.getState().handleAttention(status.attention);
       },
       onJobEvent: (ev) => {
         useMachineStore.getState().handleJobEvent(ev);
@@ -121,6 +127,7 @@ export const App: React.FC = () => {
     });
 
     telemetrySocket.connect();
+    const stopReminders = useReminderStore.getState().start();
 
     // Before the rest of the start-up, which may store things that make this look like a used browser
     const stopGuide = watchGuideSteps();
@@ -135,6 +142,7 @@ export const App: React.FC = () => {
       ]);
       await useDocumentLayoutStore.getState().bootstrap();
       await useMachineStore.getState().syncJob();
+      useReminderStore.getState().warnIfSoundLocked();
       await useHandoffStore.getState().syncHandoff();
       await useUpdateStore.getState().sync();
       await useUpdateStore.getState().announceInstalled();
@@ -144,6 +152,7 @@ export const App: React.FC = () => {
     return () => {
       unsubscribeMachine();
       stopGuide();
+      stopReminders();
       telemetrySocket.disconnect();
     };
   }, []);
@@ -191,10 +200,14 @@ export const App: React.FC = () => {
       <AiSettingsModal />
       <ShortcutsModal />
       <HistoryModal />
+      <BatchFillModal />
       <DocumentImportModal />
       <GlyphInspectorModal />
       <FontBuilderModal />
       <FontSupplementModal />
+      <AutofillModal />
+      <GlyphBrowserModal />
+      <GlyphEditorModal />
       <CopybookModal />
       <FormulaEditorModal />
       <QuickTextModal />

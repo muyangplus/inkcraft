@@ -32,6 +32,11 @@ export type FallbackGlyphInfo = Schemas['FallbackGlyphInfo'];
 export type MissingGlyphBox = Schemas['MissingGlyphBox'];
 export type LayoutPageSummary = Schemas['LayoutPageSummary'];
 export type LayoutDetail = Schemas['LayoutDetail'];
+/** Which rows of a name list the pages of a layout fill in. */
+export type BatchInfo = Schemas['BatchInfo'];
+export type BatchRecord = Schemas['BatchRecord'];
+export type CreateBatchLayoutRequest = Schemas['CreateBatchLayoutRequest'];
+export type Roster = Schemas['RosterResponse'];
 export type LayoutHandoff = Schemas['LayoutHandoff'];
 export type StrokeItem = Schemas['StrokeItem'];
 export type PagePathsJson = Schemas['PagePathsJson'];

@@ -145,6 +145,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/writers/{writer_id}/glyphs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Glyphs */
+        get: operations["list_glyphs_api_v1_writers__writer_id__glyphs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/glyph-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Glyph Template */
+        get: operations["get_glyph_template_api_v1_glyph_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/writers/{writer_id}/variants/{variant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Variant */
+        put: operations["save_variant_api_v1_writers__writer_id__variants__variant_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/writers/{writer_id}/variants/{variant_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Original Variant
+         * @description Put one variant back to how it was before its first edit.
+         */
+        post: operations["restore_original_variant_api_v1_writers__writer_id__variants__variant_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/writers/{writer_id}/editable-copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Editable Copy
+         * @description The font to edit instead of a demo font: the copy that supplements go into, made if needed.
+         */
+        post: operations["make_editable_copy_api_v1_writers__writer_id__editable_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/font-builder/capabilities": {
         parameters: {
             query?: never;
@@ -321,6 +412,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/font-supplements/sheets/{sheet_id}/scan-pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Identify Supplement Scan Pages
+         * @description Read the printed page IDs. A suggestion for the user to confirm: nothing is stored or merged.
+         */
+        post: operations["identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/font-supplements/sheets/{sheet_id}/scans": {
         parameters: {
             query?: never;
@@ -352,6 +463,77 @@ export interface paths {
          * @description Put back the font as it was before a supplement. Only the latest one can be undone, step by step.
          */
         post: operations["restore_before_supplement_api_v1_font_supplements_merges__merge_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-autofill/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Autofill Options */
+        get: operations["get_autofill_options_api_v1_font_autofill_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-autofill/previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Autofill Preview */
+        post: operations["create_autofill_preview_api_v1_font_autofill_previews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-autofill/previews/{preview_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Autofill Preview */
+        get: operations["get_autofill_preview_api_v1_font_autofill_previews__preview_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/font-autofill/previews/{preview_id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit Autofill Preview
+         * @description Put the previewed characters into the font, except the excluded ones.
+         */
+        post: operations["commit_autofill_preview_api_v1_font_autofill_previews__preview_id__commit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -790,6 +972,46 @@ export interface paths {
         put?: never;
         /** Create Layout */
         post: operations["create_layout_api_v1_layouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/layouts/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Batch Layout
+         * @description Fill the writing regions in with each row of a name list, every row on sheets of its own.
+         */
+        post: operations["create_batch_layout_api_v1_layouts_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Name List
+         * @description Read a name list (.xlsx or .csv) as text. Nothing is stored.
+         */
+        post: operations["read_name_list_api_v1_roster_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2127,6 +2349,144 @@ export interface components {
             /** Feed Index */
             feed_index: number;
         };
+        /** AutofillCharReport */
+        AutofillCharReport: {
+            /** Char */
+            char: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "generated" | "exists" | "no_template" | "not_hanzi" | "qc_failed" | "ocr_failed";
+            /** Variants */
+            variants: number;
+            /** Detail */
+            detail: string;
+        };
+        /** AutofillCommitRequest */
+        AutofillCommitRequest: {
+            /**
+             * Excluded
+             * @description 不要放进字库的字
+             * @default
+             */
+            excluded?: string;
+        };
+        /** AutofillExample */
+        AutofillExample: {
+            /** Char */
+            char: string;
+            /** Strokes */
+            strokes: number[][];
+        };
+        /** AutofillGlyph */
+        AutofillGlyph: {
+            /** Char */
+            char: string;
+            /**
+             * Variants
+             * @description 各异形的笔画，格式同 GlyphVariantInfo.strokes
+             */
+            variants: number[][][];
+        };
+        /** AutofillOptions */
+        AutofillOptions: {
+            /** Writer Id */
+            writer_id: string;
+            /**
+             * Target Writer Id
+             * @description 新字会加入的书写者；演示字库还没有副本时为 null
+             */
+            target_writer_id: string | null;
+            /**
+             * Common Missing
+             * @description 字库缺少的 GB2312 一级常用字
+             */
+            common_missing: string;
+            /** Auto Generated Total */
+            auto_generated_total: number;
+            /** Stroke Data Ready */
+            stroke_data_ready: boolean;
+            /** Ocr Available */
+            ocr_available: boolean;
+        };
+        /** AutofillPreview */
+        AutofillPreview: {
+            /** Preview Id */
+            preview_id: string;
+            /** Writer Id */
+            writer_id: string;
+            /**
+             * Stale
+             * @description 字库在生成预览后有改动，须重新生成
+             */
+            stale: boolean;
+            training: components["schemas"]["AutofillTraining"];
+            /** Ocr Checked */
+            ocr_checked: boolean;
+            /** Generated Total */
+            generated_total: number;
+            /** Not Generated */
+            not_generated: components["schemas"]["AutofillCharReport"][];
+            /**
+             * Examples
+             * @description 字库里原有的字，供对比
+             */
+            examples: components["schemas"]["AutofillExample"][];
+            /** Glyphs */
+            glyphs: components["schemas"]["AutofillGlyph"][];
+        };
+        /** AutofillRequest */
+        AutofillRequest: {
+            /** Writer Id */
+            writer_id: string;
+            /**
+             * Chars
+             * @description 要生成的字；空白、重复和字库已有的字会被去掉
+             */
+            chars: string;
+            /**
+             * Ocr Check
+             * @default auto
+             * @enum {string}
+             */
+            ocr_check?: "auto" | "off";
+        };
+        /** AutofillTaskResponse */
+        AutofillTaskResponse: {
+            /** Task Id */
+            task_id: string;
+        };
+        /** AutofillTraining */
+        AutofillTraining: {
+            /**
+             * Basis
+             * @description 学习对象：手写或手动调整过的字形；字库的其他字形；可用的字不足，没有学习
+             * @enum {string}
+             */
+            basis: "handwriting" | "font" | "none";
+            /**
+             * Learned
+             * @description 为 false 时，新字是标准笔顺加自然变化，不带书写者的笔迹
+             */
+            learned: boolean;
+            /** Usable Chars */
+            usable_chars: number;
+            /** Minimum */
+            minimum: number;
+            /**
+             * Template Error U
+             * @description 标准笔顺与预留字的平均误差（字框为 1000）
+             */
+            template_error_u: number;
+            /**
+             * Model Error U
+             * @description 学习后与预留字的平均误差
+             */
+            model_error_u: number;
+            /** Improvement Pct */
+            improvement_pct: number;
+        };
         /** BackgroundResponse */
         BackgroundResponse: {
             background: components["schemas"]["BackgroundTemplate"];
@@ -2285,6 +2645,67 @@ export interface components {
             /** Blocked */
             blocked: string | null;
         };
+        /**
+         * BatchInfo
+         * @description How the pages of a layout made from a name list belong to its rows.
+         */
+        BatchInfo: {
+            /** Source Name */
+            source_name: string;
+            /** Columns */
+            columns: {
+                [key: string]: string;
+            };
+            /** Records */
+            records: components["schemas"]["BatchRecord"][];
+            /** Template Pages */
+            template_pages: number[];
+        };
+        /** BatchIssue */
+        BatchIssue: {
+            /** Region Id */
+            region_id: string;
+            /** Column */
+            column: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "empty" | "missing_glyph" | "overflow" | "shrunk";
+            /** Message */
+            message: string;
+        };
+        /** BatchRecord */
+        BatchRecord: {
+            /** Row */
+            row: number;
+            /** Label */
+            label: string;
+            /** Texts */
+            texts: {
+                [key: string]: string;
+            };
+            /** First Page */
+            first_page: number | null;
+            /** Page Count */
+            page_count: number;
+            /** Issues */
+            issues: components["schemas"]["BatchIssue"][];
+        };
+        /**
+         * BatchRecordInput
+         * @description One sheet (or set of sheets) to fill in: a row of the name list.
+         */
+        BatchRecordInput: {
+            /** Row */
+            row: number;
+            /** Label */
+            label: string;
+            /** Texts */
+            texts: {
+                [key: string]: string;
+            };
+        };
         /** Body_export_colab_bundle_api_v1_font_builder_colab_bundle_post */
         Body_export_colab_bundle_api_v1_font_builder_colab_bundle_post: {
             /** Files */
@@ -2314,6 +2735,11 @@ export interface components {
              */
             variants_per_char?: number;
         };
+        /** Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post */
+        Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post: {
+            /** Files */
+            files: string[];
+        };
         /** Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post */
         Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
             /** Files */
@@ -2338,6 +2764,16 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Body_read_name_list_api_v1_roster_post */
+        Body_read_name_list_api_v1_roster_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Sheet */
+            sheet?: string | null;
         };
         /** Body_start_local_font_build_api_v1_font_builder_build_post */
         Body_start_local_font_build_api_v1_font_builder_build_post: {
@@ -2954,6 +3390,22 @@ export interface components {
              */
             symbol: number;
         };
+        /** CreateBatchLayoutRequest */
+        CreateBatchLayoutRequest: {
+            /** Doc Id */
+            doc_id?: string | null;
+            /** Writer Id */
+            writer_id?: string | null;
+            config?: components["schemas"]["LayoutConfig-Input"];
+            /** Source Name */
+            source_name: string;
+            /** Columns */
+            columns: {
+                [key: string]: string;
+            };
+            /** Records */
+            records: components["schemas"]["BatchRecordInput"][];
+        };
         /** CreateHandoffRequest */
         CreateHandoffRequest: {
             /** Layout Id */
@@ -3306,6 +3758,13 @@ export interface components {
              */
             paper_height_mm?: number;
         };
+        /** EditableCopyResponse */
+        EditableCopyResponse: {
+            /** Writer Id */
+            writer_id: string;
+            /** Writer Name */
+            writer_name: string;
+        };
         /** FallbackConfig */
         "FallbackConfig-Input": {
             /**
@@ -3483,6 +3942,51 @@ export interface components {
              */
             writer_name?: string;
         };
+        /** GlyphListItem */
+        GlyphListItem: {
+            /** Char */
+            char: string;
+            /** Auto Generated */
+            auto_generated: boolean;
+            /**
+             * Edited
+             * @description 至少有一个异形微调过
+             */
+            edited: boolean;
+            /** Variant Count */
+            variant_count: number;
+            /**
+             * Strokes
+             * @description 第一个异形，格式同 GlyphVariantInfo.strokes
+             */
+            strokes: number[][];
+        };
+        /** GlyphListResponse */
+        GlyphListResponse: {
+            /** Writer Id */
+            writer_id: string;
+            /**
+             * Total
+             * @description 符合条件的字数
+             */
+            total: number;
+            /** Auto Generated Total */
+            auto_generated_total: number;
+            /** Edited Total */
+            edited_total: number;
+            /** Glyphs */
+            glyphs: components["schemas"]["GlyphListItem"][];
+        };
+        /** GlyphTemplateResponse */
+        GlyphTemplateResponse: {
+            /** Char */
+            char: string;
+            /**
+             * Strokes
+             * @description 标准笔顺，格式同 GlyphVariantInfo.strokes；没有时为空
+             */
+            strokes: number[][];
+        };
         /** GlyphVariantInfo */
         GlyphVariantInfo: {
             /** Variant Id */
@@ -3509,6 +4013,16 @@ export interface components {
             ];
             /** Strokes */
             strokes: number[][];
+            /**
+             * Edited
+             * @description 手动微调过，可恢复到第一次修改前
+             */
+            edited: boolean;
+            /**
+             * Revision
+             * @description 内容标识，保存微调时用来发现别处的改动
+             */
+            revision: string;
         };
         /** GlyphVariantsResponse */
         GlyphVariantsResponse: {
@@ -3516,6 +4030,11 @@ export interface components {
             char: string;
             /** Codepoint */
             codepoint: number;
+            /**
+             * Auto Generated
+             * @description 由标准笔顺自动生成，不是手写的
+             */
+            auto_generated: boolean;
             /** Variants */
             variants: components["schemas"]["GlyphVariantInfo"][];
         };
@@ -3878,6 +4397,17 @@ export interface components {
              */
             color: string;
         };
+        /** JobBatchProgress */
+        JobBatchProgress: {
+            /** Source Name */
+            source_name: string;
+            /** Record Count */
+            record_count: number;
+            /** Records Done */
+            records_done: number;
+            /** Next Record */
+            next_record: string | null;
+        };
         /** JobControlResponse */
         JobControlResponse: {
             job_state: components["schemas"]["JobState"];
@@ -3928,6 +4458,7 @@ export interface components {
             layout_page_count: number | null;
             /** Pages Done */
             pages_done: number;
+            batch: components["schemas"]["JobBatchProgress"] | null;
             stopped_at: components["schemas"]["JobStopPoint"] | null;
             /** Started At */
             started_at: string;
@@ -4152,6 +4683,7 @@ export interface components {
             config: components["schemas"]["LayoutConfig-Output"];
             /** Pages */
             pages: components["schemas"]["LayoutPageSummary"][];
+            batch: components["schemas"]["BatchInfo"] | null;
         };
         /** LayoutHandoff */
         LayoutHandoff: {
@@ -4260,6 +4792,23 @@ export interface components {
             layout_id: string;
             /** Task Id */
             task_id: string;
+        };
+        /**
+         * MachineAttention
+         * @description What the operator is needed for. ``id`` is unique per occurrence, so clients can remind once.
+         */
+        MachineAttention: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "paper" | "pen" | "done" | "fault";
+            /** Message */
+            message: string;
+            /** Age S */
+            age_s: number;
         };
         /** MachineConnectRequest */
         MachineConnectRequest: {
@@ -4669,6 +5218,7 @@ export interface components {
             report_inches: boolean;
             /** Grbl Version */
             grbl_version: string;
+            attention: components["schemas"]["MachineAttention"] | null;
             /**
              * Work Zero
              * @enum {string}
@@ -5691,6 +6241,8 @@ export interface components {
             remaining_pages: number[];
             /** Interrupted At */
             interrupted_at: string;
+            /** Record Title */
+            record_title: string | null;
             /** Aligned */
             aligned: boolean;
             pen?: components["schemas"]["JobPen"] | null;
@@ -5730,6 +6282,36 @@ export interface components {
             /** Removed Writer */
             removed_writer: boolean;
         };
+        /** RestoreVariantRequest */
+        RestoreVariantRequest: {
+            /** Base Revision */
+            base_revision: string;
+        };
+        /**
+         * RosterResponse
+         * @description A name list as text, with the header row taken out.
+         */
+        RosterResponse: {
+            /** Filename */
+            filename: string;
+            /** Sheet */
+            sheet: string | null;
+            /** Sheets */
+            sheets: string[];
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: components["schemas"]["RosterRow"][];
+            /** Notices */
+            notices: string[];
+        };
+        /** RosterRow */
+        RosterRow: {
+            /** Row */
+            row: number;
+            /** Cells */
+            cells: string[];
+        };
         /** RuledConfig */
         "RuledConfig-Input": {
             /**
@@ -5767,6 +6349,32 @@ export interface components {
              * @default false
              */
             draw: boolean;
+        };
+        /** SaveVariantRequest */
+        SaveVariantRequest: {
+            /**
+             * Strokes
+             * @description 每笔为 [x0, y0, x1, y1, ...]，坐标 0..1000，按笔顺排列
+             */
+            strokes: number[][];
+            /**
+             * Base Revision
+             * @description 打开编辑时该异形的 revision，用来发现别处的改动
+             */
+            base_revision: string;
+        };
+        /** SavedVariantResponse */
+        SavedVariantResponse: {
+            /** Writer Id */
+            writer_id: string;
+            /** Char */
+            char: string;
+            variant: components["schemas"]["GlyphVariantInfo"];
+            /**
+             * Recognized
+             * @description 识字检查能否认出；没有检查时为 null
+             */
+            recognized: boolean | null;
         };
         /** SerialPortInfo */
         SerialPortInfo: {
@@ -5933,6 +6541,12 @@ export interface components {
         SupplementMerge: {
             /** Merge Id */
             merge_id: string;
+            /**
+             * Kind
+             * @description 手写补写，或自动补缺字
+             * @enum {string}
+             */
+            kind: "scan" | "autofill";
             /** Writer Id */
             writer_id: string;
             /** Writer Name */
@@ -5953,6 +6567,14 @@ export interface components {
             sheets: components["schemas"]["SupplementSheet"][];
             /** Restorable */
             restorable: components["schemas"]["SupplementMerge"][];
+        };
+        /** SupplementScanPagesResponse */
+        SupplementScanPagesResponse: {
+            /**
+             * Pages
+             * @description 各文件对应的页码（从 0 起），与上传顺序一致；认不出或不是图片时为 null
+             */
+            pages: (number | null)[];
         };
         /** SupplementSheet */
         SupplementSheet: {
@@ -6156,7 +6778,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "parse" | "compose" | "font_import" | "font_supplement";
+            kind: "parse" | "compose" | "font_import" | "font_supplement" | "font_autofill";
             /**
              * State
              * @enum {string}
@@ -7145,6 +7767,178 @@ export interface operations {
             };
         };
     };
+    list_glyphs_api_v1_writers__writer_id__glyphs_get: {
+        parameters: {
+            query?: {
+                /** @description auto：只列自动生成的字；edited：只列微调过的字 */
+                show?: "all" | "auto" | "edited";
+                /** @description 只列其中包含的字；留空时不限 */
+                search?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                writer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlyphListResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_glyph_template_api_v1_glyph_template_get: {
+        parameters: {
+            query: {
+                char: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlyphTemplateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    save_variant_api_v1_writers__writer_id__variants__variant_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                writer_id: string;
+                variant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveVariantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedVariantResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    restore_original_variant_api_v1_writers__writer_id__variants__variant_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                writer_id: string;
+                variant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreVariantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedVariantResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    make_editable_copy_api_v1_writers__writer_id__editable_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                writer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditableCopyResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     get_font_builder_capabilities_api_v1_font_builder_capabilities_get: {
         parameters: {
             query?: never;
@@ -7458,6 +8252,41 @@ export interface operations {
             };
         };
     };
+    identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplementScanPagesResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
         parameters: {
             query?: never;
@@ -7495,7 +8324,10 @@ export interface operations {
     };
     restore_before_supplement_api_v1_font_supplements_merges__merge_id__restore_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 有微调会随之丢失时，仍然恢复 */
+                discard_edits?: boolean;
+            };
             header?: never;
             path: {
                 merge_id: string;
@@ -7511,6 +8343,139 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestoreSupplementResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_autofill_options_api_v1_font_autofill_options_get: {
+        parameters: {
+            query: {
+                writer_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutofillOptions"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_autofill_preview_api_v1_font_autofill_previews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutofillRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutofillTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_autofill_preview_api_v1_font_autofill_previews__preview_id__get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                preview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutofillPreview"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    commit_autofill_preview_api_v1_font_autofill_previews__preview_id__commit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutofillCommitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutofillTaskResponse"];
                 };
             };
             /** @description Request rejected */
@@ -8561,6 +9526,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LayoutTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_batch_layout_api_v1_layouts_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBatchLayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    read_name_list_api_v1_roster_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_name_list_api_v1_roster_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
                 };
             };
             /** @description Request rejected */

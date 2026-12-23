@@ -103,6 +103,9 @@ _ADDED_COLUMNS: dict[str, dict[str, str]] = {
         "recovered_from": "TEXT",
         "aligned": "INTEGER NOT NULL DEFAULT 0",
     },
+    "layouts": {
+        "batch_json": "TEXT",  # BatchInfo of layouts made from a name list
+    },
 }
 
 
@@ -345,14 +348,16 @@ class Database:
         config_dict: dict[str, Any],
         page_count: int,
         summary_pages: list[dict[str, Any]],
+        batch: dict[str, Any] | None = None,
     ) -> None:
         now = _utc_now()
         with self._lock:
             self._conn.execute(
                 """
                 INSERT OR REPLACE INTO layouts
-                    (layout_id, doc_id, writer_id, cache_key, config_json, page_count, summary_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (layout_id, doc_id, writer_id, cache_key, config_json, page_count, summary_json, created_at,
+                     batch_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     layout_id,
@@ -363,6 +368,7 @@ class Database:
                     page_count,
                     json.dumps(summary_pages, ensure_ascii=False),
                     now,
+                    json.dumps(batch, ensure_ascii=False) if batch is not None else None,
                 ),
             )
             self._conn.commit()
@@ -397,6 +403,7 @@ class Database:
             "page_count": row["page_count"],
             "pages": json.loads(row["summary_json"]),
             "created_at": row["created_at"],
+            "batch": json.loads(row["batch_json"]) if row["batch_json"] else None,
         }
 
     # ------------------------------------------------------------------
@@ -522,6 +529,7 @@ class Database:
         SELECT j.*,
                l.doc_id, l.writer_id, l.cache_key,
                l.config_json AS layout_config_json, l.page_count AS layout_page_count,
+               l.batch_json,
                d.filename AS current_document_name,
                c.page_index AS checkpoint_page, c.stroke_index AS checkpoint_stroke,
                (SELECT n.job_id FROM jobs n WHERE n.recovered_from = j.job_id
@@ -552,6 +560,8 @@ class Database:
         item = dict(row)
         item["job_state"] = item.pop("state")
         item["page_indices"] = json.loads(item.pop("page_indices_json"))
+        batch = item.pop("batch_json")
+        item["batch"] = json.loads(batch) if batch else None
         progress = item.pop("progress_json")
         item["progress"] = json.loads(progress) if progress else None
         return item

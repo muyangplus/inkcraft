@@ -91,6 +91,11 @@ export const HistoryModal = lazyPanel(
   (s) => s.activeModal === 'history',
   closeModal,
 );
+export const BatchFillModal = lazyPanel(
+  () => import('./studio/BatchFillModal').then((m) => m.BatchFillModal),
+  (s) => s.activeModal === 'batch-fill',
+  closeModal,
+);
 export const DocumentImportModal = lazyPanel(
   () => import('./studio/DocumentImportModal').then((m) => m.DocumentImportModal),
   (s) => s.activeModal === 'document-import',
@@ -109,6 +114,21 @@ export const FontBuilderModal = lazyPanel(
 export const FontSupplementModal = lazyPanel(
   () => import('./studio/supplement/FontSupplementModal').then((m) => m.FontSupplementModal),
   (s) => s.activeModal === 'font-supplement',
+  closeModal,
+);
+export const AutofillModal = lazyPanel(
+  () => import('./studio/autofill/AutofillModal').then((m) => m.AutofillModal),
+  (s) => s.activeModal === 'font-autofill',
+  closeModal,
+);
+export const GlyphBrowserModal = lazyPanel(
+  () => import('./studio/glyphs/GlyphBrowserModal').then((m) => m.GlyphBrowserModal),
+  (s) => s.activeModal === 'glyph-browser',
+  closeModal,
+);
+export const GlyphEditorModal = lazyPanel(
+  () => import('./studio/glyph-editor/GlyphEditorModal').then((m) => m.GlyphEditorModal),
+  (s) => s.activeModal === 'glyph-editor',
   closeModal,
 );
 export const CopybookModal = lazyPanel(

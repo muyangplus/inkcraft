@@ -444,6 +444,326 @@
         }
       }
     },
+    "/api/v1/writers/{writer_id}/glyphs": {
+      "get": {
+        "tags": [
+          "writers"
+        ],
+        "summary": "List Glyphs",
+        "operationId": "list_glyphs_api_v1_writers__writer_id__glyphs_get",
+        "parameters": [
+          {
+            "name": "writer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Writer Id"
+            }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "auto",
+                "edited"
+              ],
+              "type": "string",
+              "description": "auto：只列自动生成的字；edited：只列微调过的字",
+              "default": "all",
+              "title": "Show"
+            },
+            "description": "auto：只列自动生成的字；edited：只列微调过的字"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "只列其中包含的字；留空时不限",
+              "default": "",
+              "title": "Search"
+            },
+            "description": "只列其中包含的字；留空时不限"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 60,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Glyphs Api V1 Writers  Writer Id  Glyphs Get",
+                  "$ref": "#/components/schemas/GlyphListResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/glyph-template": {
+      "get": {
+        "tags": [
+          "writers"
+        ],
+        "summary": "Get Glyph Template",
+        "operationId": "get_glyph_template_api_v1_glyph_template_get",
+        "parameters": [
+          {
+            "name": "char",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2,
+              "title": "Char"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Glyph Template Api V1 Glyph Template Get",
+                  "$ref": "#/components/schemas/GlyphTemplateResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/writers/{writer_id}/variants/{variant_id}": {
+      "put": {
+        "tags": [
+          "writers"
+        ],
+        "summary": "Save Variant",
+        "operationId": "save_variant_api_v1_writers__writer_id__variants__variant_id__put",
+        "parameters": [
+          {
+            "name": "writer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Writer Id"
+            }
+          },
+          {
+            "name": "variant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Variant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveVariantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Save Variant Api V1 Writers  Writer Id  Variants  Variant Id  Put",
+                  "$ref": "#/components/schemas/SavedVariantResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/writers/{writer_id}/variants/{variant_id}/restore": {
+      "post": {
+        "tags": [
+          "writers"
+        ],
+        "summary": "Restore Original Variant",
+        "description": "Put one variant back to how it was before its first edit.",
+        "operationId": "restore_original_variant_api_v1_writers__writer_id__variants__variant_id__restore_post",
+        "parameters": [
+          {
+            "name": "writer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Writer Id"
+            }
+          },
+          {
+            "name": "variant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Variant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreVariantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Restore Original Variant Api V1 Writers  Writer Id  Variants  Variant Id  Restore Post",
+                  "$ref": "#/components/schemas/SavedVariantResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/writers/{writer_id}/editable-copy": {
+      "post": {
+        "tags": [
+          "writers"
+        ],
+        "summary": "Make Editable Copy",
+        "description": "The font to edit instead of a demo font: the copy that supplements go into, made if needed.",
+        "operationId": "make_editable_copy_api_v1_writers__writer_id__editable_copy_post",
+        "parameters": [
+          {
+            "name": "writer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Writer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Make Editable Copy Api V1 Writers  Writer Id  Editable Copy Post",
+                  "$ref": "#/components/schemas/EditableCopyResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/font-builder/capabilities": {
       "get": {
         "tags": [
@@ -851,6 +1171,62 @@
         }
       }
     },
+    "/api/v1/font-supplements/sheets/{sheet_id}/scan-pages": {
+      "post": {
+        "tags": [
+          "font-supplement"
+        ],
+        "summary": "Identify Supplement Scan Pages",
+        "description": "Read the printed page IDs. A suggestion for the user to confirm: nothing is stored or merged.",
+        "operationId": "identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post",
+        "parameters": [
+          {
+            "name": "sheet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sheet Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Identify Supplement Scan Pages Api V1 Font Supplements Sheets  Sheet Id  Scan Pages Post",
+                  "$ref": "#/components/schemas/SupplementScanPagesResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/font-supplements/sheets/{sheet_id}/scans": {
       "post": {
         "tags": [
@@ -923,6 +1299,18 @@
               "type": "string",
               "title": "Merge Id"
             }
+          },
+          {
+            "name": "discard_edits",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "有微调会随之丢失时，仍然恢复",
+              "default": false,
+              "title": "Discard Edits"
+            },
+            "description": "有微调会随之丢失时，仍然恢复"
           }
         ],
         "responses": {
@@ -935,6 +1323,219 @@
                   "additionalProperties": true,
                   "title": "Response Restore Before Supplement Api V1 Font Supplements Merges  Merge Id  Restore Post",
                   "$ref": "#/components/schemas/RestoreSupplementResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-autofill/options": {
+      "get": {
+        "tags": [
+          "font-autofill"
+        ],
+        "summary": "Get Autofill Options",
+        "operationId": "get_autofill_options_api_v1_font_autofill_options_get",
+        "parameters": [
+          {
+            "name": "writer_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Writer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Autofill Options Api V1 Font Autofill Options Get",
+                  "$ref": "#/components/schemas/AutofillOptions"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-autofill/previews": {
+      "post": {
+        "tags": [
+          "font-autofill"
+        ],
+        "summary": "Create Autofill Preview",
+        "operationId": "create_autofill_preview_api_v1_font_autofill_previews_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutofillRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutofillTaskResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Autofill Preview Api V1 Font Autofill Previews Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-autofill/previews/{preview_id}": {
+      "get": {
+        "tags": [
+          "font-autofill"
+        ],
+        "summary": "Get Autofill Preview",
+        "operationId": "get_autofill_preview_api_v1_font_autofill_previews__preview_id__get",
+        "parameters": [
+          {
+            "name": "preview_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Preview Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 60,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Autofill Preview Api V1 Font Autofill Previews  Preview Id  Get",
+                  "$ref": "#/components/schemas/AutofillPreview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/font-autofill/previews/{preview_id}/commit": {
+      "post": {
+        "tags": [
+          "font-autofill"
+        ],
+        "summary": "Commit Autofill Preview",
+        "description": "Put the previewed characters into the font, except the excluded ones.",
+        "operationId": "commit_autofill_preview_api_v1_font_autofill_previews__preview_id__commit_post",
+        "parameters": [
+          {
+            "name": "preview_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Preview Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutofillCommitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Commit Autofill Preview Api V1 Font Autofill Previews  Preview Id  Commit Post",
+                  "$ref": "#/components/schemas/AutofillTaskResponse"
                 }
               }
             }
@@ -2482,6 +3083,93 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LayoutTaskResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/layouts/batch": {
+      "post": {
+        "tags": [
+          "layouts"
+        ],
+        "summary": "Create Batch Layout",
+        "description": "Fill the writing regions in with each row of a name list, every row on sheets of its own.",
+        "operationId": "create_batch_layout_api_v1_layouts_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBatchLayoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutTaskResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roster": {
+      "post": {
+        "tags": [
+          "layouts"
+        ],
+        "summary": "Read Name List",
+        "description": "Read a name list (.xlsx or .csv) as text. Nothing is stored.",
+        "operationId": "read_name_list_api_v1_roster_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_name_list_api_v1_roster_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Read Name List Api V1 Roster Post"
                 }
               }
             }
@@ -5938,6 +6626,309 @@
         "title": "ApplyPenTrialRequest",
         "description": "The best cell of the grid drawn last (0-based row and column)."
       },
+      "AutofillCharReport": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "generated",
+              "exists",
+              "no_template",
+              "not_hanzi",
+              "qc_failed",
+              "ocr_failed"
+            ],
+            "title": "Status"
+          },
+          "variants": {
+            "type": "integer",
+            "title": "Variants"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "status",
+          "variants",
+          "detail"
+        ],
+        "title": "AutofillCharReport"
+      },
+      "AutofillCommitRequest": {
+        "properties": {
+          "excluded": {
+            "type": "string",
+            "title": "Excluded",
+            "description": "不要放进字库的字",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "AutofillCommitRequest"
+      },
+      "AutofillExample": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "strokes"
+        ],
+        "title": "AutofillExample"
+      },
+      "AutofillGlyph": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "variants": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Variants",
+            "description": "各异形的笔画，格式同 GlyphVariantInfo.strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "variants"
+        ],
+        "title": "AutofillGlyph"
+      },
+      "AutofillOptions": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "target_writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Writer Id",
+            "description": "新字会加入的书写者；演示字库还没有副本时为 null"
+          },
+          "common_missing": {
+            "type": "string",
+            "title": "Common Missing",
+            "description": "字库缺少的 GB2312 一级常用字"
+          },
+          "auto_generated_total": {
+            "type": "integer",
+            "title": "Auto Generated Total"
+          },
+          "stroke_data_ready": {
+            "type": "boolean",
+            "title": "Stroke Data Ready"
+          },
+          "ocr_available": {
+            "type": "boolean",
+            "title": "Ocr Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "target_writer_id",
+          "common_missing",
+          "auto_generated_total",
+          "stroke_data_ready",
+          "ocr_available"
+        ],
+        "title": "AutofillOptions"
+      },
+      "AutofillPreview": {
+        "properties": {
+          "preview_id": {
+            "type": "string",
+            "title": "Preview Id"
+          },
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "字库在生成预览后有改动，须重新生成"
+          },
+          "training": {
+            "$ref": "#/components/schemas/AutofillTraining"
+          },
+          "ocr_checked": {
+            "type": "boolean",
+            "title": "Ocr Checked"
+          },
+          "generated_total": {
+            "type": "integer",
+            "title": "Generated Total"
+          },
+          "not_generated": {
+            "items": {
+              "$ref": "#/components/schemas/AutofillCharReport"
+            },
+            "type": "array",
+            "title": "Not Generated"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/AutofillExample"
+            },
+            "type": "array",
+            "title": "Examples",
+            "description": "字库里原有的字，供对比"
+          },
+          "glyphs": {
+            "items": {
+              "$ref": "#/components/schemas/AutofillGlyph"
+            },
+            "type": "array",
+            "title": "Glyphs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "preview_id",
+          "writer_id",
+          "stale",
+          "training",
+          "ocr_checked",
+          "generated_total",
+          "not_generated",
+          "examples",
+          "glyphs"
+        ],
+        "title": "AutofillPreview"
+      },
+      "AutofillRequest": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "chars": {
+            "type": "string",
+            "title": "Chars",
+            "description": "要生成的字；空白、重复和字库已有的字会被去掉"
+          },
+          "ocr_check": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "title": "Ocr Check",
+            "default": "auto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "chars"
+        ],
+        "title": "AutofillRequest"
+      },
+      "AutofillTaskResponse": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id"
+        ],
+        "title": "AutofillTaskResponse"
+      },
+      "AutofillTraining": {
+        "properties": {
+          "basis": {
+            "type": "string",
+            "enum": [
+              "handwriting",
+              "font",
+              "none"
+            ],
+            "title": "Basis",
+            "description": "学习对象：手写或手动调整过的字形；字库的其他字形；可用的字不足，没有学习"
+          },
+          "learned": {
+            "type": "boolean",
+            "title": "Learned",
+            "description": "为 false 时，新字是标准笔顺加自然变化，不带书写者的笔迹"
+          },
+          "usable_chars": {
+            "type": "integer",
+            "title": "Usable Chars"
+          },
+          "minimum": {
+            "type": "integer",
+            "title": "Minimum"
+          },
+          "template_error_u": {
+            "type": "number",
+            "title": "Template Error U",
+            "description": "标准笔顺与预留字的平均误差（字框为 1000）"
+          },
+          "model_error_u": {
+            "type": "number",
+            "title": "Model Error U",
+            "description": "学习后与预留字的平均误差"
+          },
+          "improvement_pct": {
+            "type": "number",
+            "title": "Improvement Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "basis",
+          "learned",
+          "usable_chars",
+          "minimum",
+          "template_error_u",
+          "model_error_u",
+          "improvement_pct"
+        ],
+        "title": "AutofillTraining"
+      },
       "BackgroundResponse": {
         "properties": {
           "background": {
@@ -6318,6 +7309,160 @@
         ],
         "title": "BackupPreviewResponse"
       },
+      "BatchInfo": {
+        "properties": {
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Columns"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/BatchRecord"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "template_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Template Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_name",
+          "columns",
+          "records",
+          "template_pages"
+        ],
+        "title": "BatchInfo",
+        "description": "How the pages of a layout made from a name list belong to its rows."
+      },
+      "BatchIssue": {
+        "properties": {
+          "region_id": {
+            "type": "string",
+            "title": "Region Id"
+          },
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "missing_glyph",
+              "overflow",
+              "shrunk"
+            ],
+            "title": "Kind"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "region_id",
+          "column",
+          "kind",
+          "message"
+        ],
+        "title": "BatchIssue"
+      },
+      "BatchRecord": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Row"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Label"
+          },
+          "texts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Texts"
+          },
+          "first_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Page"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/BatchIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "label",
+          "texts",
+          "first_page",
+          "page_count",
+          "issues"
+        ],
+        "title": "BatchRecord"
+      },
+      "BatchRecordInput": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Row"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Label"
+          },
+          "texts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Texts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "label",
+          "texts"
+        ],
+        "title": "BatchRecordInput",
+        "description": "One sheet (or set of sheets) to fill in: a row of the name list."
+      },
       "Body_export_colab_bundle_api_v1_font_builder_colab_bundle_post": {
         "properties": {
           "files": {
@@ -6386,6 +7531,24 @@
         "type": "object",
         "title": "Body_export_colab_bundle_api_v1_font_builder_colab_bundle_post"
       },
+      "Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"
+      },
       "Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post": {
         "properties": {
           "files": {
@@ -6433,6 +7596,32 @@
           "file"
         ],
         "title": "Body_preview_document_api_v1_documents_preview_post"
+      },
+      "Body_read_name_list_api_v1_roster_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_read_name_list_api_v1_roster_post"
       },
       "Body_start_local_font_build_api_v1_font_builder_build_post": {
         "properties": {
@@ -7623,6 +8812,65 @@
         ],
         "title": "CoverageSummary"
       },
+      "CreateBatchLayoutRequest": {
+        "properties": {
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Id"
+          },
+          "config": {
+            "$ref": "#/components/schemas/LayoutConfig-Input"
+          },
+          "source_name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Source Name"
+          },
+          "columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "minProperties": 1,
+            "title": "Columns"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/BatchRecordInput"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_name",
+          "columns",
+          "records"
+        ],
+        "title": "CreateBatchLayoutRequest"
+      },
       "CreateHandoffRequest": {
         "properties": {
           "layout_id": {
@@ -8616,6 +9864,24 @@
         "title": "DrawSizeLinesRequest",
         "description": "Lengths default to the longest round value that fits; the paper starts at the work zero."
       },
+      "EditableCopyResponse": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "writer_name": {
+            "type": "string",
+            "title": "Writer Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "writer_name"
+        ],
+        "title": "EditableCopyResponse"
+      },
       "FallbackConfig-Input": {
         "properties": {
           "policy": {
@@ -8998,6 +10264,109 @@
         "type": "object",
         "title": "GenerateSheetsRequest"
       },
+      "GlyphListItem": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "auto_generated": {
+            "type": "boolean",
+            "title": "Auto Generated"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited",
+            "description": "至少有一个异形微调过"
+          },
+          "variant_count": {
+            "type": "integer",
+            "title": "Variant Count"
+          },
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Strokes",
+            "description": "第一个异形，格式同 GlyphVariantInfo.strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "auto_generated",
+          "edited",
+          "variant_count",
+          "strokes"
+        ],
+        "title": "GlyphListItem"
+      },
+      "GlyphListResponse": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "符合条件的字数"
+          },
+          "auto_generated_total": {
+            "type": "integer",
+            "title": "Auto Generated Total"
+          },
+          "edited_total": {
+            "type": "integer",
+            "title": "Edited Total"
+          },
+          "glyphs": {
+            "items": {
+              "$ref": "#/components/schemas/GlyphListItem"
+            },
+            "type": "array",
+            "title": "Glyphs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "total",
+          "auto_generated_total",
+          "edited_total",
+          "glyphs"
+        ],
+        "title": "GlyphListResponse"
+      },
+      "GlyphTemplateResponse": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Strokes",
+            "description": "标准笔顺，格式同 GlyphVariantInfo.strokes；没有时为空"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "strokes"
+        ],
+        "title": "GlyphTemplateResponse"
+      },
       "GlyphVariantInfo": {
         "properties": {
           "variant_id": {
@@ -9060,6 +10429,16 @@
             },
             "type": "array",
             "title": "Strokes"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited",
+            "description": "手动微调过，可恢复到第一次修改前"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision",
+            "description": "内容标识，保存微调时用来发现别处的改动"
           }
         },
         "type": "object",
@@ -9071,7 +10450,9 @@
           "weight",
           "advance",
           "bbox",
-          "strokes"
+          "strokes",
+          "edited",
+          "revision"
         ],
         "title": "GlyphVariantInfo"
       },
@@ -9085,6 +10466,11 @@
             "type": "integer",
             "title": "Codepoint"
           },
+          "auto_generated": {
+            "type": "boolean",
+            "title": "Auto Generated",
+            "description": "由标准笔顺自动生成，不是手写的"
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/GlyphVariantInfo"
@@ -9097,6 +10483,7 @@
         "required": [
           "char",
           "codepoint",
+          "auto_generated",
           "variants"
         ],
         "title": "GlyphVariantsResponse"
@@ -9802,6 +11189,41 @@
         ],
         "title": "InkPen"
       },
+      "JobBatchProgress": {
+        "properties": {
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "record_count": {
+            "type": "integer",
+            "title": "Record Count"
+          },
+          "records_done": {
+            "type": "integer",
+            "title": "Records Done"
+          },
+          "next_record": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Record"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_name",
+          "record_count",
+          "records_done",
+          "next_record"
+        ],
+        "title": "JobBatchProgress"
+      },
       "JobControlResponse": {
         "properties": {
           "job_state": {
@@ -9962,6 +11384,16 @@
             "type": "integer",
             "title": "Pages Done"
           },
+          "batch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobBatchProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "stopped_at": {
             "anyOf": [
               {
@@ -10042,6 +11474,7 @@
           "page_indices",
           "layout_page_count",
           "pages_done",
+          "batch",
           "stopped_at",
           "started_at",
           "ended_at",
@@ -10584,6 +12017,16 @@
             },
             "type": "array",
             "title": "Pages"
+          },
+          "batch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -10593,7 +12036,8 @@
           "doc_id",
           "page_count",
           "config",
-          "pages"
+          "pages",
+          "batch"
         ],
         "title": "LayoutDetail"
       },
@@ -10895,6 +12339,41 @@
           "task_id"
         ],
         "title": "LayoutTaskResponse"
+      },
+      "MachineAttention": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "paper",
+              "pen",
+              "done",
+              "fault"
+            ],
+            "title": "Kind"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "age_s": {
+            "type": "number",
+            "title": "Age S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "message",
+          "age_s"
+        ],
+        "title": "MachineAttention",
+        "description": "What the operator is needed for. ``id`` is unique per occurrence, so clients can remind once."
       },
       "MachineConnectRequest": {
         "properties": {
@@ -11530,6 +13009,16 @@
             "type": "string",
             "title": "Grbl Version"
           },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MachineAttention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "work_zero": {
             "type": "string",
             "enum": [
@@ -11580,6 +13069,7 @@
           "page_pos",
           "report_inches",
           "grbl_version",
+          "attention",
           "work_zero",
           "aligned",
           "alignment_marks",
@@ -13958,6 +15448,17 @@
             "type": "string",
             "title": "Interrupted At"
           },
+          "record_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Title"
+          },
           "aligned": {
             "type": "boolean",
             "title": "Aligned"
@@ -13991,6 +15492,7 @@
           "stroke_total",
           "remaining_pages",
           "interrupted_at",
+          "record_title",
           "aligned"
         ],
         "title": "RecoverableJob",
@@ -14083,6 +15585,98 @@
         ],
         "title": "RestoreSupplementResponse"
       },
+      "RestoreVariantRequest": {
+        "properties": {
+          "base_revision": {
+            "type": "string",
+            "title": "Base Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_revision"
+        ],
+        "title": "RestoreVariantRequest"
+      },
+      "RosterResponse": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RosterRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "sheet",
+          "sheets",
+          "columns",
+          "rows",
+          "notices"
+        ],
+        "title": "RosterResponse",
+        "description": "A name list as text, with the header row taken out."
+      },
+      "RosterRow": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "cells"
+        ],
+        "title": "RosterRow"
+      },
       "RuledConfig-Input": {
         "properties": {
           "style": {
@@ -14143,6 +15737,67 @@
           "draw"
         ],
         "title": "RuledConfig"
+      },
+      "SaveVariantRequest": {
+        "properties": {
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Strokes",
+            "description": "每笔为 [x0, y0, x1, y1, ...]，坐标 0..1000，按笔顺排列"
+          },
+          "base_revision": {
+            "type": "string",
+            "title": "Base Revision",
+            "description": "打开编辑时该异形的 revision，用来发现别处的改动"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strokes",
+          "base_revision"
+        ],
+        "title": "SaveVariantRequest"
+      },
+      "SavedVariantResponse": {
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "title": "Writer Id"
+          },
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "variant": {
+            "$ref": "#/components/schemas/GlyphVariantInfo"
+          },
+          "recognized": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recognized",
+            "description": "识字检查能否认出；没有检查时为 null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "writer_id",
+          "char",
+          "variant",
+          "recognized"
+        ],
+        "title": "SavedVariantResponse"
       },
       "SerialPortInfo": {
         "properties": {
@@ -14555,6 +16210,15 @@
             "type": "string",
             "title": "Merge Id"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scan",
+              "autofill"
+            ],
+            "title": "Kind",
+            "description": "手写补写，或自动补缺字"
+          },
           "writer_id": {
             "type": "string",
             "title": "Writer Id"
@@ -14583,6 +16247,7 @@
         "type": "object",
         "required": [
           "merge_id",
+          "kind",
           "writer_id",
           "writer_name",
           "added",
@@ -14614,6 +16279,30 @@
           "restorable"
         ],
         "title": "SupplementOverview"
+      },
+      "SupplementScanPagesResponse": {
+        "properties": {
+          "pages": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Pages",
+            "description": "各文件对应的页码（从 0 起），与上传顺序一致；认不出或不是图片时为 null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pages"
+        ],
+        "title": "SupplementScanPagesResponse"
       },
       "SupplementSheet": {
         "properties": {
@@ -15060,7 +16749,8 @@
               "parse",
               "compose",
               "font_import",
-              "font_supplement"
+              "font_supplement",
+              "font_autofill"
             ],
             "title": "Kind"
           },

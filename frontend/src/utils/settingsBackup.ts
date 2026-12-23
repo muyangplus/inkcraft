@@ -22,7 +22,7 @@ const isTheme = (value: unknown): value is ThemePreference =>
 
 /**
  * Panel widths and visibility depend on the screen, and "seen" marks (updates, unfinished jobs)
- * on this computer, so neither is listed here.
+ * on this computer, and reminders on what this browser allows, so none of them is listed here.
  */
 const PREFERENCES: Preference[] = [
   {

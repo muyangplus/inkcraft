@@ -387,6 +387,50 @@ def test_recovery_needs_the_same_kind_of_placement(client: TestClient) -> None:
     assert (r.status_code, r.json()["error"]["code"]) == (409, "ALIGNMENT_UNEXPECTED")
 
 
+def test_records_of_a_name_list_share_the_alignment_and_need_it_again(client: TestClient) -> None:
+    region = {
+        "region_id": "name", "role": "field", "page_scope": "1",
+        "x_mm": 60, "y_mm": 60, "width_mm": 60, "height_mm": 14,
+    }
+    records = [{"row": i + 2, "label": n, "texts": {"name": n}} for i, n in enumerate(["永和", "九年", "和九"])]
+    body = {"config": {"regions": [region]}, "columns": {"name": "姓名"}, "records": records, "source_name": "a.csv"}
+    r = client.post(f"{API}/layouts/batch", json=body).json()
+    _wait(lambda: client.get(f"{API}/tasks/{r['task_id']}").json()["state"] == "done")
+    layout_id = r["layout_id"]
+    _connect(client)
+    _align(client)
+
+    def reach(job: str, state: str) -> None:
+        _wait(lambda: client.get(f"{API}/jobs/{job}").json()["job_state"] == state)
+
+    def assert_written(sent: list[str], page: int) -> None:
+        down, expected = _pen_down_places(sent), _expected_starts(client, layout_id, page)
+        assert len(down) == len(expected)
+        assert all(math.dist(a, b) < 0.05 for a, b in zip(down, expected))
+
+    sent = _record(client)
+    job_id = client.post(f"{API}/jobs", json={"layout_id": layout_id}).json()["job_id"]
+    reach(job_id, "WAIT_PAPER")
+    assert_written(sent, 0)
+    sent.clear()
+    client.post(f"{API}/jobs/{job_id}/paper-ready", json={"page_index": 1})
+    reach(job_id, "WAIT_PAPER")
+    assert_written(sent, 1)
+    client.post(f"{API}/machine/estop")
+    client.post(f"{API}/machine/unlock")
+
+    point = client.get(f"{API}/jobs/current").json()["recoverable"]
+    assert (point["page_index"], point["stroke_index"], point["aligned"]) == (2, 0, True)
+    assert point["record_title"].startswith("第 3 / 3 份「和九」")
+    refused = client.post(f"{API}/jobs/{job_id}/recover", json={})
+    assert (refused.status_code, refused.json()["error"]["code"]) == (409, "ALIGNMENT_REQUIRED")
+    _align(client)
+    sent = _record(client)
+    again = client.post(f"{API}/jobs/{job_id}/recover", json={}).json()["job_id"]
+    reach(again, "COMPLETED")
+    assert_written(sent, 2)
+
+
 def test_databases_from_before_the_alignment_are_upgraded(tmp_path: Path) -> None:
     path = tmp_path / "old.sqlite3"
     db = Database(path)

@@ -792,6 +792,39 @@
   cursor: pointer;
 }
 
+.reminder-card {
+  display: block;
+}
+
+.reminder-head,
+.reminder-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.reminder-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.reminder-note {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.reminder-row {
+  justify-content: space-between;
+  margin: 10px 0 0 26px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
 .sync-hint-banner {
   display: flex;
   align-items: center;
@@ -1750,6 +1783,79 @@
 
 .release-notes strong {
   color: var(--text-primary);
+}
+
+/* Records of a name list */
+.batch-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.batch-records {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.batch-record {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.batch-record:hover:not(:disabled):not(.is-current) {
+  background: var(--bg-card-hover);
+}
+
+.batch-record:disabled {
+  cursor: default;
+}
+
+.batch-record.is-current {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.batch-record-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.batch-record-head strong {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-record-row {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.batch-issue {
+  padding-left: 16px;
+  color: var(--text-secondary);
 }
 
 /* AI writing: settings dialog and the panel below the editor */

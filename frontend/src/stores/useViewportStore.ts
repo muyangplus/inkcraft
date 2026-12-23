@@ -50,6 +50,7 @@ export type ActiveModal =
   | 'ai-settings'
   | 'shortcuts'
   | 'history'
+  | 'batch-fill'
   | 'glyph-inspector'
   | 'machine-profile'
   | 'calibration'
@@ -57,8 +58,18 @@ export type ActiveModal =
   | 'quick-text'
   | 'font-builder'
   | 'font-supplement'
+  | 'font-autofill'
+  | 'glyph-browser'
+  | 'glyph-editor'
   | 'copybook'
   | 'document-import';
+
+/** One variant of a character to adjust by hand */
+export interface GlyphEditorTarget {
+  writerId: string;
+  char: string;
+  variantNo: number;
+}
 
 export interface ToastItem {
   id: number;
@@ -252,6 +263,7 @@ export interface ViewportState extends PaletteChoice {
   serialDrawerOpen: boolean;
   activeModal: ActiveModal;
   glyphInspectorChar: string;
+  glyphEditorTarget: GlyphEditorTarget | null;
   /** Characters the supplement dialog was opened with, on top of those the layout lacks. */
   supplementChars: string;
   penChangeOpen: boolean;
@@ -322,6 +334,7 @@ export interface ViewportState extends PaletteChoice {
   openModal: (modal: ActiveModal) => void;
   openSupplement: (chars?: string) => void;
   openGlyphInspector: (char?: string) => void;
+  openGlyphEditor: (target: GlyphEditorTarget) => void;
   setGlyphInspectorChar: (char: string) => void;
   setPenChangeOpen: (open: boolean) => void;
   openPaperChangeModal: (nextPageIndex: number) => void;
@@ -384,6 +397,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   activeModal: null,
   supplementChars: '',
   glyphInspectorChar: '永',
+  glyphEditorTarget: null,
   penChangeOpen: false,
 
   paperChangeNextPage: 1,
@@ -535,6 +549,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
       activeModal: 'glyph-inspector',
       glyphInspectorChar: char || s.glyphInspectorChar || '永',
     })),
+  openGlyphEditor: (glyphEditorTarget) => set({ activeModal: 'glyph-editor', glyphEditorTarget }),
   setGlyphInspectorChar: (glyphInspectorChar) => set({ glyphInspectorChar }),
   setPenChangeOpen: (penChangeOpen) => set({ penChangeOpen }),
   openPaperChangeModal: (nextPageIndex) =>

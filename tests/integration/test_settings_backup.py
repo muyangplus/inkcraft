@@ -201,6 +201,32 @@ def test_key_and_settings_of_ai_writing_are_never_exported(old: TestClient) -> N
         assert name not in text
 
 
+def test_names_filled_in_from_a_list_are_never_exported(old: TestClient) -> None:
+    config = old.get("/api/v1/layout/defaults").json()["config"]
+    region = {"region_id": "r1", "name": "称呼", "role": "field", "page_scope": "1"}
+    config["regions"] = [{**region, "x_mm": 30, "y_mm": 40, "width_mm": 60, "height_mm": 12}]
+    preset = {"preset_id": "form", "name": "请柬", "description": "", "config": config}
+    assert old.put("/api/v1/layout/presets/form", json=preset).status_code == 200
+    body = {
+        "config": config,
+        "source_name": "客户名单.xlsx",
+        "columns": {"r1": "收件人"},
+        "records": [{"row": 2, "label": "永和九", "texts": {"r1": "永和九年"}}],
+    }
+    created = old.post("/api/v1/layouts/batch", json=body)
+    assert created.status_code == 202, created.text
+    deadline = time.monotonic() + 60
+    while (layout := old.get(f"/api/v1/layouts/{created.json()['layout_id']}")).status_code != 200:
+        assert time.monotonic() < deadline, "timed out"
+        time.sleep(0.05)
+    assert "永和九年" in layout.text  # the list was stored with the layout
+
+    text = json.dumps(_export(old), ensure_ascii=False)
+    assert "请柬" in text and "称呼" in text  # the form itself is part of the backup
+    for private in ("永和九", "客户名单", "收件人"):
+        assert private not in text
+
+
 def test_a_backup_cannot_change_ai_writing(new: TestClient) -> None:
     """Otherwise somebody's file could send the key of this computer to another address."""
     files = _store_ai(new, "https://ai.example.com/v1", "my-model", AI_KEY)

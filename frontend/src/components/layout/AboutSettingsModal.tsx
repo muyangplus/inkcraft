@@ -9,6 +9,7 @@ import { setDemoMode } from '../../utils/demoMode';
 import { AppearanceCard } from './AppearanceCard';
 import { BackupCard } from './BackupCard';
 import { HelpCard } from './HelpCard';
+import { ReminderCard } from './ReminderCard';
 
 export const AboutSettingsModal: React.FC = () => {
   const activeModal = useViewportStore((s) => s.activeModal);
@@ -236,6 +237,7 @@ export const AboutSettingsModal: React.FC = () => {
             </button>
           </div>
 
+          <ReminderCard />
           <AppearanceCard />
           <BackupCard />
           <HelpCard health={health} />

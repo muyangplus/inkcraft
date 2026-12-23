@@ -23,6 +23,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'], // tests/ runs with `npm run test:node`
     setupFiles: './src/test/setup.ts',
     restoreMocks: true,
   },

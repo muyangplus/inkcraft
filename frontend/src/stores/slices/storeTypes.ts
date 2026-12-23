@@ -1,4 +1,5 @@
 import type { StateCreator } from 'zustand';
+import { restClient } from '../../api/restClient';
 import type {
   BackgroundTemplate,
   CommitImportRequest,
@@ -138,6 +139,27 @@ export function cancelPendingCompose(): void {
     window.clearTimeout(composeDebounceTimer);
     composeDebounceTimer = null;
   }
+}
+
+/**
+ * Resolve once a compose task is done, or as soon as something newer supersedes it; the caller
+ * checks which. Throws when composing fails or takes longer than `timeoutMs`.
+ */
+export async function waitForLayoutTask(
+  taskId: string,
+  isCurrent: () => boolean,
+  options: { timeoutMs?: number; onProgress?: (message: string) => void } = {},
+): Promise<void> {
+  const deadline = Date.now() + (options.timeoutMs ?? 60_000);
+  while (Date.now() < deadline) {
+    if (!isCurrent()) return;
+    const task = await restClient.getTask(taskId);
+    if (!isCurrent() || task.state === 'done') return;
+    if (task.state === 'failed') throw new Error(task.error || task.message || '排版失败');
+    options.onProgress?.(task.message);
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  throw new Error('排版计算超时，请稍后重试');
 }
 
 export function scheduleCompose(runCompose: () => Promise<void>, immediate = false): void {
