@@ -13,7 +13,7 @@
 | API | `backend/inkcraft/api` | FastAPI REST（`/api/v1`）+ WebSocket 遥测，Contract v1 Pydantic 模型 |
 | 持久化 | `backend/inkcraft/core` | SQLite（文档、排版、作业、断点、机台档案）、事件总线、后台任务、版式预设文件库、运行日志 |
 | 文档解析 | `backend/inkcraft/docparse` | DOCX（含 OMML 公式、表格、图表）、PDF（MinerU / PyMuPDF）、TXT/MD（UTF-8/GBK 自动识别）、公式 OCR |
-| 排版 | `backend/inkcraft/layout` | 重排（横排 / 竖排）、套打、信笺格线、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动、按内容分配多色笔 |
+| 排版 | `backend/inkcraft/layout` | 重排（横排 / 竖排）、套打、信笺格线、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动、按内容分配多色笔；排版结果导出为 PDF / SVG，多色笔按各自颜色导出，预览用的格线辅助线不导出（`vector_export.py`，接口 `GET /layouts/{id}/export`） |
 | 书写者 | `backend/inkcraft/writers` | 笔迹字库热插拔注册表、异形选择器、多字体混写、Hershey 单线兜底 |
 | G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、多色笔按笔分批、舵机/步进 Z/激光笔控、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
 | 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见 [machine_control.md](machine_control.md)） |

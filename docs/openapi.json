@@ -3330,6 +3330,111 @@
         }
       }
     },
+    "/api/v1/layouts/{layout_id}/export": {
+      "get": {
+        "tags": [
+          "layouts"
+        ],
+        "summary": "Export Layout",
+        "description": "Download the composed handwriting as a vector file at its physical size.",
+        "operationId": "export_layout_api_v1_layouts__layout_id__export_get",
+        "parameters": [
+          {
+            "name": "layout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Layout Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pdf",
+                "svg"
+              ],
+              "type": "string",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "page_index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omitted: every page (PDF) or the first page (SVG)",
+              "title": "Page Index"
+            },
+            "description": "Omitted: every page (PDF) or the first page (SVG)"
+          },
+          {
+            "name": "ink",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "description": "Multi-colour layouts use the colours of their pens instead",
+              "default": "#1B365D",
+              "title": "Ink"
+            },
+            "description": "Multi-colour layouts use the colours of their pens instead"
+          },
+          {
+            "name": "underlay",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Underlay"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF or SVG file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/math/preview": {
       "post": {
         "tags": [

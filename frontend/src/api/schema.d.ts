@@ -1049,6 +1049,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/layouts/{layout_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Layout
+         * @description Download the composed handwriting as a vector file at its physical size.
+         */
+        get: operations["export_layout_api_v1_layouts__layout_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/math/preview": {
         parameters: {
             query?: never;
@@ -9407,6 +9427,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_layout_api_v1_layouts__layout_id__export_get: {
+        parameters: {
+            query: {
+                format: "pdf" | "svg";
+                /** @description Omitted: every page (PDF) or the first page (SVG) */
+                page_index?: number | null;
+                /** @description Multi-colour layouts use the colours of their pens instead */
+                ink?: string;
+                underlay?: boolean;
+            };
+            header?: never;
+            path: {
+                layout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF or SVG file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/svg+xml": string;
                 };
             };
             /** @description Request rejected */
