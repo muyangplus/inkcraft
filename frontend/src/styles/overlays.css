@@ -4,7 +4,6 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--scrim);
   display: grid;
   place-items: center;
   z-index: 100;
@@ -104,7 +103,8 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.13s;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease;
 }
 
 .char-pill:hover {

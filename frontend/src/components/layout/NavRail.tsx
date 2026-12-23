@@ -44,7 +44,10 @@ export const NavRail: React.FC = () => {
         墨
       </div>
 
-      <div className="rail-group">
+      <div
+        className={`rail-group rail-steps ${inspectorOpen ? 'is-open' : ''}`}
+        style={{ '--step': STEPS.findIndex((s) => s.id === leftTab) } as React.CSSProperties}
+      >
         {STEPS.map(({ id, label, icon: Icon }) => {
           const active = inspectorOpen && leftTab === id;
           const marked = (id === 'paper' && hasPageRules) || (id === 'refine' && hasRegions);

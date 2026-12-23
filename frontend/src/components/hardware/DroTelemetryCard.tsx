@@ -36,7 +36,7 @@ export const DroTelemetryCard: React.FC = () => {
 
       const plannerPct = Math.max(0, Math.min(100, (st.buf.planner / 15) * 100));
       if (plannerBarRef.current) {
-        plannerBarRef.current.style.width = `${plannerPct}%`;
+        plannerBarRef.current.style.transform = `translateX(${plannerPct - 100}%)`;
         plannerBarRef.current.style.background =
           plannerPct < 25 ? 'var(--state-warn)' : 'var(--state-ready)';
       }
@@ -45,7 +45,7 @@ export const DroTelemetryCard: React.FC = () => {
       const rxMax = st.buf.rx > 128 ? 512 : 128;
       const rxPct = Math.max(0, Math.min(100, (st.buf.rx / rxMax) * 100));
       if (rxBarRef.current) {
-        rxBarRef.current.style.width = `${rxPct}%`;
+        rxBarRef.current.style.transform = `translateX(${rxPct - 100}%)`;
         rxBarRef.current.style.background =
           rxPct < 25 ? 'var(--state-warn)' : 'var(--accent-primary)';
       }
@@ -96,8 +96,8 @@ export const DroTelemetryCard: React.FC = () => {
         <div className="bar-track">
           <div
             ref={plannerBarRef}
-            className="bar-fill"
-            style={{ width: '100%', background: 'var(--state-ready)' }}
+            className="bar-fill is-live"
+            style={{ background: 'var(--state-ready)' }}
           />
         </div>
         <span ref={plannerTxtRef} style={{ textAlign: 'right' }}>
@@ -110,8 +110,8 @@ export const DroTelemetryCard: React.FC = () => {
         <div className="bar-track">
           <div
             ref={rxBarRef}
-            className="bar-fill"
-            style={{ width: '100%', background: 'var(--accent-primary)' }}
+            className="bar-fill is-live"
+            style={{ background: 'var(--accent-primary)' }}
           />
         </div>
         <span ref={rxTxtRef} style={{ textAlign: 'right' }}>

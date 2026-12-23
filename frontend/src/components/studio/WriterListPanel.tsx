@@ -272,7 +272,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
           if (writers.length === 0) {
             return (
               <div style={{ color: 'var(--text-muted)', fontSize: 12, padding: '8px 2px' }}>
-                未检测到 `.hwfont` 笔迹文件，请在下方拖入导入或点击「构建新笔迹」。
+                未检测到 .hwfont 笔迹文件，请在下方拖入导入或点击「构建新笔迹」。
               </div>
             );
           }
@@ -285,7 +285,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 </div>
                 {userWriters.length === 0 ? (
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '6px 8px', background: 'var(--bg-subtle)', borderRadius: 8 }}>
-                    尚未导入个人笔迹，可拖入 `.hwfont` 或点击上方「构建新笔迹」本地/云端生成。
+                    尚未导入个人笔迹，可拖入 .hwfont 或点击上方「构建新笔迹」本地/云端生成。
                   </div>
                 ) : (
                   userWriters.map((w) => renderWriterCard(w, false))
@@ -365,7 +365,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
             缺字回退 ({pageFallbacks.length})
           </span>
           <select
-            style={{ width: 132, padding: '2px 5px', fontSize: 12 }}
+            style={{ width: 132, paddingBlock: 2, fontSize: 12 }}
             value={fallbackPolicy}
             onChange={(e) =>
               updateConfig(
