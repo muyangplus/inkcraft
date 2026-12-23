@@ -37,6 +37,7 @@ import {
   prefetchLazyPanels,
 } from './components/lazyPanels';
 import { VectorCanvasStage } from './components/stage/VectorCanvasStage';
+import { watchComposeAfterJob } from './stores/composeAfterJob';
 import { useDocumentLayoutStore } from './stores/useDocumentLayoutStore';
 import { useGuideStore, watchGuideSteps } from './stores/useGuideStore';
 import { useHandoffStore } from './stores/useHandoffStore';
@@ -46,7 +47,6 @@ import { useReminderStore } from './stores/useReminderStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
 import { watchWorkspaceSession } from './stores/workspaceSession';
-import { isJobLockedState } from './utils/machineLabels';
 
 export const App: React.FC = () => {
   const inspectorOpen = useViewportStore((s) => s.inspectorOpen);
@@ -54,12 +54,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     let wasConnectedOnce = false;
-    let recomposeAfterJob = false;
-    const unsubscribeMachine = useMachineStore.subscribe((s) => {
-      if (!recomposeAfterJob || s.machineState !== 'IDLE') return;
-      recomposeAfterJob = false;
-      void useDocumentLayoutStore.getState().composeNow();
-    });
+    const stopComposeWatch = watchComposeAfterJob();
 
     telemetrySocket.configure({
       onConnectionChange: (connected, attempt) => {
@@ -107,12 +102,6 @@ export const App: React.FC = () => {
         if (contentChanged || ws.activeWriterId !== writerId) {
           // A supplemented font is not necessarily the active one, but the layout may still use it.
           if (!contentChanged) ws.setActiveWriterLocal(writerId);
-          if (isJobLockedState(useMachineStore.getState().machineState)) {
-            // E.g. a font build that finishes while writing. The canvas, frame checks and paper
-            // changes must keep using the layout that is being written.
-            recomposeAfterJob = true;
-            return;
-          }
           void useDocumentLayoutStore.getState().composeNow();
         }
       },
@@ -157,7 +146,7 @@ export const App: React.FC = () => {
     return () => {
       disposed = true;
       stopSession();
-      unsubscribeMachine();
+      stopComposeWatch();
       stopGuide();
       stopReminders();
       telemetrySocket.disconnect();

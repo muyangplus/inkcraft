@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, CheckCircle2, PenTool, X } from 'lucide-react';
 import { useAlignmentStore } from '../../stores/useAlignmentStore';
+import { useBatchStore } from '../../stores/useBatchStore';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -68,6 +69,11 @@ export const StartCheck: React.FC<StartCheckProps> = ({
         ];
       case 'duplex-batch':
         return [{ label: '取消双面', run: () => setDuplex(false) }];
+      case 'list-left-out':
+        return [
+          { label: '去重新生成', run: leave(() => setLeftTab('form')) },
+          { label: '不用名单了', run: () => useBatchStore.getState().forget() },
+        ];
       case 'out-of-bounds':
         return [
           {

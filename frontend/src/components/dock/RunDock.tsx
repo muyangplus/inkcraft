@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FileCheck2, Pause, PenLine, PenTool, Play, Scan, XCircle } from 'lucide-react';
 import { batchRecordTitle, type JobProgressData } from '../../api/types';
 import { telemetryBus } from '../../stores/telemetryBus';
+import { useBatchStore } from '../../stores/useBatchStore';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -62,6 +63,9 @@ export const RunDock: React.FC = () => {
   const layout = useDocumentLayoutStore((s) => s.layout);
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
   const activePagePaths = useDocumentLayoutStore((s) => s.activePagePaths);
+  const composing = useDocumentLayoutStore((s) => s.composing);
+
+  const listName = useBatchStore((s) => s.input?.source_name);
 
   const jobState = useMachineStore((s) => s.jobState);
   const machineState = useMachineStore((s) => s.machineState);
@@ -141,6 +145,7 @@ export const RunDock: React.FC = () => {
 
   const canStart =
     machineState === 'IDLE' &&
+    !composing && // the canvas still shows the layout from before the last change
     Boolean(layout) &&
     pageCount > 0 &&
     strokeCount > 0 &&
@@ -258,6 +263,7 @@ export const RunDock: React.FC = () => {
         autoZero: profile.auto_zero_on_start,
         duplex: useDuplex,
         aligned,
+        listName,
       })
     : [];
   const duplexIssue = startIssues.find((i) => i.id === 'duplex-aligned' || i.id === 'duplex-batch');

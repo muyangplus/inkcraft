@@ -113,6 +113,8 @@ export interface ComposeSlice {
   pagePathsCache: Record<string, DecodedPagePaths>;
   activePagePaths: DecodedPagePaths | null;
   composing: boolean;
+  /** Something changed while a job was running; the layout is made again once the job is over. */
+  composeAfterJob: boolean;
 
   composeNow: (overrideWriterId?: string | null) => Promise<void>;
   /**

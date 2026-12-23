@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import time
 from typing import Any, Iterator
 
 from fastapi.testclient import TestClient
@@ -146,6 +147,28 @@ def test_saving_makes_a_new_layout_and_announces_it(client: TestClient) -> None:
     _save(client, _variant(client, "永"), NEW)
     assert ("writer.changed", {"writer_id": "w1", "content_changed": True}) in seen
     assert ctx.writers.get("w1").meta.content_sha256 != sha
+
+
+def test_layouts_that_mix_in_the_font_are_made_again(client: TestClient, tmp_path: Path) -> None:
+    make_font(tmp_path / "fonts" / "second.hwfont", writer_id="w2", writer_name="李四")
+    client.app.state.ctx.writers.rescan()
+    doc_id = client.post(f"{API}/documents/text", json={"title": "t", "text": "永和九年"}).json()["doc_id"]
+
+    def layout(mix: list[dict[str, Any]]) -> str:
+        body = {"doc_id": doc_id, "writer_id": "w1", "config": {"writer_mix": mix}}
+        created = client.post(f"{API}/layouts", json=body).json()
+        deadline = time.monotonic() + 30.0
+        while client.get(f"{API}/layouts/{created['layout_id']}").status_code != 200:
+            assert time.monotonic() < deadline, "timed out"
+            time.sleep(0.02)
+        return created["layout_id"]
+
+    mixed, unused = [{"writer_id": "w2", "weight": 1.0}], [{"writer_id": "w2", "weight": 0.0}]
+    before = layout(mixed), layout(unused)
+    assert (layout(mixed), layout(unused)) == before
+    assert _save(client, _variant(client, "永", 0, "w2"), NEW, "w2").status_code == 200
+    assert layout(mixed) != before[0], "the old strokes would be shown and written"
+    assert layout(unused) == before[1]
 
 
 def test_demo_fonts_are_copied_first(tmp_path: Path) -> None:

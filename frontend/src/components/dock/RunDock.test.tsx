@@ -122,6 +122,14 @@ describe('starting to write both sides', () => {
   });
 });
 
+it('does not start while the last change is still being composed', async () => {
+  useDocumentLayoutStore.setState({ composing: true });
+  const box = await render(<RunDock />);
+  expect(button(box, '开始书写').disabled).toBe(true);
+  await act(async () => useDocumentLayoutStore.setState({ composing: false }));
+  expect(button(box, '开始书写').disabled).toBe(false);
+});
+
 it('asks to turn the stack over again after a reload', async () => {
   useMachineStore.setState({ machineState: 'PAPER_CHANGE' });
   vi.spyOn(useDocumentLayoutStore.getState(), 'showLayout').mockResolvedValue(undefined as never);
