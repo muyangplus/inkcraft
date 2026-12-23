@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+import threading
 import zipfile
 
 import pytest
@@ -160,7 +162,7 @@ def test_update_keeps_user_files(root: Path) -> None:
     }
     result = read_json(staging_dir(root) / "result.json")
     assert result is not None and result["ok"] is True
-    assert {p.name for p in staging_dir(root).iterdir()} == {"result.json"}
+    assert {p.name for p in staging_dir(root).iterdir()} == {"result.json", "install.lock"}
     assert apply.run_pending(root) is None
 
 
@@ -263,3 +265,74 @@ def test_new_dependencies_are_installed_first(root: Path, monkeypatch: pytest.Mo
     assert "依赖安装失败" in (apply.run_pending(root) or "")
     assert len(calls) == 2  # mirror, then the official index
     assert (root / "app.py").read_text() == "old"
+
+
+def test_deleted_or_replaced_fonts_do_not_come_back(root: Path) -> None:
+    """The newest file of a writer wins, so a restored sample would hide the user's own font."""
+    old = {**OLD, "fonts/sample.hwfont": "sample", "config/unused.json": "1"}
+    (root / MANIFEST_NAME).write_bytes(_manifest("1.0.0", old))
+    new = {**NEW, "fonts/sample.hwfont": "sample 2", "fonts/another.hwfont": "new", "config/unused.json": "2"}
+    sha = make_package(staging_dir(root) / "pending.zip", "1.1.0", new)
+    write_json(staging_dir(root) / "pending.json", {"version": "1.1.0", "sha256": sha, "install": "now"})
+    assert apply.run_pending(root) == "已更新到 1.1.0。"
+    tree = _tree(root)
+    assert "fonts/sample.hwfont" not in tree
+    assert tree["fonts/another.hwfont"] == "new"
+    assert tree["config/unused.json"] == "2"
+
+
+def test_second_window_waits_for_the_installation(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Double-clicking the launcher twice must not install, or undo, the same update twice."""
+    installing, go_on = threading.Event(), threading.Event()
+    checks: list[str] = []
+
+    def check(_root: Path) -> None:
+        checks.append((root / "app.py").read_text())
+        installing.set()
+        assert go_on.wait(10)
+
+    monkeypatch.setattr(apply, "_self_check", check)
+    first: list[str | None] = []
+    installer = threading.Thread(target=lambda: first.append(apply.run_pending(root)))
+    installer.start()
+    assert installing.wait(10)
+    code = "import sys; from pathlib import Path; from inkcraft.update.apply import run_pending\nprint(run_pending(Path(sys.argv[1])))"
+    with subprocess.Popen(
+        [sys.executable, "-c", code, str(root)],
+        cwd=Path(apply.__file__).parents[2],
+        stdout=subprocess.PIPE,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+    ) as second:
+        with pytest.raises(subprocess.TimeoutExpired):
+            second.wait(3)
+        assert (root / "app.py").read_text() == "new"
+        go_on.set()
+        installer.join(10)
+        assert second.stdout is not None
+        said = second.stdout.read().decode()
+        assert second.wait(20) == 0
+    assert "正在更新到" not in said and said.strip().endswith("None")
+    assert first == ["已更新到 1.1.0。"]
+    assert checks == ["new"]
+    assert (root / "app.py").read_text() == "new"
+
+
+def test_files_that_cannot_be_put_back_are_reported(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    before = _tree(root)
+    replace = apply._replace
+
+    def locked(path: Path, content: bytes) -> None:
+        if path.name == "app.py" and content == b"old":
+            raise UpdateError("文件被占用，无法替换：app.py")
+        replace(path, content)
+
+    def broken(_root: Path) -> None:
+        raise UpdateError("新版本无法启动")
+
+    monkeypatch.setattr(apply, "_self_check", broken)
+    monkeypatch.setattr(apply, "_replace", locked)
+    assert "还原" in (apply.run_pending(root) or "")
+    assert "还原" in (apply.run_pending(root) or "")  # still locked
+    monkeypatch.setattr(apply, "_replace", replace)
+    assert "继续使用原版本" in (apply.run_pending(root) or "")
+    assert _tree(root) == before

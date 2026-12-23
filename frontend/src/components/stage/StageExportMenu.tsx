@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download } from 'lucide-react';
 import { restClient } from '../../api/restClient';
+import { remakeCleanedLayout } from '../../stores/cleanedLayout';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { downloadBlob } from '../../utils/download';
@@ -49,6 +50,7 @@ const ExportOptions: React.FC<ExportOptionsProps> = ({ exporting, setExporting, 
       pushToast(await work(), 'success');
       close();
     } catch (err) {
+      if (remakeCleanedLayout(err, layout.layout_id)) return;
       pushToast(`导出 ${label} 失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
     } finally {
       setExporting(false);

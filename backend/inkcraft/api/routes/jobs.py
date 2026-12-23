@@ -43,6 +43,7 @@ async def create_job(
     request: Request,
 ) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
+    ctx.use_layout(body.layout_id)
     layout = ctx.db.get_layout(body.layout_id)
     if layout is None:
         raise ApiError(404, "LAYOUT_NOT_FOUND", f"排版结果不存在: {body.layout_id}")

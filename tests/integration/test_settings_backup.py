@@ -318,6 +318,39 @@ def test_profile_in_use_is_only_taken_over_when_asked(old: TestClient, new: Test
     assert _preview(new, backup).json()["active_profile"] is None  # already in use
 
 
+def _auto_clean(client: TestClient) -> bool:
+    return client.get("/api/v1/storage/layouts").json()["auto_clean_layouts"]
+
+
+def _switch_auto_clean(client: TestClient, enabled: bool) -> None:
+    response = client.put("/api/v1/storage/settings", json={"auto_clean_layouts": enabled})
+    assert response.status_code == 200, response.text
+
+
+def test_cleanup_switch_is_only_taken_over_when_asked(old: TestClient, new: TestClient) -> None:
+    _switch_auto_clean(old, False)
+    backup = _export(old)
+    assert backup["auto_clean_layouts"] is False
+    assert _preview(new, backup).json()["auto_clean_layouts"] is False
+
+    assert _import(new, backup).status_code == 200 and _auto_clean(new) is True
+    assert _import(new, backup, use_auto_clean_layouts=True).status_code == 200 and _auto_clean(new) is False
+    assert _preview(new, backup).json()["auto_clean_layouts"] is None  # the same here already
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_backup_from_before_the_cleanup_switch_leaves_it_alone(
+    old: TestClient, new: TestClient, enabled: bool
+) -> None:
+    _switch_auto_clean(new, enabled)
+    backup = _export(old)
+    del backup["auto_clean_layouts"]
+    preview = _preview(new, backup).json()
+    assert preview["auto_clean_layouts"] is None and preview["ignored"] == []
+    assert _import(new, backup, use_auto_clean_layouts=True).status_code == 200
+    assert _auto_clean(new) is enabled
+
+
 # ---------------------------------------------------------------------------
 # Conflicts
 # ---------------------------------------------------------------------------
@@ -483,6 +516,7 @@ def test_failure_halfway_restores_everything(
     _edit_profile(old, "studio", name="工作室")
     _save_preset(old, "a", name="甲")
     _save_preset(old, "b", name="乙", description="旧电脑")
+    _switch_auto_clean(old, False)
     backup = _export(old)
     _save_preset(new, "b", name="乙", description="新电脑")
     profiles, presets = _profiles(new), _presets(new)
@@ -514,13 +548,16 @@ def test_failure_halfway_restores_everything(
         monkeypatch.setattr(module, "_write_atomic", failing_file)
 
     choices = {f"profile:{SERVO}": "overwrite", "preset:b": "overwrite"}
-    response = _import(new, backup, choices=choices)
+    response = _import(new, backup, choices=choices, use_auto_clean_layouts=True)
     assert response.status_code == 500 and response.json()["error"]["code"] == "BACKUP_IMPORT_FAILED"
     assert _profiles(new) == profiles and _presets(new) == presets
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == files
+    assert _auto_clean(new) is True
+    assert new.app.state.ctx.layout_cleanup._load_enabled() is True  # after a restart as well
 
     monkeypatch.undo()
-    assert _import(new, backup, choices=choices).status_code == 200
+    assert _import(new, backup, choices=choices, use_auto_clean_layouts=True).status_code == 200
+    assert _auto_clean(new) is False
     assert _presets(new)["b"]["description"] == "旧电脑"
 
 

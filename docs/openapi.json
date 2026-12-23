@@ -2842,9 +2842,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Re Recognize Formula Block Api V1 Documents  Doc Id  Blocks  Block Id  Recognize Formula Post",
                   "$ref": "#/components/schemas/DocumentBlockEditResponse"
                 }
               }
@@ -5492,6 +5489,120 @@
         }
       }
     },
+    "/api/v1/storage/layouts": {
+      "get": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Get Layout Storage",
+        "description": "What a cleanup would remove right now.",
+        "operationId": "get_layout_storage_api_v1_storage_layouts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutStorageResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Layout Storage Api V1 Storage Layouts Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/settings": {
+      "put": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Put Storage Settings",
+        "operationId": "put_storage_settings_api_v1_storage_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutStorageResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Put Storage Settings Api V1 Storage Settings Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/layouts/clean": {
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Clean Layouts",
+        "description": "Remove old layouts now, by the same rules as the automatic cleanup and even if that is off.",
+        "operationId": "clean_layouts_api_v1_storage_layouts_clean_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutCleanupResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Clean Layouts Api V1 Storage Layouts Clean Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/updates": {
       "get": {
         "tags": [
@@ -7224,6 +7335,11 @@
             "type": "boolean",
             "title": "Use Active Profile",
             "default": false
+          },
+          "use_auto_clean_layouts": {
+            "type": "boolean",
+            "title": "Use Auto Clean Layouts",
+            "default": false
           }
         },
         "type": "object",
@@ -7390,6 +7506,17 @@
               }
             ]
           },
+          "auto_clean_layouts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Clean Layouts"
+          },
           "blocked": {
             "anyOf": [
               {
@@ -7410,6 +7537,7 @@
           "preferences",
           "ignored",
           "active_profile",
+          "auto_clean_layouts",
           "blocked"
         ],
         "title": "BackupPreviewResponse"
@@ -11955,6 +12083,38 @@
         ],
         "title": "JogResponse"
       },
+      "LayoutCleanupResponse": {
+        "properties": {
+          "cleaned": {
+            "type": "integer",
+            "title": "Cleaned"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "freed_bytes": {
+            "type": "integer",
+            "title": "Freed Bytes"
+          },
+          "interrupted": {
+            "type": "boolean",
+            "title": "Interrupted"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LayoutStorageResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cleaned",
+          "failed",
+          "freed_bytes",
+          "interrupted",
+          "status"
+        ],
+        "title": "LayoutCleanupResponse"
+      },
       "LayoutConfig-Input": {
         "properties": {
           "preset_id": {
@@ -12461,6 +12621,39 @@
           "presets"
         ],
         "title": "LayoutPresetsResponse"
+      },
+      "LayoutStorageResponse": {
+        "properties": {
+          "auto_clean_layouts": {
+            "type": "boolean",
+            "title": "Auto Clean Layouts"
+          },
+          "keep_recent": {
+            "type": "integer",
+            "title": "Keep Recent"
+          },
+          "cleanable_count": {
+            "type": "integer",
+            "title": "Cleanable Count"
+          },
+          "cleanable_bytes": {
+            "type": "integer",
+            "title": "Cleanable Bytes"
+          },
+          "writing": {
+            "type": "boolean",
+            "title": "Writing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auto_clean_layouts",
+          "keep_recent",
+          "cleanable_count",
+          "cleanable_bytes",
+          "writing"
+        ],
+        "title": "LayoutStorageResponse"
       },
       "LayoutTaskResponse": {
         "properties": {
@@ -16105,6 +16298,17 @@
             "type": "object",
             "maxProperties": 50,
             "title": "Preferences"
+          },
+          "auto_clean_layouts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Clean Layouts"
           }
         },
         "type": "object",
@@ -16117,7 +16321,8 @@
           "machine_profiles",
           "layout_presets",
           "custom_presets",
-          "preferences"
+          "preferences",
+          "auto_clean_layouts"
         ],
         "title": "SettingsBackup",
         "description": "The backup file. ``preferences`` belong to the browser, which checks them itself."
@@ -16329,6 +16534,19 @@
           "profile"
         ],
         "title": "StepsWrittenResponse"
+      },
+      "StorageSettings": {
+        "properties": {
+          "auto_clean_layouts": {
+            "type": "boolean",
+            "title": "Auto Clean Layouts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auto_clean_layouts"
+        ],
+        "title": "StorageSettings"
       },
       "StrokeDataResponse": {
         "properties": {

@@ -90,6 +90,7 @@ export const FontBuilderModal: React.FC = () => {
     ocr_checked?: boolean;
     ocr_rejected_variants?: number;
     ocr_dropped_chars?: string[];
+    skipped_scans?: string[];
   } | null>(null);
   const [bundlingColab, setBundlingColab] = useState(false);
   const [colabDragOver, setColabDragOver] = useState(false);
@@ -258,6 +259,7 @@ export const FontBuilderModal: React.FC = () => {
             ocr_checked?: boolean;
             ocr_rejected_variants?: number;
             ocr_dropped_chars?: string[];
+            skipped_scans?: string[];
           };
           setBuildResult(resObj);
           await fetchWriters();
@@ -265,7 +267,11 @@ export const FontBuilderModal: React.FC = () => {
             await selectWriter(resObj.writer_id);
             void composeNow(resObj.writer_id);
           }
-          pushToast(`本机笔迹构建完成：${writerName}（已自动导入并激活）`, 'success');
+          const skipped = resObj.skipped_scans?.length ?? 0;
+          pushToast(
+            `本机笔迹构建完成：${writerName}（已自动导入并激活）${skipped ? `，有 ${skipped} 张扫描件没有用上` : ''}`,
+            skipped ? 'warn' : 'success',
+          );
           break;
         }
         if (status.state === 'failed') {
@@ -786,6 +792,16 @@ export const FontBuilderModal: React.FC = () => {
                     : buildResult.training.glyph_count < 20
                       ? `可用于训练的手写汉字只有 ${buildResult.training.glyph_count} 个（至少需要 20 个），没写过的字只套用了整体倾斜和比例`
                       : '训练没有带来改善，没写过的字只套用了整体倾斜和比例'}
+                </div>
+              )}
+
+              {!!buildResult?.skipped_scans?.length && (
+                <div role="alert" style={{ fontSize: 12, color: 'var(--state-warn)', overflowWrap: 'anywhere' }}>
+                  {buildResult.skipped_scans.length} 张扫描件没有用上，上面的字未入库：
+                  {buildResult.skipped_scans.map((s) => (
+                    <div key={s}>{s}</div>
+                  ))}
+                  请整页重新扫描或拍摄，方向摆正，四角的黑色方块不要裁掉或遮住，然后重新构建。
                 </div>
               )}
 

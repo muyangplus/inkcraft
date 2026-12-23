@@ -1,4 +1,5 @@
-"""Settings backup: one JSON file with machine profiles, layout presets and interface preferences.
+"""Settings backup: one JSON file with machine profiles, layout presets, interface preferences and
+the switch for cleaning up old layouts.
 
 This module only decides; it writes nothing. ``plan_import`` compares a file with what is stored
 now, and both the preview and the import use it, so what is shown is what happens.
@@ -70,6 +71,7 @@ def build_backup(
     presets: list[LayoutPreset],
     templates: list[dict[str, Any]],
     preferences: dict[str, Any],
+    auto_clean_layouts: bool,
 ) -> SettingsBackup:
     """Raises :class:`BackupError` rather than write a file that could not be imported again."""
     raw = {
@@ -82,6 +84,7 @@ def build_backup(
         "layout_presets": [p.model_dump() for p in presets],
         "custom_presets": templates,
         "preferences": preferences,
+        "auto_clean_layouts": auto_clean_layouts,
     }
     return parse_backup(json.dumps(raw, ensure_ascii=False, indent=2)).backup
 

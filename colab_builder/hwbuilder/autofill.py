@@ -15,6 +15,7 @@ from typing import Any, Callable, Literal, Mapping, Sequence
 
 import numpy as np
 
+from hwbuilder.glyph_size import size_ratio
 from hwbuilder.local_runner import variation_strength
 from hwbuilder.model_sdt import LocalStyleTransferAugmentor
 from hwbuilder.qc_export import OCR_MISS, OcrHook, QCConfig, VariantCandidate, qc_char_variants
@@ -22,7 +23,7 @@ from hwbuilder.skel_tps import sample_polyline_fixed
 from hwbuilder.priors import parse_makemeahanzi_line
 from hwbuilder.skeleton_align import load_builtin_priors, load_makemeahanzi_priors
 from hwbuilder.style_model import MIN_TRAINING_GLYPHS, StyleTrainingReport, WriterStyleModel
-from hwbuilder.supplement import _MIN_DIVERSITY_U, _VECTORIZED_SPAN_U, Strokes, _failure
+from hwbuilder.supplement import _MIN_DIVERSITY_U, Strokes, _failure
 from hwfont_sdk import HwFontReader, classify_char
 
 Basis = Literal["handwriting", "font", "none"]
@@ -232,7 +233,7 @@ def fill_missing(
             continue
 
         base = placement.place(model.apply(template), template)
-        size = min(1.0, max(float(np.ptp(np.vstack(base), axis=0).max()), 1.0) / _VECTORIZED_SPAN_U)
+        size = size_ratio(base)
         cfg = QCConfig(
             min_chamfer_diversity_u=_MIN_DIVERSITY_U * size,
             ocr_reject_on_miss=True,

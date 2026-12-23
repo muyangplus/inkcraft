@@ -214,9 +214,14 @@ class UpdateService:
                     self.check()
                     next_check = time.monotonic() + CHECK_INTERVAL_S
                 if self._wants_auto_download():
-                    self.download()
-            except DownloadPostponed:
-                continue
+                    try:
+                        self.download()
+                    except DownloadPostponed:
+                        continue
+                    except Exception:
+                        # The next check clears the error, after which the download is tried again.
+                        next_check = min(next_check, time.monotonic() + RETRY_INTERVAL_S)
+                        raise
             except UpdateError as exc:
                 logger.info("Update check: %s", exc)
             except Exception:
@@ -269,16 +274,13 @@ class UpdateService:
             (self._folder / "pending.json").unlink(missing_ok=True)
             (self._folder / "pending.zip").unlink(missing_ok=True)
 
-    def _withdraw_pending(self, offered: set[str], package: dict[str, Any] | None) -> None:
-        """Drop a download whose release was taken back or got a different package."""
+    def _withdraw_pending(self, offered: dict[str, str | None]) -> None:
+        """Drop a download whose release was taken back, or lost or replaced its package."""
         pending = self._pending()
         if pending is None:
             return
-        version = pending.get("version")
-        replaced = (
-            package is not None and package["version"] == version and package["sha256"] != pending.get("sha256")
-        )
-        if version not in offered or replaced:
+        version = str(pending.get("version"))
+        if offered.get(version) != pending.get("sha256"):
             logger.warning("Update %s was withdrawn; dropping the download", version)
             self._discard_pending()
 
@@ -299,7 +301,7 @@ class UpdateService:
             except Exception:
                 self._set(phase="idle", error="检查更新时出错，详见运行日志")
                 raise
-            self._withdraw_pending(offered, package)
+            self._withdraw_pending(offered)
             self._set(phase="idle", releases=releases, package=package, checked_at=_now())
 
     def download(self) -> None:
@@ -348,8 +350,8 @@ class UpdateService:
             headers={"User-Agent": "InkCraft-Updater"},
         )
 
-    def _fetch_releases(self) -> tuple[list[dict[str, Any]], dict[str, Any] | None, set[str]]:
-        """Newer releases to show, the package of the newest, and every version still offered."""
+    def _fetch_releases(self) -> tuple[list[dict[str, Any]], dict[str, Any] | None, dict[str, str | None]]:
+        """Newer releases to show, the package of the newest, and each version offered with its SHA-256."""
         settings = self.settings
         try:
             with self._client() as client:
@@ -389,8 +391,9 @@ class UpdateService:
             }
             for _, version, is_pre, release in found[:MAX_RELEASES_SHOWN]
         ]
-        package = _package_of(found[0][1], found[0][3]) if found else None
-        return releases, package, {version for _, version, _, _ in found}
+        packages = {version: _package_of(version, release) for _, version, _, release in found}
+        package = packages[found[0][1]] if found else None
+        return releases, package, {v: p["sha256"] if p else None for v, p in packages.items()}
 
     def _download(self, package: dict[str, Any]) -> None:
         urls = _download_urls(self.settings, package["url"])

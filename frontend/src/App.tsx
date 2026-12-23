@@ -146,7 +146,7 @@ export const App: React.FC = () => {
       ]);
       await useDocumentLayoutStore.getState().bootstrap();
       if (!disposed) stopSession = watchWorkspaceSession(useDocumentLayoutStore);
-      await useMachineStore.getState().syncJob();
+      await useMachineStore.getState().syncJob(true);
       useReminderStore.getState().warnIfSoundLocked();
       await useHandoffStore.getState().syncHandoff();
       await useUpdateStore.getState().sync();

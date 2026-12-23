@@ -1892,6 +1892,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storage/layouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Layout Storage
+         * @description What a cleanup would remove right now.
+         */
+        get: operations["get_layout_storage_api_v1_storage_layouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Storage Settings */
+        put: operations["put_storage_settings_api_v1_storage_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/layouts/clean": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clean Layouts
+         * @description Remove old layouts now, by the same rules as the automatic cleanup and even if that is off.
+         */
+        post: operations["clean_layouts_api_v1_storage_layouts_clean_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/updates": {
         parameters: {
             query?: never;
@@ -2601,6 +2658,11 @@ export interface components {
              * @default false
              */
             use_active_profile?: boolean;
+            /**
+             * Use Auto Clean Layouts
+             * @default false
+             */
+            use_auto_clean_layouts?: boolean;
         };
         /** BackupImportResponse */
         BackupImportResponse: {
@@ -2662,6 +2724,8 @@ export interface components {
             /** Ignored */
             ignored: string[];
             active_profile: components["schemas"]["BackupActiveProfile"] | null;
+            /** Auto Clean Layouts */
+            auto_clean_layouts: boolean | null;
             /** Blocked */
             blocked: string | null;
         };
@@ -4651,6 +4715,18 @@ export interface components {
              */
             legacy?: boolean;
         };
+        /** LayoutCleanupResponse */
+        LayoutCleanupResponse: {
+            /** Cleaned */
+            cleaned: number;
+            /** Failed */
+            failed: number;
+            /** Freed Bytes */
+            freed_bytes: number;
+            /** Interrupted */
+            interrupted: boolean;
+            status: components["schemas"]["LayoutStorageResponse"];
+        };
         /** LayoutConfig */
         "LayoutConfig-Input": {
             /** Preset Id */
@@ -4822,6 +4898,19 @@ export interface components {
         LayoutPresetsResponse: {
             /** Presets */
             presets: components["schemas"]["LayoutPreset-Output"][];
+        };
+        /** LayoutStorageResponse */
+        LayoutStorageResponse: {
+            /** Auto Clean Layouts */
+            auto_clean_layouts: boolean;
+            /** Keep Recent */
+            keep_recent: number;
+            /** Cleanable Count */
+            cleanable_count: number;
+            /** Cleanable Bytes */
+            cleanable_bytes: number;
+            /** Writing */
+            writing: boolean;
         };
         /** LayoutTaskResponse */
         LayoutTaskResponse: {
@@ -6477,6 +6566,8 @@ export interface components {
             preferences: {
                 [key: string]: unknown;
             };
+            /** Auto Clean Layouts */
+            auto_clean_layouts: boolean | null;
         };
         /** SettingsBackupResponse */
         SettingsBackupResponse: {
@@ -6557,6 +6648,11 @@ export interface components {
                 [key: string]: number;
             };
             profile: components["schemas"]["MachineProfile-Output"];
+        };
+        /** StorageSettings */
+        StorageSettings: {
+            /** Auto Clean Layouts */
+            auto_clean_layouts: boolean;
         };
         /** StrokeDataResponse */
         StrokeDataResponse: {
@@ -11268,6 +11364,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_layout_storage_api_v1_storage_layouts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutStorageResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_storage_settings_api_v1_storage_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutStorageResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    clean_layouts_api_v1_storage_layouts_clean_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutCleanupResponse"];
                 };
             };
             /** @description Request rejected */

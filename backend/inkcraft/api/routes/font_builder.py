@@ -301,6 +301,7 @@ async def start_local_font_build(
             "ocr_checked": res.ocr_checked,
             "ocr_rejected_variants": res.ocr_rejected_variants,
             "ocr_dropped_chars": res.ocr_dropped_chars,
+            "skipped_scans": [s.describe() for s in res.skipped_scans],
         }
 
     task_id = tasks.submit(

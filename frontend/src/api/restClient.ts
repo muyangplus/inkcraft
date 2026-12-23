@@ -87,13 +87,55 @@ async function send<M extends Method, P extends PathFor<M>>(
   return res;
 }
 
+/** Requests during which the machine moves, or is about to, while its reported state may still be idle. */
+const MOVING_REQUESTS = new Set<string>([
+  '/api/v1/machine/home',
+  '/api/v1/machine/goto-zero',
+  '/api/v1/machine/move-to',
+  '/api/v1/machine/move-to-start',
+  '/api/v1/machine/pen',
+  '/api/v1/machine/zero', // the pen goes to its lifted height
+  '/api/v1/machine/unlock',
+  '/api/v1/machine/raw',
+  '/api/v1/machine/frame',
+  '/api/v1/machine/macros/{index}/run',
+  '/api/v1/machine/calibration/size/draw',
+  '/api/v1/machine/calibration/pen/draw',
+  '/api/v1/machine/alignment/marks/{index}',
+  '/api/v1/jobs',
+  '/api/v1/jobs/{job_id}/recover',
+  '/api/v1/jobs/{job_id}/pause',
+  '/api/v1/jobs/{job_id}/resume',
+  '/api/v1/jobs/{job_id}/pen-change',
+  '/api/v1/jobs/{job_id}/paper-ready',
+  '/api/v1/jobs/{job_id}/abort',
+]);
+/** The status messages that tell of a move started by a request arrive a little after its response. */
+const MOVE_REPORT_DELAY_MS = 600;
+let movingRequests = 0;
+
+/** True while a request that moves the machine is under way. Esc must stop the machine then. */
+export function isMoveRequested(): boolean {
+  return movingRequests > 0;
+}
+
 /** Call an endpoint; path, parameters, body, and result are checked against the OpenAPI schema. */
 async function call<M extends Method, P extends PathFor<M>>(
   method: M,
   template: P,
   options: ApiOptions<M, P>,
 ): Promise<ApiResult<M, P>> {
-  return (await send(method, template, options)).json();
+  if (method === 'get' || !MOVING_REQUESTS.has(template)) {
+    return (await send(method, template, options)).json();
+  }
+  movingRequests += 1;
+  try {
+    return await (await send(method, template, options)).json();
+  } finally {
+    window.setTimeout(() => {
+      movingRequests -= 1;
+    }, MOVE_REPORT_DELAY_MS);
+  }
 }
 
 /** The objects of a response with one JSON document per line, as they arrive. */
@@ -170,6 +212,19 @@ export const restClient = {
 
   installUpdate() {
     return call('post', '/api/v1/updates/install', {});
+  },
+
+  // Old layouts
+  getLayoutStorage() {
+    return call('get', '/api/v1/storage/layouts', {});
+  },
+
+  putStorageSettings(autoCleanLayouts: boolean) {
+    return call('put', '/api/v1/storage/settings', { body: { auto_clean_layouts: autoCleanLayouts } });
+  },
+
+  cleanLayouts() {
+    return call('post', '/api/v1/storage/layouts/clean', {});
   },
 
   // AI writing

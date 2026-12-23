@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Download, FileText, Loader2, X } from 'lucide-react';
 import { restClient } from '../../../api/restClient';
 import type { MissingInLayout, SupplementSheet } from '../../../api/types';
+import { remakeCleanedLayout } from '../../../stores/cleanedLayout';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
 
@@ -47,7 +48,11 @@ export const SheetCard: React.FC<SheetCardProps> = ({ writerId, onCreated }) => 
     let cancelled = false;
     restClient.getMissingInLayout(writerId, layoutId).then(
       (res) => !cancelled && setMissing(res.missing),
-      () => !cancelled && setMissing([]),
+      (err) => {
+        if (cancelled) return;
+        setMissing([]);
+        remakeCleanedLayout(err, layoutId);
+      },
     );
     return () => {
       cancelled = true;

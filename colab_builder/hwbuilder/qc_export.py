@@ -12,7 +12,7 @@ Implements the quality-control gates described in docs/architecture.md:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import io
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
@@ -20,6 +20,7 @@ from typing import Callable, Mapping, Sequence
 import numpy as np
 from PIL import Image, ImageDraw
 
+from hwbuilder.glyph_size import size_ratio
 from hwbuilder.skeleton_align import rdp_simplify, resample_stroke
 from hwfont_sdk import HwFontMeta, HwFontReader, HwFontWriter, VerifyReport, classify_char
 from hwfont_sdk.schema import VariantSource
@@ -364,12 +365,18 @@ def export_hwfont_detailed(
         if not ch:
             continue
         ref_sc = len(priors[ch]) if (priors is not None and ch in priors) else None
+        char_cfg = cfg
+        written = next((v for v in raw_variants if isinstance(v, VariantCandidate) and v.source == "scan"), None)
+        if written is not None and written.strokes and classify_char(ch) != "cjk":
+            # Variants of a comma cannot differ by as many units as those of a hanzi
+            scale = size_ratio(written.strokes)
+            char_cfg = replace(cfg, min_chamfer_diversity_u=cfg.min_chamfer_diversity_u * scale)
         accepted, reports = qc_char_variants(
             ch,
             raw_variants,
             reference_stroke_count=ref_sc,
             ocr_fn=ocr_fn,
-            config=cfg,
+            config=char_cfg,
         )
         ocr_missed = any(OCR_MISS in r.reasons for r in reports)
         missing = cfg.ocr_resample_target - len(accepted)
@@ -379,7 +386,7 @@ def export_hwfont_detailed(
                 resample_fn(ch, missing, accepted),
                 reference_stroke_count=ref_sc,
                 ocr_fn=ocr_fn,
-                config=cfg,
+                config=char_cfg,
                 already_accepted=accepted,
             )
             reports = [*reports, *retry_reports]

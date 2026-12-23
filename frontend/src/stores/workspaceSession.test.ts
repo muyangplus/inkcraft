@@ -80,6 +80,49 @@ describe('workspace session', () => {
     expect(store.getState().currentDoc).toBeNull();
   });
 
+  describe('with a job being written', () => {
+    const jobLayout = (doc_id: string) =>
+      ({ layout_id: 'ly_job', writer_id: 'w', doc_id, page_count: 3, config: config(9), pages: [], batch: null }) as never;
+
+    beforeEach(() => {
+      vi.spyOn(restClient, 'getPagePathsF32').mockRejectedValue(new Error('not needed here'));
+    });
+
+    /** Opens the page anew while the job is written, as App does, and closes it again. */
+    async function reloadWhileWriting(doc_id: string): Promise<void> {
+      leaveBehind({ currentDoc: doc('mine'), config: config(8) });
+      store.setState({ currentDoc: null, config: config(5) });
+      await store.getState().bootstrap();
+      const stop = watchWorkspaceSession(store);
+      vi.spyOn(restClient, 'getLayout').mockResolvedValue(jobLayout(doc_id));
+      await store.getState().showLayout('ly_job', 1, true);
+      stop();
+    }
+
+    it('shows the document and settings of the job', async () => {
+      await reloadWhileWriting('newest');
+      const s = store.getState();
+      expect([s.currentDoc?.doc_id, s.config.text.font_size_mm, s.currentPageIndex]).toEqual(['newest', 9, 1]);
+      expect(readWorkspaceSession()?.docId).toBe('newest');
+    });
+
+    it('keeps the own document and settings while a copybook is written', async () => {
+      await reloadWhileWriting('__copybook__');
+      const s = store.getState();
+      expect(s.layout?.layout_id).toBe('ly_job');
+      expect([s.currentDoc?.doc_id, s.config.text.font_size_mm]).toEqual(['mine', 8]);
+      expect(readWorkspaceSession()?.docId).toBe('mine');
+    });
+
+    it('opens another document later when that of the job is gone', async () => {
+      await reloadWhileWriting('deleted');
+      expect(store.getState().currentDoc).toBeNull();
+      expect(store.getState().layout?.layout_id).toBe('ly_job');
+      await store.getState().bootstrap();
+      expect(store.getState().currentDoc?.doc_id).toBe('newest');
+    });
+  });
+
   it('opens the newest document on a first start and survives damaged data', async () => {
     localStorage.setItem(KEY, '{"config":7}');
     expect(readWorkspaceSession()).toBeNull();

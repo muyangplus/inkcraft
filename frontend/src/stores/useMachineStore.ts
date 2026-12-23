@@ -16,6 +16,7 @@ import type {
   WorkZero,
 } from '../api/types';
 import { duplexOrder } from '../utils/duplex';
+import { remakeCleanedLayout } from './cleanedLayout';
 import { telemetryBus } from './telemetryBus';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
 import { useViewportStore } from './useViewportStore';
@@ -188,8 +189,11 @@ export interface MachineStoreState {
     startPageIndex?: number,
     duplex?: boolean,
   ) => Promise<void>;
-  /** Re-read the live or interrupted job after a page reload, reconnect, or interruption. */
-  syncJob: () => Promise<void>;
+  /**
+   * Re-read the live or interrupted job after a page reload, reconnect, or interruption.
+   * `restoreSettings`: this page was just opened, so the settings on it are not the user's yet.
+   */
+  syncJob: (restoreSettings?: boolean) => Promise<void>;
   moveToBreakpoint: (strokeIndex: number) => Promise<void>;
   recoverJob: (strokeIndex: number) => Promise<void>;
   dismissRecoverableJob: () => void;
@@ -201,6 +205,12 @@ export interface MachineStoreState {
 
   getActiveProfile: () => MachineProfile;
 }
+
+/**
+ * Job events received so far. An event can overtake the response to the request that caused it, and
+ * so can the next ones: a response is only news while no event has come in since the request.
+ */
+let jobEvents = 0;
 
 export const useMachineStore = create<MachineStoreState>((set, get) => ({
   wsConnected: false,
@@ -260,6 +270,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
   },
 
   handleJobEvent: (ev) => {
+    jobEvents += 1;
     const vp = useViewportStore.getState();
     if (ev.pen !== undefined) set({ jobPen: ev.pen, jobPenChange: ev.pen_change ?? false });
     switch (ev.event) {
@@ -270,6 +281,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
           activeJobPageIndex: ev.page_index,
           recoverableJob: null,
         });
+        vp.closePaperChangeModal();
         vp.pushToast(ev.message, 'info');
         break;
       case 'paused':
@@ -306,20 +318,21 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         set({ jobState: 'COMPLETED', activeJobId: null });
         telemetryBus.publishProgress(null);
         vp.setPenChangeOpen(false);
-        if (vp.activeModal === 'paper-change') vp.openModal(null);
+        vp.closePaperChangeModal();
         vp.pushToast('全部页面书写完成！笔头已安全归位', 'success');
         break;
       case 'aborted':
         set({ jobState: 'ABORTED', activeJobId: null });
         telemetryBus.publishProgress(null);
         vp.setPenChangeOpen(false);
-        if (vp.activeModal === 'paper-change') vp.openModal(null);
+        vp.closePaperChangeModal();
         vp.pushToast('作业已中止并抬笔归位', 'warn');
         void get().syncJob();
         break;
       case 'failed':
         set({ jobState: 'FAILED', activeJobId: null });
         telemetryBus.publishProgress(null);
+        vp.closePaperChangeModal();
         vp.pushToast(`作业异常终止: ${ev.message}`, 'error');
         void get().syncJob();
         break;
@@ -332,7 +345,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         });
         telemetryBus.publishProgress(null);
         vp.setPenChangeOpen(false);
-        if (vp.activeModal === 'paper-change') vp.openModal(null);
+        vp.closePaperChangeModal();
         vp.pushToast('已触发紧急停止 (0x18 + 抬笔)', 'error');
         void get().syncJob();
         break;
@@ -345,7 +358,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         });
         telemetryBus.publishProgress(null);
         vp.setPenChangeOpen(false);
-        if (vp.activeModal === 'paper-change') vp.openModal(null);
+        vp.closePaperChangeModal();
         vp.pushToast(`机台告警: ${ev.message}`, 'error');
         void get().syncJob();
         break;
@@ -616,6 +629,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         .getState()
         .pushToast(`${label} (${res.target.x}, ${res.target.y})`, 'success');
     } catch (err) {
+      if (remakeCleanedLayout(err, layoutId)) return;
       useViewportStore
         .getState()
         .pushToast(`移动至书写起点失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
@@ -692,6 +706,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       set({ machineState: res.machine_state, framingKind: 'frame' });
       useViewportStore.getState().pushToast(`正在试跑第 ${pageIndex + 1} 页外框边界 (强制抬笔)`, 'info');
     } catch (err) {
+      if (remakeCleanedLayout(err, layoutId)) return;
       useViewportStore
         .getState()
         .pushToast(`外框试跑被拦截: ${err instanceof Error ? err.message : String(err)}`, 'error');
@@ -750,6 +765,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         activeJobPageCount: pageIndices.length,
       });
     } catch (err) {
+      if (remakeCleanedLayout(err, layoutId)) return;
       useViewportStore
         .getState()
         .pushToast(`启动书写失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
@@ -758,10 +774,17 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     }
   },
 
-  syncJob: async () => {
+  syncJob: async (restoreSettings = false) => {
     try {
-      const { active, recoverable } = await restClient.getCurrentJob();
+      let seen = jobEvents;
+      let current = await restClient.getCurrentJob();
+      for (let retry = 0; retry < 3 && jobEvents !== seen; retry += 1) {
+        seen = jobEvents;
+        current = await restClient.getCurrentJob();
+      }
+      const { active, recoverable } = current;
       if (!active) {
+        useViewportStore.getState().closePaperChangeModal();
         const dismissed = recoverable?.job_id === readDismissedJobId();
         set({ activeJobId: null, recoverableJob: dismissed ? null : recoverable });
         return;
@@ -777,11 +800,11 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         jobPenChange: active.pen_change ?? false,
       });
       // Frame checks and the next-sheet preview must use the job's own layout.
-      await useDocumentLayoutStore.getState().showLayout(active.layout_id, pageIndex);
-      if (get().jobState === 'WAIT_PAPER') {
-        useViewportStore
-          .getState()
-          .openPaperChangeModal(pageIndex, active.current_page_index, active.next_sheet ?? null);
+      await useDocumentLayoutStore.getState().showLayout(active.layout_id, pageIndex, restoreSettings);
+      // Unless a newer event has opened it already, perhaps for a later page
+      const vp = useViewportStore.getState();
+      if (get().jobState === 'WAIT_PAPER' && vp.activeModal !== 'paper-change') {
+        vp.openPaperChangeModal(pageIndex, active.current_page_index, active.next_sheet ?? null);
       }
     } catch (err) {
       useViewportStore
@@ -795,7 +818,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     if (!job) return;
     set({ busyAction: 'moveToStart' });
     try {
-      await useDocumentLayoutStore.getState().showLayout(job.layout_id, job.page_index);
+      await useDocumentLayoutStore.getState().showLayout(job.layout_id, job.page_index, true);
       await restClient.moveToStartMachine(job.layout_id, job.page_index, strokeIndex);
       set({ pen: 'up' });
       useViewportStore
@@ -815,7 +838,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     if (!job) return;
     set({ busyAction: 'startJob' });
     try {
-      await useDocumentLayoutStore.getState().showLayout(job.layout_id, job.page_index);
+      await useDocumentLayoutStore.getState().showLayout(job.layout_id, job.page_index, true);
       const res = await restClient.recoverJob(job.job_id, job.page_index, strokeIndex);
       set({
         activeJobId: res.job_id,
@@ -848,7 +871,9 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     const jobId = get().activeJobId;
     if (!jobId) return;
     try {
+      const seen = jobEvents;
       const res = await restClient.pauseJob(jobId);
+      if (jobEvents !== seen) return;
       set({ jobState: res.job_state, machineState: res.machine_state });
     } catch (err) {
       useViewportStore
@@ -861,7 +886,9 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     const jobId = get().activeJobId;
     if (!jobId) return;
     try {
+      const seen = jobEvents;
       const res = await restClient.resumeJob(jobId);
+      if (jobEvents !== seen) return;
       set({ jobState: res.job_state, machineState: res.machine_state });
       // A job paused just before a pen change goes on with the change, not with writing.
       useViewportStore.getState().setPenChangeOpen(res.machine_state === 'PEN_CHANGE');
@@ -876,7 +903,9 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     const jobId = get().activeJobId;
     if (!jobId) return;
     try {
+      const seen = jobEvents;
       const res = await restClient.penChangeJob(jobId);
+      if (jobEvents !== seen) return;
       set({ jobState: res.job_state, machineState: res.machine_state });
       useViewportStore.getState().setPenChangeOpen(true);
     } catch (err) {
@@ -888,29 +917,43 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
 
   confirmPaperReady: async (pageIndex) => {
     const jobId = get().activeJobId;
-    if (!jobId) return;
+    if (!jobId) {
+      useViewportStore.getState().closePaperChangeModal(); // the job has ended meanwhile
+      return;
+    }
+    // A double click must not confirm the page after this one as well
+    if (get().busyAction === 'paperReady') return;
+    set({ busyAction: 'paperReady' });
     try {
+      const seen = jobEvents;
       const res = await restClient.paperReadyJob(jobId, pageIndex);
-      set({ jobState: res.job_state, activeJobPageIndex: res.page_index });
-      useViewportStore.getState().openModal(null);
+      if (jobEvents === seen) {
+        set({ jobState: res.job_state, activeJobPageIndex: res.page_index });
+        useViewportStore.getState().closePaperChangeModal();
+      }
       useViewportStore.getState().pushToast(`已确认换纸，开始书写第 ${pageIndex + 1} 页`, 'success');
     } catch (err) {
       useViewportStore
         .getState()
         .pushToast(`确认换纸失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+    } finally {
+      set({ busyAction: null });
     }
   },
 
   abortJob: async () => {
     const jobId = get().activeJobId;
-    if (!jobId) return;
+    if (!jobId) {
+      useViewportStore.getState().closePaperChangeModal(); // the job has ended meanwhile
+      return;
+    }
     try {
       await restClient.abortJob(jobId);
       set({ jobState: 'ABORTED', activeJobId: null });
       telemetryBus.publishProgress(null);
       const vp = useViewportStore.getState();
       vp.setPenChangeOpen(false);
-      if (vp.activeModal === 'paper-change') vp.openModal(null);
+      vp.closePaperChangeModal();
     } catch (err) {
       useViewportStore
         .getState()

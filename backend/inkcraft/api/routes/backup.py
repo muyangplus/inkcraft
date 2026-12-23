@@ -77,6 +77,7 @@ async def export_backup(body: BackupExportRequest, request: Request) -> dict[str
             presets=ctx.presets.list_user(),
             templates=body.custom_presets,
             preferences=body.preferences,
+            auto_clean_layouts=ctx.layout_cleanup.enabled,
         )
         return {"backup": backup.model_dump(mode="json")}
 
@@ -96,6 +97,7 @@ async def preview_backup(body: BackupPreviewRequest, request: Request) -> dict[s
             # Nothing to offer when that profile is the active one here already
             if active.incoming.profile_id == ctx.db.list_profiles()[0]:
                 active = None
+        auto_clean = plan.backup.auto_clean_layouts
         return {
             "app_version": plan.backup.app_version,
             "created_at": plan.backup.created_at,
@@ -116,6 +118,7 @@ async def preview_backup(body: BackupPreviewRequest, request: Request) -> dict[s
             "active_profile": {"key": active.key, "name": active.incoming.name}
             if active is not None and _can_change_active(ctx)
             else None,
+            "auto_clean_layouts": auto_clean if auto_clean != ctx.layout_cleanup.enabled else None,
             "blocked": ctx.machine.profile_change_blocked(),
         }
 
@@ -130,10 +133,12 @@ async def import_backup(body: BackupImportRequest, request: Request) -> dict[str
     def run() -> dict[str, Any]:
         with ctx.machine.profile_change():
             stored = _stored(ctx, body)
-            result = resolve_import(_plan(ctx, body, stored), body.choices, **stored)
+            plan = _plan(ctx, body, stored)
+            result = resolve_import(plan, body.choices, **stored)
+            auto_clean = plan.backup.auto_clean_layouts if body.use_auto_clean_layouts else None
             use_active = body.use_active_profile and _can_change_active(ctx)
             # The files go back if the database refuses; the database is only committed at the end
-            with ctx.presets.replacing(result.presets):
+            with ctx.presets.replacing(result.presets), ctx.layout_cleanup.switching(auto_clean):
                 ctx.db.upsert_profiles(
                     result.profiles,
                     active_profile_id=result.active_profile_id if use_active else None,

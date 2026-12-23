@@ -1,11 +1,13 @@
 import { restClient } from '../../api/restClient';
-import { templatePageIndex, type PlacedBlockBox } from '../../api/types';
+import { normalizeLayoutConfig, templatePageIndex, type PlacedBlockBox } from '../../api/types';
 import { decodeF32Paths, type DecodedPagePaths } from '../../canvas/f32PathDecoder';
+import { remakeCleanedLayout } from '../cleanedLayout';
 import { useViewportStore } from '../useViewportStore';
 import { useWriterStore } from '../useWriterStore';
 import {
   cancelPendingCompose,
   currentComposeSeq,
+  enforceUniformSSOT,
   nextComposeSeq,
   waitForLayoutTask,
   type ComposeSlice,
@@ -13,6 +15,22 @@ import {
 } from './storeTypes';
 
 const MAX_PAGE_CACHE_ENTRIES = 24;
+/** A copybook is made apart from the workbench: neither document nor settings on it belong together. */
+const COPYBOOK_DOC_ID = '__copybook__';
+
+/** The document a stored layout was made from; empty when it is gone or there never was one. */
+async function readLayoutSource(docId: string) {
+  const documents = await restClient.listDocuments();
+  if (documents.some((d) => d.doc_id === docId)) {
+    const [currentDoc, { blocks }, { markdown }] = await Promise.all([
+      restClient.getDocument(docId),
+      restClient.getDocumentBlocks(docId),
+      restClient.getDocumentMarkdown(docId),
+    ]);
+    return { documents, currentDoc, blocks, markdown };
+  }
+  return { documents, currentDoc: null, blocks: [], markdown: '' };
+}
 
 export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get) => ({
   layout: null,
@@ -67,13 +85,21 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
     }
   },
 
-  showLayout: async (layoutId, pageIndex) => {
-    if (get().layout?.layout_id !== layoutId) {
+  showLayout: async (layoutId, pageIndex, withSource = false) => {
+    if (withSource || get().layout?.layout_id !== layoutId) {
       cancelPendingCompose();
       const mySeq = nextComposeSeq(); // supersede any compose still in flight
       const detail = await restClient.getLayout(layoutId);
+      const source =
+        withSource && detail.doc_id !== COPYBOOK_DOC_ID ? await readLayoutSource(detail.doc_id) : null;
       if (mySeq !== currentComposeSeq()) return;
-      set({ layout: detail, activePagePaths: null, composing: false });
+      set({
+        layout: detail,
+        activePagePaths: null,
+        composing: false,
+        ...(source && { ...source, config: enforceUniformSSOT(normalizeLayoutConfig(detail.config)) }),
+      });
+      if (source && detail.config.mode === 'overlay') useViewportStore.getState().setShowUnderlay(true);
     }
     await get().setCurrentPageIndex(pageIndex);
   },
@@ -140,6 +166,7 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
       });
       return decoded;
     } catch (err) {
+      if (remakeCleanedLayout(err, layoutId)) return null;
       useViewportStore
         .getState()
         .pushToast(`拉取路径数据失败: ${err instanceof Error ? err.message : String(err)}`, 'error');

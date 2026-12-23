@@ -138,7 +138,11 @@ it('asks to turn the stack over again after a reload', async () => {
   const box = await render(<PaperChangeModal />);
   expect(box.textContent).toContain('请把整叠纸翻面');
   expect(box.textContent).toContain('它的背面写第 2 页');
-  expect(button(box, '已翻面放好，开始第 2 页').disabled).toBe(false);
+  // Not at once: the window opens by itself, maybe under a click meant for something else
+  const confirm = () => button(box, '已翻面放好，开始第 2 页');
+  expect(confirm().disabled).toBe(true);
+  await act(() => new Promise((resolve) => window.setTimeout(resolve, 650)));
+  expect(confirm().disabled).toBe(false);
 });
 
 it('ticks both sides again only when a past job is loaded for rewriting', async () => {

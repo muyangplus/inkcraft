@@ -328,7 +328,7 @@ async def get_layout_defaults(
     ctx: AppContext = request.app.state.ctx
     cfg = LayoutConfig()
     if doc_id:
-        doc = ctx.load_docir(doc_id)
+        doc = await ctx.run_document(ctx.load_docir, doc_id)
         if doc is not None and doc.pages:
             p0 = doc.pages[0]
             if 20.0 <= p0.width_mm <= 1000.0 and 20.0 <= p0.height_mm <= 1000.0:
@@ -353,7 +353,7 @@ async def create_layout(
     request: Request,
 ) -> JSONResponse:
     ctx: AppContext = request.app.state.ctx
-    doc, reader = _layout_sources(ctx, body)
+    doc, reader = await _layout_sources(ctx, body)
     cache_key = ctx.layout_cache_key_for(doc.doc_id, doc.source.sha256, reader, body.config)
 
     def _compose(progress_cb: ComposeProgressCB) -> tuple[list[ComposedPage], None]:
@@ -381,7 +381,7 @@ async def create_batch_layout(body: CreateBatchLayoutRequest, request: Request) 
         raise ApiError(422, "REGION_NOT_FOUND", f"「{'、'.join(unknown)}」对应的书写区域不存在或已停用")
     if any(set(record.texts) - set(body.columns) for record in body.records):
         raise ApiError(422, "REGION_NOT_FOUND", "名单中有内容没有对应的列")
-    doc, reader = _layout_sources(ctx, body)
+    doc, reader = await _layout_sources(ctx, body)
     template_key = ctx.layout_cache_key_for(doc.doc_id, doc.source.sha256, reader, body.config)
     cache_key = ctx.batch_cache_key(template_key, body.source_name, body.columns, body.records)
 
@@ -430,7 +430,7 @@ async def read_name_list(
     }
 
 
-def _layout_sources(
+async def _layout_sources(
     ctx: AppContext, body: CreateLayoutRequest | CreateBatchLayoutRequest
 ) -> tuple[DocIR, HwFontReader | None]:
     """The document and writer to compose with."""
@@ -456,7 +456,7 @@ def _layout_sources(
             blocks=[],
         )
     else:
-        doc = ctx.load_docir(body.doc_id)
+        doc = await ctx.run_document(ctx.load_docir, body.doc_id)
         if doc is None:
             raise ApiError(404, "DOCUMENT_NOT_FOUND", f"文档不存在或尚未解析完成: {body.doc_id}")
 
@@ -480,7 +480,7 @@ def _submit_layout(
     cached = ctx.db.find_layout_by_cache_key(cache_key)
     if cached is not None:
         cached_id = cached["layout_id"]
-        if (ctx.layout_dir(cached_id) / "meta.json").is_file():
+        if ctx.db.use_layout(cached_id) and (ctx.layout_dir(cached_id) / "meta.json").is_file():
             def _cached_hit(_task_id: str, report) -> dict[str, Any]:
                 report("cache_hit", 95.0, "命中排版缓存", None, None)
                 return {
@@ -543,6 +543,7 @@ def _submit_layout(
 @router.get("/layouts/{layout_id}", responses={200: {"model": LayoutDetail}})
 async def get_layout(layout_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
+    ctx.use_layout(layout_id)
     row = ctx.db.get_layout(layout_id)
     if row is None:
         raise ApiError(404, "LAYOUT_NOT_FOUND", f"排版结果不存在或仍在生成中: {layout_id}")
@@ -569,6 +570,7 @@ async def get_layout_page_paths(
 ) -> Response:
     ctx: AppContext = request.app.state.ctx
     pdir = ctx.layout_dir(layout_id) / "pages"
+    ctx.use_layout(layout_id)
 
     if format == "f32":
         f32_path = pdir / f"{page_index}.f32"
@@ -673,18 +675,16 @@ def _page_underlay(
 
 def _render_export(
     ctx: AppContext,
-    layout_id: str,
+    row: dict[str, Any],
+    doc: DocIR | None,
     fmt: Literal["pdf", "svg"],
     page_index: int | None,
     ink: str,
     underlay: bool,
 ) -> tuple[bytes, str]:
     """Blocking part of the export: returns the file and its name."""
-    row = ctx.db.get_layout(layout_id)
-    if row is None:
-        raise ApiError(404, "LAYOUT_NOT_FOUND", f"排版结果不存在或仍在生成中: {layout_id}")
+    layout_id = row["layout_id"]
     config = LayoutConfig.model_validate(row["config"])
-    doc = ctx.load_docir(row["doc_id"])
     name = doc.source.filename if doc is not None else ""
     # Titles may contain dots of their own, so only file types are cut off
     if Path(name).suffix.lower() in {".docx", ".pdf", ".txt", ".md"}:
@@ -741,8 +741,13 @@ async def export_layout(
 ) -> Response:
     """Download the composed handwriting as a vector file at its physical size."""
     ctx: AppContext = request.app.state.ctx
+    ctx.use_layout(layout_id)
+    row = ctx.db.get_layout(layout_id)
+    if row is None:
+        raise ApiError(404, "LAYOUT_NOT_FOUND", f"排版结果不存在或仍在生成中: {layout_id}")
+    doc = await ctx.run_document(ctx.load_docir, row["doc_id"])
     data, filename = await ctx.run_slow(
-        _render_export, ctx, layout_id, format, page_index, ink, underlay
+        _render_export, ctx, row, doc, format, page_index, ink, underlay
     )
     return Response(
         content=data,

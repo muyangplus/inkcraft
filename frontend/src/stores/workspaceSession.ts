@@ -6,6 +6,9 @@ import { useViewportStore } from './useViewportStore';
 const SESSION_KEY = 'inkcraft_workspace_v1';
 const SAVE_DELAY_MS = 300;
 
+/** Layouts made without a document have an id like `__regions_only__` in its place. */
+const STANDALONE_ID = /^__/;
+
 /** What was on the workbench, so that a reload or a restart goes on from there. */
 export interface WorkspaceSession {
   /** null: no document was open. */
@@ -68,8 +71,11 @@ export function watchWorkspaceSession(store: WatchedStore): () => void {
     const { currentDoc, config, layout, currentPageIndex } = store.getState();
     // The samples are gone after a reload, and must not replace the user's own work
     if (useViewportStore.getState().appMode === 'demo' || currentDoc?.is_builtin) return;
+    // A layout can outlive its document. Keep that id: the next start then opens another document,
+    // while null would mean that none was wanted.
+    const lostDocId = layout && !STANDALONE_ID.test(layout.doc_id) ? layout.doc_id : null;
     const session: WorkspaceSession = {
-      docId: currentDoc?.doc_id ?? null,
+      docId: currentDoc?.doc_id ?? lostDocId,
       pageIndex: templatePageIndex(layout, currentPageIndex),
       config,
     };

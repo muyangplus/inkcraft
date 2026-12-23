@@ -9,6 +9,7 @@ import { setDemoMode } from '../../utils/demoMode';
 import { AppearanceCard } from './AppearanceCard';
 import { BackupCard } from './BackupCard';
 import { HelpCard } from './HelpCard';
+import { StorageCard } from './StorageCard';
 import { ReminderCard } from './ReminderCard';
 
 const TABS: Array<{ id: SettingsTab; label: string }> = [
@@ -216,6 +217,7 @@ export const AboutSettingsModal: React.FC = () => {
           {tab === 'data' && (
             <>
               <BackupCard />
+              <StorageCard />
             </>
           )}
           {tab === 'about' && (
