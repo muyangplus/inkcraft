@@ -16,6 +16,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
+from hwbuilder.blas_threads import single_blas_thread
 from hwbuilder.skel_tps import _normalize_point_set, sample_polyline_fixed
 
 POINTS_PER_STROKE = 16
@@ -107,6 +108,7 @@ class WriterStyleModel:
         penalty[0, 0] = 1e-6
         return np.linalg.solve(gram + penalty, moment)
 
+    @single_blas_thread()
     def fit(self, pairs: Sequence[tuple[Strokes, Strokes]]) -> StyleTrainingReport:
         """Train on `(template_strokes, handwriting_strokes)` and measure the held-out error."""
         feats: list[np.ndarray] = []
@@ -156,6 +158,7 @@ class WriterStyleModel:
         self.report.applied = self.report.model_error_u < self.report.template_error_u
         return self.report
 
+    @single_blas_thread()
     def apply(self, template: Strokes) -> list[np.ndarray]:
         """Rewrite template strokes in the writer's style, keeping the template's size and place."""
         arrs = _valid(template)

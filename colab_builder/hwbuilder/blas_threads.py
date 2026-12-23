@@ -1,4 +1,4 @@
-"""Keep the many small matrix products of stroke matching on one thread."""
+"""Keep the many small matrix products of stroke matching and style training on one thread."""
 
 from __future__ import annotations
 

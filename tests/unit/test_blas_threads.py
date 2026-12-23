@@ -1,4 +1,4 @@
-"""The thread limit of stroke matching: applied while it runs, gone afterwards."""
+"""The thread limit of stroke matching and style training: applied while it runs, gone afterwards."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pytest
 
-from hwbuilder import skel_cpd
+from hwbuilder import skel_cpd, style_model
 from hwbuilder.blas_threads import single_blas_thread
 
 threadpoolctl = pytest.importorskip("threadpoolctl")
@@ -41,6 +41,17 @@ def test_matching_runs_on_one_thread(several, monkeypatch):
     with ThreadPoolExecutor(3) as pool:  # builds run in worker threads, and may overlap
         results = list(pool.map(lambda _: skel_cpd.align_template_cpd(stroke, [stroke]), range(6)))
     assert all(strokes for strokes, _ in results)
+    assert seen and all(threads == {1} for threads in seen)
+    assert _threads() == several
+
+
+def test_style_training_runs_on_one_thread(several, monkeypatch):
+    seen: list[set[int]] = []
+    solve = np.linalg.solve
+    monkeypatch.setattr(style_model.np.linalg, "solve", lambda a, b: (seen.append(_threads()), solve(a, b))[1])
+    stroke = np.column_stack([np.linspace(100, 900, 20), np.linspace(200, 700, 20)])
+    pairs = [([stroke + i, stroke[::-1]], [stroke + 2 * i, stroke[::-1]]) for i in range(24)]
+    assert style_model.WriterStyleModel().fit(pairs).glyph_count == 24
     assert seen and all(threads == {1} for threads in seen)
     assert _threads() == several
 
