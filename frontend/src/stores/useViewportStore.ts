@@ -10,6 +10,7 @@ import {
   type PresetId,
   type StageColors,
 } from '../theme/palette';
+import type { SheetChange } from '../api/types';
 
 export type LeftStudioTab = 'document' | 'paper' | 'writer' | 'form' | 'refine';
 export type SettingsTab = 'general' | 'machine' | 'ai' | 'data' | 'about';
@@ -259,6 +260,8 @@ export interface ViewportState extends PaletteChoice {
 
   /** Whether "start" writes only the page on screen or continues to the last one. */
   writeScope: 'page' | 'all';
+  /** Write all fronts first, turn the stack over, then the backs. Not kept over a reload. */
+  duplex: boolean;
 
   // Drawers & Modals
   serialDrawerOpen: boolean;
@@ -273,6 +276,8 @@ export interface ViewportState extends PaletteChoice {
   // Paper change modal context
   paperChangeNextPage: number;
   paperChangeCompletedPage: number;
+  /** How to load the next sheet; null unless the job writes both sides. */
+  paperChangeSheet: SheetChange | null;
 
   // Jog keyboard focus
   jogKeyboardActive: boolean;
@@ -331,6 +336,7 @@ export interface ViewportState extends PaletteChoice {
   setPlaybackSpeed: (speed: 1 | 4 | 16) => void;
 
   setWriteScope: (scope: 'page' | 'all') => void;
+  setDuplex: (duplex: boolean) => void;
 
   setSerialDrawerOpen: (open: boolean) => void;
   openModal: (modal: ActiveModal) => void;
@@ -341,7 +347,11 @@ export interface ViewportState extends PaletteChoice {
   openGlyphEditor: (target: GlyphEditorTarget) => void;
   setGlyphInspectorChar: (char: string) => void;
   setPenChangeOpen: (open: boolean) => void;
-  openPaperChangeModal: (nextPageIndex: number) => void;
+  openPaperChangeModal: (
+    nextPageIndex: number,
+    completedPageIndex: number,
+    sheet: SheetChange | null,
+  ) => void;
   closePaperChangeModal: () => void;
   setJogKeyboardActive: (active: boolean) => void;
 
@@ -397,6 +407,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   playbackSpeed: 4,
 
   writeScope: 'all',
+  duplex: false,
 
   serialDrawerOpen: false,
   activeModal: null,
@@ -408,6 +419,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   paperChangeNextPage: 1,
   paperChangeCompletedPage: 0,
+  paperChangeSheet: null,
 
   jogKeyboardActive: false,
   toasts: [],
@@ -546,6 +558,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
 
   setWriteScope: (writeScope) => set({ writeScope }),
+  setDuplex: (duplex) => set({ duplex }),
 
   setSerialDrawerOpen: (serialDrawerOpen) => set({ serialDrawerOpen }),
   // Other windows finish on their own time (an import, a build, an update check); none of them may
@@ -570,11 +583,12 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
     set((s) => (s.activeModal === 'paper-change' ? s : { activeModal: 'glyph-editor', glyphEditorTarget })),
   setGlyphInspectorChar: (glyphInspectorChar) => set({ glyphInspectorChar }),
   setPenChangeOpen: (penChangeOpen) => set({ penChangeOpen }),
-  openPaperChangeModal: (nextPageIndex) =>
+  openPaperChangeModal: (nextPageIndex, completedPageIndex, sheet) =>
     set({
       activeModal: 'paper-change',
       paperChangeNextPage: nextPageIndex,
-      paperChangeCompletedPage: Math.max(0, nextPageIndex - 1),
+      paperChangeCompletedPage: completedPageIndex,
+      paperChangeSheet: sheet,
     }),
   setJogKeyboardActive: (jogKeyboardActive) => set({ jogKeyboardActive }),
 

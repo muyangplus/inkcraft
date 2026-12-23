@@ -23,7 +23,8 @@ const HistoryRow: React.FC<{ job: JobHistoryItem; jobRunning: boolean }> = ({ jo
   const batch = job.batch;
   const facts = [
     job.duration_s === null ? null : `用时 ${formatElapsed(job.duration_s)}`,
-    job.layout_page_count === 1 ? '1 页' : `第 ${formatPageList(job.page_indices)} 页${pageCount > 1 ? `，共 ${pageCount} 页` : ''}`,
+    job.layout_page_count === 1 ? '1 页' : `第 ${formatPageList([...job.page_indices].sort((a, b) => a - b))} 页${pageCount > 1 ? `，共 ${pageCount} 页` : ''}`,
+    job.duplex ? '双面' : null,
     batch ? `名单写完 ${batch.records_done} / ${batch.record_count} 份` : null,
     job.writer_name ? `笔迹 ${job.writer_name}` : '笔迹未记录',
   ].filter(Boolean);

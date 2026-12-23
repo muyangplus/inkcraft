@@ -833,6 +833,8 @@ class CreateJobRequest(ContractModel):
     layout_id: str
     page_indices: list[int] | None = None
     start_page_index: int = 0
+    # Write all odd-numbered pages, turn the stack over, then write the even-numbered ones.
+    duplex: bool = False
 
 
 class RecoverJobRequest(ContractModel):

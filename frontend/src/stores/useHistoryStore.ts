@@ -67,7 +67,7 @@ export const useHistoryStore = create<HistoryStoreState>((set, get) => {
       set({ rewritingJobId: jobId });
       try {
         const job = await restClient.getJobRewrite(jobId);
-        const pages = job.page_indices;
+        const pages = [...job.page_indices].sort((a, b) => a - b); // Duplex jobs list fronts first.
         const first = pages[0] ?? 0;
         await loadStoredLayout(job.layout_id, job.doc_id, first);
 
@@ -75,10 +75,11 @@ export const useHistoryStore = create<HistoryStoreState>((set, get) => {
         const layoutPages = useDocumentLayoutStore.getState().layout?.page_count ?? pages.length;
         const toTheEnd = pages.length === layoutPages - first;
         if (layoutPages > 1) vp.setWriteScope(toTheEnd && pages.length > 1 ? 'all' : 'page');
+        vp.setDuplex(job.duplex);
         vp.openModal(null);
         const name = job.document_name ? `「${job.document_name}」` : '那次的内容';
         vp.pushToast(
-          `已载入${name}第 ${formatPageList(pages)} 页和当时的设置。写字机不会自动开始，请放好纸、对好零点，再点「开始书写」`,
+          `已载入${name}第 ${formatPageList(pages)} 页${job.duplex ? '（双面）' : ''}和当时的设置。写字机不会自动开始，请放好纸、对好零点，再点「开始书写」`,
           'success',
         );
         if (pages.length > 1 && !toTheEnd) {

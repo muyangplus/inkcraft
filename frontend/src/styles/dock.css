@@ -42,6 +42,17 @@
   height: 40px;
 }
 
+.dock-duplex {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
 .dock-track {
   display: flex;
   flex-direction: column;

@@ -13,11 +13,13 @@ from inkcraft.gcode.pens import PenRun, pen_info
 from inkcraft.grbl.controller_types import (
     LIVE_JOB_STATES,
     ActiveJobContext,
+    AttentionKind,
     BreakpointSnapshot,
     JobState,
     MachineState,
     MachineStateError,
 )
+from inkcraft.grbl.duplex import sheet_change
 from inkcraft.grbl.resume import locate_resume_point
 
 logger = logging.getLogger(__name__)
@@ -25,6 +27,16 @@ logger = logging.getLogger(__name__)
 # Persist a breakpoint at least this often while strokes are being drawn.
 _CHECKPOINT_STROKES = 20
 _CHECKPOINT_INTERVAL_S = 1.0
+
+
+def _paper_call(done: int, following: int, sheet: dict[str, Any] | None, also: str) -> tuple[AttentionKind, str]:
+    """What to call the operator with when page index ``following`` needs another sheet or side."""
+    if sheet is None or sheet["side"] == "front":
+        return "paper", f"第 {done + 1} 页已写完，请换上第 {following + 1} 页的纸{also}"
+    if sheet["flip"]:
+        return "flip", f"正面已全部写完，请把整叠纸左右翻面{also}；背面从第 {following + 1} 页开始写"
+    front = sheet["sheet_page_index"] + 1
+    return "paper", f"第 {done + 1} 页（背面）已写完，请放上第 {front} 页那张纸，空白面朝上{also}"
 
 
 def _pen_call(payload: dict[str, Any]) -> str:
@@ -46,6 +58,7 @@ class _ControllerJobsMixin:
         start_page_index: int = 0,
         *,
         recover_from_stroke: int | None = None,
+        duplex: bool = False,
         pens: list[dict[str, Any]] | None = None,
         history: dict[str, str | None] | None = None,
     ) -> dict[str, Any]:
@@ -56,6 +69,8 @@ class _ControllerJobsMixin:
         Recovery never auto-zeroes: the operator has already re-zeroed on the paper corner and
         may have moved the pen over the breakpoint since. ``pens`` are those of a multi-colour
         layout; the workbench has told the operator which one to put in first.
+
+        For ``duplex``, ``page_indices`` must already be in ``duplex_order``.
         """
         with self._op_lock:
             with self._state_lock:
@@ -97,6 +112,7 @@ class _ControllerJobsMixin:
                     profile_id=prof.profile_id,
                     compiled_pages=compiled_pages,
                     page_indices=list(page_indices),
+                    duplex=duplex,
                     current_pos_in_list=start_pos,
                     resume_line_idx=first_page.stroke_to_line.get(start_stroke, 0) if start_stroke else 0,
                     resume_stroke_idx=start_stroke,
@@ -119,6 +135,7 @@ class _ControllerJobsMixin:
                     profile_id=prof.profile_id,
                     state=JobState.STREAMING.value,
                     page_indices=job.page_indices,
+                    duplex=duplex,
                     current_page_index=job.current_page_index,
                     aligned=job.aligned,
                     **(history or {}),
@@ -761,17 +778,15 @@ class _ControllerJobsMixin:
             with self._state_lock:
                 if self._stream_interrupted(is_job=True):
                     return
-                has_next = (job.current_pos_in_list + 1) < len(job.page_indices)
-                next_page = job.page_indices[job.current_pos_in_list + 1] if has_next else None
-                if has_next and next_page is not None:
+                next_page = job.next_page_index
+                if next_page is not None:
                     self._machine_state = MachineState.PAPER_CHANGE
                     self._job_state = JobState.WAIT_PAPER
                     # One call for both: the paper prompt also confirms the pen.
                     needed = self._pen_payload(job)
                     also = f"，并换上「{needed['pen']['name']}」笔" if needed["pen_change"] else ""
-                    self._raise_attention(
-                        "paper", f"第 {page_index + 1} 页已写完，请换上第 {next_page + 1} 页的纸{also}"
-                    )
+                    sheet = sheet_change(job.page_indices, next_page) if job.duplex else None
+                    self._raise_attention(*_paper_call(page_index, next_page, sheet, also))
                     self._pen_state = "up"
                 else:
                     self._machine_state = MachineState.IDLE
@@ -779,7 +794,7 @@ class _ControllerJobsMixin:
                     self._raise_attention("done", "全部页面已写完")
                     self._pen_state = "up"
 
-            if has_next and next_page is not None:
+            if next_page is not None:
                 if self._db is not None:
                     self._db.update_job(
                         job.job_id,
@@ -790,15 +805,24 @@ class _ControllerJobsMixin:
                 pen_note = (
                     f"，并换上「{pen_payload['pen']['name']}」笔" if pen_payload["pen_change"] else ""
                 )
+                if sheet is not None and sheet["flip"]:
+                    message = f"正面全部写完，请把整叠纸翻面放回{pen_note}，确认后写背面第 {next_page + 1} 页"
+                elif sheet is not None and sheet["side"] == "back":
+                    message = (
+                        f"第 {page_index + 1} 页已完成，请放上第 {sheet['sheet_page_index'] + 1} 页那张纸，"
+                        f"空白面朝上{pen_note}，确认后写背面第 {next_page + 1} 页"
+                    )
+                else:
+                    message = f"第 {page_index + 1} 页已完成，请更换新纸{pen_note}后确认继续第 {next_page + 1} 页"
                 self._bus.publish(
                     "job.event",
                     {
                         "job_id": job.job_id,
                         "event": "paper_change_required",
                         "page_index": next_page,
-                        "message": (
-                            f"第 {page_index + 1} 页已完成，请更换新纸{pen_note}后确认继续第 {next_page + 1} 页"
-                        ),
+                        "completed_page_index": page_index,
+                        "sheet": sheet,
+                        "message": message,
                         **pen_payload,
                     },
                 )
@@ -883,6 +907,7 @@ class _ControllerJobsMixin:
             "job_state": jstate,
             "page_index": job.current_page_index,
             "page_count": len(job.page_indices),
+            "duplex": job.duplex,
             "stroke_index": s_idx,
             "stroke_total": stroke_total,
             "seg_index": clamped_line + 1,

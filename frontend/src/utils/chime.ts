@@ -1,13 +1,16 @@
 import type { ReminderKind } from './reminders';
 
 /** Notes as [frequency in Hz, start in s, length in s]. */
+const PAPER: Array<[number, number, number]> = [
+  [659, 0, 0.22],
+  [880, 0.2, 0.4],
+  [659, 0.9, 0.22],
+  [880, 1.1, 0.5],
+];
+
 const CHIMES: Record<ReminderKind, Array<[number, number, number]>> = {
-  paper: [
-    [659, 0, 0.22],
-    [880, 0.2, 0.4],
-    [659, 0.9, 0.22],
-    [880, 1.1, 0.5],
-  ],
+  paper: PAPER,
+  flip: PAPER,
   pen: [
     [784, 0, 0.18],
     [784, 0.28, 0.35],

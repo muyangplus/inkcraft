@@ -50,6 +50,20 @@ describe('workspace session', () => {
     expect(s.config.overlay.blocks.b1.enabled).toBe(false);
   });
 
+  it('leaves writing both sides switched off', async () => {
+    useViewportStore.getState().setDuplex(true);
+    leaveBehind({ currentDoc: doc('mine'), currentPageIndex: 2, config: config(8) });
+    expect(JSON.stringify({ ...localStorage })).not.toContain('duplex');
+    vi.resetModules(); // a reload
+    const reloaded = (await import('./useViewportStore')).useViewportStore;
+    expect(reloaded.getState().duplex).toBe(false);
+
+    useViewportStore.setState({ duplex: false });
+    await store.getState().bootstrap();
+    expect(store.getState().currentPageIndex).toBe(2);
+    expect(useViewportStore.getState().duplex).toBe(false);
+  });
+
   it('keeps the settings when the document or an underlay is gone', async () => {
     leaveBehind({ currentDoc: doc('deleted'), config: config(8, 'deleted-too') });
     await store.getState().bootstrap();

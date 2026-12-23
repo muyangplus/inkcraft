@@ -220,3 +220,29 @@ def test_characters_missing_from_a_list_can_go_on_a_supplement_sheet(client: Tes
     params = {"writer_id": LIN, "layout_id": layout["layout_id"]}
     missing = client.get(f"{API}/font-supplements/missing", params=params).json()["missing"]
     assert [(m["char"], m["count"]) for m in missing] == [("龘", 2)]
+
+
+def test_two_sides_are_only_written_when_each_sheet_holds_one_record(client: TestClient) -> None:
+    doc = client.post(f"{API}/documents/text", json={"title": "登记表", "text": "永和九年"}).json()
+    config = {"regions": [_region("name", 200), _region("back", 30, page_scope="2")]}
+
+    def layout_of(backs: list[str]) -> str:
+        records = [
+            {"row": i + 2, "label": back or "空", "texts": {"name": "永", "back": back}}
+            for i, back in enumerate(backs)
+        ]
+        columns = {"name": "姓名", "back": "备注"}
+        layout = _layout(client, records, doc_id=doc["doc_id"], config=config, columns=columns)
+        assert len(layout["batch"]["template_pages"]) == layout["page_count"]
+        return layout["layout_id"]
+
+    client.post(f"{API}/machine/connect", json={"port": "MOCK", "profile_id": "corexy_servo_a4", "mock": True})
+    client.post(f"{API}/machine/zero")
+    for backs in (["九", "", "和"], ["", "九"]):
+        refused = client.post(f"{API}/jobs", json={"layout_id": layout_of(backs), "duplex": True})
+        assert (refused.status_code, refused.json()["error"]["code"]) == (409, "DUPLEX_WITH_BATCH")
+    started = client.post(f"{API}/jobs", json={"layout_id": layout_of(["九", "和"]), "duplex": True})
+    assert started.status_code == 201, started.text
+    waiting = _wait(lambda: (client.get(f"{API}/jobs/current").json()["active"] or {}).get("next_sheet"))
+    assert waiting["side"] == "front"
+    client.post(f"{API}/jobs/{started.json()['job_id']}/abort")

@@ -126,3 +126,20 @@ def record_title(batch: BatchInfo, page_index: int) -> str | None:
         return None
     record = batch.records[number]
     return f"第 {number + 1} / {len(batch.records)} 份「{record.label}」（名单第 {record.row} 行）"
+
+
+def two_sided_sheets_match(batch: BatchInfo, page_indices: list[int]) -> bool:
+    """Whether writing pages 1 and 2, 3 and 4 … on one sheet keeps to the sheets of the template.
+
+    Records of one page, or with a blank page left out, would put two people on the same sheet.
+    """
+    template = batch.template_pages
+    for page in page_indices:
+        if template[page] % 2 != page % 2:
+            return False
+        if page % 2 == 1 and (
+            template[page - 1] != template[page] - 1
+            or record_number_at(batch, page - 1) != record_number_at(batch, page)
+        ):
+            return False
+    return True

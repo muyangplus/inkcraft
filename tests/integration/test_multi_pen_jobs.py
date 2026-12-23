@@ -84,14 +84,15 @@ class Desk:
 
         transport.send_line = send  # type: ignore[method-assign]
 
-    def start(self, pages: list[ComposedPage], stroke: int | None = None) -> None:
+    def start(self, pages: list[ComposedPage], stroke: int | None = None, *, duplex: bool = False) -> None:
+        """``pages`` in writing order."""
         compiled = {p.page_index: compile_page_gcode(p, PROFILE) for p in pages}
         first = compiled[pages[0].page_index].run_at(stroke or 0)
         assert first is not None
         self.holder = first.pen
         self.ctrl.start_job(
             f"j{time.monotonic_ns()}", "ly", compiled, [p.page_index for p in pages], pages[0].page_index,
-            recover_from_stroke=stroke, pens=PENS,
+            recover_from_stroke=stroke, pens=PENS, duplex=duplex,
         )
 
     def state(self) -> MachineState:
@@ -174,6 +175,46 @@ def test_a_pen_change_due_with_the_paper_change_is_asked_for_once(desk: Desk) ->
     assert (snap["pen"], snap["pen_change"]) == (PENS[1], True)
     event = desk.told("paper_change_required")
     assert event["pen_change"] and "红色" in event["message"]
+    desk.put_in(snap)
+    desk.ctrl.paper_ready(None, 1)
+    desk.reach(MachineState.IDLE)
+    assert [e["event"] for e in desk.events].count("pen_change_ready") == 0
+
+
+def _write_all(desk: Desk) -> list[tuple[str, int, int, bool]]:
+    """Do whatever is asked until the job is done; returns state, page, pen and whether it is a change."""
+    asked = []
+    while desk.state() != MachineState.IDLE:
+        if desk.state() not in (MachineState.PEN_CHANGE, MachineState.PAPER_CHANGE):
+            time.sleep(0.003)
+            continue
+        snap = desk.ctrl.get_active_job_snapshot() or {}
+        paper = desk.state() == MachineState.PAPER_CHANGE
+        page = snap["next_page_index"] if paper else snap["current_page_index"]
+        asked.append(("paper" if paper else "pen", page, snap["pen"]["index"], snap["pen_change"]))
+        desk.put_in(snap)
+        desk.ctrl.paper_ready(None, page) if paper else desk.ctrl.resume_job()
+    return asked
+
+
+def test_duplex_asks_for_the_pen_of_the_page_written_next(desk: Desk) -> None:
+    """Layouts reverse the pens of every second page, which saves changes only in page order."""
+    pages = [_page(i, (1, 0) if i % 2 else (0, 1)) for i in range(4)]
+    desk.start([pages[i] for i in (0, 2, 1, 3)], duplex=True)
+    assert _write_all(desk) == [
+        ("pen", 0, 1, True), ("paper", 2, 0, True), ("pen", 2, 1, True),
+        ("paper", 1, 1, False), ("pen", 1, 0, True), ("paper", 3, 1, True), ("pen", 3, 0, True),
+    ]
+    assert len(desk.drawn) == 32
+
+
+def test_turning_over_and_changing_the_pen_is_one_prompt(desk: Desk) -> None:
+    desk.start([_page(0, (0,)), _page(1, (1,))], duplex=True)
+    snap = desk.reach(MachineState.PAPER_CHANGE)
+    assert snap["next_sheet"]["flip"] and (snap["pen"], snap["pen_change"]) == (PENS[1], True)
+    event = desk.told("paper_change_required")
+    assert event["sheet"]["flip"] and event["pen_change"]
+    assert "翻面" in event["message"] and "红色" in event["message"]
     desk.put_in(snap)
     desk.ctrl.paper_ready(None, 1)
     desk.reach(MachineState.IDLE)

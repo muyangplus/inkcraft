@@ -1,6 +1,7 @@
 import type { LayoutDetail, WorkZero } from '../api/types';
+import { twoSidedSheetsMatch } from './duplex';
 
-export type StartIssueId = 'out-of-bounds' | 'missing-glyphs' | 'no-zero';
+export type StartIssueId = 'duplex-aligned' | 'duplex-batch' | 'out-of-bounds' | 'missing-glyphs' | 'no-zero';
 
 export interface StartIssue {
   id: StartIssueId;
@@ -33,10 +34,29 @@ export function findStartIssues(input: {
   workspace: { x: number; y: number };
   workZero: WorkZero;
   autoZero: boolean;
+  /** Write both sides of each sheet. */
+  duplex: boolean;
+  aligned: boolean;
 }): StartIssue[] {
-  const { layout, pageIndices, workspace, workZero, autoZero } = input;
+  const { layout, pageIndices, workspace, workZero, autoZero, duplex, aligned } = input;
   const pages = pageIndices.flatMap((i) => layout.pages[i] ?? []);
   const issues: StartIssue[] = [];
+
+  // Two marks place the side they were measured on; turned over, they no longer fit.
+  if (duplex && aligned) {
+    issues.push({
+      id: 'duplex-aligned',
+      blocking: true,
+      text: '双面不能沿用正面的套打对位，请清除对位或取消双面',
+    });
+  }
+  if (duplex && !twoSidedSheetsMatch(layout.batch, pageIndices)) {
+    issues.push({
+      id: 'duplex-batch',
+      blocking: true,
+      text: '名单中有的份不是正反两面成对，双面会写混，请取消双面',
+    });
+  }
 
   const outside = pages.filter((p) => isOutsideWorkspace(p.bbox, workspace)).map((p) => p.page_index);
   if (outside.length > 0) {

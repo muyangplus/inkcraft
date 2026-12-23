@@ -30,7 +30,8 @@ from inkcraft.api.schemas import (
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.gcode.compiler import CompiledGcode, page_stroke_pens
 from inkcraft.gcode.pens import group_runs, layout_pens, pen_info
-from inkcraft.layout.batch import record_title
+from inkcraft.grbl.duplex import duplex_order, sheet_change
+from inkcraft.layout.batch import record_title, two_sided_sheets_match
 from inkcraft.machine.alignment import PaperAlignment
 
 router = APIRouter()
@@ -64,7 +65,27 @@ async def create_job(
                 f"页码 {idx} 超出范围 [0, {page_count - 1}]",
             )
 
+    start_page_index = body.start_page_index
+    duplex = body.duplex and len(page_indices) > 1
+    if duplex:
+        # Pages before the start are skipped in the order they were asked for, not in duplex order.
+        if start_page_index in page_indices:
+            page_indices = page_indices[page_indices.index(start_page_index) :]
+        page_indices = duplex_order(page_indices)
+        start_page_index = page_indices[0]
+        batch = BatchInfo.model_validate(layout["batch"]) if layout["batch"] else None
+        if batch is not None and not two_sided_sheets_match(batch, page_indices):
+            raise ApiError(
+                409, "DUPLEX_WITH_BATCH", "名单中有的份不是正反两面成对，双面会把不同的内容写到同一张纸上；请取消双面"
+            )
+
     profile, alignment = ctx.machine.page_mapping()
+    if duplex and alignment is not None:
+        # Measured on a front. Turned over, the sheet's shift and rotation are mirrored, and a live
+        # job cannot be aligned anew.
+        raise ApiError(
+            409, "DUPLEX_WITH_ALIGNMENT", "正面的套打对位不适用于背面，不能一起使用；请清除对位，或取消双面后分次书写"
+        )
     compiled_pages = await _compile_pages(ctx, body.layout_id, page_indices, profile, alignment)
 
     job_id = f"job_{uuid.uuid4().hex[:10]}"
@@ -74,7 +95,8 @@ async def create_job(
         body.layout_id,
         compiled_pages,
         page_indices,
-        body.start_page_index,
+        start_page_index,
+        duplex=duplex,
         pens=layout_pens(layout["config"]),
         history=record_names(ctx, layout),
     )
@@ -153,6 +175,8 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
         "stroke_index": stroke_index,
         "stroke_total": len(stroke_pens),
         "remaining_pages": page_indices[page_indices.index(page_index) :],
+        "duplex": row["duplex"],
+        "next_sheet": sheet_change(page_indices, page_index) if row["duplex"] and stroke_index == 0 else None,
         "interrupted_at": checkpoint["created_at"],
         "record_title": title,
         "aligned": row["aligned"],
@@ -223,6 +247,7 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
         pages,
         page_index,
         recover_from_stroke=stroke_index,
+        duplex=row["duplex"],
         pens=layout_pens(layout["config"]) if layout else [],
         history={**record_names(ctx, ctx.db.get_layout(row["layout_id"])), "recovered_from": job_id},
     )
@@ -260,6 +285,7 @@ async def get_job(job_id: str, request: Request) -> dict[str, Any]:
         "layout_id": row["layout_id"],
         "job_state": row["job_state"],
         "page_indices": row["page_indices"],
+        "duplex": row["duplex"],
         "current_page_index": row["current_page_index"],
         "progress": row["progress"],
     }

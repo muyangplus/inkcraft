@@ -177,6 +177,54 @@ def test_paper_and_pen_due_together_are_one_call(ctrl: MachineController, seen: 
     _wait(lambda: _kinds(seen) == ["paper", "done"])
 
 
+def test_turning_the_stack_is_one_call_of_its_own(ctrl: MachineController, seen: list[tuple[str, str]]) -> None:
+    pages = {i: _bars(pens=(1 if i == 1 else 0,)) for i in range(5)}
+    ctrl.start_job("job", "ly", pages, [0, 2, 4, 1, 3], pens=PENS, duplex=True)
+    messages = []
+    for page in (2, 4, 1, 3):
+        _wait(lambda: ctrl.machine_state == MachineState.PAPER_CHANGE)
+        att = _attention(ctrl)
+        assert att is not None
+        messages.append(att["message"])
+        ctrl.paper_ready("job", page)
+    assert messages == [
+        "第 1 页已写完，请换上第 3 页的纸",
+        "第 3 页已写完，请换上第 5 页的纸",
+        "正面已全部写完，请把整叠纸左右翻面，并换上「红色」笔；背面从第 2 页开始写",
+        "第 2 页（背面）已写完，请放上第 3 页那张纸，空白面朝上，并换上「黑色」笔",
+    ]
+    _wait(lambda: _kinds(seen) == ["paper", "paper", "flip", "paper", "done"])
+
+
+@pytest.mark.parametrize("stop", ["abort", "estop"])
+@pytest.mark.parametrize("when", ["waiting to turn", "writing the back"])
+def test_stopping_around_the_turn_and_going_on_does_not_call_again(
+    ctrl: MachineController, seen: list[tuple[str, str]], stop: str, when: str
+) -> None:
+    pages = {0: _bars(), 1: _bars(60, 30.0), 2: _bars(), 3: _bars()}
+    order = [0, 2, 1, 3]
+    ctrl.start_job("job", "ly", pages, order, duplex=True)
+    _wait(lambda: ctrl.machine_state == MachineState.PAPER_CHANGE)
+    ctrl.paper_ready("job", 2)
+    _wait(lambda: _kinds(seen) == ["paper", "flip"])
+    if when == "writing the back":
+        ctrl.paper_ready("job", 1)
+        _wait(lambda: ctrl.streamer.last_acked_line > 10)
+    ctrl.abort_job("job") if stop == "abort" else ctrl.estop()
+    time.sleep(0.3)
+    assert _attention(ctrl) is None
+    if stop == "estop":
+        ctrl.unlock()
+    _wait(lambda: ctrl.machine_state == MachineState.IDLE)
+    ctrl.zero()
+    # Going on starts with the back at once: its sheet was asked for by the recovery card.
+    ctrl.start_job("again", "ly", {i: pages[i] for i in (1, 3)}, [1, 3], 1, recover_from_stroke=0, duplex=True)
+    assert _attention(ctrl) is None
+    _wait(lambda: _kinds(seen) == ["paper", "flip", "paper"], 40.0)
+    ctrl.paper_ready("again", 3)
+    _wait(lambda: _kinds(seen) == ["paper", "flip", "paper", "done"])
+
+
 def test_estop_at_an_automatic_pen_change_ends_the_call(ctrl: MachineController) -> None:
     ctrl.start_job("job", "ly", {0: _bars(pens=(0, 1))}, [0], pens=PENS)
     _wait(lambda: ctrl.machine_state == MachineState.PEN_CHANGE)

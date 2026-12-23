@@ -74,6 +74,7 @@ def _history_item(ctx: AppContext, row: dict[str, Any], active_id: str | None) -
         "document_name": _document_name(row),
         "writer_name": _writer_name(ctx, row),
         "page_indices": pages,
+        "duplex": bool(row["duplex"]),
         "layout_page_count": row["layout_page_count"],
         "pages_done": pages_done,
         "batch": _batch_progress(batch, pages, pages_done) if batch else None,
@@ -112,6 +113,7 @@ def prepare_rewrite(ctx: AppContext, job_id: str) -> dict[str, Any]:
         "doc_id": None if doc_id in STANDALONE_NAMES else doc_id,
         "document_name": _document_name(row),
         "page_indices": pages,
+        "duplex": bool(row["duplex"]),
         "source_changed": _source_changed(ctx, row),
     }
 

@@ -5,6 +5,7 @@ import { telemetryBus } from '../../stores/telemetryBus';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { duplexOrder, duplexSummary, isBackPage } from '../../utils/duplex';
 import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState, machineStateLabel } from '../../utils/machineLabels';
 import { pagePenOrder } from '../../utils/pens';
 import { findStartIssues, isOutsideWorkspace } from '../../utils/preflight';
@@ -68,6 +69,7 @@ export const RunDock: React.FC = () => {
   const framingKind = useMachineStore((s) => s.framingKind);
   const workZero = useMachineStore((s) => s.workZero);
   const jobPen = useMachineStore((s) => s.jobPen);
+  const aligned = useMachineStore((s) => s.aligned);
   const busyAction = useMachineStore((s) => s.busyAction);
   const profiles = useMachineStore((s) => s.profiles);
   const activeProfileId = useMachineStore((s) => s.activeProfileId);
@@ -87,10 +89,12 @@ export const RunDock: React.FC = () => {
   const machinePanelOpen = useViewportStore((s) => s.machinePanelOpen);
   const setLeftTab = useViewportStore((s) => s.setLeftTab);
   const pushToast = useViewportStore((s) => s.pushToast);
-  const openPaperChangeModal = useViewportStore((s) => s.openPaperChangeModal);
+  const openModal = useViewportStore((s) => s.openModal);
 
   const writeScope = useViewportStore((s) => s.writeScope);
   const setWriteScope = useViewportStore((s) => s.setWriteScope);
+  const duplex = useViewportStore((s) => s.duplex);
+  const setDuplex = useViewportStore((s) => s.setDuplex);
   const [liveProgress, setLiveProgress] = useState<JobProgressData | null>(
     () => telemetryBus.latestProgress,
   );
@@ -126,6 +130,14 @@ export const RunDock: React.FC = () => {
     Boolean(layout) &&
     strokeCount > 0 &&
     !isOutOfBounds;
+
+  const hasMorePages = currentPageIndex + 1 < pageCount;
+  const pagesToWrite =
+    writeScope === 'page' || !hasMorePages
+      ? [currentPageIndex]
+      : Array.from({ length: pageCount - currentPageIndex }, (_, i) => currentPageIndex + i);
+  const canDuplex = pagesToWrite.length > 1;
+  const useDuplex = canDuplex && duplex;
 
   const canStart =
     machineState === 'IDLE' &&
@@ -237,10 +249,6 @@ export const RunDock: React.FC = () => {
     void frameCheck(layout.layout_id, currentPageIndex);
   };
 
-  const pagesToWrite =
-    writeScope === 'page' || pageCount <= 1
-      ? [currentPageIndex]
-      : Array.from({ length: Math.max(1, pageCount - currentPageIndex) }, (_, i) => currentPageIndex + i);
   const startIssues = layout
     ? findStartIssues({
         layout,
@@ -248,8 +256,11 @@ export const RunDock: React.FC = () => {
         workspace: profile.workspace_mm,
         workZero,
         autoZero: profile.auto_zero_on_start,
+        duplex: useDuplex,
+        aligned,
       })
     : [];
+  const duplexIssue = startIssues.find((i) => i.id === 'duplex-aligned' || i.id === 'duplex-batch');
 
   const handleStart = () => {
     if (!layout) return;
@@ -262,14 +273,15 @@ export const RunDock: React.FC = () => {
       return;
     }
     setCheckOpen(false);
-    void startJob(layout.layout_id, pagesToWrite, currentPageIndex);
+    void startJob(layout.layout_id, pagesToWrite, currentPageIndex, useDuplex);
   };
 
   const isMultiPage = pageCount > 1;
   const liveRecord = batchRecordTitle(layout?.batch, liveProgress?.page_index ?? currentPageIndex);
   const shownRecord = batchRecordTitle(layout?.batch, currentPageIndex);
-  const hasMorePages = currentPageIndex + 1 < pageCount;
-  const penOrder = pagePenOrder(layout, currentPageIndex);
+  // Writing both sides from an even page on starts with a later page, maybe with another pen.
+  const firstPage = useDuplex ? duplexOrder(pagesToWrite)[0] : currentPageIndex;
+  const penOrder = pagePenOrder(layout, firstPage);
   const pct = Math.max(0, Math.min(100, liveProgress?.pct ?? 0));
 
   // The live controls sit on the left and the start button on the right, so a click
@@ -316,9 +328,7 @@ export const RunDock: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-lg btn-primary"
-                onClick={() =>
-                  openPaperChangeModal(useMachineStore.getState().activeJobPageIndex)
-                }
+                onClick={() => openModal('paper-change')}
               >
                 <FileCheck2 size={15} /> 换纸确认
               </button>
@@ -366,6 +376,7 @@ export const RunDock: React.FC = () => {
             {isMultiPage && (
               <span>
                 第 <strong>{(liveProgress?.page_index ?? currentPageIndex) + 1}</strong>/{pageCount} 页
+                {liveProgress?.duplex && (isBackPage(liveProgress.page_index) ? ' · 背面' : ' · 正面')}
               </span>
             )}
             {liveRecord && <span className="dock-record">{liveRecord}</span>}
@@ -477,8 +488,24 @@ export const RunDock: React.FC = () => {
             <span>
               先装 <PenTag pen={penOrder[0]} /> 笔
             </span>
-            {penOrder.length > 1 && <span>本页顺序：{penOrder.map((p) => p.name).join(' → ')}</span>}
+            {penOrder.length > 1 && <span>{firstPage === currentPageIndex ? '本页' : `第 ${firstPage + 1} 页`}顺序：{penOrder.map((p) => p.name).join(' → ')}</span>}
           </div>
+        )}
+
+        {!blockReason && useDuplex && !(checkOpen && duplexIssue) && (
+          <div className="dock-hint">
+            <span>{duplexIssue?.text ?? duplexSummary(duplexOrder(pagesToWrite))}</span>
+          </div>
+        )}
+
+        {canDuplex && (
+          <label
+            className="dock-duplex"
+            title="先写完全部奇数页（正面），把整叠纸翻面放回，再写偶数页（背面）"
+          >
+            <input type="checkbox" checked={duplex} onChange={(e) => setDuplex(e.target.checked)} />
+            双面
+          </label>
         )}
 
         {isMultiPage && (

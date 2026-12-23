@@ -8,6 +8,7 @@ import { ConfirmButton } from '../common/ConfirmButton';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { paperChangeText } from '../../utils/duplex';
 
 /** The window opens by itself: a click meant for something else must not start the next page. */
 const CONFIRM_DELAY_MS = 600;
@@ -21,6 +22,7 @@ export const PaperChangeModal: React.FC = () => {
   const activeModal = useViewportStore((s) => s.activeModal);
   const nextPage = useViewportStore((s) => s.paperChangeNextPage);
   const completedPage = useViewportStore((s) => s.paperChangeCompletedPage);
+  const sheet = useViewportStore((s) => s.paperChangeSheet);
 
   const layout = useDocumentLayoutStore((s) => s.layout);
   const ensurePagePaths = useDocumentLayoutStore((s) => s.ensurePagePaths);
@@ -92,16 +94,17 @@ export const PaperChangeModal: React.FC = () => {
   const multiPageForm = layout?.batch?.template_pages.some((p) => p > 0) ?? false;
   const doneStats = layout?.pages[completedPage]?.stats;
   const nextStats = layout?.pages[nextPage]?.stats;
+  const text = paperChangeText(completedPage, nextPage, sheet, { penName: nextPen?.name, aligned });
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="更换纸张">
       <div className="modal-box" style={{ width: 590 }}>
         <div className="modal-head">
           <div className="modal-title" style={{ color: 'var(--state-warn)' }}>
-            <FileText size={16} /> 第 {completedPage + 1} 页已书写完成 — 请更换空白新纸
+            <FileText size={16} /> {text.title}
           </div>
           <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            {machineState === 'FRAMING' ? '正在试跑外框…' : '等待换纸'}
+            {machineState === 'FRAMING' ? '正在试跑外框…' : sheet?.flip ? '等待翻面' : '等待换纸'}
           </span>
         </div>
 
@@ -131,7 +134,7 @@ export const PaperChangeModal: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {nextPen && (
                 <div className="pen-needed" role="status">
-                  换纸时请同时换上 <PenTag pen={nextPen} /> 笔
+                  {sheet?.flip ? '翻面' : '换纸'}时请同时换上 <PenTag pen={nextPen} /> 笔
                 </div>
               )}
               <div
@@ -155,15 +158,18 @@ export const PaperChangeModal: React.FC = () => {
                 {nextRecord && (
                   <div style={{ marginTop: 6 }}>
                     接下来写<strong>{nextRecord}</strong>
-                    {multiPageForm && `，请放原稿第 ${templatePageIndex(layout, nextPage) + 1} 页对应的纸`}
+                    {multiPageForm && sheet?.side !== 'back' && `，请放原稿第 ${templatePageIndex(layout, nextPage) + 1} 页对应的纸`}
                   </div>
                 )}
                 <div style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
-                  1. 取出已书写完成的第 {completedPage + 1} 页纸张；
-                  <br />
-                  2. 放好第 {nextPage + 1} {aligned ? '页的纸，位置要和上一张完全一样；' : '页空白新纸并对齐压紧边角；'}
-                  <br />
-                  3. 可先点击下方“试跑外框”确认新纸未放歪，再继续书写。
+                  {text.steps.map((step, i) => (
+                    <div key={step}>
+                      {i + 1}. {step}
+                    </div>
+                  ))}
+                  {text.note && (
+                    <div style={{ marginTop: 6, color: 'var(--text-primary)' }}>{text.note}</div>
+                  )}
                 </div>
               </div>
 
@@ -198,7 +204,7 @@ export const PaperChangeModal: React.FC = () => {
             disabled={confirming || readyPage !== nextPage || machineState === 'FRAMING'}
             onClick={() => void confirmPaperReady(nextPage)}
           >
-            <CheckCircle2 size={14} /> {nextPen ? `已换好纸和「${nextPen.name}」笔` : '我已换好新纸'}，开始第 {nextPage + 1} 页
+            <CheckCircle2 size={14} /> {text.confirm}
           </button>
         </div>
       </div>

@@ -1,6 +1,6 @@
 // Decides when the operator is called for. Free of browser globals so that it can be tested in Node.
 
-export type ReminderKind = 'paper' | 'pen' | 'done' | 'fault';
+export type ReminderKind = 'paper' | 'flip' | 'pen' | 'done' | 'fault';
 
 export interface ReminderEvent {
   /** Unique per occurrence; the backend repeats it for as long as the cause stands. */
@@ -19,6 +19,7 @@ export const DEFAULT_PREFS: ReminderPrefs = { sound: true, desktop: false };
 
 export const REMINDER_TITLE: Record<ReminderKind, string> = {
   paper: '请换纸',
+  flip: '请翻面',
   pen: '请换笔',
   done: '书写完成',
   fault: '写字机需要处理',

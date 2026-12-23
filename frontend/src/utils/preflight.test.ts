@@ -16,6 +16,8 @@ const check = (pages: object[], over: object = {}) =>
     workspace: { x: 210, y: 297 },
     workZero: 'set',
     autoZero: false,
+    duplex: false,
+    aligned: false,
     ...over,
   });
 
@@ -28,6 +30,29 @@ describe('findStartIssues', () => {
     const pages = [page(0), page(1, { bbox: [10, 10, 230, 280] })];
     expect(check(pages)).toMatchObject([{ id: 'out-of-bounds', blocking: true, pageIndex: 1 }]);
     expect(check(pages, { pageIndices: [0] })).toEqual([]);
+  });
+
+  it('looks at the fronts and the backs when both sides are written', () => {
+    const pages = [page(0), page(1, { bbox: [10, 10, 230, 280] }), page(2, { bbox: [10, 10, 230, 280] })];
+    const [issue] = check(pages, { duplex: true });
+    expect(issue).toMatchObject({ id: 'out-of-bounds', blocking: true, pageIndex: 1 });
+    expect(issue.text).toContain('第 2、3 页');
+  });
+
+  it('does not write both sides with the alignment of the fronts', () => {
+    const pages = [page(0), page(1)];
+    expect(check(pages, { duplex: true, aligned: true })).toMatchObject([{ id: 'duplex-aligned', blocking: true }]);
+    expect(check(pages, { aligned: true })).toEqual([]);
+  });
+
+  it('does not write two records of a name list on one sheet', () => {
+    const batch = {
+      records: [{ first_page: 0, page_count: 1 }, { first_page: 1, page_count: 1 }],
+      template_pages: [0, 0],
+    };
+    const layout = { pages: [page(0), page(1)], batch };
+    expect(check([page(0), page(1)], { layout, duplex: true })).toMatchObject([{ id: 'duplex-batch', blocking: true }]);
+    expect(check([page(0), page(1)], { layout })).toEqual([]);
   });
 
   it('counts only characters that stay blank', () => {

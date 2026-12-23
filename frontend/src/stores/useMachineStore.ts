@@ -15,6 +15,7 @@ import type {
   SerialPortInfo,
   WorkZero,
 } from '../api/types';
+import { duplexOrder } from '../utils/duplex';
 import { remakeCleanedLayout } from './cleanedLayout';
 import { telemetryBus } from './telemetryBus';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
@@ -182,7 +183,12 @@ export interface MachineStoreState {
   unlock: () => Promise<void>;
   estop: () => Promise<void>;
 
-  startJob: (layoutId: string, pageIndices: number[], startPageIndex?: number) => Promise<void>;
+  startJob: (
+    layoutId: string,
+    pageIndices: number[],
+    startPageIndex?: number,
+    duplex?: boolean,
+  ) => Promise<void>;
   /**
    * Re-read the live or interrupted job after a page reload, reconnect, or interruption.
    * `restoreSettings`: this page was just opened, so the settings on it are not the user's yet.
@@ -302,7 +308,11 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
           machineState: 'PAPER_CHANGE',
           activeJobPageIndex: ev.page_index,
         });
-        vp.openPaperChangeModal(ev.page_index);
+        vp.openPaperChangeModal(
+          ev.page_index,
+          ev.completed_page_index ?? Math.max(0, ev.page_index - 1),
+          ev.sheet ?? null,
+        );
         break;
       case 'job_done':
         set({ jobState: 'COMPLETED', activeJobId: null });
@@ -735,20 +745,23 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     }
   },
 
-  startJob: async (layoutId, pageIndices, startPageIndex = 0) => {
+  startJob: async (layoutId, pageIndices, startPageIndex = 0, duplex = false) => {
     set({ busyAction: 'startJob' });
     try {
       const res = await restClient.createJob({
         layout_id: layoutId,
         page_indices: pageIndices,
         start_page_index: startPageIndex,
+        duplex,
       });
       set({
         activeJobId: res.job_id,
         jobState: res.job_state,
-        activeJobPageIndex: pageIndices.includes(startPageIndex)
-          ? startPageIndex
-          : (pageIndices[0] ?? 0),
+        activeJobPageIndex: duplex
+          ? (duplexOrder(pageIndices)[0] ?? 0)
+          : pageIndices.includes(startPageIndex)
+            ? startPageIndex
+            : (pageIndices[0] ?? 0),
         activeJobPageCount: pageIndices.length,
       });
     } catch (err) {
@@ -791,7 +804,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       // Unless a newer event has opened it already, perhaps for a later page
       const vp = useViewportStore.getState();
       if (get().jobState === 'WAIT_PAPER' && vp.activeModal !== 'paper-change') {
-        vp.openPaperChangeModal(pageIndex);
+        vp.openPaperChangeModal(pageIndex, active.current_page_index, active.next_sheet ?? null);
       }
     } catch (err) {
       useViewportStore

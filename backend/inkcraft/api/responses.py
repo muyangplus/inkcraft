@@ -633,7 +633,7 @@ class MachineAttention(BaseModel):
     """What the operator is needed for. ``id`` is unique per occurrence, so clients can remind once."""
 
     id: str
-    kind: Literal["paper", "pen", "done", "fault"]
+    kind: Literal["paper", "flip", "pen", "done", "fault"]
     message: str
     age_s: float
 
@@ -828,6 +828,20 @@ class MacroRunResponse(BaseModel):
 # Jobs
 # ---------------------------------------------------------------------------
 
+class SheetChange(BaseModel):
+    """How to load the next sheet of a duplex job. Also in the ``paper_change_required`` event."""
+
+    side: Literal["front", "back"]
+    # The fronts are done: turn the whole stack over.
+    flip: bool
+    # For a back: the page already written on the front of the sheet to load.
+    sheet_page_index: int | None
+    # Whether that sheet lies on top of the turned stack.
+    on_top: bool
+    # When turning over: written fronts whose back stays empty.
+    blank_backs: list[int]
+
+
 class JobProgressData(BaseModel):
     """Also the payload of the WebSocket ``job.progress`` message."""
 
@@ -835,6 +849,7 @@ class JobProgressData(BaseModel):
     job_state: JobState
     page_index: int
     page_count: int
+    duplex: bool = False  # Absent from progress stored by older versions.
     stroke_index: int
     stroke_total: int
     seg_index: int
@@ -870,9 +885,12 @@ class JobDetail(BaseModel):
     layout_id: str
     job_state: JobState
     page_indices: list[int]
+    duplex: bool
     current_page_index: int
     # The sheet to load next, while the job waits for paper.
     next_page_index: int | None = None
+    # How to load it; only for duplex jobs.
+    next_sheet: SheetChange | None = None
     progress: JobProgressData | None
     # Multi-colour jobs: the pen in use or, while halted, the one needed to go on.
     pen: JobPen | None = None
@@ -891,6 +909,9 @@ class RecoverableJob(BaseModel):
     stroke_index: int
     stroke_total: int
     remaining_pages: list[int]
+    duplex: bool
+    # Set when a duplex job continues on a sheet that is not loaded yet.
+    next_sheet: SheetChange | None
     interrupted_at: str
     # Which sheet of a name list `page_index` belongs to
     record_title: str | None
@@ -933,7 +954,9 @@ class JobHistoryItem(BaseModel):
     end_reason: str | None
     document_name: str | None
     writer_name: str | None
+    # In writing order: a duplex job has all fronts first
     page_indices: list[int]
+    duplex: bool
     # Pages of the whole layout, of which `page_indices` were to be written
     layout_page_count: int | None
     pages_done: int
@@ -961,7 +984,9 @@ class JobRewriteResponse(BaseModel):
     # Null when only writing regions were written, without a document
     doc_id: str | None
     document_name: str | None
+    # In writing order: a duplex job has all fronts first
     page_indices: list[int]
+    duplex: bool
     # The document, writer, or program changed since: composing again would give another result
     source_changed: bool
 

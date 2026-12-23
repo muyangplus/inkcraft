@@ -5,6 +5,7 @@ import {
   createReminder,
   desktopStatus,
   parsePrefs,
+  REMINDER_TITLE,
   type ReminderEvent,
   type ReminderPrefs,
 } from '../src/utils/reminders.ts';
@@ -54,6 +55,15 @@ test('a reload or a second tab does not repeat it, the next sheet does remind', 
   await reloaded(null);
   await reloaded({ ...PAPER, id: 'b' });
   assert.deepEqual(b.reminders().slice(2), ['notify b', 'play paper']);
+});
+
+test('turning the stack over has its own title and reminds once', async () => {
+  const b = browser();
+  const flip: ReminderEvent = { ...PAPER, id: 'f', kind: 'flip' };
+  await b.openTab()(flip);
+  await b.openTab()({ ...flip, age_s: 30 });
+  assert.deepEqual(b.reminders(), ['notify f', 'play flip']);
+  assert.equal(REMINDER_TITLE.flip, '请翻面');
 });
 
 test('each channel follows its own switch', async () => {

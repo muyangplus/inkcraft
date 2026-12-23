@@ -1,10 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, CheckCircle2, PenTool, X } from 'lucide-react';
+import { useAlignmentStore } from '../../stores/useAlignmentStore';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import type { StartIssue } from '../../utils/preflight';
 import { showMachinePanel } from '../../utils/showMachinePanel';
+import { ConfirmButton } from '../common/ConfirmButton';
 
 interface StartCheckProps {
   issues: StartIssue[];
@@ -33,6 +35,8 @@ export const StartCheck: React.FC<StartCheckProps> = ({
   const recoverable = useMachineStore((s) => s.recoverableJob !== null);
   const openModal = useViewportStore((s) => s.openModal);
   const setLeftTab = useViewportStore((s) => s.setLeftTab);
+  const setDuplex = useViewportStore((s) => s.setDuplex);
+  const clearAlignment = useAlignmentStore((s) => s.clear);
   const focusMissingGlyph = useDocumentLayoutStore((s) => s.focusMissingGlyph);
   const setCurrentPageIndex = useDocumentLayoutStore((s) => s.setCurrentPageIndex);
 
@@ -55,8 +59,15 @@ export const StartCheck: React.FC<StartCheckProps> = ({
     if (first) void focusMissingGlyph(first);
   };
 
-  const actions = (issue: StartIssue): Array<{ label: string; run: () => void }> => {
+  const actions = (issue: StartIssue): Array<{ label: string; run: () => void; confirmLabel?: string }> => {
     switch (issue.id) {
+      case 'duplex-aligned':
+        return [
+          { label: '取消双面', run: () => setDuplex(false) },
+          { label: '清除对位', confirmLabel: '再点一次清除对位', run: () => void clearAlignment() },
+        ];
+      case 'duplex-batch':
+        return [{ label: '取消双面', run: () => setDuplex(false) }];
       case 'out-of-bounds':
         return [
           {
@@ -103,11 +114,23 @@ export const StartCheck: React.FC<StartCheckProps> = ({
               <div>
                 <span>{issue.text}</span>
                 <div className="start-check-actions">
-                  {actions(issue).map((a) => (
-                    <button key={a.label} type="button" className="link-btn" disabled={busy} onClick={a.run}>
-                      {a.label}
-                    </button>
-                  ))}
+                  {actions(issue).map((a) =>
+                    a.confirmLabel ? (
+                      <ConfirmButton
+                        key={a.label}
+                        className="link-btn"
+                        disabled={busy}
+                        confirmLabel={a.confirmLabel}
+                        onConfirm={a.run}
+                      >
+                        {a.label}
+                      </ConfirmButton>
+                    ) : (
+                      <button key={a.label} type="button" className="link-btn" disabled={busy} onClick={a.run}>
+                        {a.label}
+                      </button>
+                    ),
+                  )}
                 </div>
               </div>
             </li>

@@ -36,6 +36,7 @@ from inkcraft.grbl.controller_types import (
     Vec3,
     _ActiveJob,
 )
+from inkcraft.grbl.duplex import sheet_change
 from inkcraft.grbl.mock import MockGrblTransport
 from inkcraft.grbl.streamer import CharacterCountingStreamer
 from inkcraft.grbl.transport import PySerialTransport, SerialTransport
@@ -237,6 +238,7 @@ class MachineController(
             state = self._framing_return_state
         stands = {
             "paper": state == MachineState.PAPER_CHANGE,
+            "flip": state == MachineState.PAPER_CHANGE,
             "pen": state == MachineState.PEN_CHANGE,
             "done": self._job_state == JobState.COMPLETED,
             "fault": state in (MachineState.ALARM, MachineState.ERROR),
@@ -261,17 +263,19 @@ class MachineController(
                 return None
             if job_id is not None and job.job_id != job_id:
                 return None
+            # The sheet to load next; only meaningful while waiting for paper.
+            next_page = job.next_page_index if self._job_state == JobState.WAIT_PAPER else None
             return {
                 "job_id": job.job_id,
                 "layout_id": job.layout_id,
                 "job_state": self._job_state.value if self._job_state else JobState.QUEUED.value,
                 "page_indices": list(job.page_indices),
                 "current_page_index": job.current_page_index,
-                # The sheet to load next; only meaningful while waiting for paper.
-                "next_page_index": (
-                    job.page_indices[job.current_pos_in_list + 1]
-                    if self._job_state == JobState.WAIT_PAPER
-                    and job.current_pos_in_list + 1 < len(job.page_indices)
+                "duplex": job.duplex,
+                "next_page_index": next_page,
+                "next_sheet": (
+                    sheet_change(job.page_indices, next_page)
+                    if job.duplex and next_page is not None
                     else None
                 ),
                 "progress": dict(job.last_progress) if job.last_progress else None,

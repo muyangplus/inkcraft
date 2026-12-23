@@ -21,6 +21,8 @@ export type MachineAttention = Schemas['MachineAttention'];
 export type JobDetail = Schemas['JobDetail'];
 /** An interrupted job that can be continued from its breakpoint. Indices are 0-based. */
 export type RecoverableJob = Schemas['RecoverableJob'];
+/** How to load the next sheet of a duplex job. */
+export type SheetChange = Schemas['SheetChange'];
 /** One entry of the writing history. Fields older versions did not record are null. */
 export type JobHistoryItem = Schemas['JobHistoryItem'];
 
@@ -82,6 +84,9 @@ export interface JobEventData {
     | 'alarm'
     | 'estop';
   page_index: number;
+  /** With `paper_change_required`: the page just written, and how to load the next sheet (duplex only). */
+  completed_page_index?: number;
+  sheet?: SheetChange | null;
   code?: number | string | null;
   message: string;
   /** Multi-colour jobs: the pen in use or, while halted, the one needed to go on. */

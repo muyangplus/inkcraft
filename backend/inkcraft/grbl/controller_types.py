@@ -24,6 +24,7 @@ class ActiveJobContext:
     profile_id: str
     compiled_pages: dict[int, CompiledGcode]
     page_indices: list[int]
+    duplex: bool = False
     current_pos_in_list: int = 0
     started_at: float = field(default_factory=time.monotonic)
     resume_line_idx: int = 0
@@ -55,6 +56,11 @@ class ActiveJobContext:
         return self.page_indices[self.current_pos_in_list]
 
     @property
+    def next_page_index(self) -> int | None:
+        pos = self.current_pos_in_list + 1
+        return self.page_indices[pos] if pos < len(self.page_indices) else None
+
+    @property
     def current_compiled(self) -> CompiledGcode:
         return self.compiled_pages[self.current_page_index]
 
@@ -77,7 +83,7 @@ LIVE_JOB_STATES = frozenset(
 )
 
 
-AttentionKind = Literal["paper", "pen", "done", "fault"]
+AttentionKind = Literal["paper", "flip", "pen", "done", "fault"]
 
 
 @dataclass(frozen=True)

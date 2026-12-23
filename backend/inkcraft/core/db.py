@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     profile_id         TEXT NOT NULL,
     state              TEXT NOT NULL,
     page_indices_json  TEXT NOT NULL,
+    duplex             INTEGER NOT NULL DEFAULT 0,
     current_page_index INTEGER NOT NULL DEFAULT 0,
     last_stroke_index  INTEGER NOT NULL DEFAULT 0,
     last_line_acked    INTEGER NOT NULL DEFAULT 0,
@@ -106,6 +107,7 @@ _ADDED_COLUMNS: dict[str, dict[str, str]] = {
         "document_name": "TEXT",
         "writer_name": "TEXT",
         "recovered_from": "TEXT",
+        "duplex": "INTEGER NOT NULL DEFAULT 0",  # Older jobs were all written in page order.
         "aligned": "INTEGER NOT NULL DEFAULT 0",
     },
 }
@@ -512,6 +514,7 @@ class Database:
         state: str,
         page_indices: list[int],
         current_page_index: int = 0,
+        duplex: bool = False,
         aligned: bool = False,
         document_name: str | None = None,
         writer_name: str | None = None,
@@ -522,10 +525,10 @@ class Database:
             self._conn.execute(
                 """
                 INSERT INTO jobs
-                    (job_id, layout_id, profile_id, state, page_indices_json,
+                    (job_id, layout_id, profile_id, state, page_indices_json, duplex,
                      current_page_index, last_stroke_index, last_line_acked,
                      created_at, updated_at, aligned, document_name, writer_name, recovered_from)
-                VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job_id,
@@ -533,6 +536,7 @@ class Database:
                     profile_id,
                     state,
                     json.dumps(page_indices),
+                    int(duplex),
                     current_page_index,
                     now,
                     now,
@@ -606,6 +610,7 @@ class Database:
                 "profile_id": row["profile_id"],
                 "job_state": row["state"],
                 "page_indices": json.loads(row["page_indices_json"]),
+                "duplex": bool(row["duplex"]),
                 "current_page_index": row["current_page_index"],
                 "last_stroke_index": row["last_stroke_index"],
                 "last_line_acked": row["last_line_acked"],
