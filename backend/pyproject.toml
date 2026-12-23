@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inkcraft-backend"
-version = "2.1.0"
+version = "2.2.0"
 description = "InkCraft: AI multi-writer handwriting layout & GRBL pen-plotter host backend."
 license = { text = "Apache-2.0" }
 authors = [{ name = "muyangplus" }]
