@@ -4581,6 +4581,23 @@ export interface components {
             /** Task Id */
             task_id: string;
         };
+        /**
+         * MachineAttention
+         * @description What the operator is needed for. ``id`` is unique per occurrence, so clients can remind once.
+         */
+        MachineAttention: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "paper" | "pen" | "done" | "fault";
+            /** Message */
+            message: string;
+            /** Age S */
+            age_s: number;
+        };
         /** MachineConnectRequest */
         MachineConnectRequest: {
             /**
@@ -4989,6 +5006,7 @@ export interface components {
             report_inches: boolean;
             /** Grbl Version */
             grbl_version: string;
+            attention: components["schemas"]["MachineAttention"] | null;
             /**
              * Work Zero
              * @enum {string}

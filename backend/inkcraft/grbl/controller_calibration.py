@@ -20,6 +20,11 @@ logger = logging.getLogger(__name__)
 # stored zero now names another place.
 WorkZero = Literal["unknown", "set", "stale"]
 FramingKind = Literal["frame", "size_lines", "pen_trial"]
+_FRAMING_LABEL: dict[FramingKind, str] = {
+    "frame": "外框试跑",
+    "size_lines": "画尺寸校准线",
+    "pen_trial": "画落笔试写格",
+}
 
 _XY_WORD_RE = re.compile(r"[XY][-+.\d]")
 # Commands that move or switch the work coordinate system (G92.1, G10 L2/L20, G54..G59).
@@ -156,6 +161,7 @@ class _ControllerCalibrationMixin:
             logger.exception("Frame worker failed: %s", exc)
             with self._state_lock:
                 if self._machine_state == MachineState.FRAMING and not self._estop_event.is_set():
+                    self._raise_attention("fault", f"{_FRAMING_LABEL[self._framing_kind]}出错：{exc}")
                     self._machine_state = MachineState.ALARM
             self._publish_status()
 
