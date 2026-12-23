@@ -1,6 +1,7 @@
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, PenTool } from 'lucide-react';
 import { useViewportStore } from '../../../stores/useViewportStore';
+import { showMachinePanel } from '../../../utils/showMachinePanel';
 import { InkPensCard } from '../style/InkPensCard';
 import { NeatnessMasterCard } from '../style/NeatnessMasterCard';
 import { WriterMixCard } from '../style/WriterMixCard';
@@ -20,11 +21,21 @@ export const StepWriterPanel: React.FC = () => {
         <button
           type="button"
           className="btn step-next"
-          onClick={() => setLeftTab('refine')}
+          onClick={showMachinePanel}
         >
-          <span>下一步：精调与区域</span>
+          <PenTool size={13} />
+          <span>下一步：连接写字机并书写</span>
           <ArrowRight size={13} />
         </button>
+        <p className="step-optional">
+          需要时再用：
+          <button type="button" className="link-btn" onClick={() => setLeftTab('form')}>
+            往表格里填字
+          </button>
+          <button type="button" className="link-btn" onClick={() => setLeftTab('refine')}>
+            精调抖动与路径
+          </button>
+        </p>
       </div>
     </div>
   );

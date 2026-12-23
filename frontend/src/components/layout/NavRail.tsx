@@ -8,6 +8,7 @@ import {
   Settings2,
   SlidersHorizontal,
   Sun,
+  TableProperties,
   Terminal,
   type LucideIcon,
 } from 'lucide-react';
@@ -15,11 +16,13 @@ import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useUpdateStore } from '../../stores/useUpdateStore';
 import { useViewportStore, type LeftStudioTab } from '../../stores/useViewportStore';
 
-const STEPS: Array<{ id: LeftStudioTab; label: string; icon: LucideIcon }> = [
+/** The first three lead to a finished page; the others are only needed for some of them. */
+const STEPS: Array<{ id: LeftStudioTab; label: string; icon: LucideIcon; optional?: boolean }> = [
   { id: 'document', label: '文稿', icon: FileText },
   { id: 'paper', label: '纸张', icon: NotebookPen },
   { id: 'writer', label: '笔迹', icon: Feather },
-  { id: 'refine', label: '精调', icon: SlidersHorizontal },
+  { id: 'form', label: '填表', icon: TableProperties, optional: true },
+  { id: 'refine', label: '精调', icon: SlidersHorizontal, optional: true },
 ];
 
 export const NavRail: React.FC = () => {
@@ -32,11 +35,14 @@ export const NavRail: React.FC = () => {
   const theme = useViewportStore((s) => s.theme);
   const toggleTheme = useViewportStore((s) => s.toggleTheme);
   const openModal = useViewportStore((s) => s.openModal);
+  const openSettings = useViewportStore((s) => s.openSettings);
 
   const updateWaiting = useUpdateStore((s) => Boolean(s.status?.latest_version ?? s.status?.ready_version));
 
   const hasPageRules = useDocumentLayoutStore((s) => s.config.page_rules.strategy !== 'uniform');
   const hasRegions = useDocumentLayoutStore((s) => s.config.regions.length > 0);
+
+  const currentStep = STEPS.find((s) => s.id === leftTab);
 
   return (
     <nav className="nav-rail" aria-label="主导航">
@@ -45,20 +51,20 @@ export const NavRail: React.FC = () => {
       </div>
 
       <div
-        className={`rail-group rail-steps ${inspectorOpen ? 'is-open' : ''}`}
+        className={`rail-group rail-steps ${inspectorOpen ? 'is-open' : ''} ${currentStep?.optional ? 'in-optional' : ''}`}
         style={{ '--step': STEPS.findIndex((s) => s.id === leftTab) } as React.CSSProperties}
       >
-        {STEPS.map(({ id, label, icon: Icon }) => {
+        {STEPS.map(({ id, label, icon: Icon, optional }, i) => {
           const active = inspectorOpen && leftTab === id;
-          const marked = (id === 'paper' && hasPageRules) || (id === 'refine' && hasRegions);
+          const marked = (id === 'paper' && hasPageRules) || (id === 'form' && hasRegions);
           return (
             <button
               key={id}
               type="button"
-              className={`rail-btn ${active ? 'active' : ''}`}
+              className={`rail-btn ${active ? 'active' : ''} ${optional && !STEPS[i - 1].optional ? 'starts-optional' : ''}`}
               aria-expanded={active}
               aria-controls="inspector"
-              title={active ? `收起${label}设置` : `${label}设置`}
+              title={active ? `收起${label}设置` : `${label}设置${optional ? '（可选）' : ''}`}
               onClick={() => (active ? setInspectorOpen(false) : setLeftTab(id))}
             >
               <Icon size={20} strokeWidth={1.8} />
@@ -105,8 +111,8 @@ export const NavRail: React.FC = () => {
         <button
           type="button"
           className="rail-btn"
-          title={updateWaiting ? '设置（有新版本）' : '关于本软件与高级设置（含演示模式与仿真开关）'}
-          onClick={() => openModal('about')}
+          title={updateWaiting ? '设置（有新版本）' : '设置：外观、提醒、演示与仿真、AI、备份和更新'}
+          onClick={() => openSettings(updateWaiting ? 'about' : undefined)}
         >
           <Settings2 size={18} strokeWidth={1.8} />
           <span>设置</span>

@@ -7,6 +7,7 @@ import {
 } from '../../api/types';
 import { useViewportStore } from '../useViewportStore';
 import { useWriterStore } from '../useWriterStore';
+import { dropMissingBackgrounds, readWorkspaceSession } from '../workspaceSession';
 import {
   cancelPendingCompose,
   enforceUniformSSOT,
@@ -80,6 +81,25 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
       }
       set({ documents: docs });
       const userDocs = docs.filter((d) => !d.is_builtin && d.doc_id !== 'doc_demo');
+      const session = readWorkspaceSession();
+      if (session) {
+        const known = new Set(get().backgrounds.map((b) => b.background_id));
+        set({ config: dropMissingBackgrounds(session.config, known) });
+        if (session.config.mode === 'overlay') useViewportStore.getState().setShowUnderlay(true);
+        if (session.docId === null) {
+          // Nothing was open, but there may be writing regions with text
+          set({ currentPageIndex: session.pageIndex });
+          await get().composeNow();
+          return;
+        }
+        if (userDocs.some((d) => d.doc_id === session.docId)) {
+          await get().selectDocument(session.docId, {
+            pageIndex: session.pageIndex,
+            overlayBlocks: session.config.overlay.blocks,
+          });
+          return;
+        }
+      }
       if (userDocs.length > 0 && useViewportStore.getState().appMode === 'production') {
         await get().selectDocument(userDocs[0].doc_id);
       }
@@ -106,7 +126,7 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
     });
   },
 
-  selectDocument: async (docId) => {
+  selectDocument: async (docId, restore) => {
     try {
       const [doc, blocksRes, mdRes] = await Promise.all([
         restClient.getDocument(docId),
@@ -119,12 +139,12 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
         currentDoc: doc,
         blocks: blocksRes.blocks ?? [],
         markdown: mdRes.markdown ?? '',
-        currentPageIndex: 0,
+        currentPageIndex: restore?.pageIndex ?? 0,
         config: {
           ...s.config,
           overlay: {
             ...s.config.overlay,
-            blocks: {},
+            blocks: restore?.overlayBlocks ?? {},
           },
         },
       }));

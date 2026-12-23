@@ -31,11 +31,7 @@ export const StepPaperPanel: React.FC = () => {
 
   return (
     <div className="panel-scroll">
-      <PaperGeometryCard />
-      <TypographyCard />
-      <PageStrategySection visibleBackgrounds={visibleBackgrounds} visibleWriters={visibleWriters} />
-      <BackgroundLibraryCard visibleBackgrounds={visibleBackgrounds} />
-
+      {/* First, because a preset replaces all the settings below */}
       <div className="section-card">
         <button
           type="button"
@@ -45,7 +41,7 @@ export const StepPaperPanel: React.FC = () => {
         >
           <span className="section-head-title">
             <Sparkles size={13} style={{ color: 'var(--accent-primary)' }} />
-            预设与个人模板（可选）
+            从预设或我的模板开始
           </span>
           <ChevronRight size={14} className={`chevron ${presetsOpen ? 'is-open' : ''}`} />
         </button>
@@ -55,6 +51,11 @@ export const StepPaperPanel: React.FC = () => {
           </div>
         )}
       </div>
+
+      <PaperGeometryCard />
+      <TypographyCard />
+      <PageStrategySection visibleBackgrounds={visibleBackgrounds} visibleWriters={visibleWriters} />
+      <BackgroundLibraryCard visibleBackgrounds={visibleBackgrounds} />
 
       <div className="step-next-bar">
         <button

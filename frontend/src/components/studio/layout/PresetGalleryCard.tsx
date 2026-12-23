@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { BookmarkPlus, Check, Sparkles, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Check, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import type { PresetCategory } from '../../../api/types';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
+import { ConfirmButton } from '../../common/ConfirmButton';
 
 type FilterKey = 'all' | PresetCategory | 'custom';
 
@@ -30,6 +31,7 @@ export const PresetGalleryCard: React.FC = () => {
   const applyPreset = useDocumentLayoutStore((s) => s.applyPreset);
   const saveCustomPreset = useDocumentLayoutStore((s) => s.saveCustomPreset);
   const deleteCustomPreset = useDocumentLayoutStore((s) => s.deleteCustomPreset);
+  const resetConfig = useDocumentLayoutStore((s) => s.resetConfig);
 
   const appMode = useViewportStore((s) => s.appMode);
 
@@ -122,6 +124,7 @@ export const PresetGalleryCard: React.FC = () => {
                 tabIndex={0}
                 onClick={() => applyPreset(cp.config, cp.name)}
                 onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
                   if (e.key === 'Enter' || e.key === ' ') applyPreset(cp.config, cp.name);
                 }}
               >
@@ -129,16 +132,16 @@ export const PresetGalleryCard: React.FC = () => {
                   <span>★ {cp.name}</span>
                   <div className="row-gap" style={{ gap: 4 }}>
                     {isActive && <Check size={13} style={{ color: 'var(--accent-primary)' }} />}
-                    <button
-                      className="nudge-btn"
-                      title="删除该模板"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteCustomPreset(cp.preset_id);
-                      }}
-                    >
-                      <Trash2 size={11} />
-                    </button>
+                    <span onClick={(e) => e.stopPropagation()}>
+                      <ConfirmButton
+                        className="btn btn-xs"
+                        title="删除该模板，需点击两次"
+                        confirmLabel="确认删除"
+                        onConfirm={() => deleteCustomPreset(cp.preset_id)}
+                      >
+                        <Trash2 size={11} />
+                      </ConfirmButton>
+                    </span>
                   </div>
                 </div>
                 <div className="preset-card-desc">{cp.description}</div>
@@ -185,6 +188,17 @@ export const PresetGalleryCard: React.FC = () => {
         </div>
       )}
 
+      <div className="row-between">
+        <span className="section-subtitle">版面设置会自动保留到下次打开。</span>
+        <ConfirmButton
+          className="btn btn-xs"
+          title="把纸张、字号、书写区域和精调全部恢复默认，需点击两次；文稿和模板不受影响"
+          confirmLabel="确认恢复"
+          onConfirm={() => void resetConfig()}
+        >
+          <RotateCcw size={11} /> 恢复默认
+        </ConfirmButton>
+      </div>
     </div>
   );
 };

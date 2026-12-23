@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { FileCheck2, Pause, PenLine, PenTool, Play, Scan, XCircle } from 'lucide-react';
 import { batchRecordTitle, type JobProgressData } from '../../api/types';
 import { telemetryBus } from '../../stores/telemetryBus';
@@ -7,8 +7,11 @@ import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState, machineStateLabel } from '../../utils/machineLabels';
 import { pagePenOrder } from '../../utils/pens';
+import { findStartIssues, isOutsideWorkspace } from '../../utils/preflight';
+import { showMachinePanel } from '../../utils/showMachinePanel';
 import { PenTag } from '../common/PenTag';
 import { ConfirmButton } from '../common/ConfirmButton';
+import { StartCheck } from './StartCheck';
 
 function formatDuration(sec: number): string {
   const s = Math.max(0, Math.round(sec));
@@ -82,7 +85,7 @@ export const RunDock: React.FC = () => {
   const setIsPlayingPreview = useViewportStore((s) => s.setIsPlayingPreview);
   const setPlaybackSpeed = useViewportStore((s) => s.setPlaybackSpeed);
   const machinePanelOpen = useViewportStore((s) => s.machinePanelOpen);
-  const setMachinePanelOpen = useViewportStore((s) => s.setMachinePanelOpen);
+  const setLeftTab = useViewportStore((s) => s.setLeftTab);
   const pushToast = useViewportStore((s) => s.pushToast);
   const openPaperChangeModal = useViewportStore((s) => s.openPaperChangeModal);
 
@@ -92,7 +95,15 @@ export const RunDock: React.FC = () => {
     () => telemetryBus.latestProgress,
   );
 
+  const [checkOpen, setCheckOpen] = useState(false);
+  const closeCheck = useCallback(() => setCheckOpen(false), []);
+
   const isLiveJob = isJobLockedState(machineState);
+
+  // The list is about this moment: never let it come back by itself after a job or a lost connection
+  useEffect(() => {
+    if (machineState !== 'IDLE') setCheckOpen(false);
+  }, [machineState]);
 
   const profile =
     profiles.find((p) => p.profile_id === activeProfileId) ??
@@ -104,12 +115,7 @@ export const RunDock: React.FC = () => {
   const strokeCount = activePagePaths?.strokeCount ?? stats?.stroke_count ?? 0;
   const bbox = activePagePaths?.bbox ?? currentPageSummary?.bbox ?? [0, 0, 0, 0];
 
-  const isOutOfBounds =
-    bbox[2] > bbox[0] &&
-    (bbox[0] < 0 ||
-      bbox[1] < 0 ||
-      bbox[2] > profile.workspace_mm.x ||
-      bbox[3] > profile.workspace_mm.y);
+  const isOutOfBounds = isOutsideWorkspace(bbox, profile.workspace_mm);
 
   // The steps changed: the old zero names another place. Auto-zeroing sets a new one anyway.
   const zeroStale = workZero === 'stale';
@@ -136,9 +142,12 @@ export const RunDock: React.FC = () => {
   const canAbort = isLiveJob && Boolean(activeJobId);
 
   // Tell the operator what is missing instead of only greying the button out
+  const noContent = !layout || strokeCount === 0;
   const blockReason =
     machineState === 'DISCONNECTED'
-      ? '写字机还没有连接'
+      ? noContent
+        ? '先选好要写的内容，再连接写字机'
+        : '写字机还没有连接'
       : machineState === 'CONNECTING'
         ? '正在连接写字机…'
         : machineState === 'ERROR'
@@ -153,19 +162,26 @@ export const RunDock: React.FC = () => {
                   : '正在沿外框试跑…'
               : machineState === 'JOGGING'
                 ? '正在移动…'
-                : !layout || strokeCount === 0
+                : noContent
                   ? '这一页还没有可书写的内容'
                   : isOutOfBounds
                     ? `内容超出写字机幅面 ${profile.workspace_mm.x}×${profile.workspace_mm.y} mm`
                     : zeroStale
                       ? '固件步数已改变，请重新「设为 0 点」'
                       : null;
-  const needsMachinePanel =
-    !machinePanelOpen &&
-    (machineState === 'DISCONNECTED' ||
-      machineState === 'ERROR' ||
-      machineState === 'ALARM' ||
-      machineState === 'ESTOPPED');
+  // Where to go to remove the obstacle
+  const locked = machineState === 'ALARM' || machineState === 'ESTOPPED';
+  const offline = machineState === 'DISCONNECTED' || machineState === 'ERROR';
+  const nextStep =
+    noContent && (machineState === 'DISCONNECTED' || machineState === 'IDLE')
+      ? { label: '去选文稿', run: () => setLeftTab('document') }
+      : offline
+        ? { label: '去连接', run: showMachinePanel }
+        : (locked || (machineState === 'IDLE' && zeroStale && !isOutOfBounds)) && !machinePanelOpen
+          ? { label: '打开写字机面板', run: showMachinePanel }
+          : machineState === 'IDLE' && isOutOfBounds
+            ? { label: '去调整纸张', run: () => setLeftTab('paper') }
+            : null;
 
   // Live progress arrives at 5 Hz
   useEffect(() => {
@@ -221,21 +237,32 @@ export const RunDock: React.FC = () => {
     void frameCheck(layout.layout_id, currentPageIndex);
   };
 
+  const pagesToWrite =
+    writeScope === 'page' || pageCount <= 1
+      ? [currentPageIndex]
+      : Array.from({ length: Math.max(1, pageCount - currentPageIndex) }, (_, i) => currentPageIndex + i);
+  const startIssues = layout
+    ? findStartIssues({
+        layout,
+        pageIndices: pagesToWrite,
+        workspace: profile.workspace_mm,
+        workZero,
+        autoZero: profile.auto_zero_on_start,
+      })
+    : [];
+
   const handleStart = () => {
     if (!layout) return;
     if (strokeCount === 0) {
       pushToast('当前页无有效书写笔画（可能套打块已全部禁用）', 'warn');
       return;
     }
-    if (writeScope === 'page' || layout.page_count <= 1) {
-      void startJob(layout.layout_id, [currentPageIndex], currentPageIndex);
-    } else {
-      const indices = Array.from(
-        { length: Math.max(1, layout.page_count - currentPageIndex) },
-        (_, i) => currentPageIndex + i,
-      );
-      void startJob(layout.layout_id, indices, currentPageIndex);
+    if (startIssues.length > 0 && !checkOpen) {
+      setCheckOpen(true);
+      return;
     }
+    setCheckOpen(false);
+    void startJob(layout.layout_id, pagesToWrite, currentPageIndex);
   };
 
   const isMultiPage = pageCount > 1;
@@ -424,12 +451,22 @@ export const RunDock: React.FC = () => {
       </div>
 
       <div className="dock-start">
+        {checkOpen && machineState === 'IDLE' && (
+          <StartCheck
+            issues={startIssues}
+            zeroesHere={profile.auto_zero_on_start}
+            canStart={canStart && busyAction !== 'startJob'}
+            onStart={handleStart}
+            onClose={closeCheck}
+          />
+        )}
+
         {blockReason && (
           <div className={`dock-hint ${isOutOfBounds ? 'is-danger' : ''}`} role="status">
             <span>{blockReason}</span>
-            {needsMachinePanel && (
-              <button type="button" className="link-btn" onClick={() => setMachinePanelOpen(true)}>
-                打开写字机面板
+            {nextStep && (
+              <button type="button" className="link-btn" onClick={nextStep.run}>
+                {nextStep.label}
               </button>
             )}
           </div>
@@ -486,9 +523,12 @@ export const RunDock: React.FC = () => {
               ? `写字机就绪后才能开始书写（当前：${machineStateLabel(machineState, framingKind)}）`
               : isOutOfBounds
                 ? '内容超出写字机幅面'
-                : '让写字机开始书写'
+                : profile.auto_zero_on_start
+                  ? '让写字机开始书写，以笔尖现在的位置为 0 点'
+                  : '让写字机开始书写'
           }
-          onClick={handleStart}
+          aria-expanded={checkOpen}
+          onClick={checkOpen ? closeCheck : handleStart}
         >
           <PenTool size={15} /> 开始书写
         </button>

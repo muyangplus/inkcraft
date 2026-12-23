@@ -142,7 +142,7 @@ export const VectorCanvasStage: React.FC = () => {
           valign: role === 'field' ? 'middle' : 'top',
         });
         vp.setStageTool('pan');
-        vp.setLeftTab('refine');
+        vp.setLeftTab('form');
         vp.pushToast(`已划定「${created.name}」(${rect.width_mm}×${rect.height_mm} mm)`, 'success');
       },
       onUpdateRegionRect: (regionId, rect) => {

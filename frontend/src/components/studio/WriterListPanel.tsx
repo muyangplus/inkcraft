@@ -7,6 +7,7 @@ import { useGuideStore } from '../../stores/useGuideStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { useWriterStore } from '../../stores/useWriterStore';
+import { ConfirmButton } from '../common/ConfirmButton';
 
 const WriterThumbCanvas: React.FC<{
   writer: HwFontMeta;
@@ -154,38 +155,6 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
             >
               <Plus size={11} /> 构建新笔迹
             </button>
-            <button
-              className="btn btn-xs"
-              disabled={!activeWriterId}
-              onClick={() => openSupplement()}
-              title="把字库里没有的字打印成采集表，手写后扫描并入"
-            >
-              <PenLine size={11} /> 补写
-            </button>
-            <button
-              className="btn btn-xs"
-              disabled={!activeWriterId}
-              onClick={() => openModal('font-autofill')}
-              title="从字库已有的字学习笔迹，自动生成没写过的汉字"
-            >
-              <WandSparkles size={11} /> 自动补字
-            </button>
-            <button
-              className="btn btn-xs"
-              disabled={!activeWriterId}
-              onClick={() => openModal('copybook')}
-              title="用这套笔迹作范字，生成田字格、米字格或方格字帖"
-            >
-              <Grid2x2 size={11} /> 字帖
-            </button>
-            <button
-              className="btn btn-xs"
-              disabled={!activeWriterId}
-              onClick={() => openModal('glyph-browser')}
-              title="查看字库里的字，可筛选自动生成的字"
-            >
-              <Eye size={11} /> 字形
-            </button>
           </div>
         </div>
 
@@ -239,18 +208,16 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
                       )}
                       {isActive && <Check size={13} style={{ color: 'var(--accent-primary)' }} />}
                       {!isActive && !isJobLocked && (
-                        <button
-                          className="nudge-btn"
-                          title="删除该笔迹文件"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (window.confirm(`确认删除笔迹文件「${w.writer_name}」吗？`)) {
-                              void deleteWriter(w.writer_id);
-                            }
-                          }}
-                        >
-                          <Trash2 size={10} />
-                        </button>
+                        <span onClick={(e) => e.stopPropagation()}>
+                          <ConfirmButton
+                            className="btn btn-xs"
+                            title="删除该笔迹文件，需点击两次"
+                            confirmLabel="确认删除"
+                            onConfirm={() => void deleteWriter(w.writer_id)}
+                          >
+                            <Trash2 size={11} />
+                          </ConfirmButton>
+                        </span>
                       )}
                     </span>
                   </div>
@@ -332,6 +299,49 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
           />
         </div>
       </div>
+
+      {activeWriter && (
+        <div className="section-card">
+          <div className="section-head">
+            <span>字库工具</span>
+            <span className="section-subtitle">用于「{activeWriter.writer_name}」</span>
+          </div>
+          <div className="grid-2">
+          <button
+            className="btn btn-sm"
+            disabled={!activeWriterId}
+            onClick={() => openSupplement()}
+            title="把字库里没有的字打印成采集表，手写后扫描并入"
+          >
+            <PenLine size={12} /> 补写
+          </button>
+          <button
+            className="btn btn-sm"
+            disabled={!activeWriterId}
+            onClick={() => openModal('font-autofill')}
+            title="从字库已有的字学习笔迹，自动生成没写过的汉字"
+          >
+            <WandSparkles size={12} /> 自动补字
+          </button>
+          <button
+            className="btn btn-sm"
+            disabled={!activeWriterId}
+            onClick={() => openModal('copybook')}
+            title="用这套笔迹作范字，生成田字格、米字格或方格字帖"
+          >
+            <Grid2x2 size={12} /> 生成字帖
+          </button>
+          <button
+            className="btn btn-sm"
+            disabled={!activeWriterId}
+            onClick={() => openModal('glyph-browser')}
+            title="查看字库里的字，可筛选自动生成的字"
+          >
+            <Eye size={12} /> 查看与微调字形
+          </button>
+          </div>
+        </div>
+      )}
 
       {activeWriter && (
         <div className="section-card">
