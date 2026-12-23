@@ -681,6 +681,59 @@ class AiGenerateRequest(ContractModel):
     model: str = Field(max_length=200)
 
 
+# ---------------------------------------------------------------------------
+# Settings backup
+# ---------------------------------------------------------------------------
+
+BACKUP_FORMAT = "inkcraft-settings"
+# Raise it only when older versions would misread the file; new optional fields do not need it
+BACKUP_FORMAT_VERSION = 1
+
+
+class BrowserPreset(ContractModel):
+    """A template saved with 「保存当前」; the browser keeps these, not the server."""
+
+    preset_id: str
+    name: str
+    description: str = ""
+    created_at: str = ""
+    config: LayoutConfig
+
+
+class SettingsBackup(ContractModel):
+    """The backup file. ``preferences`` belong to the browser, which checks them itself."""
+
+    format: Literal["inkcraft-settings"]
+    format_version: int
+    app_version: str = Field(default="", max_length=64)
+    created_at: str = Field(default="", max_length=64)
+    active_profile_id: str | None = None
+    machine_profiles: list[MachineProfile] = Field(default_factory=list, max_length=200)
+    layout_presets: list[LayoutPreset] = Field(default_factory=list, max_length=500)
+    custom_presets: list[BrowserPreset] = Field(default_factory=list, max_length=500)
+    preferences: dict[str, Any] = Field(default_factory=dict, max_length=50)
+    auto_clean_layouts: bool | None = None  # None: made before there was such a switch
+
+
+class BackupExportRequest(ContractModel):
+    """What only the browser has. Templates are checked one by one, to name the damaged one."""
+
+    custom_presets: list[dict[str, Any]] = Field(default_factory=list)
+    preferences: dict[str, Any] = Field(default_factory=dict)
+
+
+class BackupPreviewRequest(ContractModel):
+    content: str  # the file as text
+    custom_presets: list[dict[str, Any]] = Field(default_factory=list)  # stored in this browser
+
+
+class BackupImportRequest(BackupPreviewRequest):
+    # By item key of the preview; every conflict needs one
+    choices: dict[str, Literal["overwrite", "keep_both", "skip"]] = Field(default_factory=dict)
+    use_active_profile: bool = False
+    use_auto_clean_layouts: bool = False
+
+
 class CreateHandoffRequest(ContractModel):
     layout_id: str
     note: str = Field(default="", max_length=200)

@@ -12,6 +12,7 @@ a crash or a file that would not go, the mark is still there and the next run fi
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import json
@@ -113,19 +114,39 @@ class LayoutCleanup:
 
     def set_enabled(self, enabled: bool) -> None:
         """Once this returns with ``False``, nothing more is removed automatically."""
+        with self.switching(enabled):
+            pass
+
+    @contextmanager
+    def switching(self, enabled: bool | None) -> Iterator[None]:
+        """Change the switch; if the body of the ``with`` fails, put it back. ``None`` leaves it alone.
+
+        Switched on, nothing is removed before the body is through.
+        """
+        if enabled is None:
+            yield
+            return
         with self._setting:
             before = self._enabled
             if not enabled:
                 self._enabled = False  # a running cleanup stops here, even if it gets the lock first
             try:
-                with self._step:
-                    write_json(self._settings_path, {"auto_clean_layouts": enabled})
-            except OSError:
+                self._store(enabled)
+                try:
+                    yield
+                except BaseException:
+                    self._store(before)
+                    raise
+            except BaseException:
                 self._enabled = before
                 raise
             self._enabled = enabled
         if enabled:
             self._wake.set()
+
+    def _store(self, enabled: bool) -> None:
+        with self._step:
+            write_json(self._settings_path, {"auto_clean_layouts": enabled})
 
     # ------------------------------------------------------------------
     # Background

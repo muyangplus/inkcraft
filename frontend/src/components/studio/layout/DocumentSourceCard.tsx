@@ -3,6 +3,7 @@ import { Check, Download, Edit2, Edit3, FilePlus2, FileText, Trash2, Upload, X }
 import { restClient } from '../../../api/restClient';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
+import { ConfirmButton } from '../../common/ConfirmButton';
 
 export const DocumentSourceCard: React.FC = () => {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -107,18 +108,15 @@ export const DocumentSourceCard: React.FC = () => {
         )}
 
         {canModifyDoc && currentDoc && (
-          <button
-            type="button"
+          <ConfirmButton
+            key={currentDoc.doc_id}
             className="btn btn-xs btn-danger-outline"
-            onClick={() => {
-              if (window.confirm(`确认删除文稿项目「${currentDoc.source.filename}」吗？`)) {
-                void deleteDocument(currentDoc.doc_id);
-              }
-            }}
-            title="删除当前文稿项目"
+            title="删除当前文稿，需点击两次"
+            confirmLabel="确认删除"
+            onConfirm={() => void deleteDocument(currentDoc.doc_id)}
           >
             <Trash2 size={11} />
-          </button>
+          </ConfirmButton>
         )}
       </div>
 

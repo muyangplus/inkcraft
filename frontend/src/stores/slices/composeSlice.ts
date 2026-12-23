@@ -15,6 +15,8 @@ import {
 } from './storeTypes';
 
 const MAX_PAGE_CACHE_ENTRIES = 24;
+/** A copybook is made apart from the workbench: neither document nor settings on it belong together. */
+const COPYBOOK_DOC_ID = '__copybook__';
 
 /** The document a stored layout was made from; empty when it is gone or there never was one. */
 async function readLayoutSource(docId: string) {
@@ -88,7 +90,8 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
       cancelPendingCompose();
       const mySeq = nextComposeSeq(); // supersede any compose still in flight
       const detail = await restClient.getLayout(layoutId);
-      const source = withSource ? await readLayoutSource(detail.doc_id) : null;
+      const source =
+        withSource && detail.doc_id !== COPYBOOK_DOC_ID ? await readLayoutSource(detail.doc_id) : null;
       if (mySeq !== currentComposeSeq()) return;
       set({
         layout: detail,

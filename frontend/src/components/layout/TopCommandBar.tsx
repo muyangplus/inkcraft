@@ -35,7 +35,7 @@ export const TopCommandBar: React.FC = () => {
 
   const appMode = useViewportStore((s) => s.appMode);
   const setLeftTab = useViewportStore((s) => s.setLeftTab);
-  const openModal = useViewportStore((s) => s.openModal);
+  const openSettings = useViewportStore((s) => s.openSettings);
   const workspaceView = useViewportStore((s) => s.workspaceView);
   const setWorkspaceView = useViewportStore((s) => s.setWorkspaceView);
   const machinePanelOpen = useViewportStore((s) => s.machinePanelOpen);
@@ -121,7 +121,7 @@ export const TopCommandBar: React.FC = () => {
           <button
             type="button"
             className="mock-tag is-demo"
-            onClick={() => openModal('about')}
+            onClick={() => openSettings('machine')}
             title="演示模式已开启，点击进入设置关闭"
           >
             演示
@@ -132,7 +132,7 @@ export const TopCommandBar: React.FC = () => {
           <button
             type="button"
             className="mock-tag"
-            onClick={() => openModal('about')}
+            onClick={() => openSettings('machine')}
             title="当前连接的是仿真机，不会驱动真实写字机；点击进入设置关闭"
           >
             仿真

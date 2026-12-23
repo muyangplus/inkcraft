@@ -26,6 +26,7 @@ import {
   renderPulseHighlightLayer,
   renderTravelAndBboxLayer,
   renderWritingRegionsLayer,
+  strokeAtProgress,
 } from './stageLayers';
 import {
   BASE_PX_PER_MM,
@@ -39,10 +40,47 @@ import {
   type StageEngineOptions,
   type StageSceneSnapshot,
 } from './stageTypes';
-import { StrokeLayerCache } from './strokeCache';
+import { prefersReducedMotion } from '../utils/motion';
+import { paintStrokes } from './penPaint';
+import { paintPageInk, StrokeLayerCache } from './strokeCache';
 import { UnderlayImageCache } from './underlayCache';
 
 export type { StageEngineOptions, StageSceneSnapshot } from './stageTypes';
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface Camera {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
+interface CameraTween {
+  from: Camera;
+  to: Camera;
+  startMs: number;
+  durationMs: number;
+}
+
+/** Rest after which the still part of the picture is drawn exactly and kept. */
+const SETTLE_MS = 120;
+const PAGE_FADE_MS = 180;
+/** Time between two position reports of the machine. */
+const PEN_GLIDE_MS = 100;
+const PEN_FRAME_MS = 25;
+/** A panel changes the stage by more than this in one step, a dragged window edge by less. */
+const PANEL_STEP_PX = 60;
+
+function glidePoint(glide: { from: Point; to: Point; startMs: number }, now: number): Point {
+  const t = Math.max(0, Math.min(1, (now - glide.startMs) / PEN_GLIDE_MS));
+  return {
+    x: glide.from.x + (glide.to.x - glide.from.x) * t,
+    y: glide.from.y + (glide.to.y - glide.from.y) * t,
+  };
+}
 
 /**
  * Pure TypeScript 6-Layer Canvas 2D Vector Stage Engine with demand-driven RAF scheduling.
@@ -77,11 +115,29 @@ export class VectorStageEngine {
   private hoveredObjectId: string | null = null;
   private imageDrag: PlacedImageDragState | null = null;
   private pulseHighlight: PulseHighlightState | null = null;
-  private cameraTweenRaf: number | null = null;
+  private cameraTween: CameraTween | null = null;
   private lastCursorStyle = '';
 
   // Frame trail history for FRAMING animation
   private penTrail: Array<{ x: number; y: number }> = [];
+
+  // The machine reports its position ten times a second; the drawn pen glides between the reports
+  private penTimer: number | null = null;
+  private penGlide: { from: Point; to: Point; startMs: number } | null = null;
+
+  /** The still part of the picture, reused while only the pen, the pointer or a highlight moves. */
+  private baseCanvas: HTMLCanvasElement | null = null;
+  private baseKey = '';
+  /** Finished strokes already on the base; the next ones are added on top. */
+  private baseStrokes = 0;
+  private lastFrameKey = '';
+  private sceneVersion = 0;
+  private shownPageIndex = -1;
+  private cameraMovedAt = -Infinity;
+  private settleTimer: number | null = null;
+  private pageFadeStart: number | null = null;
+  private rulerKey = '';
+  private refitToolbarHeight: number | null = null;
 
   // Demand-driven RAF handle
   private rafId: number | null = null;
@@ -89,7 +145,7 @@ export class VectorStageEngine {
   private unsubStatus: (() => void) | null = null;
   private unsubProgress: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
-  private stageSize: { w: number; h: number } | null = null;
+  private stageRect: { x: number; y: number; w: number; h: number } | null = null;
   private lastFit: { zoom: number; panX: number; panY: number; toolbarHeight: number } | null = null;
 
   constructor(opts: StageEngineOptions) {
@@ -106,6 +162,7 @@ export class VectorStageEngine {
       } else if (this.penTrail.length > 0) {
         this.penTrail = [];
       }
+      this.trackPen(st.machine_state === 'DISCONNECTED' ? null : (st.page_pos ?? st.wpos));
       this.scheduleRender();
     });
 
@@ -123,10 +180,16 @@ export class VectorStageEngine {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
-    if (this.cameraTweenRaf !== null) {
-      cancelAnimationFrame(this.cameraTweenRaf);
-      this.cameraTweenRaf = null;
+    if (this.settleTimer !== null) {
+      window.clearTimeout(this.settleTimer);
+      this.settleTimer = null;
     }
+    if (this.penTimer !== null) {
+      window.clearTimeout(this.penTimer);
+      this.penTimer = null;
+    }
+    this.cameraTween = null;
+    if (this.baseCanvas) this.baseCanvas.width = this.baseCanvas.height = 0;
     this.unsubStatus?.();
     this.unsubProgress?.();
     this.resizeObserver?.disconnect();
@@ -136,19 +199,43 @@ export class VectorStageEngine {
 
   /** Side panels and the log drawer resize the stage: keep the sheet fitted, or at least centred. */
   private handleResize(): void {
+    const { x, y } = this.mainCanvas.getBoundingClientRect();
     const w = this.mainCanvas.clientWidth;
     const h = this.mainCanvas.clientHeight;
-    const prev = this.stageSize;
-    this.stageSize = { w, h };
+    const prev = this.stageRect;
+    this.stageRect = { x, y, w, h };
     if (prev && prev.w > 0 && w > 0 && (prev.w !== w || prev.h !== h)) {
       const f = this.lastFit;
-      if (f && f.zoom === this.zoom && f.panX === this.panX && f.panY === this.panY) {
-        this.fitToViewport(f.toolbarHeight);
-      } else {
-        this.panBy((w - prev.w) * 0.5, (h - prev.h) * 0.5);
+      const goal = this.cameraTween?.to ?? this.getCamera();
+      const wasFitted = f && f.zoom === goal.zoom && f.panX === goal.panX && f.panY === goal.panY;
+      const toolbarHeight = this.refitToolbarHeight ?? (wasFitted ? f.toolbarHeight : null);
+      this.refitToolbarHeight = null;
+
+      // A panel that opens moves the stage in one step: hold the sheet where it was on the screen
+      // and let it glide. While the window is being dragged the steps are small, so just follow.
+      const glide = Math.abs(w - prev.w) + Math.abs(h - prev.h) > PANEL_STEP_PX;
+      if (glide) {
+        this.cameraTween = null;
+        this.panX += prev.x - x;
+        this.panY += prev.y - y;
       }
+      const target =
+        toolbarHeight !== null
+          ? this.fitCamera(toolbarHeight)
+          : {
+              zoom: goal.zoom,
+              panX: goal.panX + (w - prev.w) * 0.5,
+              panY: goal.panY + (h - prev.h) * 0.5,
+            };
+      if (target) this.moveCamera(target, glide ? 240 : 0);
     }
-    this.scheduleRender();
+    // Resizing clears nothing by itself, but the old picture would be shown stretched for a frame
+    this.render();
+  }
+
+  /** The next resize, e.g. from a change of view, fits the page again wherever the camera is. */
+  refitOnResize(toolbarHeight = 0): void {
+    this.refitToolbarHeight = toolbarHeight;
   }
 
   private scheduleRender(): void {
@@ -162,6 +249,15 @@ export class VectorStageEngine {
   }
 
   updateScene(snapshot: StageSceneSnapshot): void {
+    const prev = this.scene;
+    if (prev?.paths && snapshot.paths && prev.paths !== snapshot.paths) {
+      // Only a turned page fades in. An edited layout replaces the old one without flicker.
+      if (this.shownPageIndex !== snapshot.pageIndex && !prefersReducedMotion()) {
+        this.pageFadeStart = performance.now();
+      }
+    }
+    if (snapshot.paths) this.shownPageIndex = snapshot.pageIndex;
+    this.sceneVersion += 1;
     this.scene = snapshot;
     const pw = this.getPageWidthMm();
     const ph = this.getPageHeightMm();
@@ -178,6 +274,7 @@ export class VectorStageEngine {
 
     if (snapshot.underlayUrl) {
       this.underlayCache.ensureLoaded(snapshot.underlayUrl, () => {
+        this.sceneVersion += 1;
         this.scheduleRender();
       });
     }
@@ -192,19 +289,58 @@ export class VectorStageEngine {
     }
   }
 
-  setCamera(zoom: number, panX: number, panY: number): void {
-    if (this.cameraTweenRaf !== null) {
-      cancelAnimationFrame(this.cameraTweenRaf);
-      this.cameraTweenRaf = null;
-    }
-    this.zoom = Math.max(0.25, Math.min(5, zoom));
-    this.panX = panX;
-    this.panY = panY;
+  /** Moves only the preview, without going through the rest of the scene. */
+  setPlaybackProgress(progress: number): void {
+    if (!this.scene || this.scene.playbackProgress === progress) return;
+    this.scene.playbackProgress = progress;
     this.scheduleRender();
   }
 
-  getCamera(): { zoom: number; panX: number; panY: number } {
+  getCamera(): Camera {
     return { zoom: this.zoom, panX: this.panX, panY: this.panY };
+  }
+
+  /** `onCameraChange` reports where the camera is going, so quick clicks add up. */
+  private moveCamera(to: Camera, durationMs: number): void {
+    this.cameraMovedAt = performance.now();
+    if (durationMs <= 0 || prefersReducedMotion()) {
+      this.cameraTween = null;
+      ({ zoom: this.zoom, panX: this.panX, panY: this.panY } = to);
+    } else {
+      this.cameraTween = { from: this.getCamera(), to, startMs: performance.now(), durationMs };
+    }
+    this.scheduleRender();
+    this.opts.onCameraChange?.(to.zoom, to.panX, to.panY);
+  }
+
+  private stepCamera(now: number): void {
+    const tw = this.cameraTween;
+    if (!tw) return;
+    const t = Math.max(0, Math.min(1, (now - tw.startMs) / tw.durationMs));
+    const ease = 1 - Math.pow(1 - t, 3);
+    this.cameraMovedAt = now;
+    if (t >= 1) {
+      // Exactly the target: a fitted page is recognised by comparing the camera
+      ({ zoom: this.zoom, panX: this.panX, panY: this.panY } = tw.to);
+      this.cameraTween = null;
+      return;
+    }
+    this.zoom = tw.from.zoom + (tw.to.zoom - tw.from.zoom) * ease;
+    this.panX = tw.from.panX + (tw.to.panX - tw.from.panX) * ease;
+    this.panY = tw.from.panY + (tw.to.panY - tw.from.panY) * ease;
+    this.scheduleRender();
+  }
+
+  private trackPen(pos: Point | null): void {
+    if (!pos) {
+      this.penGlide = null;
+      return;
+    }
+    const now = performance.now();
+    const prev = this.penGlide;
+    if (prev && prev.to.x === pos.x && prev.to.y === pos.y) return;
+    const from = prev && !prefersReducedMotion() ? glidePoint(prev, now) : pos;
+    this.penGlide = { from, to: { x: pos.x, y: pos.y }, startMs: now };
   }
 
   focusWorldBox(
@@ -214,11 +350,6 @@ export class VectorStageEngine {
     const w = this.mainCanvas.clientWidth;
     const h = this.mainCanvas.clientHeight;
     if (w <= 0 || h <= 0) return;
-
-    if (this.cameraTweenRaf !== null) {
-      cancelAnimationFrame(this.cameraTweenRaf);
-      this.cameraTweenRaf = null;
-    }
 
     const [x0, y0, x1, y1] = bboxMm;
     const bw = Math.max(4, x1 - x0);
@@ -241,37 +372,23 @@ export class VectorStageEngine {
       untilMs: performance.now() + 1250,
     };
 
-    const startZoom = this.zoom;
-    const startPanX = this.panX;
-    const startPanY = this.panY;
-    const duration = opts?.durationMs ?? 260;
-    const t0 = performance.now();
-
-    const step = (now: number) => {
-      if (this.destroyed) return;
-      const elapsed = now - t0;
-      const rawT = Math.min(1, elapsed / Math.max(1, duration));
-      const ease = 1 - Math.pow(1 - rawT, 3);
-      this.zoom = startZoom + (targetZoom - startZoom) * ease;
-      this.panX = startPanX + (targetPanX - startPanX) * ease;
-      this.panY = startPanY + (targetPanY - startPanY) * ease;
-      this.scheduleRender();
-
-      if (rawT < 1) {
-        this.cameraTweenRaf = requestAnimationFrame(step);
-      } else {
-        this.cameraTweenRaf = null;
-        this.opts.onCameraChange?.(this.zoom, this.panX, this.panY);
-      }
-    };
-    this.cameraTweenRaf = requestAnimationFrame(step);
+    this.moveCamera(
+      { zoom: targetZoom, panX: targetPanX, panY: targetPanY },
+      opts?.durationMs ?? 260,
+    );
   }
 
   /** `toolbarHeight`: px covered by the floating toolbar, so the page fits below it. */
   fitToViewport(toolbarHeight = 0): void {
+    const first = this.lastFit === null;
+    const target = this.fitCamera(toolbarHeight);
+    if (target) this.moveCamera(target, first ? 0 : 240);
+  }
+
+  private fitCamera(toolbarHeight: number): Camera | null {
     const w = this.mainCanvas.clientWidth;
     const h = this.mainCanvas.clientHeight;
-    if (w <= 0 || h <= 0) return;
+    if (w <= 0 || h <= 0) return null;
     const pw = this.getPageWidthMm();
     const ph = this.getPageHeightMm();
 
@@ -282,36 +399,31 @@ export class VectorStageEngine {
     const availH = Math.max(120, h - padTop - padBottom);
 
     const scale = Math.min(availW / pw, availH / ph);
-    const nextZoom = Math.max(0.25, Math.min(4.5, scale / BASE_PX_PER_MM));
-    const s = nextZoom * BASE_PX_PER_MM;
-
-    this.zoom = nextZoom;
-    this.panX = (w - pw * s) * 0.5;
-    this.panY = padTop + (availH - ph * s) * 0.5;
-    this.lastFit = { zoom: this.zoom, panX: this.panX, panY: this.panY, toolbarHeight };
-    this.scheduleRender();
-    this.opts.onCameraChange?.(this.zoom, this.panX, this.panY);
+    const zoom = Math.max(0.25, Math.min(4.5, scale / BASE_PX_PER_MM));
+    const s = zoom * BASE_PX_PER_MM;
+    const camera = {
+      zoom,
+      panX: (w - pw * s) * 0.5,
+      panY: padTop + (availH - ph * s) * 0.5,
+    };
+    this.lastFit = { ...camera, toolbarHeight };
+    return camera;
   }
 
-  zoomAtScreenPoint(factor: number, sx: number, sy: number): void {
-    const oldScale = this.zoom * BASE_PX_PER_MM;
-    const worldX = (sx - this.panX) / oldScale;
-    const worldY = (sy - this.panY) / oldScale;
-
-    const nextZoom = Math.max(0.25, Math.min(5, this.zoom * factor));
-    const newScale = nextZoom * BASE_PX_PER_MM;
-    this.zoom = nextZoom;
-    this.panX = sx - worldX * newScale;
-    this.panY = sy - worldY * newScale;
-    this.scheduleRender();
-    this.opts.onCameraChange?.(this.zoom, this.panX, this.panY);
+  /** Zoom around a point of the stage. With a duration, steps taken in quick succession add up. */
+  zoomAtScreenPoint(factor: number, sx: number, sy: number, durationMs = 0): void {
+    const base = this.cameraTween?.to ?? this.getCamera();
+    const zoom = Math.max(0.25, Math.min(5, base.zoom * factor));
+    const k = zoom / base.zoom;
+    this.moveCamera(
+      { zoom, panX: sx - (sx - base.panX) * k, panY: sy - (sy - base.panY) * k },
+      durationMs,
+    );
   }
 
   panBy(dx: number, dy: number): void {
-    this.panX += dx;
-    this.panY += dy;
-    this.scheduleRender();
-    this.opts.onCameraChange?.(this.zoom, this.panX, this.panY);
+    // Dragging takes over from a movement that is still under way
+    this.moveCamera({ zoom: this.zoom, panX: this.panX + dx, panY: this.panY + dy }, 0);
   }
 
   screenToWorld(sx: number, sy: number): { x: number; y: number } {
@@ -884,32 +996,22 @@ export class VectorStageEngine {
     const h = this.mainCanvas.clientHeight;
     if (w <= 0 || h <= 0) return;
 
+    const now = performance.now();
+    this.stepCamera(now);
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (
-      this.mainCanvas.width !== Math.round(w * dpr) ||
-      this.mainCanvas.height !== Math.round(h * dpr)
-    ) {
-      this.mainCanvas.width = Math.round(w * dpr);
-      this.mainCanvas.height = Math.round(h * dpr);
+    const pxW = Math.round(w * dpr);
+    const pxH = Math.round(h * dpr);
+    if (this.mainCanvas.width !== pxW || this.mainCanvas.height !== pxH) {
+      this.mainCanvas.width = pxW;
+      this.mainCanvas.height = pxH;
     }
 
-    const ctx = this.mainCanvas.getContext('2d');
+    // The backdrop covers every pixel, so the browser need not blend the canvas with the page
+    const ctx = this.mainCanvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
     const s = this.zoom * BASE_PX_PER_MM;
-    const pw = this.getPageWidthMm();
-    const ph = this.getPageHeightMm();
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    renderMatBackgroundLayer(ctx, w, h, this.panX, this.panY, s, scene.colors);
-
-    ctx.save();
-    ctx.translate(this.panX, this.panY);
-    ctx.scale(s, s);
-
-    const underlayImg = this.underlayCache.get(scene.underlayUrl);
-    renderPaperSheetAndGuidesLayer(ctx, scene, pw, ph, s, underlayImg);
-
     const paths = scene.paths;
     const liveProgress = telemetryBus.latestProgress;
     const isLiveRunning =
@@ -920,35 +1022,55 @@ export class VectorStageEngine {
       liveProgress !== null &&
       liveProgress.page_index === scene.pageIndex;
     const isPartialMode = isLiveRunning || scene.playbackProgress < 0.999;
+    const targetStroke =
+      paths && isPartialMode
+        ? strokeAtProgress(paths, scene.playbackProgress, isLiveRunning ? liveProgress : null)
+        : 0;
+    const finishedStrokes = Math.max(0, targetStroke - 1);
 
-    if (paths && paths.vertexCount > 0) {
-      const strokeCanvas = this.strokeCache.ensure(
-        paths,
-        s,
-        scene.inkColor,
-        scene.penColors,
-        isPartialMode,
-      );
-      ctx.drawImage(strokeCanvas, 0, 0, pw, ph);
-      renderTravelAndBboxLayer(
-        ctx,
-        scene,
-        paths,
-        scene.profile.workspace_mm.x,
-        scene.profile.workspace_mm.y,
-        s,
-      );
+    let inkAlpha = 1;
+    if (this.pageFadeStart !== null) {
+      inkAlpha = Math.min(1, (now - this.pageFadeStart) / PAGE_FADE_MS);
+      if (inkAlpha >= 1 || isPartialMode) {
+        inkAlpha = 1;
+        this.pageFadeStart = null;
+      } else {
+        this.scheduleRender();
+      }
     }
+
+    // A frame that differs from the last one in its still part is drawn directly. Once that part
+    // repeats, it is kept, and following frames only add what moves.
+    const frameKey = [this.sceneVersion, s, this.panX, this.panY, pxW, pxH, isPartialMode, inkAlpha].join();
+    const moving = now - this.cameraMovedAt < SETTLE_MS;
+    const canKeep = frameKey === this.lastFrameKey && !moving && inkAlpha === 1;
+    this.lastFrameKey = frameKey;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (canKeep && this.ensureBase(frameKey, scene, w, h, dpr, s, isPartialMode, finishedStrokes)) {
+      ctx.drawImage(this.baseCanvas!, 0, 0);
+    } else {
+      this.paintBase(ctx, scene, w, h, dpr, s, isPartialMode, inkAlpha, false, moving);
+      if (finishedStrokes > 0) this.paintFinished(ctx, scene, dpr, s, 0, finishedStrokes);
+      this.scheduleSettle();
+    }
+
+    const penPos = this.penGlide && glidePoint(this.penGlide, now);
+    if (this.penGlide && now - this.penGlide.startMs < PEN_GLIDE_MS) this.schedulePenFrame();
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.save();
+    ctx.translate(this.panX, this.panY);
+    ctx.scale(s, s);
 
     const simPenXY = renderProgressStrokesLayer(
       ctx,
       scene,
       paths,
       s,
-      liveProgress,
-      isLiveRunning,
-      isPartialMode,
-      this.penTrail,
+      targetStroke,
+      // The outline ends where the pen is drawn
+      penPos && this.penTrail.length > 0 ? [...this.penTrail.slice(0, -1), penPos] : this.penTrail,
     );
 
     if (scene.placedBlocks.length > 0) {
@@ -1005,18 +1127,141 @@ export class VectorStageEngine {
     }
 
     renderAlignmentMarksLayer(ctx, scene.alignmentMarks, scene.colors, s);
-    renderPenCrosshairLayer(ctx, scene.machineState, telemetryBus.latestStatus, simPenXY, scene.colors, s);
+    renderPenCrosshairLayer(ctx, scene.machineState, telemetryBus.latestStatus, penPos, simPenXY, scene.colors, s);
 
     ctx.restore();
 
+    const cursor = this.cursorMm;
+    const rulerKey = [
+      s, this.panX, this.panY, pxW, pxH, cursor?.x, cursor?.y, scene.colors.rulerBg, scene.colors.rulerCursor,
+    ].join();
+    if (rulerKey === this.rulerKey) return;
+    this.rulerKey = rulerKey;
     renderRulers({
       topCanvas: this.topRuler,
       leftCanvas: this.leftRuler,
       scalePxPerMm: s,
       offsetX: this.panX,
       offsetY: this.panY,
-      cursorMm: this.cursorMm,
+      cursorMm: cursor,
       colors: scene.colors,
     });
+  }
+
+  /** Half the frames are enough for the pen, and writing can go on for hours. */
+  private schedulePenFrame(): void {
+    if (this.penTimer !== null) return;
+    this.penTimer = window.setTimeout(() => {
+      this.penTimer = null;
+      this.scheduleRender();
+    }, PEN_FRAME_MS);
+  }
+
+  /** Draw once more after the last change, to swap the scaled raster for exact strokes. */
+  private scheduleSettle(): void {
+    if (this.settleTimer !== null) window.clearTimeout(this.settleTimer);
+    this.settleTimer = window.setTimeout(() => {
+      this.settleTimer = null;
+      this.scheduleRender();
+    }, SETTLE_MS);
+  }
+
+  private ensureBase(
+    key: string,
+    scene: StageSceneSnapshot,
+    w: number,
+    h: number,
+    dpr: number,
+    s: number,
+    dimmed: boolean,
+    finishedStrokes: number,
+  ): boolean {
+    this.baseCanvas ??= document.createElement('canvas');
+    const base = this.baseCanvas;
+    const ctx = base.getContext('2d', { alpha: false });
+    if (!ctx) return false;
+
+    if (this.baseKey !== key || finishedStrokes < this.baseStrokes) {
+      if (base.width !== this.mainCanvas.width || base.height !== this.mainCanvas.height) {
+        base.width = this.mainCanvas.width;
+        base.height = this.mainCanvas.height;
+      }
+      this.paintBase(ctx, scene, w, h, dpr, s, dimmed, 1, true, false);
+      this.baseKey = key;
+      this.baseStrokes = 0;
+    }
+    if (finishedStrokes > this.baseStrokes) {
+      this.paintFinished(ctx, scene, dpr, s, this.baseStrokes, finishedStrokes);
+      this.baseStrokes = finishedStrokes;
+    }
+    return true;
+  }
+
+  /** Backdrop, sheet and ink. `exact` strokes the paths; otherwise a raster is scaled to fit. */
+  private paintBase(
+    ctx: CanvasRenderingContext2D,
+    scene: StageSceneSnapshot,
+    w: number,
+    h: number,
+    dpr: number,
+    s: number,
+    dimmed: boolean,
+    inkAlpha: number,
+    exact: boolean,
+    moving: boolean,
+  ): void {
+    const pw = this.getPageWidthMm();
+    const ph = this.getPageHeightMm();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderMatBackgroundLayer(ctx, w, h, this.panX, this.panY, s, scene.colors);
+
+    ctx.save();
+    ctx.translate(this.panX, this.panY);
+    ctx.scale(s, s);
+    renderPaperSheetAndGuidesLayer(ctx, scene, pw, ph, s, this.underlayCache.get(scene.underlayUrl));
+
+    const paths = scene.paths;
+    if (paths && paths.vertexCount > 0) {
+      if (exact) {
+        paintPageInk(ctx, paths, s, scene.inkColor, scene.penColors, dimmed);
+      } else {
+        ctx.globalAlpha = inkAlpha;
+        ctx.drawImage(
+          this.strokeCache.ensure(paths, s, scene.inkColor, scene.penColors, dimmed, moving),
+          0,
+          0,
+          pw,
+          ph,
+        );
+        ctx.globalAlpha = 1;
+      }
+      renderTravelAndBboxLayer(
+        ctx,
+        scene,
+        paths,
+        scene.profile.workspace_mm.x,
+        scene.profile.workspace_mm.y,
+        s,
+      );
+    }
+    ctx.restore();
+  }
+
+  private paintFinished(
+    ctx: CanvasRenderingContext2D,
+    scene: StageSceneSnapshot,
+    dpr: number,
+    s: number,
+    from: number,
+    to: number,
+  ): void {
+    if (!scene.paths) return;
+    ctx.save();
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * this.panX, dpr * this.panY);
+    ctx.lineWidth = Math.max(0.4, 0.85 / s);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    paintStrokes(ctx, scene.paths, from, to, scene.inkColor, scene.penColors);
+    ctx.restore();
   }
 }

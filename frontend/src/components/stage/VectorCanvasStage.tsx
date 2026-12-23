@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FileInput, SquareDashedMousePointer, Type } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import { resolveDirectedTypography, resolvePageRuleForIndex } from '../../api/types';
@@ -42,8 +42,7 @@ export const VectorCanvasStage: React.FC = () => {
 
   const theme = useViewportStore((s) => s.theme);
   const colors = useViewportStore((s) => s.stageColors);
-  const zoom = useViewportStore((s) => s.zoom);
-  const lastSyncedZoomRef = useRef<number>(zoom);
+  const lastSyncedZoomRef = useRef<number>(useViewportStore.getState().zoom);
   const fitNonce = useViewportStore((s) => s.fitNonce);
   const showTravel = useViewportStore((s) => s.showTravel);
   const showBbox = useViewportStore((s) => s.showBbox);
@@ -60,7 +59,6 @@ export const VectorCanvasStage: React.FC = () => {
   const activeMissingGlyphId = useViewportStore((s) => s.activeMissingGlyphId);
   const cameraFocusRequest = useViewportStore((s) => s.cameraFocusRequest);
   const clearCameraFocus = useViewportStore((s) => s.clearCameraFocus);
-  const playbackProgress = useViewportStore((s) => s.playbackProgress);
 
   const currentDoc = useDocumentLayoutStore((s) => s.currentDoc);
   const blocks = useDocumentLayoutStore((s) => s.blocks);
@@ -70,6 +68,7 @@ export const VectorCanvasStage: React.FC = () => {
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
   const templatePage = useDocumentLayoutStore(selectTemplatePageIndex);
   const activePagePaths = useDocumentLayoutStore((s) => s.activePagePaths);
+  const composing = useDocumentLayoutStore((s) => s.composing);
   const parseTask = useDocumentLayoutStore((s) => s.parseTask);
   const setOverlayBlockNudge = useDocumentLayoutStore((s) => s.setOverlayBlockNudge);
   const addRegion = useDocumentLayoutStore((s) => s.addRegion);
@@ -143,7 +142,7 @@ export const VectorCanvasStage: React.FC = () => {
           valign: role === 'field' ? 'middle' : 'top',
         });
         vp.setStageTool('pan');
-        vp.setLeftTab('refine');
+        vp.setLeftTab('form');
         vp.pushToast(`已划定「${created.name}」(${rect.width_mm}×${rect.height_mm} mm)`, 'success');
       },
       onUpdateRegionRect: (regionId, rect) => {
@@ -336,7 +335,7 @@ export const VectorCanvasStage: React.FC = () => {
       selectedBlockId,
       selectedObjectId,
       activeMissingGlyphId,
-      playbackProgress,
+      playbackProgress: useViewportStore.getState().playbackProgress,
       machineState,
       alignmentMarks,
     });
@@ -364,7 +363,6 @@ export const VectorCanvasStage: React.FC = () => {
     selectedBlockId,
     selectedObjectId,
     activeMissingGlyphId,
-    playbackProgress,
     machineState,
     alignmentMarks,
   ]);
@@ -373,7 +371,12 @@ export const VectorCanvasStage: React.FC = () => {
   useEffect(() => {
     if (useViewportStore.getState().cameraFocusRequest) return;
     engineRef.current?.fitToViewport(topStackRef.current?.offsetHeight);
-  }, [fitNonce, workspaceView, config.page.width_mm, config.page.height_mm]);
+  }, [fitNonce, config.page.width_mm, config.page.height_mm]);
+
+  // Before the stage reports its new size
+  useLayoutEffect(() => {
+    engineRef.current?.refitOnResize(topStackRef.current?.offsetHeight);
+  }, [workspaceView]);
 
   // Focus world box tween on Editor <-> Canvas or Missing Glyph jump (waits until new page paths are loaded)
   useEffect(() => {
@@ -391,22 +394,22 @@ export const VectorCanvasStage: React.FC = () => {
     return () => cancelAnimationFrame(raf);
   }, [cameraFocusRequest, currentPageIndex, activePagePaths, clearCameraFocus]);
 
-  // Sync toolbar zoom button clicks into engine camera (guarded against tween fight)
-  useEffect(() => {
-    if (Math.abs(zoom - lastSyncedZoomRef.current) < 1e-4) return;
-    const engine = engineRef.current;
-    if (!engine) return;
-    const cam = engine.getCamera();
-    if (Math.abs(cam.zoom - zoom) > 0.005) {
-      const canvas = mainCanvasRef.current;
-      if (canvas) {
-        lastSyncedZoomRef.current = zoom;
-        engine.zoomAtScreenPoint(zoom / cam.zoom, canvas.clientWidth * 0.5, canvas.clientHeight * 0.5);
-      }
-    } else {
-      lastSyncedZoomRef.current = zoom;
-    }
-  }, [zoom]);
+  // Zoom buttons and the stroke preview change on every frame, so they bypass React
+  useEffect(
+    () =>
+      useViewportStore.subscribe((s) => {
+        const engine = engineRef.current;
+        const canvas = mainCanvasRef.current;
+        if (!engine || !canvas) return;
+        engine.setPlaybackProgress(s.playbackProgress);
+
+        const last = lastSyncedZoomRef.current;
+        if (Math.abs(s.zoom - last) < 1e-4) return;
+        lastSyncedZoomRef.current = s.zoom;
+        engine.zoomAtScreenPoint(s.zoom / last, canvas.clientWidth * 0.5, canvas.clientHeight * 0.5, 160);
+      }),
+    [],
+  );
 
   // Global keyboard shortcuts (Space = pan, arrows = nudge/jog)
   useEffect(() => {
@@ -577,8 +580,16 @@ export const VectorCanvasStage: React.FC = () => {
       if (!rect || !engineRef.current) return;
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
-      const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      engineRef.current.zoomAtScreenPoint(factor, sx, sy);
+      // A mouse wheel turns in coarse notches, a touchpad sends many small steps
+      const px = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
+      const isNotch = !e.ctrlKey && Math.abs(px) >= 50;
+      const step = isNotch ? Math.sign(px) * 0.115 : px * (e.ctrlKey ? 0.01 : 0.0025);
+      engineRef.current.zoomAtScreenPoint(
+        Math.exp(-Math.max(-0.25, Math.min(0.25, step))),
+        sx,
+        sy,
+        isNotch ? 120 : 0,
+      );
     };
     el.addEventListener('wheel', onNativeWheel, { passive: false });
     return () => {
@@ -704,6 +715,7 @@ export const VectorCanvasStage: React.FC = () => {
         }}
       >
         <canvas ref={mainCanvasRef} className="stage-canvas" />
+        {composing && <div className="stage-busy" />}
 
         <CanvasImageToolbar />
         <div className="stage-top-stack">

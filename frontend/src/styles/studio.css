@@ -16,7 +16,8 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
   font-family: inherit;
 }
 
@@ -55,9 +56,10 @@
   padding: 10px 11px;
   border-radius: var(--radius-m);
   border: 1px solid var(--border-default);
-  background: var(--bg-input);
+  background: var(--bg-field);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -126,11 +128,12 @@
 .bg-card {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-m);
-  background: var(--bg-input);
+  background: var(--bg-field);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: all 0.15s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
   position: relative;
 }
 
@@ -185,7 +188,9 @@
   position: absolute;
   top: 6px;
   right: 6px;
-  width: 22px;
+  min-width: 22px;
+  padding: 0 5px;
+  font-size: 12px;
   height: 22px;
   border-radius: 6px;
   border: none;
@@ -197,6 +202,7 @@
   transition: background 0.14s;
 }
 
+.bg-delete-btn.is-armed,
 .bg-delete-btn:hover {
   background: var(--estop-bg);
 }
@@ -237,7 +243,8 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.13s;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
   font-family: inherit;
 }
 
@@ -267,13 +274,14 @@
 
 .strategy-btn {
   border: 1px solid var(--border-default);
-  background: var(--bg-input);
+  background: var(--bg-field);
   color: var(--text-secondary);
   border-radius: var(--radius-m);
   padding: 8px 9px;
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -402,7 +410,8 @@
   align-items: center;
   justify-content: space-between;
   font-family: inherit;
-  transition: all 0.14s;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
 }
 
 .collapsible-toggle:hover {
@@ -420,10 +429,11 @@
   align-items: center;
   padding: 9px;
   border-radius: var(--radius-m);
-  background: var(--bg-input);
+  background: var(--bg-field);
   border: 1px solid var(--border-default);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
 }
 
 .writer-card:hover {
@@ -489,7 +499,8 @@
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
   background: var(--bg-input);
   display: flex;
   flex-direction: column;
@@ -525,6 +536,12 @@
   background: var(--accent-primary);
   border-radius: 999px;
   transition: width 0.22s ease;
+}
+
+/* Updated many times a second while writing: slid into place, because a new width needs layout */
+.bar-fill.is-live {
+  width: 100%;
+  transition: transform 0.22s ease;
 }
 
 .fallback-box {
@@ -576,11 +593,12 @@
   gap: 7px;
   padding: 7px 9px;
   border-radius: 8px;
-  background: var(--bg-input);
+  background: var(--bg-field);
   border: 1px solid var(--border-default);
   cursor: pointer;
   font-size: 12px;
-  transition: all 0.14s;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
 }
 
 .block-item:hover {
@@ -620,7 +638,8 @@
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: all 0.13s;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
 }
 
 .nudge-btn:hover {
@@ -632,7 +651,7 @@
 
 /* Multi-Region & About Modal Cards */
 .region-card {
-  background: var(--bg-input);
+  background: var(--bg-field);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-m);
   padding: 8px 9px;
@@ -640,7 +659,8 @@
   flex-direction: column;
   gap: 7px;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
 }
 
 .region-card:hover {
@@ -686,9 +706,10 @@
   gap: 14px;
   padding: 12px 14px;
   border-radius: var(--radius-l);
-  background: var(--bg-input);
+  background: var(--bg-field);
   border: 1px solid var(--border-default);
-  transition: all 0.16s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
 }
 
 .about-switch-card.active {
@@ -1402,11 +1423,11 @@
 }
 
 .doc-block-type-sel {
-  padding: 2px 6px;
+  padding: 2px 26px 2px 6px;
   font-size: 12px;
   font-weight: 600;
   border-radius: 6px;
-  background: var(--bg-input);
+  background-color: var(--bg-input);
   border: 1px solid var(--border-default);
   color: var(--text-primary);
   white-space: nowrap;

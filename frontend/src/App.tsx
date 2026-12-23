@@ -6,6 +6,7 @@ import { MachinePanel } from './components/hardware/MachinePanel';
 import { PaperChangeModal } from './components/hardware/PaperChangeModal';
 import { PenChangePopover } from './components/hardware/PenChangePopover';
 import { EstopRecoveryBanner } from './components/layout/EstopRecoveryBanner';
+import { GuideStrip } from './components/layout/GuideStrip';
 import { HandoffBanner } from './components/layout/HandoffBanner';
 import { UpdateBanner } from './components/layout/UpdateBanner';
 import { Inspector } from './components/layout/Inspector';
@@ -14,6 +15,7 @@ import { ToastStack } from './components/layout/ToastStack';
 import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
+  BackupImportModal,
   AutofillModal,
   CalibrationModal,
   AiSettingsModal,
@@ -36,12 +38,14 @@ import {
 } from './components/lazyPanels';
 import { VectorCanvasStage } from './components/stage/VectorCanvasStage';
 import { useDocumentLayoutStore } from './stores/useDocumentLayoutStore';
+import { useGuideStore, watchGuideSteps } from './stores/useGuideStore';
 import { useHandoffStore } from './stores/useHandoffStore';
 import { useUpdateStore } from './stores/useUpdateStore';
 import { useMachineStore } from './stores/useMachineStore';
 import { useReminderStore } from './stores/useReminderStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
+import { watchWorkspaceSession } from './stores/workspaceSession';
 import { isJobLockedState } from './utils/machineLabels';
 
 export const App: React.FC = () => {
@@ -126,6 +130,13 @@ export const App: React.FC = () => {
     telemetrySocket.connect();
     const stopReminders = useReminderStore.getState().start();
 
+    // Before the rest of the start-up, which may store things that make this look like a used browser
+    const stopGuide = watchGuideSteps();
+    void useGuideStore.getState().begin();
+
+    let disposed = false;
+    let stopSession = () => {};
+
     // Boot initial data (writers, presets, backgrounds, demo doc, ports/profiles)
     void (async () => {
       await Promise.all([
@@ -134,6 +145,7 @@ export const App: React.FC = () => {
         useMachineStore.getState().fetchProfiles(),
       ]);
       await useDocumentLayoutStore.getState().bootstrap();
+      if (!disposed) stopSession = watchWorkspaceSession(useDocumentLayoutStore);
       await useMachineStore.getState().syncJob(true);
       useReminderStore.getState().warnIfSoundLocked();
       await useHandoffStore.getState().syncHandoff();
@@ -143,7 +155,10 @@ export const App: React.FC = () => {
     })();
 
     return () => {
+      disposed = true;
+      stopSession();
       unsubscribeMachine();
+      stopGuide();
       stopReminders();
       telemetrySocket.disconnect();
     };
@@ -170,6 +185,7 @@ export const App: React.FC = () => {
         <EstopRecoveryBanner />
         <HandoffBanner />
         <UpdateBanner />
+        <GuideStrip />
       </div>
 
       <div className={`workspace view-${workspaceView}`}>
@@ -185,7 +201,9 @@ export const App: React.FC = () => {
       </div>
 
       {/* Modals & Safety Overlays */}
+      <div className="modal-scrim" />
       <AboutSettingsModal />
+      <BackupImportModal />
       <UpdateModal />
       <AiSettingsModal />
       <ShortcutsModal />

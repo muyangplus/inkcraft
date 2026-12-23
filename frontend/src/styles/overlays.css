@@ -4,7 +4,6 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--scrim);
   display: grid;
   place-items: center;
   z-index: 100;
@@ -104,7 +103,8 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.13s;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease;
 }
 
 .char-pill:hover {
@@ -652,4 +652,152 @@
 
 .batch-foot {
   justify-content: space-between;
+}
+
+/* Import of a settings backup */
+.backup-box {
+  width: 680px;
+}
+
+.backup-box p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.backup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.backup-section h3 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.backup-section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.backup-item {
+  padding: 9px 11px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-m);
+  background: var(--bg-input);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.backup-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-item-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.backup-item-name small {
+  margin-right: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.backup-item summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.backup-changes {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.backup-changes th,
+.backup-changes td {
+  padding: 4px 6px;
+  border-top: 1px solid var(--border-default);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+
+.backup-changes thead th {
+  border-top: none;
+  color: var(--text-muted);
+}
+
+.backup-box .backup-note,
+.backup-box .backup-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.backup-note svg,
+.backup-alert svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.backup-box .backup-alert {
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  background: var(--bg-subtle);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.backup-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.backup-check input {
+  width: auto;
+  margin-top: 2px;
+}
+
+.backup-foot {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.backup-foot .btn {
+  margin-left: auto;
+}
+
+.backup-foot .backup-error {
+  color: var(--banner-danger-text);
+  font-weight: 600;
 }

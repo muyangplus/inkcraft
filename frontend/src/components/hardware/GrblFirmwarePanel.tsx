@@ -4,6 +4,7 @@ import { restClient } from '../../api/restClient';
 import type { GrblSettingsResponse } from '../../api/types';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { ConfirmButton } from '../common/ConfirmButton';
 
 /**
  * GRBL 固件参数（$$）读取与写入。写入的值保存在控制板 EEPROM 中，对所有上位机软件生效。
@@ -36,9 +37,6 @@ export const GrblFirmwarePanel: React.FC = () => {
 
   const save = async () => {
     if (!changed.length) return;
-    if (!window.confirm(`确认写入 ${changed.length} 项固件参数到控制板？\n${changed.map(([k, v]) => `${k}=${v}`).join('\n')}`)) {
-      return;
-    }
     setBusy(true);
     try {
       const res = await restClient.writeGrblSettings(
@@ -65,14 +63,17 @@ export const GrblFirmwarePanel: React.FC = () => {
           <button type="button" className="btn btn-xs" disabled={!connected || busy} onClick={() => void load()}>
             <RefreshCw size={11} /> 读取
           </button>
-          <button
-            type="button"
+          <ConfirmButton
+            // Changing a value again withdraws the first click
+            key={changed.map((c) => c.join('=')).join(' ')}
             className="btn btn-xs btn-primary"
             disabled={!connected || busy || changed.length === 0}
-            onClick={() => void save()}
+            title="写入控制板，对所有上位机软件生效，需点击两次"
+            confirmLabel={`确认写入 ${changed.map(([k, v]) => `${k}=${v}`).join(' ')}`}
+            onConfirm={() => void save()}
           >
             <Save size={11} /> 写入{changed.length ? ` (${changed.length})` : ''}
-          </button>
+          </ConfirmButton>
         </div>
       </div>
       {!connected && !data && (

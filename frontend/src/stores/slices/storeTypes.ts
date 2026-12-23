@@ -32,7 +32,11 @@ export interface DocumentSlice {
   importPreviewCommitting: boolean;
 
   bootstrap: () => Promise<void>;
-  selectDocument: (docId: string) => Promise<void>;
+  /** `restore`: continue where a stored session of this document stopped. */
+  selectDocument: (
+    docId: string,
+    restore?: { pageIndex: number; overlayBlocks: LayoutConfig['overlay']['blocks'] },
+  ) => Promise<void>;
   clearDocument: () => void;
   uploadDocument: (file: File) => Promise<void>;
   openImportPreview: (file: File) => Promise<void>;
@@ -79,6 +83,8 @@ export interface LayoutConfigSlice {
   applyPreset: (presetConfig: LayoutConfig, presetLabel?: string) => void;
   saveCustomPreset: (name: string, description?: string) => void;
   deleteCustomPreset: (presetId: string) => void;
+  /** Replaces the whole list. Returns false, changing nothing, when the browser cannot store it. */
+  importCustomPresets: (items: unknown[]) => boolean;
 
   updateConfig: (updater: (prev: LayoutConfig) => LayoutConfig, immediate?: boolean) => void;
   updatePageRules: (updater: (prev: PageRulesConfig) => PageRulesConfig, immediate?: boolean) => void;
@@ -91,6 +97,8 @@ export interface LayoutConfigSlice {
   duplicateRegion: (regionId: string) => void;
   clearRegions: () => void;
   resetToBlankA4: () => void;
+  /** Back to the settings of a fresh start, writing regions included. */
+  resetConfig: () => Promise<void>;
   setMode: (mode: 'reflow' | 'overlay') => void;
   toggleOverlayBlock: (blockId: string, enabled: boolean) => void;
   nudgeOverlayBlock: (blockId: string, dx: number, dy: number) => void;

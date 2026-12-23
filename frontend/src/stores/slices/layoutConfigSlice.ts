@@ -19,31 +19,35 @@ import {
 
 const CUSTOM_PRESETS_KEY = 'handwrite_custom_presets_v1';
 
-function loadCustomPresets(): CustomUserPreset[] {
+function normalizeCustomPresets(parsed: unknown): CustomUserPreset[] {
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter((x) => x && typeof x.preset_id === 'string' && typeof x.name === 'string')
+    .map((x) => ({
+      preset_id: x.preset_id,
+      name: x.name,
+      description: typeof x.description === 'string' ? x.description : '',
+      created_at: typeof x.created_at === 'string' ? x.created_at : '',
+      config: enforceUniformSSOT(normalizeLayoutConfig(x.config)),
+    }));
+}
+
+/** The templates this browser has stored, including changes made in another tab. */
+export function readCustomPresets(): CustomUserPreset[] {
   try {
-    const raw = window.localStorage.getItem(CUSTOM_PRESETS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((x) => x && typeof x.preset_id === 'string' && typeof x.name === 'string')
-      .map((x) => ({
-        preset_id: x.preset_id,
-        name: x.name,
-        description: typeof x.description === 'string' ? x.description : '',
-        created_at: typeof x.created_at === 'string' ? x.created_at : '',
-        config: enforceUniformSSOT(normalizeLayoutConfig(x.config)),
-      }));
+    return normalizeCustomPresets(JSON.parse(window.localStorage.getItem(CUSTOM_PRESETS_KEY) ?? '[]'));
   } catch {
     return [];
   }
 }
 
-function saveCustomPresetsToStorage(items: CustomUserPreset[]): void {
+/** Returns false when the browser refused, e.g. because its storage is full. */
+function saveCustomPresetsToStorage(items: CustomUserPreset[]): boolean {
   try {
     window.localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(items));
+    return true;
   } catch {
-    // ignore storage quota errors
+    return false;
   }
 }
 
@@ -92,7 +96,7 @@ function promoteUniformOverridesToGlobal(cfg: LayoutConfig): LayoutConfig {
 export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> = (set, get) => ({
   config: enforceUniformSSOT(normalizeLayoutConfig(DEFAULT_LAYOUT_CONFIG)),
   presets: [],
-  customPresets: loadCustomPresets(),
+  customPresets: readCustomPresets(),
   backgrounds: [],
   uploadingBackground: false,
 
@@ -247,6 +251,13 @@ export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> =
     saveCustomPresetsToStorage(next);
     set({ customPresets: next });
     useViewportStore.getState().pushToast('已移除自定义预设', 'info');
+  },
+
+  importCustomPresets: (items) => {
+    const customPresets = normalizeCustomPresets(items);
+    if (!saveCustomPresetsToStorage(customPresets)) return false;
+    set({ customPresets });
+    return true;
   },
 
   updateConfig: (updater, immediate = false) => {
@@ -505,6 +516,13 @@ export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> =
         },
       };
     }, true);
+  },
+
+  resetConfig: async () => {
+    const { config } = await restClient.getLayoutDefaults().catch(() => ({ config: null }));
+    useViewportStore.getState().setSelectedRegionId(null);
+    get().applyPreset(normalizeLayoutConfig(config ?? DEFAULT_LAYOUT_CONFIG));
+    useViewportStore.getState().pushToast('版面设置已恢复默认', 'info');
   },
 
   setMode: (mode) => {

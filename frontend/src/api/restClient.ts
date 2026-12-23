@@ -186,6 +186,10 @@ export const restClient = {
     return call('get', '/api/v1/health', {});
   },
 
+  usage() {
+    return call('get', '/api/v1/usage', {});
+  },
+
   getUpdates() {
     return call('get', '/api/v1/updates', {});
   },
@@ -552,6 +556,22 @@ export const restClient = {
     return res.text();
   },
 
+  /** PDF or SVG of the layout, named by the server; without `page_index` the PDF has all pages. */
+  async exportLayout(
+    layoutId: string,
+    query: { format: 'pdf' | 'svg'; page_index?: number; ink: string; underlay: boolean },
+  ): Promise<{ blob: Blob; filename: string }> {
+    const res = await send('get', '/api/v1/layouts/{layout_id}/export', {
+      path: { layout_id: layoutId },
+      query,
+    });
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(res.headers.get('Content-Disposition') ?? '')?.[1];
+    return {
+      blob: await res.blob(),
+      filename: encoded ? decodeURIComponent(encoded) : `${layoutId}.${query.format}`,
+    };
+  },
+
   getPageGcodeUrl(layoutId: string, pageIndex: number): string {
     return urlOf('/api/v1/layouts/{layout_id}/pages/{page_index}/gcode', {
       path: { layout_id: layoutId, page_index: pageIndex },
@@ -639,6 +659,19 @@ export const restClient = {
 
   runMachineMacro(index: number) {
     return call('post', '/api/v1/machine/macros/{index}/run', { path: { index } });
+  },
+
+  // Settings backup
+  exportBackup(payload: Schemas['BackupExportRequest']) {
+    return call('post', '/api/v1/settings/backup/export', { body: payload });
+  },
+
+  previewBackup(payload: Schemas['BackupPreviewRequest']) {
+    return call('post', '/api/v1/settings/backup/preview', { body: payload });
+  },
+
+  importBackup(payload: Schemas['BackupImportRequest']) {
+    return call('post', '/api/v1/settings/backup/import', { body: payload });
   },
 
   connectMachine(payload: Schemas['MachineConnectRequest']) {

@@ -15,6 +15,7 @@ export const ConnectionCard: React.FC = () => {
 
   const fetchPorts = useMachineStore((s) => s.fetchPorts);
   const setSelectedPort = useMachineStore((s) => s.setSelectedPort);
+  const setMock = useMachineStore((s) => s.setMock);
   const setBaud = useMachineStore((s) => s.setBaud);
   const setActiveProfileId = useMachineStore((s) => s.setActiveProfileId);
   const connect = useMachineStore((s) => s.connect);
@@ -67,19 +68,20 @@ export const ConnectionCard: React.FC = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 90px', gap: 6 }}>
         <select
           aria-label="串口"
-          disabled={isConnected || mock}
+          disabled={isConnected}
           value={mock ? 'MOCK' : selectedPort}
-          onChange={(e) => setSelectedPort(e.target.value)}
+          onChange={(e) => {
+            const port = e.target.value;
+            setMock(port === 'MOCK');
+            if (port !== 'MOCK') setSelectedPort(port);
+          }}
         >
-          {mock && <option value="MOCK">内置仿真机</option>}
-          {!mock && (
-            <option value="auto">
-              自动识别串口
-              {ports.find((p) => p.recommended)
-                ? ` → ${ports.find((p) => p.recommended)?.device}`
-                : '（CH340 / CP210x…）'}
-            </option>
-          )}
+          <option value="auto">
+            自动识别串口
+            {ports.find((p) => p.recommended)
+              ? ` → ${ports.find((p) => p.recommended)?.device}`
+              : '（CH340 / CP210x…）'}
+          </option>
           {ports
             .filter((p) => p.device !== 'MOCK')
             .map((p) => (
@@ -88,6 +90,7 @@ export const ConnectionCard: React.FC = () => {
               {p.device} {p.adapter || p.description ? `(${p.adapter || p.description})` : ''}
             </option>
           ))}
+          <option value="MOCK">仿真机（不驱动真实写字机）</option>
         </select>
 
         <select
@@ -120,6 +123,7 @@ export const ConnectionCard: React.FC = () => {
         {!isConnected ? (
           <button
             className="btn btn-primary"
+            data-panel-focus
             disabled={busyAction === 'connect'}
             onClick={() => void connect()}
           >

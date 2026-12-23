@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Shapes } from 'lucide-react';
+import { ChevronRight, Shapes } from 'lucide-react';
 import {
   applyTableStylePreset,
   DEFAULT_LAYOUT_CONFIG,
@@ -55,7 +55,7 @@ export const MediaStyleAccordion: React.FC = () => {
           公式、插图与表格
           {modifiedCount > 0 && <span className="accordion-count-badge">{modifiedCount} 项调整</span>}
         </span>
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        <ChevronRight size={14} className={`chevron ${open ? 'is-open' : ''}`} />
       </button>
 
       {open && (

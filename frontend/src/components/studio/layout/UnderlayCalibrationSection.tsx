@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { LayoutConfig } from '../../../api/types';
 import { NumericInput } from './NumericInput';
 
@@ -34,7 +34,7 @@ export const UnderlayCalibrationSection: React.FC<UnderlayCalibrationSectionProp
             <strong style={{ color: 'var(--accent-primary)' }}>· 已调整</strong>
           )}
         </span>
-        {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+        <ChevronRight size={12} className={`chevron ${open ? 'is-open' : ''}`} />
       </button>
 
       {open && (

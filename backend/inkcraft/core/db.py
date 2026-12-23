@@ -229,35 +229,38 @@ class Database:
             return MachineProfile.model_validate_json(row["config_json"])
 
     def upsert_profile(self, profile: MachineProfile, *, set_active: bool = False) -> MachineProfile:
-        now = _utc_now()
-        with self._lock:
-            if set_active:
-                self._conn.execute("UPDATE machine_profiles SET is_active = 0")
-            existing = self._conn.execute(
-                "SELECT is_active FROM machine_profiles WHERE profile_id = ?",
-                (profile.profile_id,),
-            ).fetchone()
-            is_active = 1 if set_active else (int(existing["is_active"]) if existing else 0)
-            self._conn.execute(
-                """
-                INSERT INTO machine_profiles (profile_id, name, is_active, config_json, updated_at)
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(profile_id) DO UPDATE SET
-                    name = excluded.name,
-                    is_active = excluded.is_active,
-                    config_json = excluded.config_json,
-                    updated_at = excluded.updated_at
-                """,
-                (
-                    profile.profile_id,
-                    profile.name,
-                    is_active,
-                    profile.model_dump_json(),
-                    now,
-                ),
-            )
-            self._conn.commit()
+        self.upsert_profiles([profile], active_profile_id=profile.profile_id if set_active else None)
         return profile
+
+    def upsert_profiles(
+        self, profiles: list[MachineProfile], *, active_profile_id: str | None = None
+    ) -> None:
+        """Store all profiles, or none of them if one fails."""
+        with self._lock:
+            try:
+                for profile in profiles:
+                    self._write_profile(profile)
+                if active_profile_id is not None:
+                    self._conn.execute(
+                        "UPDATE machine_profiles SET is_active = (profile_id = ?)", (active_profile_id,)
+                    )
+                self._conn.commit()
+            except BaseException:
+                self._conn.rollback()
+                raise
+
+    def _write_profile(self, profile: MachineProfile) -> None:
+        self._conn.execute(
+            """
+            INSERT INTO machine_profiles (profile_id, name, is_active, config_json, updated_at)
+            VALUES (?, ?, 0, ?, ?)
+            ON CONFLICT(profile_id) DO UPDATE SET
+                name = excluded.name,
+                config_json = excluded.config_json,
+                updated_at = excluded.updated_at
+            """,
+            (profile.profile_id, profile.name, profile.model_dump_json(), _utc_now()),
+        )
 
     def set_active_profile(self, profile_id: str) -> None:
         with self._lock:

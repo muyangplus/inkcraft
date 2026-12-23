@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronRight, Sparkles } from 'lucide-react';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
 import { useWriterStore } from '../../../stores/useWriterStore';
@@ -31,11 +31,7 @@ export const StepPaperPanel: React.FC = () => {
 
   return (
     <div className="panel-scroll">
-      <PaperGeometryCard />
-      <TypographyCard />
-      <PageStrategySection visibleBackgrounds={visibleBackgrounds} visibleWriters={visibleWriters} />
-      <BackgroundLibraryCard visibleBackgrounds={visibleBackgrounds} />
-
+      {/* First, because a preset replaces all the settings below */}
       <div className="section-card">
         <button
           type="button"
@@ -45,9 +41,9 @@ export const StepPaperPanel: React.FC = () => {
         >
           <span className="section-head-title">
             <Sparkles size={13} style={{ color: 'var(--accent-primary)' }} />
-            预设与个人模板（可选）
+            从预设或我的模板开始
           </span>
-          {presetsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          <ChevronRight size={14} className={`chevron ${presetsOpen ? 'is-open' : ''}`} />
         </button>
         {presetsOpen && (
           <div className="accordion-body">
@@ -55,6 +51,11 @@ export const StepPaperPanel: React.FC = () => {
           </div>
         )}
       </div>
+
+      <PaperGeometryCard />
+      <TypographyCard />
+      <PageStrategySection visibleBackgrounds={visibleBackgrounds} visibleWriters={visibleWriters} />
+      <BackgroundLibraryCard visibleBackgrounds={visibleBackgrounds} />
 
       <div className="step-next-bar">
         <button

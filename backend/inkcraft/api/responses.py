@@ -29,6 +29,7 @@ from inkcraft.api.schemas import (
     StrokeItem,
     TaskKind,
     TaskState,
+    SettingsBackup,
     UpdateSettings,
     Vec2,
     Vec3,
@@ -63,6 +64,10 @@ class HealthResponse(BaseModel):
     gpu: GpuInfo
     os: str
     python: str
+
+
+class UsageResponse(BaseModel):
+    has_data: bool
 
 
 class TaskStatus(BaseModel):
@@ -1054,6 +1059,60 @@ class UpdateStatusResponse(BaseModel):
 
 class UpdateRestartResponse(BaseModel):
     restarting: bool
+
+
+# ---------------------------------------------------------------------------
+# Settings backup
+# ---------------------------------------------------------------------------
+
+class SettingsBackupResponse(BaseModel):
+    backup: SettingsBackup
+
+
+class BackupChange(BaseModel):
+    field: str
+    before: Any
+    after: Any
+
+
+class BackupItem(BaseModel):
+    # Names the item in the choices of the import request
+    key: str
+    # template: saved with 「保存当前」, kept by the browser
+    kind: Literal["profile", "preset", "template"]
+    name: str
+    status: Literal["new", "same", "conflict"]
+    existing_name: str | None
+    changes: list[BackupChange]
+    notes: list[str]
+
+
+class BackupActiveProfile(BaseModel):
+    key: str
+    name: str
+
+
+class BackupPreviewResponse(BaseModel):
+    app_version: str
+    created_at: str
+    items: list[BackupItem]
+    preferences: dict[str, Any]
+    # Settings in the file that this version does not know
+    ignored: list[str]
+    # Profile in use when the backup was made; null while a machine is connected
+    active_profile: BackupActiveProfile | None
+    # Switch for cleaning up old layouts; null when the file has none or it is the same here
+    auto_clean_layouts: bool | None
+    # Why the import would be refused right now
+    blocked: str | None
+
+
+class BackupImportResponse(BaseModel):
+    created: int
+    overwritten: int
+    skipped: int
+    # The whole new list, for the browser to store
+    custom_presets: list[dict[str, Any]]
 
 
 # ---------------------------------------------------------------------------

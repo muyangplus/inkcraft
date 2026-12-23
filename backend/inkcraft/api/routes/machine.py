@@ -79,6 +79,12 @@ async def save_machine_profile(
     ctx: AppContext = request.app.state.ctx
     profile = body.model_copy(update={"profile_id": profile_id})
     saved = ctx.db.upsert_profile(profile)
+    apply_saved_profile(ctx, saved)
+    return {"profile": saved.model_dump()}
+
+
+def apply_saved_profile(ctx: AppContext, saved: MachineProfile) -> None:
+    """Let the connected machine use a profile that was just stored."""
     ctx.machine.update_active_profile(saved)
 
     if saved.pen.mode == "servo" and saved.pen.servo_up.strip().upper() != "M5":
@@ -93,7 +99,6 @@ async def save_machine_profile(
                 "severity": "warn",
             },
         )
-    return {"profile": saved.model_dump()}
 
 
 @router.post("/machine/connect", responses={200: {"model": MachineConnectResponse}})

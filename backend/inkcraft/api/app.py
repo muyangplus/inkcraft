@@ -21,6 +21,7 @@ from inkcraft.api.routes import (
     alignment,
     ai_writing,
     backgrounds,
+    backup,
     copybook,
     calibration,
     documents,
@@ -219,6 +220,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(handoff.router, prefix=api_prefix, tags=["handoff"])
     app.include_router(storage.router, prefix=api_prefix, tags=["storage"])
     app.include_router(updates.router, prefix=api_prefix, tags=["updates"])
+    app.include_router(backup.router, prefix=api_prefix, tags=["backup"])
     app.include_router(ai_writing.router, prefix=api_prefix, tags=["ai-writing"])
 
     # MCP tools for AI assistants (a protocol of its own, so not part of the OpenAPI contract)

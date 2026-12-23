@@ -127,12 +127,12 @@ export const BatchFillModal: React.FC = () => {
 
           {regions.length === 0 ? (
             <div className="batch-note">
-              当前版面还没有可填写的书写区域。请先在「精调」里添加字段，例如姓名、日期，再来选择名单。
+              当前版面还没有可填写的书写区域。请先在「填表」里添加字段，例如姓名、日期，再来选择名单。
               <button
                 type="button"
                 className="link-btn"
                 onClick={() => {
-                  setLeftTab('refine');
+                  setLeftTab('form');
                   close();
                 }}
               >
@@ -204,7 +204,7 @@ export const BatchFillModal: React.FC = () => {
             onClick={() => {
               void generate().then((done) => {
                 if (!done) return;
-                setLeftTab('refine');
+                setLeftTab('form');
                 if (useViewportStore.getState().activeModal === 'batch-fill') close();
               });
             }}
