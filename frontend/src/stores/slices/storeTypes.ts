@@ -32,7 +32,11 @@ export interface DocumentSlice {
   importPreviewCommitting: boolean;
 
   bootstrap: () => Promise<void>;
-  selectDocument: (docId: string) => Promise<void>;
+  /** `restore`: continue where a stored session of this document stopped. */
+  selectDocument: (
+    docId: string,
+    restore?: { pageIndex: number; overlayBlocks: LayoutConfig['overlay']['blocks'] },
+  ) => Promise<void>;
   clearDocument: () => void;
   uploadDocument: (file: File) => Promise<void>;
   openImportPreview: (file: File) => Promise<void>;
@@ -93,6 +97,8 @@ export interface LayoutConfigSlice {
   duplicateRegion: (regionId: string) => void;
   clearRegions: () => void;
   resetToBlankA4: () => void;
+  /** Back to the settings of a fresh start, writing regions included. */
+  resetConfig: () => Promise<void>;
   setMode: (mode: 'reflow' | 'overlay') => void;
   toggleOverlayBlock: (blockId: string, enabled: boolean) => void;
   nudgeOverlayBlock: (blockId: string, dx: number, dy: number) => void;

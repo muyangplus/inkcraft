@@ -45,6 +45,7 @@ import { useMachineStore } from './stores/useMachineStore';
 import { useReminderStore } from './stores/useReminderStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
+import { watchWorkspaceSession } from './stores/workspaceSession';
 import { isJobLockedState } from './utils/machineLabels';
 
 export const App: React.FC = () => {
@@ -133,6 +134,9 @@ export const App: React.FC = () => {
     const stopGuide = watchGuideSteps();
     void useGuideStore.getState().begin();
 
+    let disposed = false;
+    let stopSession = () => {};
+
     // Boot initial data (writers, presets, backgrounds, demo doc, ports/profiles)
     void (async () => {
       await Promise.all([
@@ -141,6 +145,7 @@ export const App: React.FC = () => {
         useMachineStore.getState().fetchProfiles(),
       ]);
       await useDocumentLayoutStore.getState().bootstrap();
+      if (!disposed) stopSession = watchWorkspaceSession(useDocumentLayoutStore);
       await useMachineStore.getState().syncJob();
       useReminderStore.getState().warnIfSoundLocked();
       await useHandoffStore.getState().syncHandoff();
@@ -150,6 +155,8 @@ export const App: React.FC = () => {
     })();
 
     return () => {
+      disposed = true;
+      stopSession();
       unsubscribeMachine();
       stopGuide();
       stopReminders();

@@ -518,6 +518,13 @@ export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> =
     }, true);
   },
 
+  resetConfig: async () => {
+    const { config } = await restClient.getLayoutDefaults().catch(() => ({ config: null }));
+    useViewportStore.getState().setSelectedRegionId(null);
+    get().applyPreset(normalizeLayoutConfig(config ?? DEFAULT_LAYOUT_CONFIG));
+    useViewportStore.getState().pushToast('版面设置已恢复默认', 'info');
+  },
+
   setMode: (mode) => {
     const vp = useViewportStore.getState();
     if (mode === 'overlay') {
