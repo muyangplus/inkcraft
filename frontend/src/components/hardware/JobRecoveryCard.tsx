@@ -75,7 +75,7 @@ export const JobRecoveryCard: React.FC = () => {
           <input
             type="number"
             className="mono"
-            style={{ width: 64 }}
+            style={{ width: 84 }}
             min={1}
             max={job.stroke_total}
             value={strokeNo}

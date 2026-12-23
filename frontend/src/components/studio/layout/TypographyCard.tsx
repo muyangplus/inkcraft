@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { isVerticalText, resolveDirectedTypography, resolvePageRuleForIndex } from '../../../api/types';
 import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { NumericInput } from './NumericInput';
@@ -510,7 +510,7 @@ export const TypographyCard: React.FC = () => {
             </strong>
           )}
         </span>
-        {stretchOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+        <ChevronRight size={12} className={`chevron ${stretchOpen ? 'is-open' : ''}`} />
       </button>
 
       {stretchOpen && (

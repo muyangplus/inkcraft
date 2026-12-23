@@ -62,7 +62,7 @@ export const PaperChangeModal: React.FC = () => {
       ctx.lineWidth = Math.max(0.45, 0.8 / scale);
       ctx.lineCap = 'round';
       const pens = layoutPens(layout);
-      paintStrokes(ctx, paths, paths.strokeCount, '#1B365D', pens.length > 0 ? pens.map((p) => p.color) : null);
+      paintStrokes(ctx, paths, 0, paths.strokeCount, '#1B365D', pens.length > 0 ? pens.map((p) => p.color) : null);
       ctx.restore();
     });
 

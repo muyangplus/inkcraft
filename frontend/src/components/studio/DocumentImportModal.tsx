@@ -375,7 +375,7 @@ export const DocumentImportModal: React.FC = () => {
           </div>
 
           <div className="row-gap" style={{ gap: 8 }}>
-            <div className="seg-group" style={{ padding: 2 }}>
+            <div className="seg-group">
               <button
                 type="button"
                 className={`seg-btn ${modeHint === 'reflow' ? 'active' : ''}`}

@@ -222,7 +222,8 @@
   white-space: nowrap;
   flex-shrink: 0;
   font-family: inherit;
-  transition: all 0.14s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease;
 }
 
 .filmstrip-pill:hover {
@@ -531,6 +532,7 @@
   font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
+  transition: background var(--dur-quick) ease, color var(--dur-quick) ease;
 }
 
 .tool-toggle:hover:not(:disabled) {

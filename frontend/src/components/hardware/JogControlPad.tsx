@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  ChevronDown,
-  ChevronRight,
+    ChevronRight,
   Crosshair,
   Home,
   Keyboard,
@@ -264,7 +263,7 @@ export const JogControlPad: React.FC = () => {
         onClick={() => setAdvOpen((v) => !v)}
       >
         <span>坐标、回零与指令</span>
-        {advOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        <ChevronRight size={13} className={`chevron ${advOpen ? 'is-open' : ''}`} />
       </button>
 
       {advOpen && (

@@ -1,0 +1,156 @@
+/* ============================================================================
+   Entrances and feedback. Only transform and opacity move, so nothing is laid out
+   again, and nothing here delays a click: elements work from their first frame.
+   base.css switches all of it off when the system asks for less motion.
+   ============================================================================ */
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.975); }
+}
+
+@keyframes from-left {
+  from { opacity: 0; transform: translateX(-18px); }
+}
+
+@keyframes from-right {
+  from { opacity: 0; transform: translateX(18px); }
+}
+
+/* ---- Dialogs: the scrim is one element for all of them, so it also fades out ---- */
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  background: var(--scrim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-enter) ease;
+}
+
+.app-shell:has(> .modal-backdrop) > .modal-scrim {
+  opacity: 1;
+}
+
+/* Browsers without :has() keep the scrim on the dialog itself */
+@supports not selector(:has(*)) {
+  .modal-backdrop {
+    background: var(--scrim);
+  }
+}
+
+.modal-backdrop > * {
+  animation: dialog-in 0.26s var(--ease-out);
+}
+
+.pen-popover {
+  animation: rise-in var(--dur-move) var(--ease-out);
+}
+
+/* ---- Panels ---- */
+.left-panel {
+  animation: from-left var(--dur-move) var(--ease-out);
+}
+
+.right-panel {
+  animation: from-right var(--dur-move) var(--ease-out);
+}
+
+.editor-pane {
+  animation: fade-in var(--dur-move) ease;
+}
+
+.left-panel > .panel-scroll,
+.accordion-body {
+  animation: rise-in var(--dur-move) var(--ease-out);
+}
+
+.serial-drawer {
+  animation: rise-in var(--dur-move) var(--ease-out);
+}
+
+.alert-banner,
+.guide-strip {
+  animation: fade-in var(--dur-move) ease;
+}
+
+.chevron {
+  flex-shrink: 0;
+  transition: transform var(--dur-move) var(--ease-out);
+}
+
+.chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.chevron.is-flipped,
+.tool-toggle[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.tool-toggle > svg:last-child {
+  transition: transform var(--dur-move) var(--ease-out);
+}
+
+/* ---- Floating pieces ---- */
+.tool-popover,
+.mgn-popover {
+  transform-origin: top;
+  animation: drop-in var(--dur-enter) var(--ease-out);
+}
+
+.toast-item {
+  animation: rise-in var(--dur-move) var(--ease-out);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.toast-item.is-leaving {
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  pointer-events: none;
+}
+
+/* ---- Layout in progress: a light runs along the top of the stage ---- */
+.stage-busy {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+  z-index: 17;
+  pointer-events: none;
+  /* A quick layout is over before this shows, so it does not flash on every edit */
+  animation: fade-in 0.2s 0.35s ease both;
+}
+
+.stage-busy::before {
+  content: "";
+  display: block;
+  width: 36%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-primary);
+  animation: busy-run 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes busy-run {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(280%); }
+}
+
+/* Without motion the bar stays put instead of vanishing past the edge */
+@media (prefers-reduced-motion: reduce) {
+  .stage-busy::before {
+    width: 100%;
+    animation: none;
+  }
+}

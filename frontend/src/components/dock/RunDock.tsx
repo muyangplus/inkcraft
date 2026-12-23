@@ -21,6 +21,35 @@ function toMetres(mm: number): string {
   return `${(mm / 1000).toFixed(2)}m`;
 }
 
+// The preview moves on every frame, so only these two follow it, not the whole dock
+const PreviewStrokes: React.FC<{ total: number }> = ({ total }) => {
+  const shown = useViewportStore((s) => Math.round(s.playbackProgress * total));
+  return (
+    <>
+      {shown}/{total}
+    </>
+  );
+};
+
+const PreviewSlider: React.FC = () => {
+  const value = useViewportStore((s) => Math.round(s.playbackProgress * 1000));
+  return (
+    <input
+      type="range"
+      aria-label="预演进度"
+      min={0}
+      max={1000}
+      value={value}
+      style={{ '--fill': `${value / 10}%` } as React.CSSProperties}
+      onChange={(e) => {
+        const { setIsPlayingPreview, setPlaybackProgress } = useViewportStore.getState();
+        setIsPlayingPreview(false);
+        setPlaybackProgress(Number(e.target.value) / 1000);
+      }}
+    />
+  );
+};
+
 /**
  * Always-visible control strip: stroke preview and job start while idle, and
  * pause / pen change / abort with live progress while a job is running.
@@ -47,7 +76,6 @@ export const RunDock: React.FC = () => {
   const enterPenChange = useMachineStore((s) => s.enterPenChange);
   const abortJob = useMachineStore((s) => s.abortJob);
 
-  const playbackProgress = useViewportStore((s) => s.playbackProgress);
   const isPlayingPreview = useViewportStore((s) => s.isPlayingPreview);
   const playbackSpeed = useViewportStore((s) => s.playbackSpeed);
   const setPlaybackProgress = useViewportStore((s) => s.setPlaybackProgress);
@@ -335,7 +363,7 @@ export const RunDock: React.FC = () => {
             aria-valuemax={100}
             aria-valuenow={Math.round(pct)}
           >
-            <div className="bar-fill" style={{ width: `${pct}%` }} />
+            <div className="bar-fill is-live" style={{ transform: `translateX(${pct - 100}%)` }} />
           </div>
         </div>
 
@@ -379,7 +407,7 @@ export const RunDock: React.FC = () => {
           <span>
             笔画{' '}
             <strong>
-              {Math.round(playbackProgress * strokeCount)}/{strokeCount}
+              <PreviewStrokes total={strokeCount} />
             </strong>
           </span>
           <span className="dock-stat-extra">
@@ -392,17 +420,7 @@ export const RunDock: React.FC = () => {
             本页约 <strong>{formatDuration(stats?.est_s ?? 0)}</strong>
           </span>
         </div>
-        <input
-          type="range"
-          aria-label="预演进度"
-          min={0}
-          max={1000}
-          value={Math.round(playbackProgress * 1000)}
-          onChange={(e) => {
-            setIsPlayingPreview(false);
-            setPlaybackProgress(Number(e.target.value) / 1000);
-          }}
-        />
+        <PreviewSlider />
       </div>
 
       <div className="dock-start">

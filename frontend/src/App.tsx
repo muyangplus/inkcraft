@@ -194,6 +194,7 @@ export const App: React.FC = () => {
       </div>
 
       {/* Modals & Safety Overlays */}
+      <div className="modal-scrim" />
       <AboutSettingsModal />
       <BackupImportModal />
       <UpdateModal />

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Sliders } from 'lucide-react';
+import { ChevronRight, Sliders } from 'lucide-react';
 import { DEFAULT_LAYOUT_CONFIG } from '../../../api/types';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 
@@ -36,7 +36,7 @@ export const AdvancedPerturbAccordion: React.FC = () => {
           抖动细节
           {modifiedCount > 0 && <span className="accordion-count-badge">{modifiedCount} 项调整</span>}
         </span>
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        <ChevronRight size={14} className={`chevron ${open ? 'is-open' : ''}`} />
       </button>
 
       {open && (
