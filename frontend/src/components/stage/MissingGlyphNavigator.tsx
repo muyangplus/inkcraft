@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, Eye, FileSearch, PenLine } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, Eye, FileSearch, PenLine, WandSparkles } from 'lucide-react';
 import type { MissingGlyphBox } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -18,6 +18,7 @@ export const MissingGlyphNavigator: React.FC = () => {
   const workspaceView = useViewportStore((s) => s.workspaceView);
   const openSupplement = useViewportStore((s) => s.openSupplement);
   const openGlyphInspector = useViewportStore((s) => s.openGlyphInspector);
+  const openModal = useViewportStore((s) => s.openModal);
 
   const allMissing = useMemo<MissingGlyphBox[]>(() => {
     const out: MissingGlyphBox[] = [];
@@ -113,6 +114,15 @@ export const MissingGlyphNavigator: React.FC = () => {
         title="打印这些缺字的采集表，手写后扫描并入字库"
       >
         <PenLine size={11} /> 补写
+      </button>
+
+      <button
+        type="button"
+        className="mgn-action-btn"
+        onClick={() => openModal('font-autofill')}
+        title="从字库已有的字学习笔迹，自动生成这些缺字"
+      >
+        <WandSparkles size={11} /> 自动补字
       </button>
 
       {listOpen && (

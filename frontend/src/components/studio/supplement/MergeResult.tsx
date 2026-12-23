@@ -28,6 +28,7 @@ export const MergeResult: React.FC<MergeResultProps> = ({ outcome, sheet, onShee
 
   const added = outcome.chars.filter((c) => c.status === 'added');
   const failed = outcome.chars.filter((c) => c.status !== 'added' && c.status !== 'exists');
+  const replaced = added.filter((c) => c.replaced).length;
   const existing = outcome.chars.length - added.length - failed.length;
 
   useEffect(() => {
@@ -65,6 +66,7 @@ export const MergeResult: React.FC<MergeResultProps> = ({ outcome, sheet, onShee
       <b>
         {added.length > 0 ? `已加入 ${added.length} 字` : '没有加入新字，字库没有改动'}
         {outcome.created_writer && '，存为新书写者'}
+        {replaced > 0 && `，其中 ${replaced} 字替换了自动生成的字`}
         {existing > 0 && `；${existing} 字原本就有，没有覆盖`}
       </b>
       {glyphs.length > 0 && (

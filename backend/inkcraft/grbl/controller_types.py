@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import time
-from typing import Any
+from typing import Any, Literal
+import uuid
 
 from inkcraft.api.schemas import JobState, MachineProfile, MachineState, Vec3
 from inkcraft.gcode.compiler import CompiledGcode
@@ -82,6 +83,19 @@ LIVE_JOB_STATES = frozenset(
 )
 
 
+AttentionKind = Literal["paper", "flip", "pen", "done", "fault"]
+
+
+@dataclass(frozen=True)
+class Attention:
+    """Something the operator should be called for. ``attention_id`` is unique per occurrence."""
+
+    kind: AttentionKind
+    message: str
+    attention_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    raised_at: float = field(default_factory=time.monotonic)
+
+
 @dataclass(frozen=True)
 class BreakpointSnapshot:
     """What is known about a running stream at the instant it gets interrupted."""
@@ -96,6 +110,8 @@ class BreakpointSnapshot:
 
 __all__ = [
     "ActiveJobContext",
+    "Attention",
+    "AttentionKind",
     "BreakpointSnapshot",
     "LIVE_JOB_STATES",
     "_ActiveJob",

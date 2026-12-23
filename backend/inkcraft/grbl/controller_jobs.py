@@ -13,6 +13,7 @@ from inkcraft.gcode.pens import PenRun, pen_info
 from inkcraft.grbl.controller_types import (
     LIVE_JOB_STATES,
     ActiveJobContext,
+    AttentionKind,
     BreakpointSnapshot,
     JobState,
     MachineState,
@@ -26,6 +27,23 @@ logger = logging.getLogger(__name__)
 # Persist a breakpoint at least this often while strokes are being drawn.
 _CHECKPOINT_STROKES = 20
 _CHECKPOINT_INTERVAL_S = 1.0
+
+
+def _paper_call(done: int, following: int, sheet: dict[str, Any] | None, also: str) -> tuple[AttentionKind, str]:
+    """What to call the operator with when page index ``following`` needs another sheet or side."""
+    if sheet is None or sheet["side"] == "front":
+        return "paper", f"第 {done + 1} 页已写完，请换上第 {following + 1} 页的纸{also}"
+    if sheet["flip"]:
+        return "flip", f"正面已全部写完，请把整叠纸左右翻面{also}；背面从第 {following + 1} 页开始写"
+    front = sheet["sheet_page_index"] + 1
+    return "paper", f"第 {done + 1} 页（背面）已写完，请放上第 {front} 页那张纸，空白面朝上{also}"
+
+
+def _pen_call(payload: dict[str, Any]) -> str:
+    """What to call the operator with when the machine waits at the pen-change position."""
+    if payload["pen_change"]:
+        return f"请换上「{payload['pen']['name']}」笔"
+    return "已移到换笔位，请更换笔芯"
 
 
 class _ControllerJobsMixin:
@@ -250,6 +268,7 @@ class _ControllerJobsMixin:
             self._job_state = JobState.PEN_CHANGE
             self._pen_state = "up"
             payload = self._pen_payload(job)
+            self._raise_attention("pen", _pen_call(payload))
         pen = payload["pen"]
         self._bus.publish(
             "job.event",
@@ -463,6 +482,7 @@ class _ControllerJobsMixin:
                 }
             self._machine_state = MachineState.PEN_CHANGE
             self._job_state = JobState.PEN_CHANGE
+            self._raise_attention("pen", _pen_call(self._pen_payload(job)))
             self._pen_state = "up"
 
         if self._db is not None:
@@ -755,10 +775,16 @@ class _ControllerJobsMixin:
                 if next_page is not None:
                     self._machine_state = MachineState.PAPER_CHANGE
                     self._job_state = JobState.WAIT_PAPER
+                    # One call for both: the paper prompt also confirms the pen.
+                    needed = self._pen_payload(job)
+                    also = f"，并换上「{needed['pen']['name']}」笔" if needed["pen_change"] else ""
+                    sheet = sheet_change(job.page_indices, next_page) if job.duplex else None
+                    self._raise_attention(*_paper_call(page_index, next_page, sheet, also))
                     self._pen_state = "up"
                 else:
                     self._machine_state = MachineState.IDLE
                     self._job_state = JobState.COMPLETED
+                    self._raise_attention("done", "全部页面已写完")
                     self._pen_state = "up"
 
             if next_page is not None:
@@ -772,9 +798,13 @@ class _ControllerJobsMixin:
                 pen_note = (
                     f"，并换上「{pen_payload['pen']['name']}」笔" if pen_payload["pen_change"] else ""
                 )
-                sheet = sheet_change(job.page_indices, next_page) if job.duplex else None
                 if sheet is not None and sheet["flip"]:
                     message = f"正面全部写完，请把整叠纸翻面放回{pen_note}，确认后写背面第 {next_page + 1} 页"
+                elif sheet is not None and sheet["side"] == "back":
+                    message = (
+                        f"第 {page_index + 1} 页已完成，请放上第 {sheet['sheet_page_index'] + 1} 页那张纸，"
+                        f"空白面朝上{pen_note}，确认后写背面第 {next_page + 1} 页"
+                    )
                 else:
                     message = f"第 {page_index + 1} 页已完成，请更换新纸{pen_note}后确认继续第 {next_page + 1} 页"
                 self._bus.publish(
@@ -813,6 +843,7 @@ class _ControllerJobsMixin:
             with self._state_lock:
                 self._job_state = JobState.FAILED
                 if self._machine_state == MachineState.RUNNING and not self._estop_event.is_set():
+                    self._raise_attention("fault", f"书写中断：{exc}")
                     self._machine_state = MachineState.ALARM
             if self._db is not None:
                 self._db.update_job(

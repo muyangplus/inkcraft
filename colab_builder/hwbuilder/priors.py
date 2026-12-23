@@ -41,6 +41,21 @@ def load_builtin_priors() -> dict[str, list[np.ndarray]]:
     return {ch: [arr.copy() for arr in arrs] for ch, arrs in cached.items()}
 
 
+def parse_makemeahanzi_line(line: str) -> tuple[str, list[np.ndarray]] | None:
+    """Character and strokes (0..1000) of one line of `graphics.txt`; None if it has no strokes."""
+    obj = json.loads(line)
+    ch = obj.get("character")
+    strokes: list[np.ndarray] = []
+    for med in obj.get("medians") or []:
+        if len(med) < 2:
+            continue
+        arr = np.asarray(med, dtype=np.float64)
+        arr[:, 0] = np.clip(arr[:, 0] * (1000.0 / 1024.0), 0.0, 1000.0)
+        arr[:, 1] = np.clip((900.0 - arr[:, 1]) * (1000.0 / 1024.0), 0.0, 1000.0)
+        strokes.append(arr)
+    return (ch, strokes) if ch and strokes else None
+
+
 def load_makemeahanzi_priors(graphics_jsonl_path: str | Path) -> dict[str, list[np.ndarray]]:
     """Load MakeMeAHanzi `graphics.txt` (JSONL with `character` & `medians`) into 0..1000 priors."""
     priors: dict[str, list[np.ndarray]] = {}
@@ -50,19 +65,6 @@ def load_makemeahanzi_priors(graphics_jsonl_path: str | Path) -> dict[str, list[
             line = line.strip()
             if not line:
                 continue
-            obj = json.loads(line)
-            ch = obj.get("character")
-            medians = obj.get("medians")
-            if not ch or not medians:
-                continue
-            strokes: list[np.ndarray] = []
-            for med in medians:
-                if len(med) < 2:
-                    continue
-                arr = np.asarray(med, dtype=np.float64)
-                arr[:, 0] = np.clip(arr[:, 0] * (1000.0 / 1024.0), 0.0, 1000.0)
-                arr[:, 1] = np.clip((900.0 - arr[:, 1]) * (1000.0 / 1024.0), 0.0, 1000.0)
-                strokes.append(arr)
-            if strokes:
-                priors[ch] = strokes
+            if (parsed := parse_makemeahanzi_line(line)) is not None:
+                priors[parsed[0]] = parsed[1]
     return priors

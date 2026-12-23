@@ -145,6 +145,7 @@ class _ControllerIOMixin:
             self._streaming_active = False
             self._reset_required = False
             self._alarm_code = None
+            self._raise_attention("fault", "写字机控制板意外重启，零点已丢失，请检查供电")
             self._machine_state = MachineState.ALARM
             self._rx_cond.notify_all()
         self._save_breakpoint(breakpoint_)
@@ -431,6 +432,7 @@ class _ControllerIOMixin:
         self._save_breakpoint(self._snapshot_breakpoint())
         self._set_work_zero("unknown", "连接已断开")
         with self._state_lock:
+            self._raise_attention("fault", "与写字机的连接断开了，请检查 USB 线和电源")
             self._machine_state = MachineState.ERROR
             if self._job is not None and self._job_state not in (
                 JobState.COMPLETED,
@@ -538,6 +540,7 @@ class _ControllerIOMixin:
                     # GRBL resets itself after e.g. a failed homing cycle and greets us again.
                     self._expect_reset_until = time.monotonic() + RESET_ANSWER_S
                 if not suppressed and self._machine_state != MachineState.ESTOPPED:
+                    self._raise_attention("fault", f"写字机报警 ALARM:{code}，{msg}")
                     self._machine_state = MachineState.ALARM
                 job = self._job
                 self._rx_cond.notify_all()
@@ -694,6 +697,7 @@ class _ControllerIOMixin:
                     MachineState.HOLDING,
                 )
             ):
+                self._raise_attention("fault", "写字机报警并已锁定，请到机器旁检查")
                 self._machine_state = MachineState.ALARM
                 state_changed = True
 

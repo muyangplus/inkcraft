@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Eye, Grid2x2,
-  PenLine, Plus, Trash2, Upload } from 'lucide-react';
+  PenLine, Plus, Trash2, Upload, WandSparkles } from 'lucide-react';
 import type { GlyphVariantsResponse, HwFontMeta } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -138,7 +138,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
       <div className="section-card">
         <div className="section-head">
           <span>选择笔迹</span>
-          <div className="row-gap" style={{ gap: 4 }}>
+          <div className="row-gap" style={{ gap: 4, flexWrap: 'wrap' }}>
             <button
               className="btn btn-xs btn-primary"
               onClick={() => openModal('font-builder')}
@@ -157,6 +157,14 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
             <button
               className="btn btn-xs"
               disabled={!activeWriterId}
+              onClick={() => openModal('font-autofill')}
+              title="从字库已有的字学习笔迹，自动生成没写过的汉字"
+            >
+              <WandSparkles size={11} /> 自动补字
+            </button>
+            <button
+              className="btn btn-xs"
+              disabled={!activeWriterId}
               onClick={() => openModal('copybook')}
               title="用这套笔迹作范字，生成田字格、米字格或方格字帖"
             >
@@ -165,7 +173,8 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
             <button
               className="btn btn-xs"
               disabled={!activeWriterId}
-              onClick={() => openGlyphInspector(activeWriter?.preview_char || '永')}
+              onClick={() => openModal('glyph-browser')}
+              title="查看字库里的字，可筛选自动生成的字"
             >
               <Eye size={11} /> 字形
             </button>
