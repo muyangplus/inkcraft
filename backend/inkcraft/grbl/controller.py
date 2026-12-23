@@ -366,11 +366,22 @@ class MachineController(
             self._estop_finished_at = time.monotonic()
             self._estop_done.set()
 
+    def _require_no_estop_since(self, finished_at: float) -> None:
+        """Refuse what was asked for before an E-Stop but had to wait for another operation.
+
+        Homing and unlocking are allowed after an E-Stop, so the machine state does not tell.
+        """
+        if self._estop_finished_at != finished_at or not self._estop_done.is_set():
+            raise MachineStateError("已急停：请确认安全后重新操作")
+
     def _estop_once(self) -> dict[str, Any]:
         self._estop_event.set()
         self._abort_event.set()
 
         with self._state_lock:
+            # An operation that was just starting may have cleared these before it let go of the lock.
+            self._estop_event.set()
+            self._abort_event.set()
             transport = self._transport
             prof = self._profile
             welcome_before = self._welcome_count
@@ -460,8 +471,10 @@ class MachineController(
 
     def unlock(self) -> dict[str, Any]:
         self._estop_done.wait(timeout=2.0)
+        estops_seen = self._estop_finished_at
         with self._op_lock:
             with self._state_lock:
+                self._require_no_estop_since(estops_seen)
                 if self._machine_state not in (
                     MachineState.ALARM,
                     MachineState.ESTOPPED,

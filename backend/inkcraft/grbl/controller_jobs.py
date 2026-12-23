@@ -133,7 +133,14 @@ class _ControllerJobsMixin:
                     )
 
             with self._state_lock:
-                self._job_state = JobState.STREAMING
+                # An E-Stop or alarm during the setup has already given the job its final state.
+                if not self._is_interrupted():
+                    self._job_state = JobState.STREAMING
+                stopped_as = None if self._job_state == JobState.STREAMING else self._job_state
+            if stopped_as is not None:
+                if self._db is not None:
+                    self._db.update_job(job_id, state=stopped_as.value)
+                return {"job_id": job_id, "job_state": stopped_as.value}
 
             self._bus.publish(
                 "job.event",

@@ -12,7 +12,8 @@ from pydantic_core import PydanticCustomError
 class ContractModel(BaseModel):
     """Serialized in full, so OpenAPI marks fields with defaults as always present in responses."""
 
-    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+    # JSON has no NaN or Infinity: once stored they come back as null and the record is unreadable.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True, allow_inf_nan=False)
 
 
 # [x0, y0, x1, y1]; only the published schema fixes the length.
@@ -584,6 +585,11 @@ class CreateLayoutRequest(ContractModel):
     config: LayoutConfig = Field(default_factory=LayoutConfig)
 
 
+class StorageSettings(ContractModel):
+    # Remove old layouts by itself; what is kept is not a setting
+    auto_clean_layouts: bool
+
+
 class BatchRecordInput(ContractModel):
     """One sheet (or set of sheets) to fill in: a row of the name list."""
 
@@ -706,6 +712,7 @@ class SettingsBackup(ContractModel):
     layout_presets: list[LayoutPreset] = Field(default_factory=list, max_length=500)
     custom_presets: list[BrowserPreset] = Field(default_factory=list, max_length=500)
     preferences: dict[str, Any] = Field(default_factory=dict, max_length=50)
+    auto_clean_layouts: bool | None = None  # None: made before there was such a switch
 
 
 class BackupExportRequest(ContractModel):
@@ -724,6 +731,7 @@ class BackupImportRequest(BackupPreviewRequest):
     # By item key of the preview; every conflict needs one
     choices: dict[str, Literal["overwrite", "keep_both", "skip"]] = Field(default_factory=dict)
     use_active_profile: bool = False
+    use_auto_clean_layouts: bool = False
 
 
 class CreateHandoffRequest(ContractModel):

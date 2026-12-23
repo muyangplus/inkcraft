@@ -47,6 +47,7 @@ const preview = (over: Partial<BackupPreview> = {}): BackupPreview => ({
   preferences: { theme: 'dark' },
   ignored: [],
   active_profile: null,
+  auto_clean_layouts: null,
   blocked: null,
   ...over,
 });
@@ -112,6 +113,25 @@ describe('import', () => {
     expect(useDocumentLayoutStore.getState().customPresets.map((t) => t.name)).toEqual(['周报']);
     expect(useViewportStore.getState().themePreference).toBe('dark');
     expect(useViewportStore.getState().activeModal).toBeNull();
+  });
+
+  it('names the change of the cleanup switch and leaves it out when unticked', async () => {
+    const send = vi.spyOn(restClient, 'importBackup').mockRejectedValue(new ApiError(409, 'X', '写字机正在动作'));
+    const box = await open({ auto_clean_layouts: false, items: [], preferences: {} });
+    expect(box.textContent).toContain('自动清理旧排版改为「关闭」（现在是「开启」）');
+    await click(button(box, '导入（新增 0，覆盖 0）'));
+    expect(send.mock.calls[0][0].use_auto_clean_layouts).toBe(true);
+
+    await click(box.querySelector<HTMLInputElement>('.backup-check input')!);
+    expect(button(box, '导入（新增 0，覆盖 0）').disabled).toBe(true);
+  });
+
+  it('does not touch the cleanup switch when the file says nothing about it', async () => {
+    const send = vi.spyOn(restClient, 'importBackup').mockRejectedValue(new ApiError(409, 'X', '写字机正在动作'));
+    const box = await open({ items: [TEMPLATE_ITEM] });
+    expect(box.textContent).not.toContain('自动清理旧排版');
+    await click(button(box, '导入（新增 1，覆盖 0）'));
+    expect(send.mock.calls[0][0].use_auto_clean_layouts).toBe(false);
   });
 
   it('keeps the templates and preferences when the server refuses', async () => {

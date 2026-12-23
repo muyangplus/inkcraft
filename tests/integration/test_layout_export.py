@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 import shutil
+import threading
 import time
 from urllib.parse import unquote
 import xml.etree.ElementTree as ET
@@ -199,6 +200,41 @@ def test_rejected_requests(client: TestClient) -> None:
         assert _export(client, layout, format="svg", ink=bad).status_code == 422
     assert _export(client, layout, format="png").status_code == 422
     assert _export(client, layout, format="pdf", page_index=-1).status_code == 422
+
+
+def test_cleaned_layout_says_so_and_an_export_counts_as_use(client: TestClient) -> None:
+    layout_id = _layout(client, _document(client, "信"))
+    db = _ctx(client).db
+
+    def store(column: str, value: str | None) -> None:
+        with db._lock:
+            db._conn.execute(f"UPDATE layouts SET {column} = ? WHERE layout_id = ?", (value, layout_id))
+            db._conn.commit()
+
+    store("last_used_at", "2020-01-01T00:00:00Z")
+    assert _export(client, layout_id, format="svg").status_code == 200
+    with db._lock:
+        used = db._conn.execute("SELECT last_used_at FROM layouts WHERE layout_id = ?", (layout_id,)).fetchone()
+    assert used["last_used_at"] > "2026"
+
+    store("files_state", "removed")
+    response = _export(client, layout_id, format="pdf")
+    assert response.status_code == 410 and response.json()["error"]["code"] == "LAYOUT_CLEANED"
+
+
+def test_document_is_read_on_the_document_thread(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Elsewhere it could be read while an edit is only half written."""
+    layout_id = _layout(client, _document(client, "信"))
+    ctx = _ctx(client)
+    load, threads = ctx.load_docir, []
+
+    def spying(doc_id: str):
+        threads.append(threading.current_thread().name)
+        return load(doc_id)
+
+    monkeypatch.setattr(ctx, "load_docir", spying)
+    assert _export(client, layout_id, format="svg").status_code == 200
+    assert len(threads) == 1 and threads[0].startswith("document")
 
 
 def test_background_underlay(client: TestClient) -> None:

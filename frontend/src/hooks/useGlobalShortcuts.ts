@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isMoveRequested } from '../api/restClient';
 import { useAiWritingStore } from '../stores/useAiWritingStore';
 import { useDocumentLayoutStore } from '../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../stores/useMachineStore';
@@ -14,8 +15,11 @@ const VIEW_BY_CODE: Record<string, WorkspaceView> = {
 };
 
 function isMachineMoving(): boolean {
-  const ms = useMachineStore.getState().machineState;
-  return ms === 'RUNNING' || ms === 'FRAMING' || ms === 'JOGGING' || ms === 'HOLDING';
+  const { machineState: ms, grblState } = useMachineStore.getState();
+  if (ms === 'DISCONNECTED' || ms === 'CONNECTING' || ms === 'ESTOPPED') return false;
+  if (ms === 'RUNNING' || ms === 'FRAMING' || ms === 'JOGGING' || ms === 'HOLDING') return true;
+  if (grblState === 'Run' || grblState === 'Jog' || grblState === 'Home') return true;
+  return isMoveRequested();
 }
 
 function isTextEntry(target: EventTarget | null): boolean {

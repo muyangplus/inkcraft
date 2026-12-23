@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useViewportStore, type ToastItem } from '../../stores/useViewportStore';
 
 const TTL_MS: Record<ToastItem['tone'], number> = {
@@ -59,6 +59,12 @@ export const ToastStack: React.FC = () => {
   const toasts = useViewportStore((s) => s.toasts);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const stackRef = useRef<HTMLDivElement>(null);
+
+  // React misses the blur of an element it removes, e.g. a message replaced by its repetition
+  useEffect(() => {
+    if (!stackRef.current?.contains(document.activeElement)) setFocused(false);
+  }, [toasts]);
 
   const shown = useWithLeaving(toasts);
 
@@ -66,6 +72,7 @@ export const ToastStack: React.FC = () => {
 
   return (
     <div
+      ref={stackRef}
       className="toast-stack"
       role="status"
       aria-live="polite"

@@ -18,7 +18,7 @@ from typing import Literal, Sequence
 import numpy as np
 from PIL import Image, ImageFilter
 
-from hwbuilder.sheet_gen import GridColor, SheetCellSpec, SheetManifest, page_id_boxes_mm
+from hwbuilder.sheet_gen import ARUCO_4X4_PATTERNS, GridColor, SheetCellSpec, SheetManifest, page_id_boxes_mm
 
 try:  # Optional OpenCV acceleration in Google Colab
     import cv2  # type: ignore[import-not-found]
@@ -384,12 +384,46 @@ def _detect_fiducials_numpy(gray: np.ndarray) -> dict[str, tuple[float, float]] 
     return found if len(found) == 4 else None
 
 
+def _marks_in_place(aligned: Image.Image, manifest: SheetManifest) -> bool:
+    """Whether the four corner marks are where they belong, and not handwriting or an upside-down page."""
+    gray = np.asarray(aligned.convert("L"), dtype=np.float64)
+    k = gray.shape[1] / manifest.page_width_mm
+    for marker_id, key in enumerate(("tl", "tr", "br", "bl")):
+        cx, cy, size = manifest.fiducials_mm[key]
+        cell = size / 6.0
+        seen = np.empty((6, 6))
+        for r in range(6):
+            for c in range(6):
+                x, y = cx + (c - 2.5) * cell, cy + (r - 2.5) * cell
+                patch = gray[
+                    max(0, int((y - cell / 4) * k)) : int((y + cell / 4) * k) + 1,
+                    max(0, int((x - cell / 4) * k)) : int((x + cell / 4) * k) + 1,
+                ]
+                seen[r, c] = patch.mean() if patch.size else 255.0
+        printed = np.pad(np.asarray(ARUCO_4X4_PATTERNS[marker_id], dtype=bool), 1)
+        white, black = float(seen[printed].mean()), float(seen[~printed].mean())
+        if white - black < 40.0 or int(((seen > (white + black) / 2) == printed).sum()) < 32:
+            return False
+    return True
+
+
 def align_scan_to_manifest(
     image: Image.Image,
     manifest: SheetManifest,
     cfg: SegmentConfig,
 ) -> tuple[Image.Image, str]:
-    """Warp scanned sheet image into canonical manifest pixel dimensions at `cfg.target_dpi`."""
+    """Warp scanned sheet image into canonical manifest pixel dimensions at `cfg.target_dpi`.
+
+    The method is ``fallback_resize`` when the corner marks cannot be relied on: the page is then only
+    scaled, and its cells may hold the ink of their neighbours.
+    """
+    aligned, method = _align_by_marks(image, manifest, cfg)
+    if method != "fallback_resize" and not _marks_in_place(aligned, manifest):
+        return image.convert("RGB").resize(aligned.size, Image.Resampling.BILINEAR), "fallback_resize"
+    return aligned, method
+
+
+def _align_by_marks(image: Image.Image, manifest: SheetManifest, cfg: SegmentConfig) -> tuple[Image.Image, str]:
     px_per_mm = cfg.target_dpi / 25.4
     out_w = int(round(manifest.page_width_mm * px_per_mm))
     out_h = int(round(manifest.page_height_mm * px_per_mm))

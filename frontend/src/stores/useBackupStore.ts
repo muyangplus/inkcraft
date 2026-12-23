@@ -24,6 +24,8 @@ interface BackupStoreState {
   choices: Record<string, BackupChoice>;
   useActiveProfile: boolean;
   withPreferences: boolean;
+  /** Whether to take over the switch for cleaning up old layouts. */
+  withAutoClean: boolean;
   error: string | null;
 
   exportFile: () => Promise<void>;
@@ -34,6 +36,7 @@ interface BackupStoreState {
   choose: (keys: string[], choice: BackupChoice) => void;
   setUseActiveProfile: (use: boolean) => void;
   setWithPreferences: (use: boolean) => void;
+  setWithAutoClean: (use: boolean) => void;
   commit: () => Promise<void>;
   close: () => void;
 }
@@ -51,6 +54,7 @@ const CLOSED = {
   choices: {},
   useActiveProfile: true,
   withPreferences: true,
+  withAutoClean: true,
   error: null,
 };
 
@@ -104,9 +108,10 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
     set((s) => ({ choices: { ...s.choices, ...Object.fromEntries(keys.map((k) => [k, choice])) } })),
   setUseActiveProfile: (useActiveProfile) => set({ useActiveProfile }),
   setWithPreferences: (withPreferences) => set({ withPreferences }),
+  setWithAutoClean: (withAutoClean) => set({ withAutoClean }),
 
   commit: async () => {
-    const { content, preview, choices, useActiveProfile, withPreferences, busy } = get();
+    const { content, preview, choices, useActiveProfile, withPreferences, withAutoClean, busy } = get();
     if (!preview || busy) return;
     const hasTemplates = preview.items.some((i) => i.kind === 'template' && i.status !== 'same');
     // The server stores its part first, so make sure beforehand that the browser can store its own
@@ -121,6 +126,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         custom_presets: storedTemplates(),
         choices,
         use_active_profile: useActiveProfile && preview.active_profile !== null,
+        use_auto_clean_layouts: withAutoClean && preview.auto_clean_layouts !== null,
       });
       const stored =
         !hasTemplates || useDocumentLayoutStore.getState().importCustomPresets(result.custom_presets);

@@ -342,6 +342,7 @@ export interface ViewportState extends PaletteChoice {
   setGlyphInspectorChar: (char: string) => void;
   setPenChangeOpen: (open: boolean) => void;
   openPaperChangeModal: (nextPageIndex: number) => void;
+  closePaperChangeModal: () => void;
   setJogKeyboardActive: (active: boolean) => void;
 
   pushToast: (message: string, tone?: ToastItem['tone']) => void;
@@ -547,15 +548,26 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   setWriteScope: (writeScope) => set({ writeScope }),
 
   setSerialDrawerOpen: (serialDrawerOpen) => set({ serialDrawerOpen }),
-  openModal: (activeModal) => set({ activeModal }),
-  openSettings: (tab) => set((s) => ({ activeModal: 'about', settingsTab: tab ?? s.settingsTab })),
-  openSupplement: (chars = '') => set({ activeModal: 'font-supplement', supplementChars: chars }),
+  // Other windows finish on their own time (an import, a build, an update check); none of them may
+  // close or cover the paper change, which only the job itself ends.
+  openModal: (activeModal) => set((s) => (s.activeModal === 'paper-change' ? s : { activeModal })),
+  closePaperChangeModal: () => set((s) => (s.activeModal === 'paper-change' ? { activeModal: null } : s)),
+  openSettings: (tab) =>
+    set((s) =>
+      s.activeModal === 'paper-change' ? s : { activeModal: 'about', settingsTab: tab ?? s.settingsTab },
+    ),
+  openSupplement: (chars = '') =>
+    set((s) =>
+      s.activeModal === 'paper-change' ? s : { activeModal: 'font-supplement', supplementChars: chars },
+    ),
   openGlyphInspector: (char) =>
-    set((s) => ({
-      activeModal: 'glyph-inspector',
-      glyphInspectorChar: char || s.glyphInspectorChar || '永',
-    })),
-  openGlyphEditor: (glyphEditorTarget) => set({ activeModal: 'glyph-editor', glyphEditorTarget }),
+    set((s) =>
+      s.activeModal === 'paper-change'
+        ? s
+        : { activeModal: 'glyph-inspector', glyphInspectorChar: char || s.glyphInspectorChar || '永' },
+    ),
+  openGlyphEditor: (glyphEditorTarget) =>
+    set((s) => (s.activeModal === 'paper-change' ? s : { activeModal: 'glyph-editor', glyphEditorTarget })),
   setGlyphInspectorChar: (glyphInspectorChar) => set({ glyphInspectorChar }),
   setPenChangeOpen: (penChangeOpen) => set({ penChangeOpen }),
   openPaperChangeModal: (nextPageIndex) =>

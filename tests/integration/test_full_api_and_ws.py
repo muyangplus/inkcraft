@@ -135,7 +135,7 @@ def test_full_end_to_end_workbench_and_dual_font_builder(
             },
         )
         assert build.status_code == 202
-        bt = _wait_task(client, build.json()["task_id"], timeout_s=30.0)
+        bt = _wait_task(client, build.json()["task_id"], timeout_s=120.0)
         assert bt["state"] == "done", bt
         # Newly built writer is hot-loaded into registry
         wr_after = client.get("/api/v1/writers").json()

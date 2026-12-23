@@ -15,7 +15,7 @@ export const BackupCard: React.FC = () => {
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>设置备份</div>
           <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
-            换电脑或重装时，把机台档案、版式预设、我的配置模板、外观与配色一次带走。
+            换电脑或重装时，把机台档案、版式预设、我的配置模板、外观与配色、自动清理旧排版的开关一次带走。
             <strong>不含文稿、笔迹字库、作业记录和底稿图片</strong>，也不含串口号、更新设置，以及 AI 写作的密钥与设置。
           </div>
           <div className="row-gap" style={{ marginTop: 10, flexWrap: 'wrap' }}>

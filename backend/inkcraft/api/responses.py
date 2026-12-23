@@ -88,6 +88,31 @@ class DeletedResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Storage
+# ---------------------------------------------------------------------------
+
+class LayoutStorageResponse(BaseModel):
+    auto_clean_layouts: bool
+    # So many of the most recently used layouts always stay
+    keep_recent: int
+    # What a cleanup would remove now
+    cleanable_count: int
+    cleanable_bytes: int
+    # Nothing is removed during a job
+    writing: bool
+
+
+class LayoutCleanupResponse(BaseModel):
+    cleaned: int
+    # Layouts of which some files could not be deleted; tried again next time
+    failed: int
+    freed_bytes: int
+    # Writing started before it was done
+    interrupted: bool
+    status: LayoutStorageResponse
+
+
+# ---------------------------------------------------------------------------
 # Writers
 # ---------------------------------------------------------------------------
 
@@ -1076,6 +1101,8 @@ class BackupPreviewResponse(BaseModel):
     ignored: list[str]
     # Profile in use when the backup was made; null while a machine is connected
     active_profile: BackupActiveProfile | None
+    # Switch for cleaning up old layouts; null when the file has none or it is the same here
+    auto_clean_layouts: bool | None
     # Why the import would be refused right now
     blocked: str | None
 

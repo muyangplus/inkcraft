@@ -26,6 +26,7 @@ from inkcraft.api.schemas import (
 from inkcraft.config import Settings
 from inkcraft.core.db import Database
 from inkcraft.core.events import EventBus
+from inkcraft.core.layout_cleanup import LayoutCleanup
 from inkcraft.core.logfile import RunLog
 from inkcraft.core.page_export import PageExporter
 from inkcraft.core.presets import PresetStore
@@ -88,6 +89,7 @@ class AppContext:
         self.writers = WriterRegistry(
             settings.FONTS_DIR,
             on_change=self._on_writer_changed,
+            on_update=self.announce_writer_update,
         )
         self.supplements = SupplementStore(settings.DATA_DIR / "font_builder", self.writers)
         self.autofill = AutofillPreviews(settings.DATA_DIR / "font_builder" / "autofill")
@@ -103,6 +105,9 @@ class AppContext:
         # event loop they would hold up everything else, the E-Stop request included. A single
         # thread because PyMuPDF is not thread-safe.
         self._slow_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slow-request")
+        # Reading and changing documents. Apart from the slow requests, so that editing goes on while
+        # a formula is recognized; a single thread, so that two edits never overwrite each other.
+        self._document_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="document")
         self.page_exporter = PageExporter()
         self.updates = UpdateService(
             root_dir=settings.ROOT_DIR,
@@ -112,6 +117,14 @@ class AppContext:
             is_writing=self.machine.is_busy_with_job,
             has_launcher=bool(os.environ.get(LAUNCHER_ENV)),
         )
+        self.layout_cleanup = LayoutCleanup(
+            db=self.db,
+            layouts_dir=settings.layouts_dir,
+            data_dir=settings.DATA_DIR,
+            is_writing=self.machine.is_busy_with_job,
+            is_offered=lambda layout_id: (self.handoff or {}).get("layout_id") == layout_id,
+            can_be_made_again=self._can_make_layout_again,
+        )
         self.ai = AiWritingService(settings.DATA_DIR)
         # Layout an AI assistant offered to the workbench; not worth keeping across restarts.
         self.handoff: dict[str, Any] | None = None
@@ -120,11 +133,19 @@ class AppContext:
         """Stop the machine without waiting for any other request."""
         return await asyncio.get_running_loop().run_in_executor(self._estop_pool, self.machine.estop)
 
+    async def cancel_jog(self) -> dict[str, Any]:
+        """Stop a jog, likewise without waiting: this only writes one real-time byte."""
+        return await asyncio.get_running_loop().run_in_executor(self._estop_pool, self.machine.jog_cancel)
+
     async def run_slow(self, fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         """Run blocking work of a request without holding up the event loop."""
         return await asyncio.get_running_loop().run_in_executor(
             self._slow_pool, partial(fn, *args, **kwargs)
         )
+
+    async def run_document(self, fn: Callable[..., T], *args: Any) -> T:
+        """Read or change a document without holding up the event loop, in the order of arrival."""
+        return await asyncio.get_running_loop().run_in_executor(self._document_pool, fn, *args)
 
     def set_handoff(self, handoff: dict[str, Any] | None) -> None:
         self.handoff = handoff
@@ -142,17 +163,20 @@ class AppContext:
         self.run_log.start()
         self.writers.start_watching()
         self.seed_demo_document()
+        self.layout_cleanup.start()
         if self.settings.update_check_enabled:
             self.updates.start()
 
     def shutdown(self) -> None:
         self.updates.stop()
+        self.layout_cleanup.stop()
         try:
             self.machine.disconnect()
         except Exception:
             pass
         self._estop_pool.shutdown(wait=False)
         self._slow_pool.shutdown(wait=False, cancel_futures=True)
+        self._document_pool.shutdown()  # an edit that was accepted is still written
         try:
             self.tasks.shutdown()
         except Exception:
@@ -238,6 +262,16 @@ class AppContext:
         if not target.is_relative_to(base):
             raise ApiError(400, "INVALID_ID", f"非法的 layout_id 路径: {layout_id}")
         return target
+
+    def use_layout(self, layout_id: str) -> None:
+        """Call before reading a stored layout: keeps it from being cleaned up, or says that it was."""
+        if not self.db.use_layout(layout_id):
+            raise ApiError(410, "LAYOUT_CLEANED", "这份排版很久没用，文件已清理，请重新排版")
+
+    def _can_make_layout_again(self, row: dict[str, Any]) -> bool:
+        from inkcraft.api.job_history import can_make_again
+
+        return can_make_again(self, row)
 
     @staticmethod
     def compute_layout_cache_key(
@@ -365,6 +399,7 @@ class AppContext:
         }
 
     def load_composed_page(self, layout_id: str, page_index: int) -> ComposedPage | None:
+        self.use_layout(layout_id)
         path = self.layout_dir(layout_id) / "pages" / f"{page_index}.page.json"
         if not path.is_file():
             return None

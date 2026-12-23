@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+import threading
 
 import numpy as np
 import pytest
@@ -88,6 +90,63 @@ def test_another_writers_font_of_the_same_name_is_kept(registry: WriterRegistry,
     registry.import_file(_font(tmp_path / "b2", "b", version="2.0.0"), "张三_2.hwfont")
     assert len(registry.list_writers()) == 3
     assert registry.get("b").meta.version == "2.0.0"  # type: ignore[union-attr]
+
+
+def _overwrite(source: Path, target: Path, *, by_rename: bool) -> None:
+    if by_rename:
+        os.replace(source, target)
+    else:
+        target.write_bytes(source.read_bytes())
+
+
+@pytest.mark.parametrize("by_rename", [False, True])
+def test_a_font_file_overwritten_on_disk_is_loaded_again(tmp_path: Path, by_rename: bool) -> None:
+    updates: list[str] = []
+    registry = WriterRegistry(tmp_path / "fonts", on_update=updates.append)
+    path = _font(registry.fonts_dir / "a.hwfont", "a")
+    registry.rescan()
+    old = registry.get("a")
+    assert old is not None and old.charset() == {"永"}
+
+    _overwrite(_font(tmp_path / "new.hwfont", "a", chars="永和九"), path, by_rename=by_rename)
+    registry.rescan()
+    new = registry.get("a")
+    assert new is not None and new.charset() == set("永和九")
+    assert updates == ["a"] and registry.active_writer_id == "a"
+    registry.rescan()
+    assert registry.get("a") is new and updates == ["a"], "an unchanged file is not loaded again"
+    registry.close()
+
+
+def test_a_half_copied_font_file_waits_for_the_rest(tmp_path: Path) -> None:
+    registry = WriterRegistry(tmp_path / "fonts")
+    path = _font(registry.fonts_dir / "a.hwfont", "a")
+    registry.rescan()
+    full = _font(tmp_path / "new.hwfont", "b", chars="永和九").read_bytes()
+    path.write_bytes(full[: len(full) // 2])
+    registry.rescan()
+    assert [m.writer_id for m in registry.list_writers()] == ["a"]
+    path.write_bytes(full)
+    registry.rescan()
+    assert [m.writer_id for m in registry.list_writers()] == ["b"]
+    assert registry.active_writer_id == "b"
+    registry.close()
+
+
+def test_the_folder_watcher_notices_an_overwritten_font(tmp_path: Path) -> None:
+    pytest.importorskip("watchdog")
+    updated = threading.Event()
+    registry = WriterRegistry(tmp_path / "fonts", on_update=lambda _wid: updated.set())
+    path = _font(registry.fonts_dir / "a.hwfont", "a")
+    registry.rescan()
+    registry.start_watching()
+    try:
+        _overwrite(_font(tmp_path / "new.hwfont", "a", chars="永和九"), path, by_rename=False)
+        assert updated.wait(20.0)
+        reader = registry.get("a")
+        assert reader is not None and reader.charset() == set("永和九")
+    finally:
+        registry.close()
 
 
 def test_unused_name_counts_up(registry: WriterRegistry, tmp_path: Path) -> None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import sqlite3
@@ -97,16 +97,43 @@ CREATE TABLE IF NOT EXISTS tasks (
 # Columns added after a table was first released. `CREATE TABLE IF NOT EXISTS` leaves existing
 # databases without them; rows from before keep the default; NULL means "not recorded".
 _ADDED_COLUMNS: dict[str, dict[str, str]] = {
+    "layouts": {
+        "batch_json": "TEXT",  # BatchInfo of layouts made from a name list
+        "last_used_at": "TEXT",  # NULL: not since created_at
+        "files_state": "TEXT",  # NULL: complete; "removing" or "removed" by the cleanup of old layouts
+    },
     "jobs": {
         "document_name": "TEXT",
         "writer_name": "TEXT",
         "recovered_from": "TEXT",
         "aligned": "INTEGER NOT NULL DEFAULT 0",
     },
-    "layouts": {
-        "batch_json": "TEXT",  # BatchInfo of layouts made from a name list
-    },
 }
+
+# Layouts are kept if a newer version stored something in a column that is not listed here.
+_LAYOUT_COLUMNS = frozenset(
+    {
+        "layout_id", "doc_id", "writer_id", "cache_key", "config_json", "page_count", "summary_json",
+        "created_at", *_ADDED_COLUMNS["layouts"],
+    }
+)  # fmt: skip
+_LAST_USED = "COALESCE(last_used_at, created_at)"
+# Whether a layout is needed according to the database; parameters: unused_since, keep_recent.
+_REMOVABLE_LAYOUT = f"""
+    files_state IS NULL
+    AND {_LAST_USED} < ?
+    AND NOT EXISTS (SELECT 1 FROM jobs WHERE jobs.layout_id = layouts.layout_id)
+    AND layout_id NOT IN (
+        SELECT layout_id FROM layouts WHERE files_state IS NULL ORDER BY {_LAST_USED} DESC, rowid DESC LIMIT ?
+    )
+"""
+_LAYOUT_USE_RESOLUTION = timedelta(minutes=10)
+# On added columns, so these come after them. The first one answers _REMOVABLE_LAYOUT by itself:
+# in the table those columns lie behind the page summaries, which can take a megabyte per row.
+_INDEXES_SQL = """
+CREATE INDEX IF NOT EXISTS idx_layouts_use ON layouts(files_state, last_used_at, created_at, layout_id);
+CREATE INDEX IF NOT EXISTS idx_jobs_layout ON jobs(layout_id);
+"""
 
 
 class Database:
@@ -124,6 +151,7 @@ class Database:
             self._conn.execute("PRAGMA foreign_keys = ON")
             self._conn.executescript(SCHEMA_SQL)
             self._add_missing_columns()
+            self._conn.executescript(_INDEXES_SQL)
             self._conn.commit()
         if default_profiles_path is not None:
             self.seed_profiles(default_profiles_path)
@@ -385,12 +413,77 @@ class Database:
     def find_layout_by_cache_key(self, cache_key: str) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT * FROM layouts WHERE cache_key = ? ORDER BY created_at DESC LIMIT 1",
+                "SELECT * FROM layouts WHERE cache_key = ? AND files_state IS NULL ORDER BY created_at DESC LIMIT 1",
                 (cache_key,),
             ).fetchone()
             if row is None:
                 return None
             return self._row_to_layout(row)
+
+    def use_layout(self, layout_id: str) -> bool:
+        """Note that a layout is in use, so it is not cleaned up. False if its files are gone already."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT last_used_at, files_state FROM layouts WHERE layout_id = ?", (layout_id,)
+            ).fetchone()
+            if row is None:
+                return True  # not stored yet, or unknown: for the caller to find out
+            if row["files_state"] is not None:
+                return False
+            recently = (datetime.now(timezone.utc) - _LAYOUT_USE_RESOLUTION).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if row["last_used_at"] is None or row["last_used_at"] < recently:
+                self._conn.execute(
+                    "UPDATE layouts SET last_used_at = ? WHERE layout_id = ?", (_utc_now(), layout_id)
+                )
+                self._conn.commit()
+            return True
+
+    def list_removable_layouts(self, *, keep_recent: int, unused_since: str) -> list[str]:
+        """Layouts whose removal was cut short, and those that no job or recent use needs, oldest first."""
+        with self._lock:
+            unfinished = self._conn.execute(
+                "SELECT layout_id FROM layouts WHERE files_state = 'removing'"
+            ).fetchall()
+            unused = self._conn.execute(
+                f"SELECT layout_id FROM layouts WHERE {_REMOVABLE_LAYOUT} ORDER BY {_LAST_USED}",
+                (unused_since, keep_recent),
+            ).fetchall()
+        return [row["layout_id"] for row in (*unfinished, *unused)]
+
+    def get_layout_source(self, layout_id: str) -> dict[str, Any] | None:
+        """What a layout was made from; None if a newer version stored something else with it."""
+        with self._lock:
+            row = self._conn.execute(
+                """
+                SELECT layouts.*, documents.filename AS current_document_name
+                FROM layouts LEFT JOIN documents ON documents.doc_id = layouts.doc_id
+                WHERE layout_id = ?
+                """,
+                (layout_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        own = _LAYOUT_COLUMNS | {"current_document_name"}
+        source = dict(row)
+        return source if all(value is None for name, value in source.items() if name not in own) else None
+
+    def mark_layout_removed(self, layout_id: str, *, keep_recent: int, unused_since: str) -> bool:
+        """Withdraw a layout before its files are deleted; False if something needs it after all."""
+        with self._lock:
+            cursor = self._conn.execute(
+                f"""
+                UPDATE layouts SET files_state = 'removing', summary_json = '[]'
+                WHERE layout_id = ? AND {_REMOVABLE_LAYOUT}
+                """,
+                (layout_id, unused_since, keep_recent),
+            )
+            self._conn.commit()
+            return cursor.rowcount == 1
+
+    def finish_layout_removal(self, layout_id: str) -> None:
+        with self._lock:
+            self._conn.execute("UPDATE layouts SET files_state = 'removed' WHERE layout_id = ?", (layout_id,))
+            self._conn.commit()
 
     @staticmethod
     def _row_to_layout(row: sqlite3.Row) -> dict[str, Any]:
@@ -599,6 +692,25 @@ class Database:
                 (page_index, stroke_index, line_acked, wpos_json, now, job_id),
             )
             self._conn.commit()
+
+    def delete_superseded_checkpoints(self, limit: int = 500) -> int:
+        """Delete some breakpoints that have a later one of the same job; only the last is ever used."""
+        with self._lock:
+            cursor = self._conn.execute(
+                """
+                DELETE FROM job_checkpoints WHERE checkpoint_id IN (
+                    SELECT old.checkpoint_id FROM job_checkpoints AS old
+                    WHERE EXISTS (
+                        SELECT 1 FROM job_checkpoints AS later
+                        WHERE later.job_id = old.job_id AND later.checkpoint_id > old.checkpoint_id
+                    )
+                    LIMIT ?
+                )
+                """,
+                (limit,),
+            )
+            self._conn.commit()
+            return cursor.rowcount
 
     def get_latest_checkpoint(self, job_id: str) -> dict[str, Any] | None:
         with self._lock:

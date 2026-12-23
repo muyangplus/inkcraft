@@ -92,8 +92,9 @@ const ConflictItem: React.FC<{ item: BackupItem }> = ({ item }) => {
 export const BackupImportModal: React.FC = () => {
   const isOpen = useViewportStore((s) => s.activeModal === 'backup-import');
   const machineState = useMachineStore((s) => s.machineState);
-  const { preview, fileName, choices, busy, error, useActiveProfile, withPreferences } = useBackupStore();
-  const { choose, refresh, commit, close, setUseActiveProfile, setWithPreferences } =
+  const { preview, fileName, choices, busy, error, useActiveProfile, withPreferences, withAutoClean } =
+    useBackupStore();
+  const { choose, refresh, commit, close, setUseActiveProfile, setWithPreferences, setWithAutoClean } =
     useBackupStore.getState();
 
   // Whether the machine is at rest is part of the preview
@@ -122,7 +123,9 @@ export const BackupImportModal: React.FC = () => {
   const overwriting = chosen('overwrite');
   const switchesProfile = preview.active_profile !== null && useActiveProfile;
   const changesPreferences = withPreferences && preferences.changes.length > 0;
-  const nothingToDo = creating + overwriting === 0 && !switchesProfile && !changesPreferences;
+  const changesAutoClean = withAutoClean && preview.auto_clean_layouts !== null;
+  const nothingToDo =
+    creating + overwriting === 0 && !switchesProfile && !changesPreferences && !changesAutoClean;
   const created = new Date(preview.created_at);
   const ignored = [...preview.ignored, ...preferences.unusable];
   const disabled = busy !== null || preview.blocked !== null || undecided > 0 || nothingToDo;
@@ -205,7 +208,9 @@ export const BackupImportModal: React.FC = () => {
             </section>
           )}
 
-          {(preferences.changes.length > 0 || preview.active_profile) && (
+          {(preferences.changes.length > 0 ||
+            preview.auto_clean_layouts !== null ||
+            preview.active_profile) && (
             <section className="backup-section">
               <h3>其他</h3>
               {preferences.changes.length > 0 && (
@@ -218,6 +223,17 @@ export const BackupImportModal: React.FC = () => {
                   {preferences.changes
                     .map((c) => `${c.label}改为「${c.after}」${c.before ? `（现在是「${c.before}」）` : ''}`)
                     .join('，')}
+                </label>
+              )}
+              {preview.auto_clean_layouts !== null && (
+                <label className="backup-check">
+                  <input
+                    type="checkbox"
+                    checked={withAutoClean}
+                    onChange={(e) => setWithAutoClean(e.target.checked)}
+                  />
+                  自动清理旧排版改为「{preview.auto_clean_layouts ? '开启' : '关闭'}」（现在是「
+                  {preview.auto_clean_layouts ? '关闭' : '开启'}」）
                 </label>
               )}
               {preview.active_profile && (

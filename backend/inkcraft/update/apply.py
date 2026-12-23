@@ -18,6 +18,7 @@ from inkcraft.update.bundle import (
     MANIFEST_NAME,
     UpdateError,
     file_sha256,
+    install_lock,
     installed_manifest,
     read_json,
     read_package,
@@ -31,6 +32,8 @@ REQUIREMENTS = "windows/requirements-windows.txt"
 _KEEP_FILES = {"启动墨迹工坊.bat"}
 # Files here that the user has edited keep their content.
 _KEEP_EDITED_DIRS = ("config/", "fonts/")
+# The backup stays in place, so the next start tries again.
+_NOT_RESTORED = "还原到更新前的版本时出错：{}。请关闭占用程序文件的软件或重启电脑，再重新启动墨迹工坊。"
 _PYPI_INDEXES = ("https://pypi.tuna.tsinghua.edu.cn/simple", "https://pypi.org/simple")
 
 
@@ -57,9 +60,20 @@ def has_breakpoint(db_path: Path) -> bool:
 def run_pending(root: Path) -> str | None:
     """Install what the server has prepared. Returns a message for the console, if any."""
     folder = staging_dir(root)
+    if not (folder / "pending.json").is_file() and not (folder / "backup").is_dir():
+        return None
+    with install_lock(root, lambda: print("另一个窗口正在安装更新，请稍候…", flush=True)):
+        return _run_pending(root)
+
+
+def _run_pending(root: Path) -> str | None:
+    folder = staging_dir(root)
     if server_is_running(root):
         return None  # a second window; the first one still uses these files
-    recovered = _restore(root)
+    try:
+        recovered = _restore(root)
+    except (OSError, UpdateError) as exc:
+        return _NOT_RESTORED.format(exc)
     pending = read_json(folder / "pending.json")
     if pending is None:
         return "上次更新中断，已还原到更新前的版本。" if recovered else None
@@ -75,8 +89,11 @@ def run_pending(root: Path) -> str | None:
     try:
         _install(root, pending)
     except Exception as exc:
-        _restore(root)
         reason = str(exc) if isinstance(exc, UpdateError) else f"{type(exc).__name__}: {exc}"
+        try:
+            _restore(root)
+        except (OSError, UpdateError) as locked:
+            return f"更新失败：{reason}\n{_NOT_RESTORED.format(locked)}"
         _finish(folder, version, ok=False, message=reason)
         return f"更新失败，继续使用原版本：{reason}"
     _finish(folder, version, ok=True, message="")
@@ -151,6 +168,8 @@ def _plan(root: Path, old: dict[str, str], new: dict[str, str]) -> tuple[list[st
                 continue
             if rel.startswith(_KEEP_EDITED_DIRS) and edited(rel):
                 continue
+        elif rel.startswith("fonts/") and rel in old:
+            continue  # deleted by the user, or replaced by a font of their own
         writes.append(rel)
     deletes = [
         rel

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field, replace
-from functools import lru_cache
 from pathlib import Path
 import shutil
 import sqlite3
@@ -17,19 +16,18 @@ from typing import Any, Callable, Collection, Literal, Mapping, Sequence
 
 import numpy as np
 
+from hwbuilder.glyph_size import fit_box, printed_size, size_ratio
 from hwbuilder.local_runner import variation_strength
 from hwbuilder.model_sdt import LocalStyleTransferAugmentor
 from hwbuilder.qc_export import OCR_MISS, OcrHook, QCConfig, VariantCandidate, qc_char_variants
 from hwbuilder.segment import SegmentConfig, segment_scan
-from hwbuilder.sheet_gen import SheetManifest, fitz
+from hwbuilder.sheet_gen import SheetManifest
 from hwbuilder.skeleton_align import load_builtin_priors, load_makemeahanzi_priors, vectorize_glyph
 from hwfont_sdk import HwFontMeta, HwFontReader, HwFontWriter, classify_char
 
 CharStatus = Literal["added", "exists", "blank", "not_scanned", "page_unreadable", "qc_failed", "ocr_failed"]
 Strokes = list[np.ndarray]
 
-# `vectorize_glyph` stretches every glyph to this extent, whatever its size on paper
-_VECTORIZED_SPAN_U = 880.0
 _MIN_DIVERSITY_U = 14.0
 
 
@@ -53,29 +51,6 @@ class SupplementResult:
     reports: list[CharReport] = field(default_factory=list)
 
 
-@lru_cache(maxsize=512)
-def printed_ink_box(char: str) -> tuple[float, float, float, float] | None:
-    """Size and height above the baseline (y = 800) of a printed character's ink, in glyph units.
-
-    Its left edge is always at 100: glyph advances are measured from the ink, so the blank half of a
-    full-width comma would only add a gap.
-    """
-    if fitz is None or not fitz.Font("china-s").has_glyph(ord(char)):
-        return None
-    left, scale = 200.0, 0.25
-    with fitz.open() as doc:
-        page = doc.new_page(width=1600, height=1400)
-        page.insert_text(fitz.Point(left, 800), char, fontsize=1000, fontname="china-s")
-        pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), colorspace=fitz.csGRAY)
-    ink = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.stride)[:, : pix.width] < 128
-    ys, xs = np.nonzero(ink)
-    if not len(ys):
-        return None
-    width = (xs.max() + 1 - xs.min()) / scale
-    box = (100.0, ys.min() / scale, 100.0 + min(width, 850.0), (ys.max() + 1) / scale)
-    return tuple(float(np.clip(v, 0.0, 1000.0)) for v in box)  # type: ignore[return-value]
-
-
 def _hanzi_box(font: Path) -> tuple[float, float, float, float]:
     """The square that a typical hanzi of this font fills, so that new ones come out the same size."""
     with sqlite3.connect(f"{font.as_uri()}?mode=ro", uri=True) as conn:
@@ -93,16 +68,6 @@ def _hanzi_box(font: Path) -> tuple[float, float, float, float]:
     half = float(np.median(np.maximum(boxes[:, 2] - boxes[:, 0], boxes[:, 3] - boxes[:, 1]))) / 2
     cx, cy = (np.median(boxes[:, i] + boxes[:, i + 2]) / 2 for i in (0, 1))
     return (cx - half, cy - half, cx + half, cy + half)
-
-
-def _fit(strokes: Strokes, box: tuple[float, float, float, float]) -> Strokes:
-    """Scale and centre strokes inside `box`, keeping their proportions."""
-    pts = np.vstack(strokes).astype(np.float64)
-    lo, hi = pts.min(axis=0), pts.max(axis=0)
-    corner, far = np.asarray(box[:2]), np.asarray(box[2:])
-    scale = float(np.min((far - corner) / np.maximum(hi - lo, 1e-6)))
-    offset = (corner + far) / 2 - (lo + hi) / 2 * scale
-    return [np.clip(np.asarray(s, dtype=np.float64) * scale + offset, 0.0, 1000.0) for s in strokes]
 
 
 def _failure(reasons: Sequence[str]) -> str:
@@ -177,8 +142,8 @@ def read_supplement_scans(
             continue
         # The size on paper is lost by now: hanzi follow the font, the rest follows print,
         # or a comma would come out as large as a hanzi
-        box = hanzi_box if classify_char(crop.char) == "cjk" else printed_ink_box(crop.char)
-        strokes = _fit(res.strokes, box) if box is not None else res.strokes
+        is_hanzi = classify_char(crop.char) == "cjk"
+        strokes = fit_box(res.strokes, hanzi_box) if is_hanzi else printed_size(crop.char, res.strokes)
         written[crop.char].append(VariantCandidate(strokes=strokes, source="scan", quality=res.quality, weight=1.5))
 
     profile = LocalStyleTransferAugmentor().fit({ch: [c.strokes for c in cs] for ch, cs in written.items()})
@@ -207,8 +172,7 @@ def read_supplement_scans(
                 result.reports.append(CharReport(ch, "not_scanned", detail=f"缺少第 {page} 页的扫描件"))
             continue
 
-        span = max(float(np.ptp(np.vstack(written[ch][0].strokes), axis=0).max()), 1.0)
-        size = min(1.0, span / _VECTORIZED_SPAN_U)
+        size = size_ratio(written[ch][0].strokes)
         cfg = QCConfig(
             min_chamfer_diversity_u=_MIN_DIVERSITY_U * size,
             ocr_reject_on_miss=True,

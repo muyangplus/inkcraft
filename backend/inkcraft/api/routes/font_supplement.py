@@ -84,6 +84,7 @@ async def get_missing_in_layout(
     reader = ctx.writers.get(writer_id)
     if reader is None:
         raise ApiError(404, "WRITER_NOT_FOUND", f"未找到书写者: {writer_id}")
+    ctx.use_layout(layout_id)
     layout = ctx.db.get_layout(layout_id)
     if layout is None:
         raise ApiError(404, "LAYOUT_NOT_FOUND", f"排版结果不存在或仍在生成中: {layout_id}")

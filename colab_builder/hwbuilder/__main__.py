@@ -114,6 +114,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
                 "ocr_checked": res.ocr_checked,
                 "ocr_rejected_variants": res.ocr_rejected_variants,
                 "ocr_dropped_chars": res.ocr_dropped_chars,
+                "skipped_scans": [s.describe() for s in res.skipped_scans],
                 "training": res.training.to_dict(),
                 "content_sha256": res.verify_report.actual_sha256,
             },

@@ -23,6 +23,11 @@ def _recency(path: Path) -> tuple[int, str]:
     return path.stat().st_mtime_ns, path.name
 
 
+def _stamp(path: Path) -> tuple[int, int, int]:
+    stat = path.stat()
+    return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+
 class WriterRegistry:
     """Manages loaded .hwfont writers, active writer hot-swap, import, and deletion."""
 
@@ -31,6 +36,7 @@ class WriterRegistry:
         fonts_dir: Path,
         *,
         on_change: Callable[[str | None], None] | None = None,
+        on_update: Callable[[str], None] | None = None,
     ) -> None:
         self.fonts_dir = Path(fonts_dir).resolve()
         self.fonts_dir.mkdir(parents=True, exist_ok=True)
@@ -38,6 +44,8 @@ class WriterRegistry:
         self._readers: dict[str, HwFontReader] = {}
         self._active_writer_id: str | None = None
         self._on_change = on_change
+        self._on_update = on_update  # the glyphs of a loaded writer were replaced on disk
+        self._stamps: dict[Path, tuple[int, int, int]] = {}
         self._observer = None
         self.rescan()
 
@@ -51,12 +59,13 @@ class WriterRegistry:
                     reader.close()
                     del self._readers[wid]
 
+            updated = self._reload_overwritten()
             loaded_paths = {r.path for r in self._readers.values()}
             for path in sorted(existing_paths):
                 if path in loaded_paths:
                     continue
                 try:
-                    reader = HwFontReader(path)
+                    reader = self._open(path)
                     wid = reader.meta.writer_id
                     current = self._readers.get(wid)
                     if current is not None:
@@ -79,7 +88,49 @@ class WriterRegistry:
                     user_wids[0] if user_wids else next(iter(self._readers.keys()), None)
                 )
 
-            return [r.meta for r in self._readers.values()]
+            metas = [r.meta for r in self._readers.values()]
+        if self._on_update is not None:
+            for wid in updated:
+                self._on_update(wid)
+        return metas
+
+    def _open(self, path: Path) -> HwFontReader:
+        stamp = _stamp(path)  # taken first, so that a change while opening is noticed later
+        reader = HwFontReader(path)
+        self._stamps[reader.path] = stamp
+        return reader
+
+    def _reload_overwritten(self) -> list[str]:
+        """Load again the fonts whose file was overwritten; returns the writers that got new glyphs."""
+        updated: list[str] = []
+        for wid, reader in list(self._readers.items()):
+            fresh: HwFontReader | None = None
+            try:
+                if _stamp(reader.path) == self._stamps.get(reader.path):
+                    continue
+                before = self._stamps.get(reader.path)
+                fresh = self._open(reader.path)
+                if not fresh.verify().ok:
+                    raise ValueError("verification failed")
+            except Exception as exc:  # most likely still being copied: the next change tries again
+                logger.warning("Not loading the changed font file %s yet: %s", reader.path.name, exc)
+                if fresh is not None:
+                    fresh.close()
+                    if before is not None:
+                        self._stamps[reader.path] = before
+                continue
+            # The old reader is only let go, not closed: a layout may still be using it
+            del self._readers[wid]
+            new_wid = fresh.meta.writer_id
+            other = self._readers.get(new_wid)
+            if other is not None and _recency(other.path) > _recency(fresh.path):
+                fresh.close()
+                continue
+            self._readers[new_wid] = fresh
+            if self._active_writer_id == wid:
+                self._active_writer_id = new_wid
+            updated.append(new_wid)
+        return updated
 
     def start_watching(self) -> None:
         """Start optional watchdog filesystem observer for hot-plugging .hwfont files."""
@@ -93,8 +144,10 @@ class WriterRegistry:
 
         class _Handler(FileSystemEventHandler):
             def on_any_event(self, event) -> None:  # type: ignore[override]
-                src = getattr(event, "src_path", "")
-                if str(src).endswith(".hwfont"):
+                if event.event_type in ("opened", "closed_no_write"):
+                    return  # only reading, which a rescan does itself
+                paths = (event.src_path, getattr(event, "dest_path", ""))
+                if any(str(p).endswith(".hwfont") for p in paths):
                     registry.rescan()
 
         obs = Observer()
@@ -156,7 +209,7 @@ class WriterRegistry:
                 old.detach()
 
             shutil.copy2(temp_path, dest)
-            reader = HwFontReader(dest)
+            reader = self._open(dest)
             self._readers[reader.meta.writer_id] = reader
             # The new version is in place: drop older files of the same writer
             for old_path in replaced:
@@ -189,7 +242,7 @@ class WriterRegistry:
             finally:
                 staged.unlink(missing_ok=True)
                 # Also after a failed swap: load whichever version is in place
-                self._readers[writer_id] = HwFontReader(old.path)
+                self._readers[writer_id] = self._open(old.path)
             return self._readers[writer_id].meta
 
     def delete(self, writer_id: str, *, protected_ids: set[str] | None = None) -> bool:

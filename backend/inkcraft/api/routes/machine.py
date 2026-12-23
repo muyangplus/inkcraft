@@ -150,7 +150,7 @@ async def jog_machine(body: JogRequest, request: Request) -> dict[str, Any]:
 @router.post("/machine/jog/cancel", responses={200: {"model": JogResponse}})
 async def jog_cancel_machine(request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
-    return await asyncio.to_thread(ctx.machine.jog_cancel)
+    return await ctx.cancel_jog()
 
 
 @router.post("/machine/zero", responses={200: {"model": ZeroResponse}})

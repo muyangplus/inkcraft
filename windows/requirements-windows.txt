@@ -4,6 +4,7 @@ pydantic>=2.0.0
 python-multipart>=0.0.9
 websockets>=13.0
 numpy>=1.26.0,<2.0.0
+threadpoolctl>=3.1.0
 lxml>=5.0.0
 pillow>=10.0.0
 python-docx>=1.1.0

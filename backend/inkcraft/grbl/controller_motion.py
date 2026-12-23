@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
 import time
 from typing import Any, Literal
@@ -30,6 +31,12 @@ logger = logging.getLogger(__name__)
 # Changing the X/Y zero point half-way through a page would shift the rest of it.
 _XY_ZERO_LOCKED = "本页还没写完，不能更改 X/Y 零点或步数，否则后面的内容会整体偏移；换笔后可重设 Z 零点"
 _Z_ZERO_RE = re.compile(r"\s*G92\s*Z\s*[-+]?[\d.]+\s*", re.IGNORECASE)
+
+
+def _require_finite(*values: float | None) -> None:
+    """NaN passes every limit check, because comparing with it is always false."""
+    if not all(math.isfinite(v) for v in values if v is not None):
+        raise ValueError("坐标与速度必须是有限的数字")
 
 
 class _ControllerMotionMixin:
@@ -75,6 +82,7 @@ class _ControllerMotionMixin:
                 if self._transport is None or not self._transport.is_open():
                     raise MachineStateError("Machine is not connected")
                 prof = self._profile
+                _require_finite(dx, dy, dz, feed)
                 # Jog arrows are expressed in page directions (↓ = towards the paper bottom).
                 dx, dy = page_delta_to_machine(float(dx), float(dy), prof)
                 has_xy = abs(dx) > 1e-9 or abs(dy) > 1e-9
@@ -238,6 +246,7 @@ class _ControllerMotionMixin:
     ) -> dict[str, Any]:
         """Safely lift pen (default) and move to absolute work (or page) coordinate `(x, y)` in mm."""
         tx, ty = float(x), float(y)
+        _require_finite(tx, ty, feed)
         with self._op_lock:
             with self._state_lock:
                 if self._machine_state not in (
@@ -367,8 +376,10 @@ class _ControllerMotionMixin:
     def home(self) -> dict[str, Any]:
         """Run GRBL `$H` hardware homing cycle and ensure pen is lifted cleanly."""
         self._estop_done.wait(timeout=2.0)
+        estops_seen = self._estop_finished_at
         with self._op_lock:
             with self._state_lock:
+                self._require_no_estop_since(estops_seen)
                 if self._machine_state not in (
                     MachineState.IDLE,
                     MachineState.ALARM,
