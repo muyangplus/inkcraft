@@ -27,6 +27,13 @@ _CHECKPOINT_STROKES = 20
 _CHECKPOINT_INTERVAL_S = 1.0
 
 
+def _pen_call(payload: dict[str, Any]) -> str:
+    """What to call the operator with when the machine waits at the pen-change position."""
+    if payload["pen_change"]:
+        return f"请换上「{payload['pen']['name']}」笔"
+    return "已移到换笔位，请更换笔芯"
+
+
 class _ControllerJobsMixin:
     """Writing job start/pause/pen-change/resume/paper-ready/abort and progress tracking."""
 
@@ -251,6 +258,7 @@ class _ControllerJobsMixin:
             self._job_state = JobState.PEN_CHANGE
             self._pen_state = "up"
             payload = self._pen_payload(job)
+            self._raise_attention("pen", _pen_call(payload))
         pen = payload["pen"]
         self._bus.publish(
             "job.event",
@@ -464,6 +472,7 @@ class _ControllerJobsMixin:
                 }
             self._machine_state = MachineState.PEN_CHANGE
             self._job_state = JobState.PEN_CHANGE
+            self._raise_attention("pen", _pen_call(self._pen_payload(job)))
             self._pen_state = "up"
 
         if self._db is not None:
@@ -757,10 +766,17 @@ class _ControllerJobsMixin:
                 if has_next and next_page is not None:
                     self._machine_state = MachineState.PAPER_CHANGE
                     self._job_state = JobState.WAIT_PAPER
+                    # One call for both: the paper prompt also confirms the pen.
+                    needed = self._pen_payload(job)
+                    also = f"，并换上「{needed['pen']['name']}」笔" if needed["pen_change"] else ""
+                    self._raise_attention(
+                        "paper", f"第 {page_index + 1} 页已写完，请换上第 {next_page + 1} 页的纸{also}"
+                    )
                     self._pen_state = "up"
                 else:
                     self._machine_state = MachineState.IDLE
                     self._job_state = JobState.COMPLETED
+                    self._raise_attention("done", "全部页面已写完")
                     self._pen_state = "up"
 
             if has_next and next_page is not None:
@@ -810,6 +826,7 @@ class _ControllerJobsMixin:
             with self._state_lock:
                 self._job_state = JobState.FAILED
                 if self._machine_state == MachineState.RUNNING and not self._estop_event.is_set():
+                    self._raise_attention("fault", f"书写中断：{exc}")
                     self._machine_state = MachineState.ALARM
             if self._db is not None:
                 self._db.update_job(

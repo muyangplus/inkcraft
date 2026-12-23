@@ -11,6 +11,7 @@ import numpy as np
 
 from hwfont_sdk.codec import encode_strokes
 from hwfont_sdk.schema import (
+    AUTO_GENERATED_NOTE,
     CoverageSummary,
     DDL_V1,
     HwFontMeta,
@@ -169,6 +170,36 @@ class HwFontWriter:
                 (vid, thumb_png),
             )
         return vid
+
+    def mark_auto_generated(self, ch: str) -> None:
+        """Remember in the font that this character was not written by hand."""
+        self._conn.execute(
+            "UPDATE glyphs SET note = ? WHERE codepoint = ?", (AUTO_GENERATED_NOTE, ord(ch[0]))
+        )
+
+    def drop_auto_generated(self, ch: str) -> None:
+        """Make room for handwriting: remove an auto-generated character and its mark.
+
+        Variants that were adjusted by hand (`manual`) stay.
+        """
+        cp = ord(ch[0])
+        row = self._conn.execute(
+            "SELECT glyph_id FROM glyphs WHERE codepoint = ? AND note = ?", (cp, AUTO_GENERATED_NOTE)
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"不是自动生成的字，不能替换：{ch[0]}")
+        gid = row[0]
+        self._conn.execute("DELETE FROM variants WHERE glyph_id = ? AND source <> 'manual'", (gid,))
+        kept = self._conn.execute(
+            "SELECT MIN(variant_id) FROM variants WHERE glyph_id = ?", (gid,)
+        ).fetchone()[0]
+        if kept is None:
+            self._conn.execute("DELETE FROM glyphs WHERE glyph_id = ?", (gid,))
+            del self._glyph_ids[cp], self._variant_counts[cp]
+        else:
+            self._conn.execute(
+                "UPDATE glyphs SET note = NULL, default_variant = ? WHERE glyph_id = ?", (kept, gid)
+            )
 
     def set_kerning(self, left: str, right: str, adjust: int) -> None:
         self._conn.execute(

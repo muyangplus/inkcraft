@@ -36,6 +36,7 @@ class TelemetryBus {
     buf: { planner: 15, rx: 128 },
     alarm_code: null,
     mock: true,
+    attention: null,
     work_zero: 'unknown',
     framing_kind: null,
     aligned: false,

@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 import shutil
 import sqlite3
-from typing import Any, Callable, Literal, Mapping, Sequence
+from typing import Any, Callable, Collection, Literal, Mapping, Sequence
 
 import numpy as np
 
@@ -39,6 +39,7 @@ class CharReport:
     status: CharStatus
     variants: int = 0
     detail: str = ""
+    replaced: bool = False  # took the place of an auto-generated character
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -94,7 +95,8 @@ def read_supplement_scans(
     font = Path(font).resolve()
     emit = progress or (lambda _stage, _pct, _msg: None)
     with HwFontReader(font) as reader:
-        existing = reader.charset()
+        auto_generated = reader.auto_generated()
+        existing = reader.charset() - auto_generated  # handwriting may replace generated characters
         per_glyph = reader.meta.variant_count / max(1, reader.meta.glyph_count)
     target_variants = int(np.clip(round(per_glyph), 1, 8))
     wanted = list(dict.fromkeys(c.char for p in manifest.pages for c in p.cells))
@@ -202,12 +204,25 @@ def read_supplement_scans(
                 **check,
             )
         result.char_variants[ch] = accepted
-        result.reports.append(CharReport(ch, "added", variants=len(accepted)))
+        result.reports.append(
+            CharReport(ch, "added", variants=len(accepted), replaced=ch in auto_generated)
+        )
     return result
 
 
-def _changed_rows(before: Path, after: Path) -> list[str]:
-    """Tables of `after` in which a row of `before` is missing or different."""
+def _changed_rows(before: Path, after: Path, replaced: Collection[str] = ()) -> list[str]:
+    """Tables of `after` in which a row of `before` is missing or different.
+
+    Characters in `replaced` may change, except for the variants adjusted by hand.
+    """
+    codepoints = ",".join(str(ord(ch)) for ch in replaced)
+    glyph_ids = f"(SELECT glyph_id FROM old.glyphs WHERE codepoint IN ({codepoints}))"
+    free = f"(SELECT variant_id FROM old.variants WHERE glyph_id IN {glyph_ids} AND source <> 'manual')"
+    skip = {
+        "glyphs": f"WHERE glyph_id NOT IN {glyph_ids}",
+        "variants": f"WHERE variant_id NOT IN {free}",
+        "variant_assets": f"WHERE variant_id NOT IN {free}",
+    }
     conn = sqlite3.connect(f"{after.as_uri()}?mode=ro", uri=True)
     try:
         conn.execute("ATTACH DATABASE ? AS old", (f"{before.as_uri()}?mode=ro",))
@@ -215,7 +230,8 @@ def _changed_rows(before: Path, after: Path) -> list[str]:
             table
             for table in ("glyphs", "variants", "kerning", "variant_assets")
             if conn.execute(
-                f"SELECT EXISTS (SELECT * FROM old.{table} EXCEPT SELECT * FROM main.{table})"  # noqa: S608
+                f"SELECT EXISTS (SELECT * FROM old.{table} {skip.get(table, '')} "  # noqa: S608
+                f"EXCEPT SELECT * FROM main.{table})"
             ).fetchone()[0]
         ]
     finally:
@@ -228,12 +244,18 @@ def merge_glyphs(
     char_variants: Mapping[str, Sequence[VariantCandidate]],
     *,
     meta_changes: Mapping[str, Any] | None = None,
+    auto_generated: bool = False,
 ) -> HwFontMeta:
-    """Write `out`: a copy of `font` plus new characters. `font` itself is only read."""
+    """Write `out`: a copy of `font` plus new characters. `font` itself is only read.
+
+    Handwriting takes the place of auto-generated characters; `auto_generated` marks the new
+    characters as such, and those never replace anything.
+    """
     base, dest = Path(font).resolve(), Path(out).resolve()
     with HwFontReader(base) as reader:
         meta = reader.meta.model_copy(update=dict(meta_changes or {}))
-        overlap = reader.charset() & set(char_variants)
+        replaced = set() if auto_generated else reader.auto_generated() & set(char_variants)
+        overlap = (reader.charset() - replaced) & set(char_variants)
     if overlap:
         raise ValueError(f"字库里已有这些字，不能覆盖：{''.join(sorted(overlap))}")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -242,10 +264,14 @@ def merge_glyphs(
         writer = HwFontWriter.append_to(dest, meta)
         try:
             for ch, variants in char_variants.items():
+                if ch in replaced:
+                    writer.drop_auto_generated(ch)
                 for v in variants:
                     writer.add_variant(
                         ch, v.strokes, source=v.source, quality=v.quality, weight=v.weight, advance=v.advance
                     )
+                if auto_generated:
+                    writer.mark_auto_generated(ch)
             writer.finalize()
         finally:
             writer.close()
@@ -254,7 +280,7 @@ def merge_glyphs(
             merged = reader.meta
         if not report.ok:
             raise RuntimeError(f"补写后的字库校验失败：{'; '.join(report.errors)}")
-        if changed := _changed_rows(base, dest):
+        if changed := _changed_rows(base, dest, replaced):
             raise RuntimeError(f"补写后原有内容发生变化，已放弃：{'、'.join(changed)}")
         return merged
     except BaseException:

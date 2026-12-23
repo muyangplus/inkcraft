@@ -12,6 +12,7 @@ from fastapi import APIRouter, File, Query, Request, UploadFile
 import numpy as np
 
 from hwfont_sdk import HwFontReader
+from hwfont_sdk.edits import edited_variants
 from inkcraft.api.responses import (
     ActiveWriterResponse,
     DeletedResponse,
@@ -21,6 +22,7 @@ from inkcraft.api.responses import (
     WriterResponse,
     WritersListResponse,
 )
+from inkcraft.api.routes.glyphs import describe_variant
 from inkcraft.api.schemas import ActiveWriterRequest
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.docparse.docir import DocIR, MathInline, TextInline
@@ -114,29 +116,12 @@ async def get_writer_glyph(
     if not all_variants and variants:
         variants = variants[:1]
 
-    serialized = []
-    for v in variants:
-        strokes_flat = [
-            [int(val) for val in s.pts.reshape(-1).tolist()]
-            for s in v.strokes
-        ]
-        serialized.append(
-            {
-                "variant_id": v.variant_id,
-                "variant_no": v.variant_no,
-                "source": v.source,
-                "quality": v.quality,
-                "weight": v.weight,
-                "advance": v.advance,
-                "bbox": list(v.bbox),
-                "strokes": strokes_flat,
-            }
-        )
-
+    edited = edited_variants(reader.path)
     return {
         "char": ch,
         "codepoint": ord(ch),
-        "variants": serialized,
+        "auto_generated": ch in reader.auto_generated(),
+        "variants": [describe_variant(v, edited) for v in variants],
     }
 
 

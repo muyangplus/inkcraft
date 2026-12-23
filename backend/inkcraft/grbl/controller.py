@@ -25,6 +25,8 @@ from inkcraft.grbl.controller_motion import _ControllerMotionMixin
 from inkcraft.grbl.controller_types import (
     LIVE_JOB_STATES,
     ActiveJobContext,
+    Attention,
+    AttentionKind,
     JobState,
     MachineProfile,
     MachineState,
@@ -97,6 +99,7 @@ class MachineController(
         self._planner_capacity: int = 15
         self._buf_rx: int = 128
         self._alarm_code: int | None = None
+        self._attention: Attention | None = None
 
         self._transport: SerialTransport | None = None
         self._streamer = CharacterCountingStreamer(rx_buffer=128)
@@ -202,6 +205,7 @@ class MachineController(
                 "page_pos": self._page_pos_snapshot(),
                 "report_inches": self._report_scale != 1.0,
                 "grbl_version": self._grbl_version,
+                "attention": self._attention_snapshot(),
                 "work_zero": self._work_zero,
                 "aligned": self._alignment is not None,
                 "alignment_marks": len(self._marks),
@@ -209,6 +213,44 @@ class MachineController(
                     self._framing_kind if self._machine_state == MachineState.FRAMING else None
                 ),
             }
+
+    def _raise_attention(self, kind: AttentionKind, message: str) -> None:
+        """Call for the operator. For faults, call this *before* changing the machine state.
+
+        One fault reaches us several ways (alarm line, status report, failing worker), so while the
+        machine still stands in the reported fault, further reports are the same occurrence.
+        """
+        with self._state_lock:
+            if kind == "fault" and self._current_attention_kind() == "fault":
+                return
+            self._attention = Attention(kind=kind, message=message)
+
+    def _current_attention_kind(self) -> AttentionKind | None:
+        """Kind of the last call if its cause still stands; the state itself says when it is over."""
+        att = self._attention
+        if att is None:
+            return None
+        state = self._machine_state
+        if state == MachineState.FRAMING:  # A frame check while waiting for paper returns to waiting.
+            state = self._framing_return_state
+        stands = {
+            "paper": state == MachineState.PAPER_CHANGE,
+            "pen": state == MachineState.PEN_CHANGE,
+            "done": self._job_state == JobState.COMPLETED,
+            "fault": state in (MachineState.ALARM, MachineState.ERROR),
+        }
+        return att.kind if stands[att.kind] else None
+
+    def _attention_snapshot(self) -> dict[str, Any] | None:
+        att = self._attention
+        if att is None or self._current_attention_kind() is None:
+            return None
+        return {
+            "id": att.attention_id,
+            "kind": att.kind,
+            "message": att.message,
+            "age_s": round(time.monotonic() - att.raised_at, 1),
+        }
 
     def get_active_job_snapshot(self, job_id: str | None = None) -> dict[str, Any] | None:
         with self._state_lock:
@@ -322,6 +364,7 @@ class MachineController(
                 return {"machine_state": self._machine_state.value}
             # Lock out new motion right away, not only once GRBL has answered.
             self._machine_state = MachineState.ESTOPPED
+            self._attention = None  # Whoever pressed E-Stop is already at the machine.
             job_was_live = job is not None and self._job_state in LIVE_JOB_STATES
             if job_was_live:
                 self._job_state = JobState.ABORTED

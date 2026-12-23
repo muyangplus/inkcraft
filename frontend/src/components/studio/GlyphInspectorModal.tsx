@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eye, Search, X } from 'lucide-react';
+import { Eye, LayoutGrid, PenLine, Search, X } from 'lucide-react';
 import type { GlyphVariantInfo, GlyphVariantsResponse, HwFontMeta } from '../../api/types';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { useWriterStore } from '../../stores/useWriterStore';
@@ -146,6 +146,7 @@ export const GlyphInspectorModal: React.FC = () => {
   const activeModal = useViewportStore((s) => s.activeModal);
   const glyphChar = useViewportStore((s) => s.glyphInspectorChar);
   const openModal = useViewportStore((s) => s.openModal);
+  const openGlyphEditor = useViewportStore((s) => s.openGlyphEditor);
   const setGlyphInspectorChar = useViewportStore((s) => s.setGlyphInspectorChar);
 
   const writers = useWriterStore((s) => s.writers);
@@ -177,7 +178,7 @@ export const GlyphInspectorModal: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, activeWriterId, glyphChar, fetchGlyph]);
+  }, [isOpen, writers, activeWriterId, glyphChar, fetchGlyph]);
 
   if (!isOpen || !activeWriter) return null;
 
@@ -224,6 +225,12 @@ export const GlyphInspectorModal: React.FC = () => {
               />
               显示笔顺编号与方向箭头
             </label>
+            {glyphResp?.char === glyphChar && glyphResp.auto_generated && (
+              <span className="glyph-mark">自动生成</span>
+            )}
+            <button type="button" className="btn btn-sm" onClick={() => openModal('glyph-browser')}>
+              <LayoutGrid size={12} /> 全部字形
+            </button>
           </div>
 
           <div className="char-pills">
@@ -258,6 +265,22 @@ export const GlyphInspectorModal: React.FC = () => {
                   <div className="row-between mono" style={{ width: '100%', fontSize: 12, color: 'var(--text-muted)' }}>
                     <span>{v.source}</span>
                     <span>adv {v.advance} · q {v.quality.toFixed(2)}</span>
+                  </div>
+                  <div className="row-between" style={{ width: '100%' }}>
+                    {v.edited ? <span className="glyph-mark">已微调</span> : <span />}
+                    <button
+                      type="button"
+                      className="btn btn-xs"
+                      onClick={() =>
+                        openGlyphEditor({
+                          writerId: activeWriter.writer_id,
+                          char: glyphResp.char,
+                          variantNo: v.variant_no,
+                        })
+                      }
+                    >
+                      <PenLine size={11} /> 微调
+                    </button>
                   </div>
                 </div>
               ))}

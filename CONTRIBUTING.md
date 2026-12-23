@@ -44,8 +44,10 @@ uv run python scripts/export_openapi.py --check
 ```
 
 ```bash
-cd frontend && npm run gen:api:check && npm run typecheck && npm run build
+cd frontend && npm run gen:api:check && npm run typecheck && npm test && npm run build
 ```
+
+前端逻辑测试使用 Node 自带的测试工具，需要 Node 22.18 或更高版本；CI 目前不运行这一项。
 
 以上检查会在 Pull Request 上由 GitHub Actions 自动执行（Python 3.11 与 3.13）。
 
