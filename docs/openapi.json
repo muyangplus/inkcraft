@@ -11961,6 +11961,41 @@
         ],
         "title": "LayoutTaskResponse"
       },
+      "MachineAttention": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "paper",
+              "pen",
+              "done",
+              "fault"
+            ],
+            "title": "Kind"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "age_s": {
+            "type": "number",
+            "title": "Age S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "message",
+          "age_s"
+        ],
+        "title": "MachineAttention",
+        "description": "What the operator is needed for. ``id`` is unique per occurrence, so clients can remind once."
+      },
       "MachineConnectRequest": {
         "properties": {
           "port": {
@@ -12595,6 +12630,16 @@
             "type": "string",
             "title": "Grbl Version"
           },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MachineAttention"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "work_zero": {
             "type": "string",
             "enum": [
@@ -12645,6 +12690,7 @@
           "page_pos",
           "report_inches",
           "grbl_version",
+          "attention",
           "work_zero",
           "aligned",
           "alignment_marks",
