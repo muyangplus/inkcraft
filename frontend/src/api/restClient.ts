@@ -222,6 +222,35 @@ export const restClient = {
     });
   },
 
+  listGlyphs(
+    writerId: string,
+    query: { show: 'all' | 'auto' | 'edited'; search: string; offset: number; limit: number },
+  ) {
+    return call('get', '/api/v1/writers/{writer_id}/glyphs', { path: { writer_id: writerId }, query });
+  },
+
+  getGlyphTemplate(char: string) {
+    return call('get', '/api/v1/glyph-template', { query: { char } });
+  },
+
+  saveGlyphVariant(writerId: string, variantId: number, payload: Schemas['SaveVariantRequest']) {
+    return call('put', '/api/v1/writers/{writer_id}/variants/{variant_id}', {
+      path: { writer_id: writerId, variant_id: variantId },
+      body: payload,
+    });
+  },
+
+  restoreGlyphVariant(writerId: string, variantId: number, baseRevision: string) {
+    return call('post', '/api/v1/writers/{writer_id}/variants/{variant_id}/restore', {
+      path: { writer_id: writerId, variant_id: variantId },
+      body: { base_revision: baseRevision },
+    });
+  },
+
+  makeEditableCopy(writerId: string) {
+    return call('post', '/api/v1/writers/{writer_id}/editable-copy', { path: { writer_id: writerId } });
+  },
+
   getWriterCoverage(writerId: string, docId?: string) {
     return call('get', '/api/v1/writers/{writer_id}/coverage', {
       path: { writer_id: writerId },
@@ -754,9 +783,32 @@ export const restClient = {
     });
   },
 
-  restoreBeforeSupplement(mergeId: string) {
+  restoreBeforeSupplement(mergeId: string, discardEdits = false) {
     return call('post', '/api/v1/font-supplements/merges/{merge_id}/restore', {
       path: { merge_id: mergeId },
+      query: { discard_edits: discardEdits },
+    });
+  },
+
+  getAutofillOptions(writerId: string) {
+    return call('get', '/api/v1/font-autofill/options', { query: { writer_id: writerId } });
+  },
+
+  createAutofillPreview(payload: Schemas['AutofillRequest']) {
+    return call('post', '/api/v1/font-autofill/previews', { body: payload });
+  },
+
+  getAutofillPreview(previewId: string, offset: number, limit: number) {
+    return call('get', '/api/v1/font-autofill/previews/{preview_id}', {
+      path: { preview_id: previewId },
+      query: { offset, limit },
+    });
+  },
+
+  commitAutofillPreview(previewId: string, excluded: string) {
+    return call('post', '/api/v1/font-autofill/previews/{preview_id}/commit', {
+      path: { preview_id: previewId },
+      body: { excluded },
     });
   },
 

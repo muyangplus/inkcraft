@@ -54,6 +54,15 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    title: '微调字形',
+    note: '在微调窗口中有效，不会移动写字机',
+    items: [
+      { keys: [['方向键']], label: '移动选中的点、笔画或整字，加 Shift 步长更大' },
+      { keys: [['Delete'], ['Backspace']], label: '删除选中的点或笔画' },
+      { keys: [['Ctrl', 'Z'], ['Ctrl', 'Shift', 'Z']], label: '撤销 / 重做' },
+    ],
+  },
+  {
     title: '键盘移动写字机',
     note: '需先在写字机面板开启「键盘控制」',
     items: [
