@@ -695,3 +695,75 @@ button.mock-tag {
     justify-self: center;
   }
 }
+
+/* First steps for a new user: a row of the page, never a layer over it */
+.guide-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 9px 16px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.guide-strip:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
+.guide-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.guide-steps .is-current {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.guide-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+}
+
+.guide-steps .is-current .guide-mark {
+  box-shadow: 0 0 0 2px var(--accent-primary);
+}
+
+.guide-text {
+  flex: 1 1 320px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 860px) {
+  .guide-text {
+    flex-basis: 100%;
+  }
+}

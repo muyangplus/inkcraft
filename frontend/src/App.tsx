@@ -6,6 +6,7 @@ import { MachinePanel } from './components/hardware/MachinePanel';
 import { PaperChangeModal } from './components/hardware/PaperChangeModal';
 import { PenChangePopover } from './components/hardware/PenChangePopover';
 import { EstopRecoveryBanner } from './components/layout/EstopRecoveryBanner';
+import { GuideStrip } from './components/layout/GuideStrip';
 import { HandoffBanner } from './components/layout/HandoffBanner';
 import { UpdateBanner } from './components/layout/UpdateBanner';
 import { Inspector } from './components/layout/Inspector';
@@ -14,6 +15,7 @@ import { ToastStack } from './components/layout/ToastStack';
 import { TopCommandBar } from './components/layout/TopCommandBar';
 import {
   AboutSettingsModal,
+  BackupImportModal,
   AutofillModal,
   CalibrationModal,
   AiSettingsModal,
@@ -36,6 +38,7 @@ import {
 } from './components/lazyPanels';
 import { VectorCanvasStage } from './components/stage/VectorCanvasStage';
 import { useDocumentLayoutStore } from './stores/useDocumentLayoutStore';
+import { useGuideStore, watchGuideSteps } from './stores/useGuideStore';
 import { useHandoffStore } from './stores/useHandoffStore';
 import { useUpdateStore } from './stores/useUpdateStore';
 import { useMachineStore } from './stores/useMachineStore';
@@ -126,6 +129,10 @@ export const App: React.FC = () => {
     telemetrySocket.connect();
     const stopReminders = useReminderStore.getState().start();
 
+    // Before the rest of the start-up, which may store things that make this look like a used browser
+    const stopGuide = watchGuideSteps();
+    void useGuideStore.getState().begin();
+
     // Boot initial data (writers, presets, backgrounds, demo doc, ports/profiles)
     void (async () => {
       await Promise.all([
@@ -144,6 +151,7 @@ export const App: React.FC = () => {
 
     return () => {
       unsubscribeMachine();
+      stopGuide();
       stopReminders();
       telemetrySocket.disconnect();
     };
@@ -170,6 +178,7 @@ export const App: React.FC = () => {
         <EstopRecoveryBanner />
         <HandoffBanner />
         <UpdateBanner />
+        <GuideStrip />
       </div>
 
       <div className={`workspace view-${workspaceView}`}>
@@ -186,6 +195,7 @@ export const App: React.FC = () => {
 
       {/* Modals & Safety Overlays */}
       <AboutSettingsModal />
+      <BackupImportModal />
       <UpdateModal />
       <AiSettingsModal />
       <ShortcutsModal />

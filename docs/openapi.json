@@ -40,6 +40,41 @@
         }
       }
     },
+    "/api/v1/usage": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Get Usage",
+        "description": "Whether this installation holds anything of the user's, so that only new users see the guide.",
+        "operationId": "get_usage_api_v1_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Usage Api V1 Usage Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tasks/{task_id}": {
       "get": {
         "tags": [
@@ -5694,6 +5729,141 @@
         }
       }
     },
+    "/api/v1/settings/backup/export": {
+      "post": {
+        "tags": [
+          "backup"
+        ],
+        "summary": "Export Backup",
+        "description": "Build the backup file. The browser sends the part that only it has.",
+        "operationId": "export_backup_api_v1_settings_backup_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsBackupResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Export Backup Api V1 Settings Backup Export Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/backup/preview": {
+      "post": {
+        "tags": [
+          "backup"
+        ],
+        "summary": "Preview Backup",
+        "description": "Check a backup file and tell what importing it would do. Changes nothing.",
+        "operationId": "preview_backup_api_v1_settings_backup_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupPreviewResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Preview Backup Api V1 Settings Backup Preview Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/backup/import": {
+      "post": {
+        "tags": [
+          "backup"
+        ],
+        "summary": "Import Backup",
+        "description": "Store everything the user agreed to, or nothing. Never connects or moves the machine.",
+        "operationId": "import_backup_api_v1_settings_backup_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupImportResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Import Backup Api V1 Settings Backup Import Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/settings": {
       "get": {
         "tags": [
@@ -6965,6 +7135,285 @@
         ],
         "title": "BackgroundsResponse"
       },
+      "BackupActiveProfile": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "BackupActiveProfile"
+      },
+      "BackupChange": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "after": {
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "BackupChange"
+      },
+      "BackupExportRequest": {
+        "properties": {
+          "custom_presets": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Custom Presets"
+          },
+          "preferences": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Preferences"
+          }
+        },
+        "type": "object",
+        "title": "BackupExportRequest",
+        "description": "What only the browser has. Templates are checked one by one, to name the damaged one."
+      },
+      "BackupImportRequest": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "custom_presets": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Custom Presets"
+          },
+          "choices": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "overwrite",
+                "keep_both",
+                "skip"
+              ]
+            },
+            "type": "object",
+            "title": "Choices"
+          },
+          "use_active_profile": {
+            "type": "boolean",
+            "title": "Use Active Profile",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "BackupImportRequest"
+      },
+      "BackupImportResponse": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "overwritten": {
+            "type": "integer",
+            "title": "Overwritten"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "custom_presets": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Custom Presets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "overwritten",
+          "skipped",
+          "custom_presets"
+        ],
+        "title": "BackupImportResponse"
+      },
+      "BackupItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "profile",
+              "preset",
+              "template"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "same",
+              "conflict"
+            ],
+            "title": "Status"
+          },
+          "existing_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Name"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/BackupChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "name",
+          "status",
+          "existing_name",
+          "changes",
+          "notes"
+        ],
+        "title": "BackupItem"
+      },
+      "BackupPreviewRequest": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "custom_presets": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Custom Presets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "BackupPreviewRequest"
+      },
+      "BackupPreviewResponse": {
+        "properties": {
+          "app_version": {
+            "type": "string",
+            "title": "App Version"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BackupItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "preferences": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Preferences"
+          },
+          "ignored": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ignored"
+          },
+          "active_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackupActiveProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_version",
+          "created_at",
+          "items",
+          "preferences",
+          "ignored",
+          "active_profile",
+          "blocked"
+        ],
+        "title": "BackupPreviewResponse"
+      },
       "BatchInfo": {
         "properties": {
           "source_name": {
@@ -7505,6 +7954,41 @@
           "t"
         ],
         "title": "BreakInline"
+      },
+      "BrowserPreset": {
+        "properties": {
+          "preset_id": {
+            "type": "string",
+            "title": "Preset Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At",
+            "default": ""
+          },
+          "config": {
+            "$ref": "#/components/schemas/LayoutConfig-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "preset_id",
+          "name",
+          "description",
+          "created_at",
+          "config"
+        ],
+        "title": "BrowserPreset",
+        "description": "A template saved with 「保存当前」; the browser keeps these, not the server."
       },
       "CalibrationAxis": {
         "properties": {
@@ -15506,6 +15990,98 @@
         ],
         "title": "SetActiveWriterResponse"
       },
+      "SettingsBackup": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "inkcraft-settings",
+            "title": "Format"
+          },
+          "format_version": {
+            "type": "integer",
+            "title": "Format Version"
+          },
+          "app_version": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "App Version",
+            "default": ""
+          },
+          "created_at": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Created At",
+            "default": ""
+          },
+          "active_profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Profile Id"
+          },
+          "machine_profiles": {
+            "items": {
+              "$ref": "#/components/schemas/MachineProfile-Output"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Machine Profiles"
+          },
+          "layout_presets": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutPreset-Output"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Layout Presets"
+          },
+          "custom_presets": {
+            "items": {
+              "$ref": "#/components/schemas/BrowserPreset"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Custom Presets"
+          },
+          "preferences": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Preferences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "format_version",
+          "app_version",
+          "created_at",
+          "active_profile_id",
+          "machine_profiles",
+          "layout_presets",
+          "custom_presets",
+          "preferences"
+        ],
+        "title": "SettingsBackup",
+        "description": "The backup file. ``preferences`` belong to the browser, which checks them itself."
+      },
+      "SettingsBackupResponse": {
+        "properties": {
+          "backup": {
+            "$ref": "#/components/schemas/SettingsBackup"
+          }
+        },
+        "type": "object",
+        "required": [
+          "backup"
+        ],
+        "title": "SettingsBackupResponse"
+      },
       "SizeLines": {
         "properties": {
           "horizontal_mm": {
@@ -17047,6 +17623,19 @@
         ],
         "title": "UpdateStatusResponse",
         "description": "Also the payload of the WebSocket ``update.status`` message."
+      },
+      "UsageResponse": {
+        "properties": {
+          "has_data": {
+            "type": "boolean",
+            "title": "Has Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_data"
+        ],
+        "title": "UsageResponse"
       },
       "Vec2-Input": {
         "properties": {

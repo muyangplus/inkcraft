@@ -49,6 +49,10 @@
 版式预设：`GET /layout/presets`（代码内置 + 可选的 `config/presets/*.json` + 用户的 `data/presets/*.json`），
 `PUT/DELETE /layout/presets/{id}` 维护用户预设。
 
+首次使用引导：`GET /usage` 返回这份安装中是否已有用户数据（自带的演示文稿与演示笔迹不算）。
+
+设置备份：`POST /settings/backup/export`、`/preview`、`/import` 分别导出、预览和导入；格式与规则见[架构说明](architecture.md#8-运行数据)。
+
 书写历史：`GET /jobs` 按时间倒序列出全部作业，`GET /jobs/{id}/rewrite` 返回重写所需的排版、文稿与页码，并在原文稿、
 字库或排版数据缺失时说明原因；两者都只读，不会启动书写。
 

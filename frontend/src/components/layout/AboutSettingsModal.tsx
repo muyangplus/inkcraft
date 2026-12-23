@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Bot, Cpu, FlaskConical, Info, PenLine, Radio, X } from 'lucide-react';
 import { restClient } from '../../api/restClient';
 import type { HealthResponse } from '../../api/types';
-import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { UpdateCard } from './UpdateCard';
-import { useWriterStore } from '../../stores/useWriterStore';
+import { setDemoMode } from '../../utils/demoMode';
 import { AppearanceCard } from './AppearanceCard';
+import { BackupCard } from './BackupCard';
 import { HelpCard } from './HelpCard';
 import { ReminderCard } from './ReminderCard';
 
@@ -15,16 +15,7 @@ export const AboutSettingsModal: React.FC = () => {
   const activeModal = useViewportStore((s) => s.activeModal);
   const openModal = useViewportStore((s) => s.openModal);
   const appMode = useViewportStore((s) => s.appMode);
-  const setAppMode = useViewportStore((s) => s.setAppMode);
   const pushToast = useViewportStore((s) => s.pushToast);
-
-  const currentDoc = useDocumentLayoutStore((s) => s.currentDoc);
-  const clearDocument = useDocumentLayoutStore((s) => s.clearDocument);
-  const resetToBlankA4 = useDocumentLayoutStore((s) => s.resetToBlankA4);
-
-  const writers = useWriterStore((s) => s.writers);
-  const activeWriterId = useWriterStore((s) => s.activeWriterId);
-  const selectWriter = useWriterStore((s) => s.selectWriter);
 
   const machineState = useMachineStore((s) => s.machineState);
   const mock = useMachineStore((s) => s.mock);
@@ -56,41 +47,6 @@ export const AboutSettingsModal: React.FC = () => {
   }, [isOpen]);
 
   if (!isOpen) return null;
-
-  const handleToggleDemo = (enabled: boolean) => {
-    if (isJobLocked) {
-      pushToast('书写任务进行中，请先暂停或停止后再切换模式', 'warn');
-      return;
-    }
-
-    if (enabled) {
-      setAppMode('demo');
-      clearDocument();
-      if (machineState === 'DISCONNECTED') {
-        setMock(true);
-      }
-      pushToast('已开启演示模式（空白画布 · 内置示例与 Mock 仿真已在工作区解锁）', 'info');
-    } else {
-      setAppMode('production');
-      if (currentDoc?.is_builtin || currentDoc?.doc_id === 'doc_demo') {
-        clearDocument();
-      }
-      resetToBlankA4();
-      if (machineState === 'DISCONNECTED') {
-        setMock(false);
-      }
-      const userWriters = writers.filter((w) => !(w.builder || '').includes('generate_demo_writers'));
-      const curWriter = writers.find((w) => w.writer_id === activeWriterId);
-      if (
-        curWriter &&
-        (curWriter.builder || '').includes('generate_demo_writers') &&
-        userWriters.length > 0
-      ) {
-        void selectWriter(userWriters[0].writer_id);
-      }
-      pushToast('已退出演示模式，恢复纯净标准 A4 实际工作台', 'success');
-    }
-  };
 
   const handleToggleMock = (enabled: boolean) => {
     if (isConnected) {
@@ -206,7 +162,7 @@ export const AboutSettingsModal: React.FC = () => {
                 type="checkbox"
                 checked={appMode === 'demo'}
                 disabled={isJobLocked}
-                onChange={(e) => handleToggleDemo(e.target.checked)}
+                onChange={(e) => setDemoMode(e.target.checked)}
               />
               <span className="switch-slider" />
             </label>
@@ -283,6 +239,7 @@ export const AboutSettingsModal: React.FC = () => {
 
           <ReminderCard />
           <AppearanceCard />
+          <BackupCard />
           <HelpCard health={health} />
         </div>
       </div>
