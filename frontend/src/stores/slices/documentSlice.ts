@@ -5,6 +5,7 @@ import {
   type DocumentDetail,
   type ImageRenderMode,
 } from '../../api/types';
+import { isJobRunning } from '../loadStoredLayout';
 import { useViewportStore } from '../useViewportStore';
 import { useWriterStore } from '../useWriterStore';
 import { dropMissingBackgrounds, readWorkspaceSession } from '../workspaceSession';
@@ -114,6 +115,12 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
     vp.setSelectedBlockId(null);
     vp.setSelectedObjectId(null);
     vp.setActiveMissingGlyphId(null);
+    if (isJobRunning()) {
+      // What is being written stays on the canvas until the job is over.
+      set({ currentDoc: null, blocks: [], markdown: '' });
+      void get().composeNow();
+      return;
+    }
     set({
       currentDoc: null,
       blocks: [],
@@ -139,7 +146,7 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
         currentDoc: doc,
         blocks: blocksRes.blocks ?? [],
         markdown: mdRes.markdown ?? '',
-        currentPageIndex: restore?.pageIndex ?? 0,
+        currentPageIndex: isJobRunning() ? s.currentPageIndex : (restore?.pageIndex ?? 0),
         config: {
           ...s.config,
           overlay: {

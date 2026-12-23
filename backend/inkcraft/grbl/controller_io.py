@@ -106,6 +106,12 @@ class _ControllerIOMixin:
             self._reset_required = False
         transport.send_realtime(b"\x18")
 
+    def _feed_hold(self) -> None:
+        with self._state_lock:
+            # After the reset of an E-Stop a hold would only keep the pen from being lifted.
+            if self._transport is not None and not self._estop_event.is_set():
+                self._transport.send_realtime(b"!")
+
     def _reset_after_limit_alarm(self) -> None:
         """Soft-reset GRBL if a limit alarm halted it, which `$X` alone cannot undo."""
         transport = self._transport
@@ -191,8 +197,7 @@ class _ControllerIOMixin:
 
         The caller has set the abort event, so the streaming thread stops feeding lines.
         """
-        if self._transport is not None:
-            self._transport.send_realtime(b"!")
+        self._feed_hold()
         if self._worker_thread is not None and self._worker_thread.is_alive():
             self._worker_thread.join(timeout=2.0)
         self._wait_grbl_states(("Hold:0", "Idle"), timeout=2.0)
@@ -240,18 +245,18 @@ class _ControllerIOMixin:
                     idx += 1
                     continue
 
-                sent = False
                 with self._rx_cond:
+                    # Checked and sent under one lock, which an E-Stop takes before its reset:
+                    # a line queued after the reset would still move the machine.
+                    if self._stream_interrupted(is_job):
+                        return False
                     if self._streamer.can_send(cleaned):
                         self._streamer.on_sent(idx, cleaned)
-                        sent = True
+                        self._update_pen_state_from_cmd(cleaned)
+                        transport.send_line(cleaned)
+                        idx += 1
                     else:
                         self._rx_cond.wait(timeout=0.02)
-
-                if sent:
-                    self._update_pen_state_from_cmd(cleaned)
-                    transport.send_line(cleaned)
-                    idx += 1
 
                 if is_job and job is not None and compiled is not None:
                     now = time.monotonic()
@@ -370,13 +375,13 @@ class _ControllerIOMixin:
                 cmd = CharacterCountingStreamer.clean_line(raw)
                 if not cmd:
                     continue
-                if stopped():
-                    return []
                 with self._rx_cond:
+                    if stopped():  # under the lock, so that nothing follows the reset of an E-Stop
+                        return []
                     before = self._sync_ok_count
                     self._sync_error = None
-                self._update_pen_state_from_cmd(cmd)
-                transport.send_line(cmd)
+                    self._update_pen_state_from_cmd(cmd)
+                    transport.send_line(cmd)
                 deadline = time.monotonic() + timeout
                 with self._rx_cond:
                     while (

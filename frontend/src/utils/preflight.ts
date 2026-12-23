@@ -1,7 +1,13 @@
 import type { LayoutDetail, WorkZero } from '../api/types';
 import { twoSidedSheetsMatch } from './duplex';
 
-export type StartIssueId = 'duplex-aligned' | 'duplex-batch' | 'out-of-bounds' | 'missing-glyphs' | 'no-zero';
+export type StartIssueId =
+  | 'duplex-aligned'
+  | 'duplex-batch'
+  | 'list-left-out'
+  | 'out-of-bounds'
+  | 'missing-glyphs'
+  | 'no-zero';
 
 export interface StartIssue {
   id: StartIssueId;
@@ -37,8 +43,10 @@ export function findStartIssues(input: {
   /** Write both sides of each sheet. */
   duplex: boolean;
   aligned: boolean;
+  /** The name list in use, which a changed setting takes off the canvas until it is filled in again. */
+  listName?: string;
 }): StartIssue[] {
-  const { layout, pageIndices, workspace, workZero, autoZero, duplex, aligned } = input;
+  const { layout, pageIndices, workspace, workZero, autoZero, duplex, aligned, listName } = input;
   const pages = pageIndices.flatMap((i) => layout.pages[i] ?? []);
   const issues: StartIssue[] = [];
 
@@ -55,6 +63,14 @@ export function findStartIssues(input: {
       id: 'duplex-batch',
       blocking: true,
       text: '名单中有的份不是正反两面成对，双面会写混，请取消双面',
+    });
+  }
+
+  if (listName && !layout.batch) {
+    issues.push({
+      id: 'list-left-out',
+      blocking: false,
+      text: `版面有改动，名单「${listName}」没有填入，现在只会写模板`,
     });
   }
 

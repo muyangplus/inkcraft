@@ -193,6 +193,56 @@ def test_operation_starting_at_the_same_moment_cannot_cancel_the_estop(
     assert moves == []
 
 
+@pytest.mark.parametrize("sender", ["job", "single commands"])
+def test_no_line_follows_the_reset_of_an_estop(
+    make: Callable[..., MachineController], monkeypatch: pytest.MonkeyPatch, sender: str
+) -> None:
+    """The E-Stop comes between deciding to send a line and sending it."""
+    ctrl = make()
+    transport = ctrl.transport
+    assert transport is not None
+    line, realtime, note = transport.send_line, transport.send_realtime, ctrl._update_pen_state_from_cmd
+    sent: list[str] = []
+    reset = threading.Event()
+    stopper = threading.Thread(target=ctrl.estop)
+
+    def send_realtime(cmd: bytes) -> None:
+        if cmd == b"\x18":
+            sent.append("reset")
+            reset.set()
+        realtime(cmd)
+
+    def stop_first(cmd: str) -> None:
+        note(cmd)
+        if "X" in cmd and stopper.ident is None:
+            stopper.start()
+            reset.wait(0.3)
+
+    monkeypatch.setattr(transport, "send_line", lambda cmd: (sent.append(cmd), line(cmd))[1])
+    monkeypatch.setattr(transport, "send_realtime", send_realtime)
+    monkeypatch.setattr(ctrl, "_update_pen_state_from_cmd", stop_first)
+    if sender == "job":
+        ctrl.start_job("job", "ly", {0: _bars(9)}, [0])
+    else:
+        ctrl._send_sync_lines(["G0 X10", "G0 X20"])
+    _wait(lambda: stopper.ident is not None)
+    stopper.join(5.0)
+    time.sleep(0.1)
+    assert ctrl.machine_state == MachineState.ESTOPPED
+    assert [cmd for cmd in sent[sent.index("reset") :] if "X" in cmd and cmd != "$X"] == []
+
+
+def test_pausing_does_not_hold_back_the_pen_lift_of_an_estop(make: Callable[..., MachineController]) -> None:
+    ctrl = make(STEPPER)
+    transport = ctrl.transport
+    assert transport is not None
+    ctrl.estop()
+    holds: list[bytes] = []
+    transport.send_realtime = lambda cmd: holds.append(cmd) if cmd == b"!" else None  # type: ignore[method-assign]
+    ctrl._feed_hold()
+    assert holds == []
+
+
 @pytest.mark.parametrize("action", ["home", "unlock"])
 def test_homing_or_unlocking_asked_for_before_the_estop_does_not_follow_it(
     make: Callable[..., MachineController], action: str

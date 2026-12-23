@@ -313,7 +313,9 @@ class AppContext:
             *(region for region in config.regions if region.enabled),
         ]
         extra_writer_shas: dict[str, str] = {}
-        for wid in sorted({item.writer_id for item in overrides if item.writer_id}):
+        used = {item.writer_id for item in overrides if item.writer_id}
+        used |= {entry.writer_id for entry in config.writer_mix if entry.weight > 0}
+        for wid in sorted(used):
             extra_reader = self.writers.get(wid)
             if extra_reader is not None:
                 extra_writer_shas[wid] = extra_reader.meta.content_sha256

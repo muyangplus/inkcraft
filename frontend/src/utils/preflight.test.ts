@@ -45,6 +45,12 @@ describe('findStartIssues', () => {
     expect(check(pages, { aligned: true })).toEqual([]);
   });
 
+  it('says when a name list in use is not on the canvas, without insisting on it', () => {
+    expect(check([page(0)], { listName: '名单.csv' })).toMatchObject([{ id: 'list-left-out', blocking: false }]);
+    const batch = { records: [{ first_page: 0, page_count: 1 }], template_pages: [0] };
+    expect(check([page(0)], { listName: '名单.csv', layout: { pages: [page(0)], batch } })).toEqual([]);
+  });
+
   it('does not write two records of a name list on one sheet', () => {
     const batch = {
       records: [{ first_page: 0, page_count: 1 }, { first_page: 1, page_count: 1 }],

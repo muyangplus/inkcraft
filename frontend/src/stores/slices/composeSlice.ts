@@ -2,6 +2,8 @@ import { restClient } from '../../api/restClient';
 import { normalizeLayoutConfig, templatePageIndex, type PlacedBlockBox } from '../../api/types';
 import { decodeF32Paths, type DecodedPagePaths } from '../../canvas/f32PathDecoder';
 import { remakeCleanedLayout } from '../cleanedLayout';
+import { isJobRunning } from '../loadStoredLayout';
+import { useMachineStore } from '../useMachineStore';
 import { useViewportStore } from '../useViewportStore';
 import { useWriterStore } from '../useWriterStore';
 import {
@@ -12,6 +14,7 @@ import {
   waitForLayoutTask,
   type ComposeSlice,
   type DocLayoutSliceCreator,
+  type DocumentLayoutStoreState,
 } from './storeTypes';
 
 const MAX_PAGE_CACHE_ENTRIES = 24;
@@ -32,14 +35,32 @@ async function readLayoutSource(docId: string) {
   return { documents, currentDoc: null, blocks: [], markdown: '' };
 }
 
+/**
+ * The canvas, frame checks and paper changes must keep using the layout that is being written.
+ * Notes that something has changed instead; true if composing has to wait for the job.
+ */
+function deferToJob(store: Pick<DocumentLayoutStoreState, 'composeAfterJob' | 'layout'>): boolean {
+  const running = isJobRunning();
+  if (!running && useMachineStore.getState().busyAction !== 'startJob') return false;
+  // Nothing is shown yet while the page is opening; that is not a change by the user.
+  if (running && store.layout && !store.composeAfterJob) {
+    useViewportStore.getState().pushToast('正在书写，改动会在写完后重新排版', 'info');
+  }
+  return true;
+}
+
 export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get) => ({
   layout: null,
   currentPageIndex: 0,
   pagePathsCache: {},
   activePagePaths: null,
   composing: false,
+  composeAfterJob: false,
 
   composeNow: async (overrideWriterId) => {
+    const waits = deferToJob(get());
+    set({ composeAfterJob: waits });
+    if (waits) return;
     const doc = get().currentDoc;
     const cfg = get().config;
     const hasActiveFields = cfg.regions.some(
@@ -66,6 +87,10 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
 
       const detail = await restClient.getLayout(created.layout_id);
       if (mySeq !== currentComposeSeq()) return;
+      if (deferToJob(get())) {
+        set({ composeAfterJob: true }); // writing was started in the meantime
+        return;
+      }
 
       // Coming from a filled-in name list, stay on the page of the template that was shown.
       const shownPage = templatePageIndex(get().layout, get().currentPageIndex);
@@ -97,7 +122,11 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
         layout: detail,
         activePagePaths: null,
         composing: false,
-        ...(source && { ...source, config: enforceUniformSSOT(normalizeLayoutConfig(detail.config)) }),
+        ...(source && {
+          ...source,
+          config: enforceUniformSSOT(normalizeLayoutConfig(detail.config)),
+          composeAfterJob: false,
+        }),
       });
       if (source && detail.config.mode === 'overlay') useViewportStore.getState().setShowUnderlay(true);
     }

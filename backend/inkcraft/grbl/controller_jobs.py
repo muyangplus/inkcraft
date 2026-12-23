@@ -375,15 +375,13 @@ class _ControllerJobsMixin:
                     )
                 self._machine_state = MachineState.HOLDING
                 self._pause_event.set()
-                transport = self._transport
                 prof = self._profile
 
             with self._rx_cond:
                 self._rx_cond.notify_all()
             self._publish_status()
 
-            if transport is not None:
-                transport.send_realtime(b"!")
+            self._feed_hold()
 
             if self._worker_thread is not None and self._worker_thread.is_alive():
                 self._worker_thread.join(timeout=2.0)

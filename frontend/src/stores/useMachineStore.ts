@@ -16,6 +16,7 @@ import type {
   WorkZero,
 } from '../api/types';
 import { duplexOrder } from '../utils/duplex';
+import { isJobLockedState } from '../utils/machineLabels';
 import { remakeCleanedLayout } from './cleanedLayout';
 import { telemetryBus } from './telemetryBus';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
@@ -433,7 +434,12 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         activeProfileId: saved.profile_id,
         baud: saved.baud,
       }));
-      useViewportStore.getState().pushToast('机台档案已保存', 'success');
+      // A job keeps the parameters it was started with, and the machine takes new ones only when idle.
+      if (get().activeJobId !== null || isJobLockedState(get().machineState)) {
+        useViewportStore.getState().pushToast('机台档案已保存；正在书写，重新连接写字机后生效', 'info');
+      } else {
+        useViewportStore.getState().pushToast('机台档案已保存', 'success');
+      }
     } catch (err) {
       useViewportStore.getState().pushToast(
         `保存机台档案失败: ${err instanceof Error ? err.message : String(err)}`,

@@ -33,6 +33,6 @@ jobs:
         working-directory: frontend
       - run: python scripts/package_windows_bundle.py
       - name: 上传到 Release
-        run: gh release upload "$TAG" dist/inkcraft-windows-portable.zip --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" dist/inkcraft-windows-portable.zip --clobber --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
