@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, Trash2, Wand2 } from 'lucide-react';
+import { ChevronDown, Trash2, Wand2 } from 'lucide-react';
 import { restClient } from '../../../api/restClient';
 import {
   resolveDirectedTypography,
@@ -172,7 +172,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
             value={rule.label}
             onChange={(e) => onChange({ ...rule, label: e.target.value }, false)}
             placeholder="方案名称（如：首页方案 A）"
-            style={{ padding: '4px 8px', fontSize: 12, fontWeight: 600 }}
+            style={{ paddingBlock: 4, fontSize: 12, fontWeight: 600 }}
           />
           <select
             value={rule.background_id ?? ''}
@@ -181,7 +181,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
               useViewportStore.getState().setShowUnderlay(true);
               onChange({ ...rule, background_id: bgId }, true);
             }}
-            style={{ padding: '4px 8px', fontSize: 12 }}
+            style={{ paddingBlock: 4, fontSize: 12 }}
           >
             <option value="">空白标准纸张（无背景底稿）</option>
             {backgrounds.map((b) => (
@@ -230,7 +230,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
         <select
           value={rule.writer_id ?? ''}
           onChange={(e) => onChange({ ...rule, writer_id: e.target.value || null }, true)}
-          style={{ padding: '4px 8px', fontSize: 12 }}
+          style={{ paddingBlock: 4, fontSize: 12 }}
         >
           <option value="">跟随全局当前笔迹</option>
           {writers.map((w) => (
@@ -264,7 +264,7 @@ export const PageRuleEditorCard: React.FC<RuleEditorCardProps> = ({
               </strong>
             )}
           </span>
-          {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          <ChevronDown size={12} className={`chevron ${expanded ? 'is-flipped' : ''}`} />
         </button>
       )}
 

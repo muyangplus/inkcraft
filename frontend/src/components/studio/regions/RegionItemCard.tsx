@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ChevronUp, Copy, Trash2 } from 'lucide-react';
+import { ChevronDown, Copy, Trash2 } from 'lucide-react';
 import { matchesPageScope, type HwFontMeta, type WritingRegion } from '../../../api/types';
 import { RegionStyleFields } from './RegionStyleFields';
 
@@ -101,7 +101,7 @@ export const RegionItemCard: React.FC<RegionItemCardProps> = ({
             title={expanded ? '收起详情' : '展开详情'}
             onClick={onToggleExpand}
           >
-            {expanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+            <ChevronDown size={11} className={`chevron ${expanded ? 'is-flipped' : ''}`} />
           </button>
         </div>
       </div>

@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 import pytest
 
 from inkcraft.api.app import create_app
-from inkcraft.api.routes import health
+from inkcraft.api.routes import health, layouts
+from inkcraft.api.schemas import ComposedPage, LayoutConfig
 from inkcraft.config import Settings
 from inkcraft.docparse import formula_ocr, preview
 
@@ -70,6 +71,28 @@ def test_estop_is_served_while_the_gpu_is_queried(
     gate.release.set()
     query.join(20)
     assert results[0].status_code == 200
+
+
+def test_estop_is_served_while_a_layout_is_exported(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    page = ComposedPage(page_index=0, width_mm=100, height_mm=150)
+    client.app.state.ctx.save_layout_pages(  # type: ignore[attr-defined]
+        layout_id="ly_t", doc_id="doc_t", writer_id="builtin", cache_key="t", config=LayoutConfig(), pages=[page]
+    )
+    gate = _Gate(b"%PDF")
+    monkeypatch.setattr(layouts, "export_pdf", gate)
+    results = []
+    export = threading.Thread(
+        target=lambda: results.append(client.get("/api/v1/layouts/ly_t/export", params={"format": "pdf"}))
+    )
+    export.start()
+    assert gate.running.wait(20)
+    assert client.post("/api/v1/machine/estop").status_code == 200
+    assert not results
+    gate.release.set()
+    export.join(20)
+    assert results[0].content == b"%PDF"
 
 
 def test_formula_recognition_keeps_edits_made_meanwhile(

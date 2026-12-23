@@ -12,7 +12,8 @@ import {
 } from '../theme/palette';
 import type { SheetChange } from '../api/types';
 
-export type LeftStudioTab = 'document' | 'paper' | 'writer' | 'refine';
+export type LeftStudioTab = 'document' | 'paper' | 'writer' | 'form' | 'refine';
+export type SettingsTab = 'general' | 'machine' | 'ai' | 'data' | 'about';
 export type ThemeMode = 'dark' | 'light';
 /** What the user picked; `system` follows the operating system's light/dark setting. */
 export type ThemePreference = ThemeMode | 'system';
@@ -46,6 +47,7 @@ export interface FormulaEditorTarget {
 export type ActiveModal =
   | null
   | 'about'
+  | 'backup-import'
   | 'update'
   | 'ai-settings'
   | 'shortcuts'
@@ -98,7 +100,7 @@ function resolveTheme(preference: ThemePreference): ThemeMode {
 
 const PALETTE_STORAGE_KEY = 'inkcraft_palette_v1';
 
-interface PaletteChoice {
+export interface PaletteChoice {
   paletteId: PaletteId;
   /** The preset in use before the custom colours, and the one to go back to. */
   basePreset: PresetId;
@@ -108,6 +110,13 @@ interface PaletteChoice {
 
 function isPresetId(value: unknown): value is PresetId {
   return PALETTE_PRESETS.some((p) => p.id === value);
+}
+
+export function isPaletteChoice(value: unknown): value is PaletteChoice {
+  const v = value as Partial<PaletteChoice> | null;
+  if (typeof v !== 'object' || v === null || !isPresetId(v.basePreset)) return false;
+  if (v.customSeed !== null && !isPaletteSeed(v.customSeed)) return false;
+  return v.paletteId === 'custom' ? v.customSeed !== null : v.paletteId === v.basePreset;
 }
 
 function loadPaletteChoice(): PaletteChoice {
@@ -257,6 +266,7 @@ export interface ViewportState extends PaletteChoice {
   // Drawers & Modals
   serialDrawerOpen: boolean;
   activeModal: ActiveModal;
+  settingsTab: SettingsTab;
   glyphInspectorChar: string;
   glyphEditorTarget: GlyphEditorTarget | null;
   /** Characters the supplement dialog was opened with, on top of those the layout lacks. */
@@ -278,6 +288,8 @@ export interface ViewportState extends PaletteChoice {
   setThemePreference: (preference: ThemePreference) => void;
   toggleTheme: () => void;
   setPalette: (id: PaletteId) => void;
+  /** Takes over a whole choice, custom colours included, that `isPaletteChoice` has accepted. */
+  importPalette: (choice: PaletteChoice) => void;
   setCustomColor: (key: keyof PaletteSeed, color: string) => void;
   /** Drops the custom colours and goes back to the preset they started from. */
   resetCustomPalette: () => void;
@@ -328,6 +340,8 @@ export interface ViewportState extends PaletteChoice {
 
   setSerialDrawerOpen: (open: boolean) => void;
   openModal: (modal: ActiveModal) => void;
+  /** Without `tab`, shows the one used last. */
+  openSettings: (tab?: SettingsTab) => void;
   openSupplement: (chars?: string) => void;
   openGlyphInspector: (char?: string) => void;
   openGlyphEditor: (target: GlyphEditorTarget) => void;
@@ -396,6 +410,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   serialDrawerOpen: false,
   activeModal: null,
+  settingsTab: 'general',
   supplementChars: '',
   glyphInspectorChar: '永',
   glyphEditorTarget: null,
@@ -438,6 +453,10 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
     const customSeedNext = { ...(customSeed ?? presetSeed(basePreset)), [key]: color };
     if (!isPaletteSeed(customSeedNext)) return;
     changePalette({ paletteId: 'custom', basePreset, customSeed: customSeedNext });
+  },
+
+  importPalette: ({ paletteId, basePreset, customSeed }) => {
+    changePalette({ paletteId, basePreset, customSeed });
   },
 
   resetCustomPalette: () => {
@@ -542,6 +561,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
 
   setSerialDrawerOpen: (serialDrawerOpen) => set({ serialDrawerOpen }),
   openModal: (activeModal) => set({ activeModal }),
+  openSettings: (tab) => set((s) => ({ activeModal: 'about', settingsTab: tab ?? s.settingsTab })),
   openSupplement: (chars = '') => set({ activeModal: 'font-supplement', supplementChars: chars }),
   openGlyphInspector: (char) =>
     set((s) => ({

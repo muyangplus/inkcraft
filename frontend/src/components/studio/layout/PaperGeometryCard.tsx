@@ -261,9 +261,9 @@ export const PaperGeometryCard: React.FC = () => {
       <button
         type="button"
         className="collapsible-toggle"
-        onClick={() => setLeftTab('refine')}
+        onClick={() => setLeftTab('form')}
       >
-        <span>去「精调」画多个书写区域</span>
+        <span>去「填表」画多个书写区域</span>
         <ChevronRight size={14} />
       </button>
     </div>

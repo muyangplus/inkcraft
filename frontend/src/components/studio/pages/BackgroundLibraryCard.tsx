@@ -4,6 +4,7 @@ import { restClient } from '../../../api/restClient';
 import type { BackgroundTemplate, PageRuleOverride } from '../../../api/types';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
+import { ConfirmButton } from '../../common/ConfirmButton';
 import { NumericInput } from '../layout/NumericInput';
 
 export interface BackgroundLibraryCardProps {
@@ -189,18 +190,14 @@ export const BackgroundLibraryCard: React.FC<BackgroundLibraryCardProps> = ({
                     {bg.kind === 'uploaded' ? '自传' : '内置'}
                   </span>
                   {bg.kind === 'uploaded' && (
-                    <button
-                      type="button"
+                    <ConfirmButton
                       className="bg-delete-btn"
-                      title="删除自定义背景底稿"
-                      onClick={() => {
-                        if (window.confirm(`确认删除自定义底稿「${bg.name}」吗？`)) {
-                          void deleteBackground(bg.background_id);
-                        }
-                      }}
+                      title={`删除底稿「${bg.name}」，需点击两次`}
+                      confirmLabel="确认删除"
+                      onConfirm={() => void deleteBackground(bg.background_id)}
                     >
                       <Trash2 size={11} />
-                    </button>
+                    </ConfirmButton>
                   )}
                 </div>
 

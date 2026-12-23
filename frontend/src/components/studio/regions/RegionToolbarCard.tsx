@@ -72,7 +72,7 @@ export const RegionToolbarCard: React.FC<RegionToolbarCardProps> = ({
 
         <div className="row-between" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
           <span>拉图新建区域类型：</span>
-          <div className="seg-group" style={{ padding: 2 }}>
+          <div className="seg-group">
             <button
               type="button"
               className={`seg-btn ${newRegionRole === 'field' ? 'active' : ''}`}

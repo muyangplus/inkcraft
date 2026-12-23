@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage
+         * @description Whether this installation holds anything of the user's, so that only new users see the guide.
+         */
+        get: operations["get_usage_api_v1_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks/{task_id}": {
         parameters: {
             query?: never;
@@ -1049,6 +1069,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/layouts/{layout_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Layout
+         * @description Download the composed handwriting as a vector file at its physical size.
+         */
+        get: operations["export_layout_api_v1_layouts__layout_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/math/preview": {
         parameters: {
             query?: never;
@@ -1966,6 +2006,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/backup/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Backup
+         * @description Build the backup file. The browser sends the part that only it has.
+         */
+        post: operations["export_backup_api_v1_settings_backup_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/backup/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Backup
+         * @description Check a backup file and tell what importing it would do. Changes nothing.
+         */
+        post: operations["preview_backup_api_v1_settings_backup_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/backup/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Backup
+         * @description Store everything the user agreed to, or nothing. Never connects or moves the machine.
+         */
+        post: operations["import_backup_api_v1_settings_backup_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/settings": {
         parameters: {
             query?: never;
@@ -2454,6 +2554,117 @@ export interface components {
             /** Backgrounds */
             backgrounds: components["schemas"]["BackgroundTemplate"][];
         };
+        /** BackupActiveProfile */
+        BackupActiveProfile: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /** BackupChange */
+        BackupChange: {
+            /** Field */
+            field: string;
+            /** Before */
+            before: unknown;
+            /** After */
+            after: unknown;
+        };
+        /**
+         * BackupExportRequest
+         * @description What only the browser has. Templates are checked one by one, to name the damaged one.
+         */
+        BackupExportRequest: {
+            /** Custom Presets */
+            custom_presets?: {
+                [key: string]: unknown;
+            }[];
+            /** Preferences */
+            preferences?: {
+                [key: string]: unknown;
+            };
+        };
+        /** BackupImportRequest */
+        BackupImportRequest: {
+            /** Content */
+            content: string;
+            /** Custom Presets */
+            custom_presets?: {
+                [key: string]: unknown;
+            }[];
+            /** Choices */
+            choices?: {
+                [key: string]: "overwrite" | "keep_both" | "skip";
+            };
+            /**
+             * Use Active Profile
+             * @default false
+             */
+            use_active_profile?: boolean;
+        };
+        /** BackupImportResponse */
+        BackupImportResponse: {
+            /** Created */
+            created: number;
+            /** Overwritten */
+            overwritten: number;
+            /** Skipped */
+            skipped: number;
+            /** Custom Presets */
+            custom_presets: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** BackupItem */
+        BackupItem: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "profile" | "preset" | "template";
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "same" | "conflict";
+            /** Existing Name */
+            existing_name: string | null;
+            /** Changes */
+            changes: components["schemas"]["BackupChange"][];
+            /** Notes */
+            notes: string[];
+        };
+        /** BackupPreviewRequest */
+        BackupPreviewRequest: {
+            /** Content */
+            content: string;
+            /** Custom Presets */
+            custom_presets?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** BackupPreviewResponse */
+        BackupPreviewResponse: {
+            /** App Version */
+            app_version: string;
+            /** Created At */
+            created_at: string;
+            /** Items */
+            items: components["schemas"]["BackupItem"][];
+            /** Preferences */
+            preferences: {
+                [key: string]: unknown;
+            };
+            /** Ignored */
+            ignored: string[];
+            active_profile: components["schemas"]["BackupActiveProfile"] | null;
+            /** Blocked */
+            blocked: string | null;
+        };
         /**
          * BatchInfo
          * @description How the pages of a layout made from a name list belong to its rows.
@@ -2710,6 +2921,27 @@ export interface components {
              * @constant
              */
             t: "break";
+        };
+        /**
+         * BrowserPreset
+         * @description A template saved with 「保存当前」; the browser keeps these, not the server.
+         */
+        BrowserPreset: {
+            /** Preset Id */
+            preset_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Created At
+             * @default
+             */
+            created_at: string;
+            config: components["schemas"]["LayoutConfig-Output"];
         };
         /**
          * CalibrationAxis
@@ -6212,6 +6444,45 @@ export interface components {
             active_writer_id: string;
         };
         /**
+         * SettingsBackup
+         * @description The backup file. ``preferences`` belong to the browser, which checks them itself.
+         */
+        SettingsBackup: {
+            /**
+             * Format
+             * @constant
+             */
+            format: "inkcraft-settings";
+            /** Format Version */
+            format_version: number;
+            /**
+             * App Version
+             * @default
+             */
+            app_version: string;
+            /**
+             * Created At
+             * @default
+             */
+            created_at: string;
+            /** Active Profile Id */
+            active_profile_id: string | null;
+            /** Machine Profiles */
+            machine_profiles: components["schemas"]["MachineProfile-Output"][];
+            /** Layout Presets */
+            layout_presets: components["schemas"]["LayoutPreset-Output"][];
+            /** Custom Presets */
+            custom_presets: components["schemas"]["BrowserPreset"][];
+            /** Preferences */
+            preferences: {
+                [key: string]: unknown;
+            };
+        };
+        /** SettingsBackupResponse */
+        SettingsBackupResponse: {
+            backup: components["schemas"]["SettingsBackup"];
+        };
+        /**
          * SheetChange
          * @description How to load the next sheet of a duplex job. Also in the ``paper_change_required`` event.
          */
@@ -6919,6 +7190,11 @@ export interface components {
             install_blocked: ("source" | "launcher") | null;
             last_result: components["schemas"]["UpdateResult"] | null;
         };
+        /** UsageResponse */
+        UsageResponse: {
+            /** Has Data */
+            has_data: boolean;
+        };
         /** Vec2 */
         "Vec2-Input": {
             /**
@@ -7255,6 +7531,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_usage_api_v1_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageResponse"];
                 };
             };
             /** @description Request rejected */
@@ -9459,6 +9764,45 @@ export interface operations {
             };
         };
     };
+    export_layout_api_v1_layouts__layout_id__export_get: {
+        parameters: {
+            query: {
+                format: "pdf" | "svg";
+                /** @description Omitted: every page (PDF) or the first page (SVG) */
+                page_index?: number | null;
+                /** @description Multi-colour layouts use the colours of their pens instead */
+                ink?: string;
+                underlay?: boolean;
+            };
+            header?: never;
+            path: {
+                layout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF or SVG file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/svg+xml": string;
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     preview_math_latex_api_v1_math_preview_post: {
         parameters: {
             query?: never;
@@ -11104,6 +11448,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateRestartResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_backup_api_v1_settings_backup_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsBackupResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    preview_backup_api_v1_settings_backup_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupPreviewResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    import_backup_api_v1_settings_backup_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupImportResponse"];
                 };
             };
             /** @description Request rejected */

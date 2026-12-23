@@ -12,6 +12,8 @@ export const StepDocumentPanel: React.FC = () => {
   const layout = useDocumentLayoutStore((s) => s.layout);
   const focusMissingGlyph = useDocumentLayoutStore((s) => s.focusMissingGlyph);
   const setLeftTab = useViewportStore((s) => s.setLeftTab);
+  const openModal = useViewportStore((s) => s.openModal);
+  const openSupplement = useViewportStore((s) => s.openSupplement);
 
   const missingSummary = useMemo(() => {
     const all: MissingGlyphBox[] = [];
@@ -47,7 +49,18 @@ export const StepDocumentPanel: React.FC = () => {
             </button>
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-            当前笔迹没有收录这些字，画布上用红色虚线框标出，书写时会留空。可以换一种笔迹，或逐个检查。
+            当前笔迹没有收录这些字，画布上用红色虚线框标出，书写时会留空。可以补进字库，也可以换一种笔迹。
+          </div>
+          <div className="row-gap" style={{ gap: 5, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-xs btn-soft" onClick={() => openModal('font-autofill')}>
+              自动补字
+            </button>
+            <button type="button" className="btn btn-xs" onClick={() => openSupplement()}>
+              补写
+            </button>
+            <button type="button" className="btn btn-xs" onClick={() => setLeftTab('writer')}>
+              换笔迹
+            </button>
           </div>
         </div>
       )}

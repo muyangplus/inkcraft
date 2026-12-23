@@ -13,6 +13,7 @@ from fastapi import APIRouter, File, Form, Path as PathParam, Query, Request, Up
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from hwfont_sdk.reader import HwFontReader
+from inkcraft.api.downloads import attachment_header
 from inkcraft.api.job_history import REGIONS_ONLY_DOC_ID, REGIONS_ONLY_NAME, REGIONS_ONLY_SHA
 from inkcraft.api.responses import (
     DeletedResponse,
@@ -25,6 +26,7 @@ from inkcraft.api.responses import (
     PagePathsJson,
     RosterResponse,
 )
+from inkcraft.api.routes.backgrounds import load_background
 from inkcraft.api.schemas import (
     BatchInfo,
     ChartConfig,
@@ -49,6 +51,7 @@ from inkcraft.api.state import ApiError, AppContext
 from inkcraft.docparse.docir import DocIR
 from inkcraft.gcode.pens import layout_pens
 from inkcraft.layout.compose.rules import ComposeProgressCB
+from inkcraft.layout.vector_export import Underlay, background_rect_mm, export_pdf, export_svg
 
 router = APIRouter()
 
@@ -637,6 +640,114 @@ async def get_layout_page_gcode(
         headers={
             "Content-Disposition": f'attachment; filename="{layout_id}_p{page_index}.gcode"'
         },
+    )
+
+
+def _page_underlay(
+    ctx: AppContext, config: LayoutConfig, doc: DocIR | None, page: ComposedPage, doc_page: int
+) -> Underlay | None:
+    """The underlay the canvas shows for this page (see ``VectorCanvasStage.tsx``).
+
+    ``doc_page`` is the page of the document it was made from.
+    """
+    if config.mode == "overlay" and doc is not None:
+        info = doc.pages[doc_page] if doc_page < len(doc.pages) else None
+        if doc.source.type == "pdf" or (info is not None and info.image):
+            return Underlay(
+                path=ctx.doc_dir(doc.doc_id) / "pages" / f"{doc_page}.png",
+                rect_mm=(0.0, 0.0, page.width_mm, page.height_mm),
+                opacity=config.overlay.underlay_opacity,
+            )
+    if not page.background_id:
+        return None
+    try:
+        path, size_mm = load_background(ctx, page.background_id)
+    except ApiError:  # malformed id: the canvas shows no underlay either
+        return None
+    return Underlay(
+        path=path,
+        rect_mm=background_rect_mm(config.page, page.width_mm, page.height_mm, size_mm),
+        opacity=min(1.0, max(0.0, page.background_opacity)),
+    )
+
+
+def _render_export(
+    ctx: AppContext,
+    layout_id: str,
+    fmt: Literal["pdf", "svg"],
+    page_index: int | None,
+    ink: str,
+    underlay: bool,
+) -> tuple[bytes, str]:
+    """Blocking part of the export: returns the file and its name."""
+    row = ctx.db.get_layout(layout_id)
+    if row is None:
+        raise ApiError(404, "LAYOUT_NOT_FOUND", f"排版结果不存在或仍在生成中: {layout_id}")
+    config = LayoutConfig.model_validate(row["config"])
+    doc = ctx.load_docir(row["doc_id"])
+    name = doc.source.filename if doc is not None else ""
+    # Titles may contain dots of their own, so only file types are cut off
+    if Path(name).suffix.lower() in {".docx", ".pdf", ".txt", ".md"}:
+        name = Path(name).stem
+    name = name or layout_id
+
+    template_pages = (row["batch"] or {}).get("template_pages", [])
+    pen_colors = [p["color"] for p in layout_pens(row["config"])]
+
+    def load(index: int) -> tuple[ComposedPage, Underlay | None]:
+        page = ctx.load_composed_page(layout_id, index)
+        if page is None:
+            raise ApiError(404, "PAGE_NOT_FOUND", f"排版 '{layout_id}' 第 {index + 1} 页不存在")
+        # Each row of a name list fills in the same pages of the document again
+        doc_page = template_pages[index] if index < len(template_pages) else index
+        return page, _page_underlay(ctx, config, doc, page, doc_page) if underlay else None
+
+    if fmt == "svg":
+        index = page_index or 0
+        page, sheet = load(index)
+        data = export_svg(page, sheet, ink=ink, title=name, pen_colors=pen_colors)
+        return data, f"{name}_第{index + 1}页.svg"
+    indexes = range(row["page_count"]) if page_index is None else [page_index]
+    data = export_pdf((load(i) for i in indexes), ink=ink, title=name, pen_colors=pen_colors)
+    return data, f"{name}.pdf" if page_index is None else f"{name}_第{page_index + 1}页.pdf"
+
+
+@router.get(
+    "/layouts/{layout_id}/export",
+    response_class=Response,
+    responses={
+        200: {
+            "description": "PDF or SVG file",
+            "content": {
+                "application/pdf": {"schema": {"type": "string", "format": "binary"}},
+                "image/svg+xml": {"schema": {"type": "string", "format": "binary"}},
+            },
+        }
+    },
+)
+async def export_layout(
+    layout_id: str,
+    request: Request,
+    format: Literal["pdf", "svg"] = Query(),
+    page_index: int | None = Query(
+        default=None, ge=0, description="Omitted: every page (PDF) or the first page (SVG)"
+    ),
+    ink: str = Query(
+        default="#1B365D",
+        pattern=r"^#[0-9A-Fa-f]{6}$",
+        description="Multi-colour layouts use the colours of their pens instead",
+    ),
+    underlay: bool = Query(default=False),
+) -> Response:
+    """Download the composed handwriting as a vector file at its physical size."""
+    ctx: AppContext = request.app.state.ctx
+    data, filename = await ctx.run_slow(
+        _render_export, ctx, layout_id, format, page_index, ink, underlay
+    )
+    return Response(
+        content=data,
+        media_type="application/pdf" if format == "pdf" else "image/svg+xml",
+        headers={"Content-Disposition": attachment_header(filename, f"{layout_id}.{format}")},
     )
 
 

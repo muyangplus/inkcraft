@@ -3,6 +3,7 @@ import { matchesPageScope, type WritingRegion } from '../../api/types';
 import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { useWriterStore } from '../../stores/useWriterStore';
+import { ConfirmButton } from '../common/ConfirmButton';
 import { RegionItemCard } from './regions/RegionItemCard';
 import { RegionToolbarCard } from './regions/RegionToolbarCard';
 
@@ -121,17 +122,14 @@ export const WritingRegionsPanel: React.FC<WritingRegionsPanelProps> = ({ embedd
             已配置区域 ({regions.length} · 当前第 {currentPageIndex + 1} 页生效 {activeOnPageCount})
           </span>
           {regions.length > 0 && (
-            <button
-              type="button"
+            <ConfirmButton
               className="btn btn-xs btn-danger-outline"
-              onClick={() => {
-                if (window.confirm('确认清空全部自定义区域与字段吗？')) {
-                  clearRegions();
-                }
-              }}
+              title="清空全部区域与字段，需点击两次"
+              confirmLabel="确认清空"
+              onConfirm={clearRegions}
             >
               清空
-            </button>
+            </ConfirmButton>
           )}
         </div>
 

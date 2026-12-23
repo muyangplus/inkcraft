@@ -10,7 +10,6 @@ import {
 import { withAlpha } from '../theme/color';
 import type { StageColors } from '../theme/palette';
 import type { DecodedPagePaths } from './f32PathDecoder';
-import { paintStrokes } from './penPaint';
 import { overlayLocalToWorld, type OverlayBlockBox } from './overlayHitTest';
 import { getRegionHandles } from './regionGeometry';
 import type {
@@ -268,58 +267,51 @@ export function renderTravelAndBboxLayer(
   }
 }
 
+/** Number of the stroke being written, from 1; 0 before the first one. */
+export function strokeAtProgress(
+  paths: DecodedPagePaths,
+  playbackProgress: number,
+  liveProgress: JobProgressData | null,
+): number {
+  return liveProgress
+    ? Math.min(paths.strokeCount, liveProgress.stroke_index + 1)
+    : Math.round(playbackProgress * paths.strokeCount);
+}
+
+/** The stroke under the pen and the framing trail. Finished strokes are part of the still picture. */
 export function renderProgressStrokesLayer(
   ctx: CanvasRenderingContext2D,
   scene: StageSceneSnapshot,
   paths: DecodedPagePaths | null,
   s: number,
-  liveProgress: JobProgressData | null,
-  isLiveRunning: boolean,
-  isPartialMode: boolean,
+  targetStroke: number,
   penTrail: Array<{ x: number; y: number }>,
 ): { x: number; y: number; down: boolean } | null {
   let simPenXY: { x: number; y: number; down: boolean } | null = null;
 
-  if (paths && paths.strokeCount > 0 && isPartialMode) {
-    const targetStroke = isLiveRunning
-      ? Math.min(paths.strokeCount, liveProgress!.stroke_index + 1)
-      : Math.round(scene.playbackProgress * paths.strokeCount);
-
-    if (targetStroke > 0) {
-      const { data, strokeOffsets, strokeEnds } = paths;
-      const completedCount = Math.max(0, targetStroke - 1);
-
-      if (completedCount > 0) {
-        ctx.save();
-        ctx.lineWidth = Math.max(0.4, 0.85 / s);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        paintStrokes(ctx, paths, completedCount, scene.inkColor, scene.penColors);
-        ctx.restore();
-      }
-
-      const activeIdx = Math.min(paths.strokeCount - 1, targetStroke - 1);
-      const aStart = strokeOffsets[activeIdx];
-      const aEnd = strokeEnds[activeIdx];
-      ctx.save();
-      ctx.strokeStyle = scene.colors.accentOnPaper;
-      ctx.lineWidth = Math.max(0.55, 1.35 / s);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(data[aStart * 3], data[aStart * 3 + 1]);
-      for (let vi = aStart + 1; vi <= aEnd; vi++) {
-        ctx.lineTo(data[vi * 3], data[vi * 3 + 1]);
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      simPenXY = {
-        x: data[aEnd * 3],
-        y: data[aEnd * 3 + 1],
-        down: true,
-      };
+  if (paths && paths.strokeCount > 0 && targetStroke > 0) {
+    const { data, strokeOffsets, strokeEnds } = paths;
+    const activeIdx = Math.min(paths.strokeCount - 1, targetStroke - 1);
+    const aStart = strokeOffsets[activeIdx];
+    const aEnd = strokeEnds[activeIdx];
+    ctx.save();
+    ctx.strokeStyle = scene.colors.accentOnPaper;
+    ctx.lineWidth = Math.max(0.55, 1.35 / s);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(data[aStart * 3], data[aStart * 3 + 1]);
+    for (let vi = aStart + 1; vi <= aEnd; vi++) {
+      ctx.lineTo(data[vi * 3], data[vi * 3 + 1]);
     }
+    ctx.stroke();
+    ctx.restore();
+
+    simPenXY = {
+      x: data[aEnd * 3],
+      y: data[aEnd * 3 + 1],
+      down: true,
+    };
   }
 
   if (penTrail.length > 1) {
@@ -560,6 +552,8 @@ export function renderPenCrosshairLayer(
   ctx: CanvasRenderingContext2D,
   machineState: MachineState,
   status: MachineStatusData,
+  /** Machine WPos mapped back to paper coordinates, gliding between two reports. */
+  livePos: { x: number; y: number } | null,
   simPenXY: { x: number; y: number; down: boolean } | null,
   colors: StageColors,
   s: number,
@@ -568,10 +562,9 @@ export function renderPenCrosshairLayer(
   const penPos =
     machineState !== 'DISCONNECTED'
       ? {
-          // page_pos is machine WPos mapped back to paper coordinates (handles
-          // negative-Y / right-origin machines such as 奎享 "左上" setups).
-          x: status.page_pos?.x ?? status.wpos.x,
-          y: status.page_pos?.y ?? status.wpos.y,
+          // page_pos handles negative-Y / right-origin machines such as 奎享 "左上" setups
+          x: livePos?.x ?? status.page_pos?.x ?? status.wpos.x,
+          y: livePos?.y ?? status.page_pos?.y ?? status.wpos.y,
           down: status.pen === 'down',
         }
       : simPenXY;

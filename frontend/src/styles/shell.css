@@ -76,7 +76,15 @@
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background var(--dur-quick) ease, color var(--dur-quick) ease;
+}
+
+.rail-btn > svg {
+  transition: transform var(--dur-move) var(--ease-out);
+}
+
+.rail-btn:active > svg {
+  transform: scale(0.88);
 }
 
 .rail-btn:hover {
@@ -102,6 +110,48 @@
   background: var(--accent-primary);
 }
 
+/* The steps share one marker that slides to the chosen step, and fades with the panel */
+.rail-steps {
+  position: relative;
+  --rail-h: 52px;
+}
+
+.rail-steps::before,
+.rail-steps::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--rail-h);
+  border-radius: var(--radius-m);
+  background: var(--accent-soft);
+  opacity: 0;
+  transform: translateY(calc(var(--step) * (var(--rail-h) + 4px) + var(--rail-shift, 0px)));
+  transition: transform var(--dur-move) var(--ease-out), opacity var(--dur-quick) ease;
+}
+
+.rail-steps::after {
+  width: 3px;
+  height: calc(var(--rail-h) - 24px);
+  margin-top: 12px;
+  border-radius: 2px;
+  background: var(--accent-primary);
+}
+
+.rail-steps.is-open::before,
+.rail-steps.is-open::after {
+  opacity: 1;
+}
+
+.rail-steps .rail-btn.active {
+  background: transparent;
+}
+
+.rail-steps .rail-btn.active::before {
+  content: none;
+}
+
 .tab-badge {
   position: absolute;
   top: 7px;
@@ -120,6 +170,9 @@
   }
   .rail-btn {
     height: 44px;
+  }
+  .rail-steps {
+    --rail-h: 44px;
   }
 }
 
@@ -248,6 +301,59 @@
   box-shadow: inset 0 0 0 1.5px var(--accent-primary);
 }
 
+/* Equal columns let one marker slide between the choices. Browsers without :has() keep the
+   outline on the button itself. */
+@supports selector(:has(*)) {
+  .seg-group {
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    --count: 2;
+    --chosen: 0;
+  }
+  .seg-group.seg-fill {
+    display: grid;
+  }
+  .seg-group .seg-btn {
+    justify-content: center;
+    transition: color var(--dur-quick) ease;
+  }
+  .seg-group:has(> :nth-child(1):last-child) { --count: 1; }
+  .seg-group:has(> :nth-child(3):last-child) { --count: 3; }
+  .seg-group:has(> :nth-child(4):last-child) { --count: 4; }
+  .seg-group:has(> :nth-child(5):last-child) { --count: 5; }
+  .seg-group:has(> :nth-child(6):last-child) { --count: 6; }
+  .seg-group:has(> .active:nth-child(2)) { --chosen: 1; }
+  .seg-group:has(> .active:nth-child(3)) { --chosen: 2; }
+  .seg-group:has(> .active:nth-child(4)) { --chosen: 3; }
+  .seg-group:has(> .active:nth-child(5)) { --chosen: 4; }
+  .seg-group:has(> .active:nth-child(6)) { --chosen: 5; }
+  .seg-group::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px - (var(--count) - 1) * 2px) / var(--count));
+    border-radius: var(--radius-s);
+    background: var(--bg-card);
+    box-shadow: inset 0 0 0 1.5px var(--accent-primary), var(--shadow-sm);
+    opacity: 0;
+    transform: translateX(calc(var(--chosen) * (100% + 2px)));
+    transition: transform var(--dur-move) var(--ease-out), opacity var(--dur-quick) ease;
+  }
+  .seg-group:has(> .active)::before {
+    opacity: 1;
+  }
+  .seg-group .seg-btn.active {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
 .machine-toggle {
   display: inline-flex;
   align-items: center;
@@ -263,6 +369,7 @@
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
+  transition: background var(--dur-quick) ease, border-color var(--dur-quick) ease;
 }
 
 .machine-toggle strong {
@@ -285,6 +392,7 @@
   border-radius: 50%;
   background: var(--state-ready);
   flex-shrink: 0;
+  transition: background 0.25s ease;
 }
 
 .led.running {
@@ -540,6 +648,12 @@ button.mock-tag {
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
+  transition: background var(--dur-quick) ease, color var(--dur-quick) ease,
+    transform var(--dur-quick) ease;
+}
+
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.92);
 }
 
 .icon-btn:hover {
@@ -671,7 +785,6 @@ button.mock-tag {
 }
 
 .job-recovery-stroke input {
-  width: 64px;
   margin: 0 5px;
 }
 
@@ -694,4 +807,121 @@ button.mock-tag {
     grid-column: 1 / -1;
     justify-self: center;
   }
+}
+
+/* First steps for a new user: a row of the page, never a layer over it */
+.guide-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 9px 16px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.guide-strip:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
+.guide-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.guide-steps .is-current {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.guide-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+}
+
+.guide-steps .is-current .guide-mark {
+  box-shadow: 0 0 0 2px var(--accent-primary);
+}
+
+.guide-text {
+  flex: 1 1 320px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 860px) {
+  .guide-text {
+    flex-basis: 100%;
+  }
+}
+
+/* The optional steps stand apart from the three every page needs */
+.rail-steps .starts-optional {
+  margin-top: 13px;
+}
+
+.rail-steps .starts-optional::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: var(--border-default);
+}
+
+.rail-steps.in-optional {
+  --rail-shift: 13px;
+}
+
+.step-optional {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.settings-box {
+  /* The same height for every tab, so the tabs stay where they are */
+  height: min(680px, calc(100vh - 80px));
+}
+
+.settings-box .modal-body {
+  flex: 1;
+}
+
+.settings-box .modal-body > * {
+  flex-shrink: 0;
+}
+
+.settings-tabs {
+  padding: 12px 18px 0;
 }

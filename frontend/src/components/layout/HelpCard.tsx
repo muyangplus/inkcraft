@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ClipboardCopy, Keyboard, LifeBuoy } from 'lucide-react';
+import { ClipboardCopy, Footprints, Keyboard, LifeBuoy } from 'lucide-react';
 import type { HealthResponse } from '../../api/types';
+import { useGuideStore } from '../../stores/useGuideStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { buildDiagnostics } from '../../utils/diagnostics';
@@ -10,6 +11,11 @@ export const HelpCard: React.FC<{ health: HealthResponse | null }> = ({ health }
   const pushToast = useViewportStore((s) => s.pushToast);
   // Shown for copying by hand when the browser refuses clipboard access
   const [fallbackText, setFallbackText] = useState<string | null>(null);
+
+  const openGuide = () => {
+    openModal(null);
+    useGuideStore.getState().reopen();
+  };
 
   const copyDiagnostics = async () => {
     const text = buildDiagnostics(health, useMachineStore.getState());
@@ -33,12 +39,15 @@ export const HelpCard: React.FC<{ health: HealthResponse | null }> = ({ health }
             反馈问题时请附上诊断信息，其中只有版本、系统和写字机状态，不含文件名、路径和文稿内容。运行日志在数据目录的{' '}
             <code className="mono">logs</code> 文件夹中，可能带有文件名，发送前请先检查。
           </div>
-          <div className="row-gap" style={{ marginTop: 10 }}>
+          <div className="row-gap" style={{ marginTop: 10, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-sm" onClick={() => void copyDiagnostics()}>
               <ClipboardCopy size={13} /> 复制诊断信息
             </button>
             <button type="button" className="btn btn-sm" onClick={() => openModal('shortcuts')}>
               <Keyboard size={13} /> 查看快捷键 <kbd>?</kbd>
+            </button>
+            <button type="button" className="btn btn-sm" onClick={openGuide}>
+              <Footprints size={13} /> 打开首次使用引导
             </button>
           </div>
           {fallbackText && <pre className="mono diagnostics-text">{fallbackText}</pre>}

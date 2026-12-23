@@ -3,9 +3,11 @@ import { AlertCircle, Check, Eye, Grid2x2,
   PenLine, Plus, Trash2, Upload, WandSparkles } from 'lucide-react';
 import type { GlyphVariantsResponse, HwFontMeta } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { useGuideStore } from '../../stores/useGuideStore';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { useWriterStore } from '../../stores/useWriterStore';
+import { ConfirmButton } from '../common/ConfirmButton';
 
 const WriterThumbCanvas: React.FC<{
   writer: HwFontMeta;
@@ -103,9 +105,15 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const activeWriter = writers.find((w) => w.writer_id === activeWriterId) ?? writers[0];
   const pageFallbacks = layout?.pages[currentPageIndex]?.fallback_glyphs ?? [];
 
+  // Also when it was active already: then the user confirmed what the app had picked
+  const noteChoice = (writerId: string) => {
+    if (useWriterStore.getState().activeWriterId === writerId) useGuideStore.getState().complete('writer');
+  };
+
   const handleSelect = async (writerId: string) => {
     if (isJobLocked) return;
     await selectWriter(writerId);
+    noteChoice(writerId);
     void composeNow(writerId);
     if (currentDoc) {
       void fetchCoverage(writerId, currentDoc.doc_id);
@@ -115,7 +123,8 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const handleFiles = async (files: FileList | null) => {
     const file = files?.[0];
     if (!file) return;
-    await uploadWriterFile(file);
+    const writer = await uploadWriterFile(file);
+    if (writer) noteChoice(writer.writer_id);
   };
 
   const covItems = activeWriter
@@ -146,38 +155,6 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
             >
               <Plus size={11} /> 构建新笔迹
             </button>
-            <button
-              className="btn btn-xs"
-              disabled={!activeWriterId}
-              onClick={() => openSupplement()}
-              title="把字库里没有的字打印成采集表，手写后扫描并入"
-            >
-              <PenLine size={11} /> 补写
-            </button>
-            <button
-              className="btn btn-xs"
-              disabled={!activeWriterId}
-              onClick={() => openModal('font-autofill')}
-              title="从字库已有的字学习笔迹，自动生成没写过的汉字"
-            >
-              <WandSparkles size={11} /> 自动补字
-            </button>
-            <button
-              className="btn btn-xs"
-              disabled={!activeWriterId}
-              onClick={() => openModal('copybook')}
-              title="用这套笔迹作范字，生成田字格、米字格或方格字帖"
-            >
-              <Grid2x2 size={11} /> 字帖
-            </button>
-            <button
-              className="btn btn-xs"
-              disabled={!activeWriterId}
-              onClick={() => openModal('glyph-browser')}
-              title="查看字库里的字，可筛选自动生成的字"
-            >
-              <Eye size={11} /> 字形
-            </button>
           </div>
         </div>
 
@@ -195,7 +172,15 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 key={w.writer_id}
                 className={`writer-card ${isActive ? 'active' : ''}`}
                 style={isJobLocked && !isActive ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isActive}
                 onClick={() => void handleSelect(w.writer_id)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+                  e.preventDefault();
+                  void handleSelect(w.writer_id);
+                }}
                 title={isJobLocked ? '书写作业进行中，禁止切换书写人' : `切换到 ${w.writer_name}`}
               >
                 <WriterThumbCanvas writer={w} glyphData={glyphCache[cacheKey]} />
@@ -223,18 +208,16 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
                       )}
                       {isActive && <Check size={13} style={{ color: 'var(--accent-primary)' }} />}
                       {!isActive && !isJobLocked && (
-                        <button
-                          className="nudge-btn"
-                          title="删除该笔迹文件"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (window.confirm(`确认删除笔迹文件「${w.writer_name}」吗？`)) {
-                              void deleteWriter(w.writer_id);
-                            }
-                          }}
-                        >
-                          <Trash2 size={10} />
-                        </button>
+                        <span onClick={(e) => e.stopPropagation()}>
+                          <ConfirmButton
+                            className="btn btn-xs"
+                            title="删除该笔迹文件，需点击两次"
+                            confirmLabel="确认删除"
+                            onConfirm={() => void deleteWriter(w.writer_id)}
+                          >
+                            <Trash2 size={11} />
+                          </ConfirmButton>
+                        </span>
                       )}
                     </span>
                   </div>
@@ -256,7 +239,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
           if (writers.length === 0) {
             return (
               <div style={{ color: 'var(--text-muted)', fontSize: 12, padding: '8px 2px' }}>
-                未检测到 `.hwfont` 笔迹文件，请在下方拖入导入或点击「构建新笔迹」。
+                未检测到 .hwfont 笔迹文件，请在下方拖入导入或点击「构建新笔迹」。
               </div>
             );
           }
@@ -269,7 +252,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 </div>
                 {userWriters.length === 0 ? (
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '6px 8px', background: 'var(--bg-subtle)', borderRadius: 8 }}>
-                    尚未导入个人笔迹，可拖入 `.hwfont` 或点击上方「构建新笔迹」本地/云端生成。
+                    尚未导入个人笔迹，可拖入 .hwfont 或点击上方「构建新笔迹」本地/云端生成。
                   </div>
                 ) : (
                   userWriters.map((w) => renderWriterCard(w, false))
@@ -320,6 +303,49 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
       {activeWriter && (
         <div className="section-card">
           <div className="section-head">
+            <span>字库工具</span>
+            <span className="section-subtitle">用于「{activeWriter.writer_name}」</span>
+          </div>
+          <div className="grid-2">
+          <button
+            className="btn btn-sm"
+            disabled={!activeWriterId}
+            onClick={() => openSupplement()}
+            title="把字库里没有的字打印成采集表，手写后扫描并入"
+          >
+            <PenLine size={12} /> 补写
+          </button>
+          <button
+            className="btn btn-sm"
+            disabled={!activeWriterId}
+            onClick={() => openModal('font-autofill')}
+            title="从字库已有的字学习笔迹，自动生成没写过的汉字"
+          >
+            <WandSparkles size={12} /> 自动补字
+          </button>
+          <button
+            className="btn btn-sm"
+            disabled={!activeWriterId}
+            onClick={() => openModal('copybook')}
+            title="用这套笔迹作范字，生成田字格、米字格或方格字帖"
+          >
+            <Grid2x2 size={12} /> 生成字帖
+          </button>
+          <button
+            className="btn btn-sm"
+            disabled={!activeWriterId}
+            onClick={() => openModal('glyph-browser')}
+            title="查看字库里的字，可筛选自动生成的字"
+          >
+            <Eye size={12} /> 查看与微调字形
+          </button>
+          </div>
+        </div>
+      )}
+
+      {activeWriter && (
+        <div className="section-card">
+          <div className="section-head">
             <span>字库收录</span>
             <span className="mono" style={{ color: 'var(--text-primary)' }}>
               本文可写 {docCovPct.toFixed(1)}%
@@ -349,7 +375,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
             缺字回退 ({pageFallbacks.length})
           </span>
           <select
-            style={{ width: 132, padding: '2px 5px', fontSize: 12 }}
+            style={{ width: 132, paddingBlock: 2, fontSize: 12 }}
             value={fallbackPolicy}
             onChange={(e) =>
               updateConfig(
