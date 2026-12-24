@@ -929,6 +929,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{doc_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["list_versions_api_v1_documents__doc_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{doc_id}/versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Version
+         * @description A version, compared with the present text.
+         */
+        get: operations["get_version_api_v1_documents__doc_id__versions__version_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{doc_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Edit */
+        post: operations["undo_edit_api_v1_documents__doc_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{doc_id}/redo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redo Edit */
+        post: operations["redo_edit_api_v1_documents__doc_id__redo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{doc_id}/versions/{version_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Version
+         * @description Bring a version back. The present state stays in the list, and this can be undone.
+         */
+        post: operations["restore_version_api_v1_documents__doc_id__versions__version_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/photo-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Photo Text Status */
+        get: operations["get_photo_text_status_api_v1_photo_text_get"];
+        put?: never;
+        /** Recognize Photo Text */
+        post: operations["recognize_photo_text_api_v1_photo_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/layout/presets": {
         parameters: {
             query?: never;
@@ -2879,6 +2988,14 @@ export interface components {
             /** Sheet */
             sheet?: string | null;
         };
+        /** Body_recognize_photo_text_api_v1_photo_text_post */
+        Body_recognize_photo_text_api_v1_photo_text_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_start_local_font_build_api_v1_font_builder_build_post */
         Body_start_local_font_build_api_v1_font_builder_build_post: {
             /** Files */
@@ -3585,6 +3702,12 @@ export interface components {
             title?: string;
             /** Text */
             text: string;
+            /**
+             * Title As Heading
+             * @description Also write the title as a heading if the text does not start with one.
+             * @default true
+             */
+            title_as_heading?: boolean;
         };
         /** CurrentJobResponse */
         CurrentJobResponse: {
@@ -3616,6 +3739,16 @@ export interface components {
         DeletedResponse: {
             /** Deleted */
             deleted: boolean;
+        };
+        /** DiffPart */
+        DiffPart: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "same" | "added" | "removed";
+            /** Text */
+            text: string;
         };
         /** DocBlock */
         DocBlock: {
@@ -3830,12 +3963,86 @@ export interface components {
             /** Image */
             image?: string | null;
         };
+        /** DocumentRestoreResponse */
+        DocumentRestoreResponse: {
+            /** Doc Id */
+            doc_id: string;
+            /** Sha256 */
+            sha256: string;
+            /** Markdown */
+            markdown: string;
+            /** Blocks */
+            blocks: components["schemas"]["DocBlock"][];
+            /**
+             * Changed
+             * @description False if there was nothing to undo, redo or bring back
+             */
+            changed: boolean;
+        };
         /** DocumentTaskResponse */
         DocumentTaskResponse: {
             /** Doc Id */
             doc_id: string;
             /** Task Id */
             task_id: string;
+        };
+        /** DocumentVersion */
+        DocumentVersion: {
+            /** Version Id */
+            version_id: string;
+            /** Saved At */
+            saved_at: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "original" | "markdown" | "blocks" | "object" | "image_style" | "formula" | "restore" | "unrecorded";
+            /** Chars */
+            chars: number;
+            /** Restored From */
+            restored_from?: string | null;
+        };
+        /** DocumentVersionResponse */
+        DocumentVersionResponse: {
+            /** Version Id */
+            version_id: string;
+            /** Saved At */
+            saved_at: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "original" | "markdown" | "blocks" | "object" | "image_style" | "formula" | "restore" | "unrecorded";
+            /** Chars */
+            chars: number;
+            /** Restored From */
+            restored_from?: string | null;
+            /** Doc Id */
+            doc_id: string;
+            /**
+             * Diff
+             * @description From the present text to that of the version
+             */
+            diff: components["schemas"]["DiffPart"][];
+        };
+        /** DocumentVersionsResponse */
+        DocumentVersionsResponse: {
+            /** Versions */
+            versions?: components["schemas"]["DocumentVersion"][];
+            /** Current */
+            current?: string | null;
+            /**
+             * Can Undo
+             * @default false
+             */
+            can_undo?: boolean;
+            /**
+             * Can Redo
+             * @default false
+             */
+            can_redo?: boolean;
+            /** Doc Id */
+            doc_id: string;
         };
         /** DocumentsResponse */
         DocumentsResponse: {
@@ -6379,6 +6586,41 @@ export interface components {
              * @default 3
              */
             variant_no_repeat_window: number;
+        };
+        /** PhotoTextLine */
+        PhotoTextLine: {
+            /** Text */
+            text: string;
+            /**
+             * Score
+             * @description Confidence from 0 to 1
+             */
+            score: number;
+            /**
+             * Box
+             * @description x0, y0, x1, y1 as fractions of the upright photo
+             */
+            box: number[];
+        };
+        /** PhotoTextResponse */
+        PhotoTextResponse: {
+            /**
+             * Text
+             * @description The lines joined into paragraphs, which blank lines separate
+             */
+            text: string;
+            /** Lines */
+            lines: components["schemas"]["PhotoTextLine"][];
+            /**
+             * Sideways
+             * @description The photo probably has to be turned by 90 degrees
+             */
+            sideways: boolean;
+        };
+        /** PhotoTextStatusResponse */
+        PhotoTextStatusResponse: {
+            /** Available */
+            available: boolean;
         };
         /** PlacedBlockBox */
         PlacedBlockBox: {
@@ -9663,6 +9905,225 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentBlockEditResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_versions_api_v1_documents__doc_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersionsResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_version_api_v1_documents__doc_id__versions__version_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    undo_edit_api_v1_documents__doc_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentRestoreResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    redo_edit_api_v1_documents__doc_id__redo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentRestoreResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    restore_version_api_v1_documents__doc_id__versions__version_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentRestoreResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_photo_text_status_api_v1_photo_text_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoTextStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    recognize_photo_text_api_v1_photo_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_recognize_photo_text_api_v1_photo_text_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoTextResponse"];
                 };
             };
             /** @description Request rejected */

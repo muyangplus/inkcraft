@@ -2905,6 +2905,327 @@
         }
       }
     },
+    "/api/v1/documents/{doc_id}/versions": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "List Versions",
+        "operationId": "list_versions_api_v1_documents__doc_id__versions_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Versions Api V1 Documents  Doc Id  Versions Get",
+                  "$ref": "#/components/schemas/DocumentVersionsResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/versions/{version_id}": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get Version",
+        "description": "A version, compared with the present text.",
+        "operationId": "get_version_api_v1_documents__doc_id__versions__version_id__get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Version Api V1 Documents  Doc Id  Versions  Version Id  Get",
+                  "$ref": "#/components/schemas/DocumentVersionResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/undo": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Undo Edit",
+        "operationId": "undo_edit_api_v1_documents__doc_id__undo_post",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Undo Edit Api V1 Documents  Doc Id  Undo Post",
+                  "$ref": "#/components/schemas/DocumentRestoreResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/redo": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Redo Edit",
+        "operationId": "redo_edit_api_v1_documents__doc_id__redo_post",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Redo Edit Api V1 Documents  Doc Id  Redo Post",
+                  "$ref": "#/components/schemas/DocumentRestoreResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/versions/{version_id}/restore": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Restore Version",
+        "description": "Bring a version back. The present state stays in the list, and this can be undone.",
+        "operationId": "restore_version_api_v1_documents__doc_id__versions__version_id__restore_post",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Restore Version Api V1 Documents  Doc Id  Versions  Version Id  Restore Post",
+                  "$ref": "#/components/schemas/DocumentRestoreResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/photo-text": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get Photo Text Status",
+        "operationId": "get_photo_text_status_api_v1_photo_text_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoTextStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Photo Text Status Api V1 Photo Text Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Recognize Photo Text",
+        "operationId": "recognize_photo_text_api_v1_photo_text_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_recognize_photo_text_api_v1_photo_text_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoTextResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Recognize Photo Text Api V1 Photo Text Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/layout/presets": {
       "get": {
         "tags": [
@@ -7901,6 +8222,21 @@
         ],
         "title": "Body_read_name_list_api_v1_roster_post"
       },
+      "Body_recognize_photo_text_api_v1_photo_text_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_recognize_photo_text_api_v1_photo_text_post"
+      },
       "Body_start_local_font_build_api_v1_font_builder_build_post": {
         "properties": {
           "files": {
@@ -9303,6 +9639,12 @@
           "text": {
             "type": "string",
             "title": "Text"
+          },
+          "title_as_heading": {
+            "type": "boolean",
+            "title": "Title As Heading",
+            "description": "Also write the title as a heading if the text does not start with one.",
+            "default": true
           }
         },
         "type": "object",
@@ -9407,6 +9749,29 @@
           "deleted"
         ],
         "title": "DeletedResponse"
+      },
+      "DiffPart": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "same",
+              "added",
+              "removed"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "DiffPart"
       },
       "DocBlock": {
         "properties": {
@@ -10048,6 +10413,43 @@
         ],
         "title": "DocumentPageInfo"
       },
+      "DocumentRestoreResponse": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/DocBlock"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "False if there was nothing to undo, redo or bring back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "sha256",
+          "markdown",
+          "blocks",
+          "changed"
+        ],
+        "title": "DocumentRestoreResponse"
+      },
       "DocumentTaskResponse": {
         "properties": {
           "doc_id": {
@@ -10065,6 +10467,159 @@
           "task_id"
         ],
         "title": "DocumentTaskResponse"
+      },
+      "DocumentVersion": {
+        "properties": {
+          "version_id": {
+            "type": "string",
+            "title": "Version Id"
+          },
+          "saved_at": {
+            "type": "string",
+            "title": "Saved At"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "original",
+              "markdown",
+              "blocks",
+              "object",
+              "image_style",
+              "formula",
+              "restore",
+              "unrecorded"
+            ],
+            "title": "Action"
+          },
+          "chars": {
+            "type": "integer",
+            "title": "Chars"
+          },
+          "restored_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restored From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_id",
+          "saved_at",
+          "action",
+          "chars"
+        ],
+        "title": "DocumentVersion"
+      },
+      "DocumentVersionResponse": {
+        "properties": {
+          "version_id": {
+            "type": "string",
+            "title": "Version Id"
+          },
+          "saved_at": {
+            "type": "string",
+            "title": "Saved At"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "original",
+              "markdown",
+              "blocks",
+              "object",
+              "image_style",
+              "formula",
+              "restore",
+              "unrecorded"
+            ],
+            "title": "Action"
+          },
+          "chars": {
+            "type": "integer",
+            "title": "Chars"
+          },
+          "restored_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restored From"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "diff": {
+            "items": {
+              "$ref": "#/components/schemas/DiffPart"
+            },
+            "type": "array",
+            "title": "Diff",
+            "description": "From the present text to that of the version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_id",
+          "saved_at",
+          "action",
+          "chars",
+          "doc_id",
+          "diff"
+        ],
+        "title": "DocumentVersionResponse"
+      },
+      "DocumentVersionsResponse": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentVersion"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "can_undo": {
+            "type": "boolean",
+            "title": "Can Undo",
+            "default": false
+          },
+          "can_redo": {
+            "type": "boolean",
+            "title": "Can Redo",
+            "default": false
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id"
+        ],
+        "title": "DocumentVersionsResponse"
       },
       "DocumentsResponse": {
         "properties": {
@@ -15784,6 +16339,75 @@
           "variant_no_repeat_window"
         ],
         "title": "PerturbConfig"
+      },
+      "PhotoTextLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Confidence from 0 to 1"
+          },
+          "box": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Box",
+            "description": "x0, y0, x1, y1 as fractions of the upright photo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "score",
+          "box"
+        ],
+        "title": "PhotoTextLine"
+      },
+      "PhotoTextResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The lines joined into paragraphs, which blank lines separate"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoTextLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "sideways": {
+            "type": "boolean",
+            "title": "Sideways",
+            "description": "The photo probably has to be turned by 90 degrees"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "lines",
+          "sideways"
+        ],
+        "title": "PhotoTextResponse"
+      },
+      "PhotoTextStatusResponse": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available"
+        ],
+        "title": "PhotoTextStatusResponse"
       },
       "PlacedBlockBox": {
         "properties": {

@@ -533,6 +533,9 @@ class ActiveWriterRequest(ContractModel):
 class CreateTextDocumentRequest(ContractModel):
     title: str = "手写文稿"
     text: str
+    title_as_heading: bool = Field(
+        default=True, description="Also write the title as a heading if the text does not start with one."
+    )
 
 
 class RenameDocumentRequest(ContractModel):
