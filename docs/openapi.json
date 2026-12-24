@@ -5212,6 +5212,231 @@
         }
       }
     },
+    "/api/v1/machine/calibration/nib/scales": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Draw Nib Scales",
+        "description": "The first pen draws a millimetre scale for each of the others.",
+        "operationId": "draw_nib_scales_api_v1_machine_calibration_nib_scales_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawNibScalesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStateResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Draw Nib Scales Api V1 Machine Calibration Nib Scales Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/nib/cross": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Draw Nib Cross",
+        "description": "The pen that has just been put in draws a cross onto its scale.",
+        "operationId": "draw_nib_cross_api_v1_machine_calibration_nib_cross_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawNibCrossRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStateResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Draw Nib Cross Api V1 Machine Calibration Nib Cross Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/nib/offsets": {
+      "put": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Save Nib Offsets",
+        "description": "Store the readings. Pens not mentioned keep theirs, converted to the new reference pen.",
+        "operationId": "save_nib_offsets_api_v1_machine_calibration_nib_offsets_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveNibOffsetsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineProfileResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Save Nib Offsets Api V1 Machine Calibration Nib Offsets Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/brush/draw": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Draw Brush Trial",
+        "description": "Draw basic strokes with weaker, the given, and stronger settings.",
+        "operationId": "draw_brush_trial_api_v1_machine_calibration_brush_draw_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawBrushTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStateResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Draw Brush Trial Api V1 Machine Calibration Brush Draw Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/brush/apply": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Apply Brush Trial",
+        "description": "Save the settings of the chosen row and write with them from now on.",
+        "operationId": "apply_brush_trial_api_v1_machine_calibration_brush_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyBrushTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineProfileResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Apply Brush Trial Api V1 Machine Calibration Brush Apply Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/jobs": {
       "post": {
         "tags": [
@@ -7292,6 +7517,20 @@
         ],
         "title": "ApiErrorEnvelope"
       },
+      "ApplyBrushTrialRequest": {
+        "properties": {
+          "level_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Level Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level_index"
+        ],
+        "title": "ApplyBrushTrialRequest"
+      },
       "ApplyImageStyleRequest": {
         "properties": {
           "image_render_mode": {
@@ -8683,6 +8922,112 @@
         "title": "BrowserPreset",
         "description": "A template saved with 「保存当前」; the browser keeps these, not the server."
       },
+      "BrushConfig-Input": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "start_lift_mm": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Start Lift Mm",
+            "default": 0.3
+          },
+          "end_lift_mm": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "End Lift Mm",
+            "default": 0.6
+          },
+          "turn_press_mm": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Turn Press Mm",
+            "default": 0.15
+          },
+          "ramp_mm": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.3,
+            "title": "Ramp Mm",
+            "default": 1.5
+          }
+        },
+        "type": "object",
+        "title": "BrushConfig",
+        "description": "Thick and thin strokes for a soft nib (stepper Z only): how the pen height changes in a stroke."
+      },
+      "BrushConfig-Output": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "start_lift_mm": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Start Lift Mm",
+            "default": 0.3
+          },
+          "end_lift_mm": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "End Lift Mm",
+            "default": 0.6
+          },
+          "turn_press_mm": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Turn Press Mm",
+            "default": 0.15
+          },
+          "ramp_mm": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.3,
+            "title": "Ramp Mm",
+            "default": 1.5
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "start_lift_mm",
+          "end_lift_mm",
+          "turn_press_mm",
+          "ramp_mm"
+        ],
+        "title": "BrushConfig",
+        "description": "Thick and thin strokes for a soft nib (stepper Z only): how the pen height changes in a stroke."
+      },
+      "BrushRange": {
+        "properties": {
+          "lift_max_mm": {
+            "type": "number",
+            "title": "Lift Max Mm"
+          },
+          "press_max_mm": {
+            "type": "number",
+            "title": "Press Max Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lift_max_mm",
+          "press_max_mm"
+        ],
+        "title": "BrushRange",
+        "description": "Deepest changes the travel of this pen allows."
+      },
       "CalibrationAxis": {
         "properties": {
           "key": {
@@ -8778,6 +9123,40 @@
                 "type": "null"
               }
             ]
+          },
+          "drawn_nib_scales": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NibScales"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brush_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrushRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "drawn_brush_trial": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BrushConfig-Output"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawn Brush Trial"
           }
         },
         "type": "object",
@@ -8788,7 +9167,10 @@
           "previous_steps",
           "pen_plan",
           "pen_plan_error",
-          "drawn_pen_trial"
+          "drawn_pen_trial",
+          "drawn_nib_scales",
+          "brush_range",
+          "drawn_brush_trial"
         ],
         "title": "CalibrationResponse"
       },
@@ -10820,6 +11202,56 @@
           "documents"
         ],
         "title": "DocumentsResponse"
+      },
+      "DrawBrushTrialRequest": {
+        "properties": {
+          "brush": {
+            "$ref": "#/components/schemas/BrushConfig-Input"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brush"
+        ],
+        "title": "DrawBrushTrialRequest",
+        "description": "Settings to try; they are not saved."
+      },
+      "DrawNibCrossRequest": {
+        "properties": {
+          "pen_id": {
+            "type": "string",
+            "title": "Pen Id"
+          },
+          "check": {
+            "type": "boolean",
+            "title": "Check",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_id"
+        ],
+        "title": "DrawNibCrossRequest"
+      },
+      "DrawNibScalesRequest": {
+        "properties": {
+          "pen_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Pen Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_ids"
+        ],
+        "title": "DrawNibScalesRequest",
+        "description": "Pens of the layout in use. The first one draws the scales the others are read off on."
       },
       "DrawPenTrialRequest": {
         "properties": {
@@ -13972,6 +14404,13 @@
             },
             "type": "object",
             "title": "Previous Steps"
+          },
+          "pen_offsets_mm": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PenOffset-Input"
+            },
+            "type": "object",
+            "title": "Pen Offsets Mm"
           }
         },
         "type": "object",
@@ -14155,6 +14594,13 @@
             },
             "type": "object",
             "title": "Previous Steps"
+          },
+          "pen_offsets_mm": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PenOffset-Output"
+            },
+            "type": "object",
+            "title": "Pen Offsets Mm"
           }
         },
         "type": "object",
@@ -14189,7 +14635,8 @@
           "end_gcode",
           "macros",
           "grbl_expected",
-          "previous_steps"
+          "previous_steps",
+          "pen_offsets_mm"
         ],
         "title": "MachineProfile",
         "description": "Physical machine description.\n\nCoordinate model (see ``inkcraft.machine.geometry``): layouts are produced in\n*page space* (mm, origin at the paper's top-left corner, +y towards the bottom\nof the paper).  ``origin`` names the paper corner that coincides with the GRBL\nwork zero; ``x_axis`` / ``y_axis`` give the paper direction in which the\nmachine's +X / +Y move.  ``\"auto\"`` keeps the legacy behaviour where all work\ncoordinates stay positive.  Example: 奎享雕刻-style \"左上\" machines use\n``origin=\"top_left\", y_axis=\"up\"`` (writing down the page = negative Y).\n``rotation_deg`` rotates the drawing about the page centre (paper skew)."
@@ -14362,7 +14809,9 @@
                 "enum": [
                   "frame",
                   "size_lines",
-                  "pen_trial"
+                  "pen_trial",
+                  "nib_offsets",
+                  "brush_trial"
                 ]
               },
               {
@@ -14897,6 +15346,39 @@
           "stroke_index"
         ],
         "title": "MoveToStartResponse"
+      },
+      "NibScales": {
+        "properties": {
+          "pen_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pen Ids"
+          },
+          "crossed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Crossed"
+          },
+          "checked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_ids",
+          "crossed",
+          "checked"
+        ],
+        "title": "NibScales",
+        "description": "Scales that are on the paper, and which pens have drawn on them."
       },
       "OptimizeConfig-Input": {
         "properties": {
@@ -16155,6 +16637,9 @@
             "minimum": 0.0,
             "title": "Laser Power",
             "default": 1000
+          },
+          "brush": {
+            "$ref": "#/components/schemas/BrushConfig-Input"
           }
         },
         "type": "object",
@@ -16225,6 +16710,9 @@
             "minimum": 0.0,
             "title": "Laser Power",
             "default": 1000
+          },
+          "brush": {
+            "$ref": "#/components/schemas/BrushConfig-Output"
           }
         },
         "type": "object",
@@ -16238,10 +16726,57 @@
           "z_up_mm",
           "z_down_mm",
           "z_feed",
-          "laser_power"
+          "laser_power",
+          "brush"
         ],
         "title": "PenConfig",
         "description": "Pen actuator.\n\n* ``servo``  – custom spindle commands (default ``M5`` up / ``M3 S90`` down)\n* ``z``      – stepper Z axis (``G0 Z<up>`` / ``G1 Z<down> F<z_feed>``)\n* ``laser``  – laser/PWM tool (``M5`` off / ``M3 S<laser_power>`` on)\n\nTiming follows the usual writing-machine convention: ``dwell_ms`` lets the\nactuator settle after every up/down move, ``down_delay_ms`` pauses after the\npen touches the paper (ink start) and ``up_delay_ms`` pauses before lifting."
+      },
+      "PenOffset-Input": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "X",
+            "default": 0.0
+          },
+          "y": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Y",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "title": "PenOffset",
+        "description": "How far right of and below its place a pen writes (mm), seen on the finished paper."
+      },
+      "PenOffset-Output": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "X",
+            "default": 0.0
+          },
+          "y": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Y",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "PenOffset",
+        "description": "How far right of and below its place a pen writes (mm), seen on the finished paper."
       },
       "PenRequest": {
         "properties": {
@@ -17247,6 +17782,32 @@
         ],
         "title": "RuledConfig"
       },
+      "SaveNibOffsetsRequest": {
+        "properties": {
+          "reference_pen_id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Reference Pen Id"
+          },
+          "offsets": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PenOffset-Input"
+            },
+            "type": "object",
+            "maxProperties": 6,
+            "minProperties": 1,
+            "title": "Offsets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference_pen_id",
+          "offsets"
+        ],
+        "title": "SaveNibOffsetsRequest",
+        "description": "Readings in mm against ``reference_pen_id``, by pen id."
+      },
       "SaveVariantRequest": {
         "properties": {
           "strokes": {
@@ -17773,6 +18334,11 @@
             "type": "integer",
             "title": "Pen",
             "default": 0
+          },
+          "flipped": {
+            "type": "boolean",
+            "title": "Flipped",
+            "default": false
           }
         },
         "type": "object",
@@ -17782,7 +18348,8 @@
           "kind",
           "reversible",
           "pts",
-          "pen"
+          "pen",
+          "flipped"
         ],
         "title": "StrokeItem"
       },

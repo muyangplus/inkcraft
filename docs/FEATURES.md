@@ -15,7 +15,7 @@
 | 文档解析 | `backend/inkcraft/docparse` | DOCX（含 OMML 公式、表格、图表）、PDF（MinerU / PyMuPDF）、TXT/MD（UTF-8/GBK 自动识别）、公式 OCR、照片文字识别 |
 | 排版 | `backend/inkcraft/layout` | 重排（横排 / 竖排）、套打、信笺格线、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动、按内容分配多色笔；排版结果导出为 PDF / SVG，多色笔按各自颜色导出，预览用的格线辅助线不导出（`vector_export.py`，接口 `GET /layouts/{id}/export`） |
 | 书写者 | `backend/inkcraft/writers` | 笔迹字库热插拔注册表、异形选择器、多字体混写、Hershey 单线兜底 |
-| G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、多色笔按笔分批、舵机/步进 Z/激光笔控、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
+| G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、多色笔按笔分批、舵机/步进 Z/激光笔控、按笔补偿笔尖偏移、步进 Z 笔锋（`brush.py`）、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
 | 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见 [machine_control.md](machine_control.md)） |
 | GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、多色笔自动停机换笔、急停、中断后断点续写、MockGrbl 仿真 |
 | 更新 | `backend/inkcraft/update` | 检查、下载并校验 GitHub 发布版；由启动脚本在服务启动前安装（`python -m inkcraft.update`），失败时还原 |
@@ -38,6 +38,9 @@
 | GET | `/calibration` | 校准信息：线段长度范围、固件步数、试写档位、已画的图案 |
 | POST | `/calibration/size/draw`、`/calibration/size/preview`、`/calibration/size/apply`、`/calibration/size/restore` | 画标准线段、计算新步数、写入、恢复旧步数 |
 | POST | `/calibration/pen/draw`、`/calibration/pen/apply` | 画试写网格、把选中的一格保存到档案 |
+| POST | `/calibration/nib/scales`、`/calibration/nib/cross` | 画测量笔尖偏移的刻度；换笔后画十字，`check` 为真时按已存偏差补偿 |
+| PUT | `/calibration/nib/offsets` | 保存各支笔的偏差 |
+| POST | `/calibration/brush/draw`、`/calibration/brush/apply` | 试写三档笔锋、把选中的一档保存到档案并开启 |
 | GET | `/alignment` | 纸张对位：已记录的点、计算结果、生效中的对位 |
 | DELETE | `/alignment` | 清除对位 |
 | PUT | `/alignment/marks/{index}` | 记录笔尖所在的对位点（0 或 1），随后抬笔 |

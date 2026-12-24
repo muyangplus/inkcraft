@@ -18,6 +18,7 @@ from inkcraft.api.schemas import (
     BackgroundTemplate,
     BatchInfo,
     BoxMM,
+    BrushConfig,
     ImageRenderMode,
     JobState,
     LayoutConfig,
@@ -721,7 +722,7 @@ class MachineStatusResponse(MachineStateResponse):
     # How many marks of a new alignment have been recorded (0-2)
     alignment_marks: int
     # What a FRAMING machine is doing
-    framing_kind: Literal["frame", "size_lines", "pen_trial"] | None
+    framing_kind: Literal["frame", "size_lines", "pen_trial", "nib_offsets", "brush_trial"] | None
 
 
 class JogResponse(BaseModel):
@@ -845,6 +846,21 @@ class PenTrialGrid(BaseModel):
     note: str | None
 
 
+class NibScales(BaseModel):
+    """Scales that are on the paper, and which pens have drawn on them."""
+
+    pen_ids: list[str]
+    crossed: list[str]
+    checked: list[str]
+
+
+class BrushRange(BaseModel):
+    """Deepest changes the travel of this pen allows."""
+
+    lift_max_mm: float
+    press_max_mm: float
+
+
 class CalibrationResponse(BaseModel):
     horizontal: CalibrationAxis
     vertical: CalibrationAxis
@@ -855,6 +871,11 @@ class CalibrationResponse(BaseModel):
     pen_plan_error: str | None
     # Grid that is on the paper
     drawn_pen_trial: PenTrialGrid | None
+    drawn_nib_scales: NibScales | None
+    # None: this pen cannot change its height while writing
+    brush_range: BrushRange | None
+    # Rows that are on the paper, weakest first
+    drawn_brush_trial: list[BrushConfig] | None
 
 
 class StepCorrection(BaseModel):

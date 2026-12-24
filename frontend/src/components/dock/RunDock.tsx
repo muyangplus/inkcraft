@@ -8,7 +8,7 @@ import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { duplexOrder, duplexSummary, isBackPage } from '../../utils/duplex';
 import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState, machineStateLabel } from '../../utils/machineLabels';
-import { pagePenOrder } from '../../utils/pens';
+import { hasNibOffsets, layoutPens, pagePenOrder } from '../../utils/pens';
 import { findStartIssues, isOutsideWorkspace } from '../../utils/preflight';
 import { showMachinePanel } from '../../utils/showMachinePanel';
 import { PenTag } from '../common/PenTag';
@@ -176,6 +176,10 @@ export const RunDock: React.FC = () => {
                 ? '正在画标准线段…'
                 : framingKind === 'pen_trial'
                   ? '正在画试写网格…'
+                  : framingKind === 'nib_offsets'
+                    ? '正在画笔尖偏移刻度…'
+                    : framingKind === 'brush_trial'
+                      ? '正在试写笔锋…'
                   : '正在沿外框试跑…'
               : machineState === 'JOGGING'
                 ? '正在移动…'
@@ -288,6 +292,8 @@ export const RunDock: React.FC = () => {
   // Writing both sides from an even page on starts with a later page, maybe with another pen.
   const firstPage = useDuplex ? duplexOrder(pagesToWrite)[0] : currentPageIndex;
   const penOrder = pagePenOrder(layout, firstPage);
+  // Nib offsets count from the pen that set the zero, which is taken to be the first one.
+  const zeroWithFirstPen = hasNibOffsets(profile, layoutPens(layout));
   const pct = Math.max(0, Math.min(100, liveProgress?.pct ?? 0));
 
   // The live controls sit on the left and the start button on the right, so a click
@@ -492,7 +498,7 @@ export const RunDock: React.FC = () => {
         {penOrder.length > 0 && (
           <div className="dock-hint dock-pens">
             <span>
-              先装 <PenTag pen={penOrder[0]} /> 笔
+              先装 <PenTag pen={penOrder[0]} /> 笔{zeroWithFirstPen && '，并用它设 0 点'}
             </span>
             {penOrder.length > 1 && <span>{firstPage === currentPageIndex ? '本页' : `第 ${firstPage + 1} 页`}顺序：{penOrder.map((p) => p.name).join(' → ')}</span>}
           </div>

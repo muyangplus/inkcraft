@@ -293,10 +293,13 @@ class _ControllerMotionMixin:
         self,
         page: ComposedPage,
         breakpoint_stroke: tuple[int, tuple[float, float]] | None = None,
+        *,
+        shift: tuple[float, float] = (0.0, 0.0),
     ) -> dict[str, Any]:
         """Lift pen and move to next writing start point (paused breakpoint or page first stroke).
 
         ``breakpoint_stroke`` is ``(stroke index, machine XY)`` of an interrupted job's breakpoint.
+        ``shift`` compensates the nib offset of the pen that draws the first stroke of the page.
         """
         with self._op_lock:
             with self._state_lock:
@@ -341,6 +344,7 @@ class _ControllerMotionMixin:
                         page.height_mm,
                         prof,
                     )
+                    tx, ty = tx + shift[0], ty + shift[1]
                     self._view_page_mm = (float(page.width_mm), float(page.height_mm))
                     source = "page_first_stroke"
 
