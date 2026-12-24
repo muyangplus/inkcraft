@@ -562,6 +562,27 @@ class DocumentEditResponse(DocumentMarkdownResponse):
     blocks: list[DocBlock]
 
 
+class PinyinChar(BaseModel):
+    char: str = Field(description="一个字；公式为「公式」，换行为换行符")
+    inline_index: int
+    char_index: int
+    pinyin: str = ""
+    options: list[str] = Field(default_factory=list, description="全部读音，含少见的；只有一个时为空")
+    polyphonic: bool = Field(default=False, description="有两个以上常见读音，值得核对")
+    fixed: bool = Field(default=False, description="读音由用户指定")
+
+
+class PinyinBlock(BaseModel):
+    block_id: str
+    chars: list[PinyinChar]
+
+
+class DocumentPinyinResponse(BaseModel):
+    doc_id: str
+    sha256: str
+    blocks: list[PinyinBlock]
+
+
 class DocumentBlockEditResponse(DocumentMarkdownResponse):
     block: DocBlock
 

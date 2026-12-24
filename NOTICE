@@ -6,3 +6,5 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 “奎享雕刻”为其权利人的商标。本项目独立实现了与其写字机控制方式兼容的 GRBL 控制方案，
 不包含、不分发、也不依赖奎享雕刻软件或其任何组件与字体。
+
+拼音标注使用 pypinyin 及其自带的拼音数据（MIT License，Copyright (c) 2016 mozillazg, 闲耘），作为依赖安装，未修改。

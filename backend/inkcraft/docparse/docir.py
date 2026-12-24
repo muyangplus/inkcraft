@@ -28,6 +28,9 @@ class TextInline(ContractModel):
     text: str
     bold: bool = False
     italic: bool = False
+    underline: bool = False
+    dots: bool = False  # 着重号
+    pinyin: str | None = None  # fixed reading, one syllable per character, separated by spaces
 
 
 class MathInline(ContractModel):

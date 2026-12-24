@@ -444,6 +444,14 @@ export const restClient = {
     });
   },
 
+  getDocumentPinyin(docId: string) {
+    return call('get', '/api/v1/documents/{doc_id}/pinyin', { path: { doc_id: docId } });
+  },
+
+  setDocumentPinyin(docId: string, body: Schemas['SetPinyinRequest']) {
+    return call('patch', '/api/v1/documents/{doc_id}/pinyin', { path: { doc_id: docId }, body });
+  },
+
   applyGlobalImageStyle(
     docId: string,
     imageRenderMode: Schemas['ApplyImageStyleRequest']['image_render_mode'],

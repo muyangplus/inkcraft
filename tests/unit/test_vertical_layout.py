@@ -537,8 +537,10 @@ def test_overlay_mode_ignores_the_direction() -> None:
 
 
 def _horizontal_summary(preset: str) -> list[dict[str, Any]]:
+    config = PRESETS[preset].model_copy(deep=True)
+    config.emphasis.bold = False  # the demo has bold headings, which were written plainly then
     out = []
-    for page in _compose(build_demo_docir(), PRESETS[preset]):
+    for page in _compose(build_demo_docir(), config):
         out.append(
             {
                 "bbox": page.bbox,

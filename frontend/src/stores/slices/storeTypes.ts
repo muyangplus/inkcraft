@@ -20,6 +20,14 @@ import type {
 } from '../../api/types';
 import type { DecodedPagePaths } from '../../canvas/f32PathDecoder';
 
+/** Where a character is in the document, for changing its pinyin. */
+export interface PinyinTarget {
+  blockId: string;
+  inline_index: number;
+  char_index: number;
+  char: string;
+}
+
 export interface DocumentSlice {
   documents: DocumentDetail[];
   currentDoc: DocumentDetail | null;
@@ -51,6 +59,8 @@ export interface DocumentSlice {
   saveDocumentMarkdown: (markdown: string) => Promise<boolean>;
   saveDocumentBlocks: (blocks: DocBlock[]) => Promise<boolean>;
   patchDocumentBlock: (blockId: string, patch: DocBlockPatch) => Promise<boolean>;
+  /** Fix the reading of one character; null goes back to the automatic one. */
+  setCharPinyin: (char: PinyinTarget, pinyin: string | null) => Promise<boolean>;
   applyGlobalImageStyle: (mode: ImageRenderMode) => Promise<void>;
   reRecognizeFormulaBlock: (blockId: string) => Promise<DocBlock | null>;
   uploadDocumentAsset: (file: File) => Promise<{

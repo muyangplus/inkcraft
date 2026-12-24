@@ -59,6 +59,7 @@ export type ActiveModal =
   | 'paper-change'
   | 'phone'
   | 'quick-text'
+  | 'pinyin'
   | 'font-builder'
   | 'font-supplement'
   | 'font-autofill'

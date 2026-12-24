@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, Crosshair, ImagePlus, Pencil, Sigma, Table2 } from 'lucide-react';
+import { Bold, Check, Crosshair, ImagePlus, Pencil, Sigma, Table2, Underline } from 'lucide-react';
 import type { DocBlock, DocInline } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
+import { toggleEmphasis, type EmphasisKind } from './inlineFormat';
 import { StandardLatexMath } from './latexMathRenderer';
 import {
   parseTextRunToBlocks,
@@ -19,6 +20,12 @@ export interface UnifiedTextSegmentProps {
   onCommitTextRun: (startVisIdx: number, endVisIdx: number, nextBlocks: DocBlock[]) => Promise<void>;
   onInsertObjectAtEnd: (afterVisIdx: number, kind: 'formula_block' | 'table' | 'figure') => void;
 }
+
+const EMPHASIS_BUTTONS: Array<{ kind: EmphasisKind; title: string; icon: React.ReactNode }> = [
+  { kind: 'bold', title: '加粗选中的文字（Ctrl+B）', icon: <Bold size={11} /> },
+  { kind: 'underline', title: '给选中的文字加下划线（Ctrl+U）', icon: <Underline size={11} /> },
+  { kind: 'dots', title: '给选中的文字加着重号', icon: <span className="mark-dots">文</span> },
+];
 
 function splitInlinesByBreak(inlines: DocInline[]): DocInline[][] {
   const rows: DocInline[][] = [[]];
@@ -117,6 +124,18 @@ export const UnifiedTextSegment: React.FC<UnifiedTextSegmentProps> = ({
     });
   };
 
+  const applyEmphasis = (kind: EmphasisKind) => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const next = toggleEmphasis(draft, el.selectionStart, el.selectionEnd, kind);
+    if (next.text === draft) return;
+    setDraft(next.text);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(next.start, next.end);
+    });
+  };
+
   const commitIfDirtyAndExit = () => {
     setEditing(false);
     if (draft === serialized) return;
@@ -154,9 +173,24 @@ export const UnifiedTextSegment: React.FC<UnifiedTextSegmentProps> = ({
         );
       }
       const txt = inl.text || '';
-      if (inl.bold) return <strong key={`b-${baseOffset + k}`}>{txt}</strong>;
-      if (inl.italic) return <em key={`i-${baseOffset + k}`}>{txt}</em>;
-      return <React.Fragment key={`t-${baseOffset + k}`}>{txt}</React.Fragment>;
+      const marks = [
+        inl.bold && 'mark-bold',
+        inl.italic && 'mark-italic',
+        inl.underline && 'mark-underline',
+        inl.dots && 'mark-dots',
+      ].filter(Boolean);
+      return (
+        <span key={`t-${baseOffset + k}`} className={marks.join(' ') || undefined}>
+          {inl.pinyin ? (
+            <ruby>
+              {txt}
+              <rt>{inl.pinyin}</rt>
+            </ruby>
+          ) : (
+            txt
+          )}
+        </span>
+      );
     });
 
   const targetActiveBlockId =
@@ -165,6 +199,23 @@ export const UnifiedTextSegment: React.FC<UnifiedTextSegmentProps> = ({
   return (
     <div className={`unified-text-segment ${editing ? 'is-editing' : ''}`}>
       <div className="unified-text-hover-bar">
+        {editing &&
+          EMPHASIS_BUTTONS.map(({ kind, title, icon }) => (
+            <button
+              key={kind}
+              type="button"
+              className="nudge-btn"
+              title={title}
+              aria-label={title}
+              onMouseDown={(e) => e.preventDefault()} // keep the selection, and the editor open
+              onClick={(e) => {
+                e.stopPropagation();
+                applyEmphasis(kind);
+              }}
+            >
+              {icon}
+            </button>
+          ))}
         {editing ? (
           <button
             type="button"
@@ -250,13 +301,16 @@ export const UnifiedTextSegment: React.FC<UnifiedTextSegmentProps> = ({
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
               e.preventDefault();
               commitIfDirtyAndExit();
+            } else if ((e.ctrlKey || e.metaKey) && ['b', 'u'].includes(e.key.toLowerCase())) {
+              e.preventDefault();
+              applyEmphasis(e.key.toLowerCase() === 'b' ? 'bold' : 'underline');
             } else if (e.key === 'Escape') {
               e.preventDefault();
               setDraft(serialized);
               setEditing(false);
             }
           }}
-          placeholder="支持 # 标题、(1)(2)(3) 列表与 $x^2$ 行内公式（失焦自动回到标准渲染视图）…"
+          placeholder="支持 # 标题、(1)(2)(3) 列表、**加粗** 与 $x^2$ 行内公式（失焦自动回到标准渲染视图）…"
           spellCheck={false}
         />
       ) : (

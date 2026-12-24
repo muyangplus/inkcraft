@@ -8,6 +8,7 @@ import unicodedata
 import numpy as np
 
 from inkcraft.api.schemas import (
+    EmphasisConfig,
     LayoutConfig,
     MarginsMM,
     MissingGlyphBox,
@@ -16,6 +17,7 @@ from inkcraft.api.schemas import (
     StrokeKind,
 )
 from inkcraft.docparse.docir import BreakInline, DocInline, MathInline, TextInline
+from inkcraft.layout.marks import SpanCollector, dot_stroke, retrace, takes_dot, underline_strokes
 from inkcraft.layout.math_typesetter import (
     MathLayout,
     translate_math_missing,
@@ -30,11 +32,16 @@ from inkcraft.layout.perturb import (
     scope_rng,
     transform_glyph_strokes,
 )
+from inkcraft.layout.pinyin import PinyinSetter, PinyinStyle, Syllable, draw_syllable, grid_strokes
 from inkcraft.writers.selector import ResolvedGlyph, VariantSelector
 
 # CJK Kinsoku Shori (避头尾禁则)
 NO_LINE_START = frozenset("，。、；：？！）》」』】〉…—·%‰℃,.;:?!)]}’”")
 NO_LINE_END = frozenset("（《「『【〈“‘([{")
+
+# Distance below the baseline, relative to the character size
+UNDERLINE_DROP = 0.24
+DOT_DROP = 0.31
 
 
 @dataclass(slots=True)
@@ -80,6 +87,11 @@ class ShapedAtom:
     is_cjk: bool = False
     bold: bool = False
     italic: bool = False
+    underline: bool = False
+    dots: bool = False
+    is_blank: bool = False  # underlined space to be filled in, kept at the ends of a line
+    syllable: Syllable | None = None
+    pad_mm: float = 0.0  # extra width, shared by both sides, for a syllable wider than its character
     inline_index: int | None = None
 
 
@@ -91,6 +103,10 @@ class ShapedLine:
     descent_mm: float
     indent_mm: float = 0.0
     is_last_line: bool = False
+
+    @property
+    def pinyin_style(self) -> PinyinStyle | None:
+        return next((a.syllable.style for a in self.atoms if a.syllable is not None), None)
 
 
 def _measure_glyph_advance_mm(
@@ -127,6 +143,7 @@ def shape_inlines(
     grid_pitch_mm: float | None = None,
     inner_row_spacing: float = -0.04,
     char_scale_x: float = 1.0,
+    pinyin: PinyinSetter | None = None,
 ) -> list[ShapedAtom]:
     """Convert `DocInline` stream into atomic `ShapedAtom`s (single CJK glyphs, Latin words, MathBoxes)."""
     atoms: list[ShapedAtom] = []
@@ -191,6 +208,8 @@ def shape_inlines(
                             width_mm=w,
                             ascent_mm=ascent_default,
                             descent_mm=descent_default,
+                            underline=inl.underline,
+                            is_blank=inl.underline and (txt[i : i + 2].isspace() or txt[max(0, i - 1) : i].isspace()),
                         )
                     )
                     i += 1
@@ -246,6 +265,8 @@ def shape_inlines(
                                     is_cjk=False,
                                     bold=inl.bold,
                                     italic=inl.italic,
+                                    underline=inl.underline,
+                                    dots=inl.dots,
                                 )
                             )
                     elif word_glyphs:
@@ -260,6 +281,8 @@ def shape_inlines(
                                 is_cjk=False,
                                 bold=inl.bold,
                                 italic=inl.italic,
+                                underline=inl.underline,
+                                dots=inl.dots,
                             )
                         )
                     i = j
@@ -276,17 +299,23 @@ def shape_inlines(
                         grid_pitch_mm=grid_pitch_mm,
                         char_scale_x=char_scale_x,
                     )
+                    syllable = pinyin.syllable(inl_idx, i, rng) if pinyin is not None and gw > 0.0 else None
+                    pad = max(0.0, syllable.min_width_mm - gw) if syllable is not None and not grid_pitch_mm else 0.0
                     atoms.append(
                         ShapedAtom(
                             kind="glyph",
                             text=ch,
                             glyphs=[g],
-                            width_mm=gw,
+                            width_mm=gw + pad,
                             ascent_mm=ascent_default,
                             descent_mm=descent_default,
                             is_cjk=is_cjk_char(ch),
                             bold=inl.bold,
                             italic=inl.italic,
+                            underline=inl.underline,
+                            dots=inl.dots,
+                            syllable=syllable,
+                            pad_mm=pad,
                         )
                     )
                 i += 1
@@ -316,7 +345,7 @@ def break_atoms_into_lines(
     def _flush(*, is_hard_end: bool = False) -> None:
         nonlocal cur, cur_w, is_first
         # Strip trailing spaces
-        while cur and cur[-1].kind == "space":
+        while cur and cur[-1].kind == "space" and not cur[-1].is_blank:
             popped = cur.pop()
             cur_w -= popped.width_mm
         if cur:
@@ -345,7 +374,7 @@ def break_atoms_into_lines(
             i += 1
             continue
 
-        if not cur and atom.kind == "space":
+        if not cur and atom.kind == "space" and not atom.is_blank:
             i += 1
             continue
 
@@ -386,7 +415,7 @@ def break_atoms_into_lines(
         if carried_open is not None:
             cur.append(carried_open)
             cur_w += carried_open.width_mm
-        if atom.kind != "space":
+        if atom.kind != "space" or atom.is_blank:
             cur.append(atom)
             cur_w += atom.width_mm
         i += 1
@@ -456,6 +485,7 @@ def emit_shaped_line(
     missing_out: list[MissingGlyphBox] | None = None,
     page_index: int = 0,
     source_kind: str | None = None,
+    emphasis: EmphasisConfig | None = None,
 ) -> list[EmittedStroke]:
     """Emit all strokes for a `ShapedLine` with alignment, perturbation, and spacing-jitter recovery."""
     if not line.atoms:
@@ -482,6 +512,14 @@ def emit_shaped_line(
         slack = avail_w - eff_w
         if 0.0 < slack < avail_w * 0.35:
             extra_gap = slack / (len(line.atoms) - 1)
+
+    emphasis = emphasis or EmphasisConfig()
+    underlined = SpanCollector()
+    dotted: list[float] = []
+    pinyin_style = line.pinyin_style
+    pinyin_rng = scope_rng(seed, "pinyin", *scope_key)
+    text_top = baseline_y_mm - font_size_mm * squeeze * char_scale_y * baseline_u / max(1.0, units_per_em)
+    pinyin_strokes: list[np.ndarray] = []
 
     strokes: list[EmittedStroke] = []
     pending_text_groups: list[list[np.ndarray]] = []
@@ -511,11 +549,14 @@ def emit_shaped_line(
     for atom_idx, atom in enumerate(line.atoms):
         if atom.kind == "space":
             _flush_text_groups()
+            gap_x0 = cursor_x
             cursor_x += atom.width_mm * squeeze + extra_gap
+            underlined.add(gap_x0, cursor_x, atom.underline)
             continue
 
         if atom.kind == "math" and atom.math is not None:
             _flush_text_groups()
+            underlined.add(cursor_x, cursor_x, False)
             eff_scale = atom.math_scale * squeeze
             m_strokes = translate_math_strokes(
                 atom.math,
@@ -558,6 +599,9 @@ def emit_shaped_line(
 
         # Emit glyphs for "glyph" or "word"
         prev_ch = ""
+        atom_x0 = cursor_x
+        pad = 0.5 * atom.pad_mm * squeeze
+        cursor_x += pad
         for g_idx, g in enumerate(atom.glyphs):
             g_rng = scope_rng(seed, "glyph", *scope_key, glyph_seq)
             glyph_seq += 1
@@ -594,6 +638,34 @@ def emit_shaped_line(
             if grid_pitch_mm is not None and is_cjk_char(g.char):
                 glyph_w_mm = (g.advance_u / units_per_em) * font_size_mm * char_scale_x
                 draw_x = cursor_x + max(0.0, 0.5 * (grid_pitch_mm - glyph_w_mm))
+
+            glyph_center = draw_x + 0.5 * (g.advance_u / units_per_em) * font_size_mm * squeeze
+            if atom.dots and takes_dot(g.char):
+                dotted.append(glyph_center)
+            if atom.syllable is not None:
+                drawn, lacking = draw_syllable(
+                    atom.syllable,
+                    center_x=glyph_center,
+                    max_width_mm=atom.width_mm * squeeze - 0.08 * atom.syllable.font_mm,
+                    text_top_mm=text_top,
+                    cfg=perturb_cfg,
+                    rng=pinyin_rng,
+                )
+                pinyin_strokes.extend(drawn)
+                if missing_out is not None:
+                    missing_out.extend(
+                        MissingGlyphBox(
+                            char=ch,
+                            unicode_hex=f"U+{ord(ch):04X}",
+                            page_index=page_index,
+                            block_id=block_id,
+                            bbox_mm=[round(v, 2) for v in box],
+                            context=f"{g.char}（{atom.syllable.text}）",
+                            source=eff_source,  # type: ignore[arg-type]
+                            policy=eff_policy,  # type: ignore[arg-type]
+                        )
+                        for ch, box in lacking
+                    )
 
             # Record exact physical bounding box for every missing/fallback glyph across all fallback policies
             if missing_out is not None and g.is_fallback and g.char and not g.char.isspace():
@@ -650,15 +722,36 @@ def emit_shaped_line(
                 char_scale_y=char_scale_y,
             )
             if placed:
-                pending_text_groups.append(placed)
+                pending_text_groups.append(retrace(placed, emphasis) if atom.bold and emphasis.bold else placed)
 
             cursor_x += actual_adv
             prev_ch = g.char
 
+        cursor_x += pad
+        underlined.add(atom_x0, cursor_x, atom.underline)
         if atom_idx < len(line.atoms) - 1:
             cursor_x += extra_gap
 
     _flush_text_groups()
+
+    # Marks are written after the line they belong to, pinyin and its grid before it.
+    mark_rng = scope_rng(seed, "marks", *scope_key)
+    mark_size = font_size_mm * squeeze * char_scale_y
+    marks: list[np.ndarray] = []
+    if emphasis.underline:
+        marks += underline_strokes(underlined.spans, baseline_y_mm + UNDERLINE_DROP * mark_size, mark_rng)
+    if emphasis.dots:
+        y = baseline_y_mm + DOT_DROP * mark_size
+        marks += [dot_stroke(x, y, mark_size, mark_rng) for x in dotted]
+    strokes.extend(EmittedStroke(pts=st, kind=kind, block_id=block_id) for st in marks)
+    if pinyin_style is not None:
+        above = [EmittedStroke(pts=st, kind=kind, block_id=block_id) for st in pinyin_strokes]
+        if pinyin_style.grid:
+            rules = grid_strokes(
+                pinyin_style, x0_mm=x0_mm, x1_mm=x0_mm + line_width_mm, text_top_mm=text_top, rng=pinyin_rng
+            )
+            above = [EmittedStroke(pts=st, kind="rule", block_id=block_id, reversible=True) for st in rules] + above
+        strokes = above + strokes
     return strokes
 
 

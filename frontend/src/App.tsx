@@ -36,6 +36,7 @@ import {
   PhotoImportModal,
   MachineProfileModal,
   PhoneAccessModal,
+  PinyinModal,
   QuickTextModal,
   UpdateModal,
   ShortcutsModal,
@@ -226,6 +227,7 @@ export const App: React.FC = () => {
       <DrawingPadModal />
       <FormulaEditorModal />
       <QuickTextModal />
+      <PinyinModal />
       <MachineProfileModal />
       <CalibrationModal />
       <PhoneAccessModal />

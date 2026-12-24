@@ -1,0 +1,16 @@
+[
+  {"text": "一**二**三", "inlines": [["一"], ["二", "bold"], ["三"]]},
+  {"text": "*一*二***三***", "inlines": [["一", "italic"], ["二"], ["三", "bold italic"]]},
+  {"text": "<u>一</u><em>二</em>", "inlines": [["一", "underline"], ["二", "dots"]]},
+  {"text": "**<u><em>一</em></u>**", "inlines": [["一", "bold underline dots"]]},
+  {"text": "银<ruby>行<rt>háng</rt></ruby>", "inlines": [["银"], ["行", "", "háng"]]},
+  {"text": "**<ruby>一二<rt>yī èr</rt></ruby>**三", "inlines": [["一二", "bold", "yī èr"], ["三"]]},
+  {"text": "**速度 $v$ 单位**", "inlines": [["速度 ", "bold"], {"latex": "v"}, [" 单位", "bold"]]},
+  {"text": "$a*b$ 与 $c*d$", "inlines": [{"latex": "a*b"}, [" 与 "], {"latex": "c*d"}]},
+  {"text": "5*3*2 = 30", "inlines": [["5*3*2 = 30"]]},
+  {"text": "a * b * c", "inlines": [["a * b * c"]]},
+  {"text": "x<b>y</b>z", "inlines": [["x"], ["y", "bold"], ["z"]]},
+  {"text": "<b>\\*一\\*</b>二", "inlines": [["*一*", "bold"], ["二"]]},
+  {"text": "x<3，y<b", "inlines": [["x<3，y<b"]]},
+  {"text": "姓名<u>    </u>", "inlines": [["姓名"], ["    ", "underline"]]}
+]
