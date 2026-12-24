@@ -1982,3 +1982,38 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+/* Blanks found on a form */
+.form-blank {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: var(--radius-s);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.form-blank:hover {
+  background: var(--bg-card-hover);
+}
+
+.form-blank-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-body-hint {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.form-body-hint .btn {
+  flex: none;
+}

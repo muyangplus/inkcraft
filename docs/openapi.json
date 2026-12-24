@@ -1852,6 +1852,51 @@
         }
       }
     },
+    "/api/v1/form-fields": {
+      "post": {
+        "tags": [
+          "backgrounds"
+        ],
+        "summary": "Find Form Fields",
+        "description": "Suggest writing regions for the blanks of a form. Nothing is changed.",
+        "operationId": "find_form_fields_api_v1_form_fields_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormFieldsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormFieldsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Find Form Fields Api V1 Form Fields Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents": {
       "get": {
         "tags": [
@@ -10860,6 +10905,207 @@
         ],
         "title": "FontBuilderModeInfo"
       },
+      "FormFieldItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cell",
+              "grid",
+              "line",
+              "lines"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "columns": {
+            "type": "integer",
+            "title": "Columns"
+          },
+          "region": {
+            "$ref": "#/components/schemas/FormFieldRegion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "rows",
+          "columns",
+          "region"
+        ],
+        "title": "FormFieldItem"
+      },
+      "FormFieldRegion": {
+        "properties": {
+          "x_mm": {
+            "type": "number",
+            "title": "X Mm"
+          },
+          "y_mm": {
+            "type": "number",
+            "title": "Y Mm"
+          },
+          "width_mm": {
+            "type": "number",
+            "title": "Width Mm"
+          },
+          "height_mm": {
+            "type": "number",
+            "title": "Height Mm"
+          },
+          "single_line": {
+            "type": "boolean",
+            "title": "Single Line"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center"
+            ],
+            "title": "Align"
+          },
+          "valign": {
+            "type": "string",
+            "enum": [
+              "top",
+              "middle",
+              "bottom"
+            ],
+            "title": "Valign"
+          },
+          "lines_per_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines Per Page"
+          },
+          "paragraph_spacing_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paragraph Spacing Mm"
+          },
+          "box_columns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box Columns"
+          },
+          "box_rows": {
+            "type": "integer",
+            "title": "Box Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x_mm",
+          "y_mm",
+          "width_mm",
+          "height_mm",
+          "single_line",
+          "align",
+          "valign",
+          "lines_per_page",
+          "paragraph_spacing_mm",
+          "box_columns",
+          "box_rows"
+        ],
+        "title": "FormFieldRegion",
+        "description": "The settings of a ``WritingRegion`` that suit the blank; all others keep their defaults."
+      },
+      "FormFieldsRequest": {
+        "properties": {
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "page_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Page Index",
+            "default": 0
+          },
+          "background_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Id"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageConfig-Input"
+          }
+        },
+        "type": "object",
+        "title": "FormFieldsRequest",
+        "description": "The sheet the canvas shows: a page of a document, or else a background."
+      },
+      "FormFieldsResponse": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FormFieldItem"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "skew_deg": {
+            "type": "number",
+            "title": "Skew Deg"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "has_text": {
+            "type": "boolean",
+            "title": "Has Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields",
+          "skew_deg",
+          "truncated",
+          "has_text"
+        ],
+        "title": "FormFieldsResponse"
+      },
       "FormulaConfig-Input": {
         "properties": {
           "scale": {
@@ -18995,6 +19241,26 @@
               }
             ],
             "title": "Pen Id"
+          },
+          "box_columns": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box Columns"
+          },
+          "box_rows": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Box Rows",
+            "default": 1
           }
         },
         "type": "object",
@@ -19243,6 +19509,26 @@
               }
             ],
             "title": "Pen Id"
+          },
+          "box_columns": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box Columns"
+          },
+          "box_rows": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Box Rows",
+            "default": 1
           }
         },
         "type": "object",
@@ -19273,7 +19559,9 @@
           "writer_id",
           "neatness",
           "enabled",
-          "pen_id"
+          "pen_id",
+          "box_columns",
+          "box_rows"
         ],
         "title": "WritingRegion"
       },

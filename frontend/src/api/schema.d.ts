@@ -646,6 +646,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/form-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Form Fields
+         * @description Suggest writing regions for the blanks of a form. Nothing is changed.
+         */
+        post: operations["find_form_fields_api_v1_form_fields_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents": {
         parameters: {
             query?: never;
@@ -4133,6 +4153,82 @@ export interface components {
             label: string;
             /** Description */
             description: string;
+        };
+        /** FormFieldItem */
+        FormFieldItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cell" | "grid" | "line" | "lines";
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            /** Columns */
+            columns: number;
+            region: components["schemas"]["FormFieldRegion"];
+        };
+        /**
+         * FormFieldRegion
+         * @description The settings of a ``WritingRegion`` that suit the blank; all others keep their defaults.
+         */
+        FormFieldRegion: {
+            /** X Mm */
+            x_mm: number;
+            /** Y Mm */
+            y_mm: number;
+            /** Width Mm */
+            width_mm: number;
+            /** Height Mm */
+            height_mm: number;
+            /** Single Line */
+            single_line: boolean;
+            /**
+             * Align
+             * @enum {string}
+             */
+            align: "left" | "center";
+            /**
+             * Valign
+             * @enum {string}
+             */
+            valign: "top" | "middle" | "bottom";
+            /** Lines Per Page */
+            lines_per_page: number | null;
+            /** Paragraph Spacing Mm */
+            paragraph_spacing_mm: number | null;
+            /** Box Columns */
+            box_columns: number | null;
+            /** Box Rows */
+            box_rows: number;
+        };
+        /**
+         * FormFieldsRequest
+         * @description The sheet the canvas shows: a page of a document, or else a background.
+         */
+        FormFieldsRequest: {
+            /** Doc Id */
+            doc_id?: string | null;
+            /**
+             * Page Index
+             * @default 0
+             */
+            page_index?: number;
+            /** Background Id */
+            background_id?: string | null;
+            page?: components["schemas"]["PageConfig-Input"];
+        };
+        /** FormFieldsResponse */
+        FormFieldsResponse: {
+            /** Fields */
+            fields: components["schemas"]["FormFieldItem"][];
+            /** Skew Deg */
+            skew_deg: number;
+            /** Truncated */
+            truncated: boolean;
+            /** Has Text */
+            has_text: boolean;
         };
         /** FormulaConfig */
         "FormulaConfig-Input": {
@@ -7729,6 +7825,13 @@ export interface components {
             enabled?: boolean;
             /** Pen Id */
             pen_id?: string | null;
+            /** Box Columns */
+            box_columns?: number | null;
+            /**
+             * Box Rows
+             * @default 1
+             */
+            box_rows?: number;
         };
         /** WritingRegion */
         "WritingRegion-Output": {
@@ -7834,6 +7937,13 @@ export interface components {
             enabled: boolean;
             /** Pen Id */
             pen_id: string | null;
+            /** Box Columns */
+            box_columns: number | null;
+            /**
+             * Box Rows
+             * @default 1
+             */
+            box_rows: number;
         };
         /** ZeroRequest */
         ZeroRequest: {
@@ -9098,6 +9208,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedBackgroundResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    find_form_fields_api_v1_form_fields_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormFieldsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormFieldsResponse"];
                 };
             };
             /** @description Request rejected */
