@@ -201,10 +201,9 @@ def normalize_symbol_def_inlines(inlines: list[DocInline]) -> list[DocInline]:
             head_txt = row[0].text or ""
             norm_head = normalize_symbol_def_leading_subscript(head_txt)
             if norm_head != head_txt:
-                head_bold = row[0].bold
-                head_italic = row[0].italic
+                head = row[0]
                 head_parts = [
-                    TextInline(text=p.text, bold=head_bold, italic=head_italic)
+                    head.model_copy(update={"text": p.text})
                     if isinstance(p, TextInline)
                     else p
                     for p in split_inline_math(norm_head)

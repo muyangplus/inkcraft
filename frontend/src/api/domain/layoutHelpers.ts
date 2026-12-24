@@ -138,6 +138,8 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
     variant_strategy: 'random_no_repeat',
     variant_no_repeat_window: 3,
   },
+  emphasis: { bold: true, bold_passes: 2, bold_width_mm: 0.3, underline: true, dots: true },
+  pinyin: { mode: 'off', size_ratio: 0.6, grid: false },
   formula: { scale: 0.95, line_spacing_mm: -0.8, inner_row_spacing: -0.04, stroke_style: 'handwrite' },
   chart: {
     image_render_mode: 'outline',
@@ -191,6 +193,21 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
 /** Vertical text applies to reflow only; overlay mode writes where the original document has its text. */
 export function isVerticalText(config: LayoutConfig): boolean {
   return config.mode === 'reflow' && config.text.writing_direction === 'vertical';
+}
+
+/** Pinyin is written in horizontal reflow only. */
+export function supportsPinyin(config: LayoutConfig): boolean {
+  return config.mode === 'reflow' && config.text.writing_direction === 'horizontal';
+}
+
+/**
+ * Automatic character size relative to the line pitch, smaller when every line carries pinyin.
+ * Mirrors compose_reflow() and pinyin_line_ratio() in the backend.
+ */
+export function effectiveAutoFontRatio(config: LayoutConfig): number {
+  const ratio = config.text.auto_font_ratio;
+  if (config.pinyin.mode !== 'all' || !supportsPinyin(config)) return ratio;
+  return Math.min(ratio, 0.98 / (1 + config.pinyin.size_ratio + 0.06 + 0.04));
 }
 
 export function normalizeWritingRegion(
@@ -311,6 +328,8 @@ export function normalizeLayoutConfig(raw?: Partial<LayoutConfig> | null): Layou
       ruled: { ...base.text.ruled, ...raw.text?.ruled },
     },
     perturb: { ...base.perturb, ...raw.perturb },
+    emphasis: { ...base.emphasis, ...raw.emphasis },
+    pinyin: { ...base.pinyin, ...raw.pinyin },
     formula: { ...base.formula, ...raw.formula },
     chart: {
       ...base.chart,

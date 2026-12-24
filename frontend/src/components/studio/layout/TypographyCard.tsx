@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { isVerticalText, resolveDirectedTypography, resolvePageRuleForIndex } from '../../../api/types';
+import {
+  effectiveAutoFontRatio,
+  isVerticalText,
+  resolveDirectedTypography,
+  resolvePageRuleForIndex,
+} from '../../../api/types';
 import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { NumericInput } from './NumericInput';
 import { WritingAreaAutoSection } from './WritingAreaAutoSection';
@@ -58,7 +63,7 @@ export const TypographyCard: React.FC = () => {
     linesPerPage: effLinesPerPage,
     charsPerLine: effCharsPerLine,
     autoFontSize: effAutoFont,
-    autoFontRatio: config.text.auto_font_ratio,
+    autoFontRatio: effectiveAutoFontRatio(config),
   });
 
   const isVertical = isVerticalText(config);

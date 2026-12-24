@@ -192,7 +192,13 @@ def compute_line_need_height(
     blk_pitch: float,
     f_gap: float,
 ) -> tuple[bool, float]:
-    """Return `(has_inline_math, need_h_mm)` for one shaped text line."""
+    """Return `(has_inline_math, need_h_mm)` for one shaped text line.
+
+    A line with pinyin counts as one without formulas: it may not be tightened around them.
+    """
+    if ln.pinyin_style is not None:
+        marks = 0.2 * blk_font if any(a.underline or a.dots for a in ln.atoms) else 0.0
+        return False, max(blk_pitch, ln.pinyin_style.line_mm + marks, ln.ascent_mm + ln.descent_mm)
     has_inline_math = any(a.kind == "math" for a in ln.atoms)
     if not has_inline_math:
         return False, blk_pitch

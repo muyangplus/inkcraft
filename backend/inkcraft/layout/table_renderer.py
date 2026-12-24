@@ -483,6 +483,7 @@ def render_table(
                 missing_out=missing_out,
                 page_index=page_index,
                 source_kind="table",
+                emphasis=config.emphasis,
             )
             strokes.extend(emitted)
             cur_y += lh

@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FileInput, SquareDashedMousePointer, Type } from 'lucide-react';
 import { restClient } from '../../api/restClient';
-import { resolveDirectedTypography, resolvePageRuleForIndex } from '../../api/types';
+import { effectiveAutoFontRatio, resolveDirectedTypography, resolvePageRuleForIndex } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
 import { alignmentMarkViews, useAlignmentStore } from '../../stores/useAlignmentStore';
 import { layoutPens } from '../../utils/pens';
@@ -268,7 +268,7 @@ export const VectorCanvasStage: React.FC = () => {
       linesPerPage: effLinesPerPage,
       charsPerLine: effCharsPerLine,
       autoFontSize: resolvedRule?.auto_font_size ?? config.text.auto_font_size,
-      autoFontRatio: config.text.auto_font_ratio,
+      autoFontRatio: effectiveAutoFontRatio(config),
     });
     const activeRuled =
       rawRuled.style !== 'none' && effLinesPerPage !== null

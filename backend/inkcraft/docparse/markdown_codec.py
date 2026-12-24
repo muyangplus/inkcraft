@@ -17,17 +17,17 @@ from inkcraft.docparse.docir import (
     DocIR,
     DocLine,
     DocPageInfo,
-    MathInline,
     TableCell,
     TableData,
-    TextInline,
 )
-from inkcraft.docparse.inline_math import split_inline_math
+from inkcraft.docparse.inline_format import format_inlines, parse_inline_formatting
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 _LIST_RE = re.compile(
     r"^(?:[-*•+·]\s+|[（(]\s*\d{1,3}\s*[)）]\s*|\d{1,3}[.、)）．]\s*|[a-zA-Z][)）]\s+)(.*)$"
 )
+# The number of a list item may be inside its emphasis: `**(1) 内容**`
+_LEADING_MARKUP_RE = re.compile(r"(?:\*{1,3}(?=\S)|<(?:u|em|b|strong|i|ruby)>)+")
 _TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$")
 _QUOTE_RE = re.compile(r"^>\s*(.*)$")
 _FORMULA_META_RE = re.compile(r"^<!--\s*hw:formula\b([^>]*)-->$")
@@ -83,47 +83,19 @@ def resolve_safe_asset_path(
     return None
 
 
+def _is_list_line(line: str) -> bool:
+    lead = _LEADING_MARKUP_RE.match(line)
+    return _LIST_RE.match(line[lead.end() :] if lead else line) is not None
+
+
 def _inlines_to_markdown(inlines: list[DocInline]) -> str:
-    parts: list[str] = []
+    rows: list[list[DocInline]] = [[]]
     for inl in inlines:
-        if isinstance(inl, TextInline):
-            t = inl.text or ""
-            if inl.bold and t.strip():
-                t = f"**{t}**"
-            elif inl.italic and t.strip():
-                t = f"*{t}*"
-            parts.append(t)
-        elif isinstance(inl, MathInline):
-            parts.append(f"${inl.latex}$")
-        elif isinstance(inl, BreakInline):
-            parts.append("  \n")
-    return "".join(parts).strip()
-
-
-def _parse_inline_formatting(text: str) -> list[DocInline]:
-    """Split inline math and basic `**bold**` / `*italic*` markers into `DocInline` items."""
-    out: list[DocInline] = []
-    for token in split_inline_math(text):
-        if isinstance(token, MathInline) or isinstance(token, BreakInline):
-            out.append(token)
-            continue
-        raw = token.text
-        pos = 0
-        for m in re.finditer(r"\*\*(.+?)\*\*|\*(.+?)\*", raw):
-            if m.start() > pos:
-                chunk = raw[pos : m.start()]
-                if chunk:
-                    out.append(TextInline(text=chunk))
-            if m.group(1) is not None:
-                out.append(TextInline(text=m.group(1), bold=True))
-            elif m.group(2) is not None:
-                out.append(TextInline(text=m.group(2), italic=True))
-            pos = m.end()
-        if pos < len(raw):
-            tail = raw[pos:]
-            if tail:
-                out.append(TextInline(text=tail))
-    return out
+        if isinstance(inl, BreakInline):
+            rows.append([])
+        else:
+            rows[-1].append(inl)
+    return "  \n".join(format_inlines(row) for row in rows).strip()
 
 
 def _split_md_table_row(line: str) -> list[str]:
@@ -198,7 +170,7 @@ def docir_to_markdown(doc: DocIR, *, include_headers_footers: bool = False) -> s
                 txt = _inlines_to_markdown(ch)
                 if not txt:
                     continue
-                if _LIST_RE.match(txt):
+                if _is_list_line(txt):
                     lines_out.append(txt)
                 else:
                     lines_out.append(f"- {txt}")
@@ -342,7 +314,7 @@ def markdown_to_docir(
         inlines: list[DocInline] = []
         doc_lines: list[DocLine] = []
         for s_idx, seg in enumerate(segments):
-            seg_inlines = _parse_inline_formatting(seg)
+            seg_inlines = parse_inline_formatting(seg)
             if s_idx > 0:
                 inlines.append(BreakInline())
             inlines.extend(seg_inlines)
@@ -548,7 +520,7 @@ def markdown_to_docir(
             lvl = max(1, min(6, len(hm.group(1))))
             htext = hm.group(2).strip()
             if htext:
-                inlines = _parse_inline_formatting(htext)
+                inlines = parse_inline_formatting(htext)
                 bbox = _alloc_bbox(10.5)
                 blocks.append(
                     DocBlock(
@@ -590,7 +562,7 @@ def markdown_to_docir(
                                 c=c_i,
                                 rs=1,
                                 cs=1,
-                                inlines=_parse_inline_formatting(val) if val else [],
+                                inlines=parse_inline_formatting(val) if val else [],
                             )
                         )
                 col_w = round(170.0 / ncols, 2)
@@ -634,7 +606,7 @@ def markdown_to_docir(
             prev_was_list = False
             qtxt = qm.group(1).strip()
             if qtxt:
-                inlines = _parse_inline_formatting(qtxt)
+                inlines = parse_inline_formatting(qtxt)
                 bbox = _alloc_bbox(8.0)
                 blocks.append(
                     DocBlock(
@@ -651,10 +623,9 @@ def markdown_to_docir(
             continue
 
         # 6. List item (merge consecutive lines without intervening blank line into one list block)
-        lm = _LIST_RE.match(stripped)
-        if lm:
+        if _is_list_line(stripped):
             _flush_para()
-            inlines = _parse_inline_formatting(stripped)
+            inlines = parse_inline_formatting(stripped)
             bbox = _alloc_bbox(9.0)
             if prev_was_list and blocks and blocks[-1].type == "list_item":
                 blocks[-1].inlines.append(BreakInline())

@@ -875,6 +875,30 @@ export interface paths {
         patch: operations["patch_document_block_api_v1_documents__doc_id__blocks__block_id__patch"];
         trace?: never;
     };
+    "/api/v1/documents/{doc_id}/pinyin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document Pinyin
+         * @description The reading of every character that can carry pinyin, for checking.
+         */
+        get: operations["get_document_pinyin_api_v1_documents__doc_id__pinyin_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Document Pinyin
+         * @description Fix the reading of one character, or let it be chosen automatically again.
+         */
+        patch: operations["set_document_pinyin_api_v1_documents__doc_id__pinyin_patch"];
+        trace?: never;
+    };
     "/api/v1/documents/{doc_id}/blocks/apply-image-style": {
         parameters: {
             query?: never;
@@ -3810,6 +3834,15 @@ export interface components {
             /** Image */
             image?: string | null;
         };
+        /** DocumentPinyinResponse */
+        DocumentPinyinResponse: {
+            /** Doc Id */
+            doc_id: string;
+            /** Sha256 */
+            sha256: string;
+            /** Blocks */
+            blocks: components["schemas"]["PinyinBlock"][];
+        };
         /** DocumentTaskResponse */
         DocumentTaskResponse: {
             /** Doc Id */
@@ -3853,6 +3886,70 @@ export interface components {
             writer_id: string;
             /** Writer Name */
             writer_name: string;
+        };
+        /**
+         * EmphasisConfig
+         * @description Which emphasis of the document is written. Italics always are.
+         */
+        "EmphasisConfig-Input": {
+            /**
+             * Bold
+             * @default true
+             */
+            bold?: boolean;
+            /**
+             * Bold Passes
+             * @default 2
+             */
+            bold_passes?: number;
+            /**
+             * Bold Width Mm
+             * @description 加粗时各遍笔画错开的总宽度
+             * @default 0.3
+             */
+            bold_width_mm?: number;
+            /**
+             * Underline
+             * @default true
+             */
+            underline?: boolean;
+            /**
+             * Dots
+             * @default true
+             */
+            dots?: boolean;
+        };
+        /**
+         * EmphasisConfig
+         * @description Which emphasis of the document is written. Italics always are.
+         */
+        "EmphasisConfig-Output": {
+            /**
+             * Bold
+             * @default true
+             */
+            bold: boolean;
+            /**
+             * Bold Passes
+             * @default 2
+             */
+            bold_passes: number;
+            /**
+             * Bold Width Mm
+             * @description 加粗时各遍笔画错开的总宽度
+             * @default 0.3
+             */
+            bold_width_mm: number;
+            /**
+             * Underline
+             * @default true
+             */
+            underline: boolean;
+            /**
+             * Dots
+             * @default true
+             */
+            dots: boolean;
         };
         /** FallbackConfig */
         "FallbackConfig-Input": {
@@ -4740,6 +4837,8 @@ export interface components {
             page?: components["schemas"]["PageConfig-Input"];
             text?: components["schemas"]["TextConfig-Input"];
             perturb?: components["schemas"]["PerturbConfig-Input"];
+            emphasis?: components["schemas"]["EmphasisConfig-Input"];
+            pinyin?: components["schemas"]["PinyinConfig-Input"];
             formula?: components["schemas"]["FormulaConfig-Input"];
             chart?: components["schemas"]["ChartConfig-Input"];
             table?: components["schemas"]["TableConfig-Input"];
@@ -4766,6 +4865,8 @@ export interface components {
             page: components["schemas"]["PageConfig-Output"];
             text: components["schemas"]["TextConfig-Output"];
             perturb: components["schemas"]["PerturbConfig-Output"];
+            emphasis: components["schemas"]["EmphasisConfig-Output"];
+            pinyin: components["schemas"]["PinyinConfig-Output"];
             formula: components["schemas"]["FormulaConfig-Output"];
             chart: components["schemas"]["ChartConfig-Output"];
             table: components["schemas"]["TableConfig-Output"];
@@ -6284,6 +6385,97 @@ export interface components {
              */
             variant_no_repeat_window: number;
         };
+        /** PinyinBlock */
+        PinyinBlock: {
+            /** Block Id */
+            block_id: string;
+            /** Chars */
+            chars: components["schemas"]["PinyinChar"][];
+        };
+        /** PinyinChar */
+        PinyinChar: {
+            /**
+             * Char
+             * @description 一个字；公式为「公式」，换行为换行符
+             */
+            char: string;
+            /** Inline Index */
+            inline_index: number;
+            /** Char Index */
+            char_index: number;
+            /**
+             * Pinyin
+             * @default
+             */
+            pinyin?: string;
+            /**
+             * Options
+             * @description 全部读音，含少见的；只有一个时为空
+             */
+            options?: string[];
+            /**
+             * Polyphonic
+             * @description 有两个以上常见读音，值得核对
+             * @default false
+             */
+            polyphonic?: boolean;
+            /**
+             * Fixed
+             * @description 读音由用户指定
+             * @default false
+             */
+            fixed?: boolean;
+        };
+        /**
+         * PinyinConfig
+         * @description Pinyin above body text in horizontal reflow; tables, form fields and formulas have none.
+         */
+        "PinyinConfig-Input": {
+            /**
+             * Mode
+             * @description marked：只标文稿中指定了读音的字；all：全部汉字
+             * @default off
+             * @enum {string}
+             */
+            mode?: "off" | "marked" | "all";
+            /**
+             * Size Ratio
+             * @description 拼音高度（四线格总高）与字号之比
+             * @default 0.6
+             */
+            size_ratio?: number;
+            /**
+             * Grid
+             * @description 画出四线三格
+             * @default false
+             */
+            grid?: boolean;
+        };
+        /**
+         * PinyinConfig
+         * @description Pinyin above body text in horizontal reflow; tables, form fields and formulas have none.
+         */
+        "PinyinConfig-Output": {
+            /**
+             * Mode
+             * @description marked：只标文稿中指定了读音的字；all：全部汉字
+             * @default off
+             * @enum {string}
+             */
+            mode: "off" | "marked" | "all";
+            /**
+             * Size Ratio
+             * @description 拼音高度（四线格总高）与字号之比
+             * @default 0.6
+             */
+            size_ratio: number;
+            /**
+             * Grid
+             * @description 画出四线三格
+             * @default false
+             */
+            grid: boolean;
+        };
         /** PlacedBlockBox */
         PlacedBlockBox: {
             /** Block Id */
@@ -6531,6 +6723,25 @@ export interface components {
         SetActiveWriterResponse: {
             /** Active Writer Id */
             active_writer_id: string;
+        };
+        /** SetPinyinRequest */
+        SetPinyinRequest: {
+            /** Block Id */
+            block_id: string;
+            /** Inline Index */
+            inline_index: number;
+            /** Char Index */
+            char_index: number;
+            /**
+             * Char
+             * @description 该位置现在的字，与文稿不符时拒绝修改
+             */
+            char: string;
+            /**
+             * Pinyin
+             * @description 读音，如 háng 或 hang2；null 恢复自动注音
+             */
+            pinyin?: string | null;
         };
         /**
          * SettingsBackup
@@ -7110,6 +7321,18 @@ export interface components {
              * @default false
              */
             italic: boolean;
+            /**
+             * Underline
+             * @default false
+             */
+            underline: boolean;
+            /**
+             * Dots
+             * @default false
+             */
+            dots: boolean;
+            /** Pinyin */
+            pinyin: string | null;
         };
         /** UpdateDocumentBlocksRequest */
         UpdateDocumentBlocksRequest: {
@@ -9443,6 +9666,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PatchDocumentBlockRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentBlockEditResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_document_pinyin_api_v1_documents__doc_id__pinyin_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPinyinResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    set_document_pinyin_api_v1_documents__doc_id__pinyin_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPinyinRequest"];
             };
         };
         responses: {

@@ -31,6 +31,7 @@ import {
   BatchFillModal,
   HistoryModal,
   MachineProfileModal,
+  PinyinModal,
   QuickTextModal,
   UpdateModal,
   ShortcutsModal,
@@ -208,6 +209,7 @@ export const App: React.FC = () => {
       <CopybookModal />
       <FormulaEditorModal />
       <QuickTextModal />
+      <PinyinModal />
       <MachineProfileModal />
       <CalibrationModal />
       <PaperChangeModal />

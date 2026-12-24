@@ -146,6 +146,28 @@ class PerturbConfig(ContractModel):
     variant_no_repeat_window: int = Field(default=3, ge=1, le=16)
 
 
+class EmphasisConfig(ContractModel):
+    """Which emphasis of the document is written. Italics always are."""
+
+    bold: bool = True
+    bold_passes: int = Field(default=2, ge=2, le=4)
+    bold_width_mm: float = Field(
+        default=0.3, ge=0.05, le=1.5, description="加粗时各遍笔画错开的总宽度"
+    )
+    underline: bool = True
+    dots: bool = True
+
+
+class PinyinConfig(ContractModel):
+    """Pinyin above body text in horizontal reflow; tables, form fields and formulas have none."""
+
+    mode: Literal["off", "marked", "all"] = Field(
+        default="off", description="marked：只标文稿中指定了读音的字；all：全部汉字"
+    )
+    size_ratio: float = Field(default=0.6, ge=0.4, le=1.0, description="拼音高度（四线格总高）与字号之比")
+    grid: bool = Field(default=False, description="画出四线三格")
+
+
 class FormulaConfig(ContractModel):
     scale: float = Field(default=0.95, ge=0.6, le=1.2)
     line_spacing_mm: float = Field(default=-0.8, ge=-8.0, le=8.0)
@@ -317,6 +339,8 @@ class LayoutConfig(ContractModel):
     page: PageConfig = Field(default_factory=PageConfig)
     text: TextConfig = Field(default_factory=TextConfig)
     perturb: PerturbConfig = Field(default_factory=PerturbConfig)
+    emphasis: EmphasisConfig = Field(default_factory=EmphasisConfig)
+    pinyin: PinyinConfig = Field(default_factory=PinyinConfig)
     formula: FormulaConfig = Field(default_factory=FormulaConfig)
     chart: ChartConfig = Field(default_factory=ChartConfig)
     table: TableConfig = Field(default_factory=TableConfig)
@@ -545,6 +569,16 @@ class UpdateDocumentMarkdownRequest(ContractModel):
 
 class UpdateDocumentBlocksRequest(ContractModel):
     blocks: list[dict[str, Any]]
+
+
+class SetPinyinRequest(ContractModel):
+    block_id: str
+    inline_index: int = Field(ge=0)
+    char_index: int = Field(ge=0)
+    char: str = Field(min_length=1, max_length=2, description="该位置现在的字，与文稿不符时拒绝修改")
+    pinyin: str | None = Field(
+        default=None, max_length=12, description="读音，如 háng 或 hang2；null 恢复自动注音"
+    )
 
 
 class PatchDocumentBlockRequest(ContractModel):

@@ -39,6 +39,7 @@ from inkcraft.docparse.docx_table import (
     extract_inlines_from_p,
     is_list_paragraph,
     parse_table_elem,
+    read_run_styles,
 )
 from inkcraft.docparse.formula_ocr import (
     classify_raster_image,
@@ -116,6 +117,7 @@ def parse_docx(
         cursor_y = y1 + 3.0
         return [round(margin_x, 2), round(y0, 2), round(margin_x + content_w, 2), round(y1, 2)]
 
+    run_styles = read_run_styles(doc.styles.element)
     body = doc.element.body
     children = list(body)
     total_children = max(1, len(children))
@@ -251,7 +253,7 @@ def parse_docx(
                         logger.warning("Failed to extract DOCX image rel %s: %s", rid, exc)
 
             omath_paras = elem.findall(f"{M_NS}oMathPara")
-            inlines = extract_inlines_from_p(elem)
+            inlines = extract_inlines_from_p(elem, run_styles)
             if omath_paras and all(
                 isinstance(inl, MathInline)
                 or (isinstance(inl, TextInline) and not inl.text.strip())
@@ -333,7 +335,7 @@ def parse_docx(
                 )
 
         elif elem.tag == f"{W_NS}tbl":
-            table_data = parse_table_elem(elem)
+            table_data = parse_table_elem(elem, run_styles)
             if table_data is not None:
                 est_h = max(18.0, table_data.rows * 10.0)
                 blocks.append(

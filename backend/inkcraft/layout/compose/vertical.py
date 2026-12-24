@@ -418,6 +418,7 @@ class _VerticalFlow:
                     page_index=self.page.page_index,
                     missing_out=self.page.missing_glyphs,
                     math_boxes_out=math_boxes,
+                    emphasis=cfg.emphasis,
                 )
             )
             self.page.placed_blocks.extend(

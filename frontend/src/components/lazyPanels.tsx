@@ -141,6 +141,11 @@ export const QuickTextModal = lazyPanel(
   (s) => s.activeModal === 'quick-text',
   closeModal,
 );
+export const PinyinModal = lazyPanel(
+  () => import('./studio/pinyin/PinyinModal').then((m) => m.PinyinModal),
+  (s) => s.activeModal === 'pinyin',
+  closeModal,
+);
 export const MachineProfileModal = lazyPanel(
   () => import('./hardware/MachineProfileModal').then((m) => m.MachineProfileModal),
   (s) => s.activeModal === 'machine-profile',

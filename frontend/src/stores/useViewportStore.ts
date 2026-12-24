@@ -58,6 +58,7 @@ export type ActiveModal =
   | 'calibration'
   | 'paper-change'
   | 'quick-text'
+  | 'pinyin'
   | 'font-builder'
   | 'font-supplement'
   | 'font-autofill'

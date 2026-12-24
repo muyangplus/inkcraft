@@ -2754,6 +2754,106 @@
         }
       }
     },
+    "/api/v1/documents/{doc_id}/pinyin": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get Document Pinyin",
+        "description": "The reading of every character that can carry pinyin, for checking.",
+        "operationId": "get_document_pinyin_api_v1_documents__doc_id__pinyin_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Document Pinyin Api V1 Documents  Doc Id  Pinyin Get",
+                  "$ref": "#/components/schemas/DocumentPinyinResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Set Document Pinyin",
+        "description": "Fix the reading of one character, or let it be chosen automatically again.",
+        "operationId": "set_document_pinyin_api_v1_documents__doc_id__pinyin_patch",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPinyinRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Set Document Pinyin Api V1 Documents  Doc Id  Pinyin Patch",
+                  "$ref": "#/components/schemas/DocumentBlockEditResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/{doc_id}/blocks/apply-image-style": {
       "post": {
         "tags": [
@@ -10003,6 +10103,32 @@
         ],
         "title": "DocumentPageInfo"
       },
+      "DocumentPinyinResponse": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/PinyinBlock"
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "sha256",
+          "blocks"
+        ],
+        "title": "DocumentPinyinResponse"
+      },
       "DocumentTaskResponse": {
         "properties": {
           "doc_id": {
@@ -10119,6 +10245,87 @@
           "writer_name"
         ],
         "title": "EditableCopyResponse"
+      },
+      "EmphasisConfig-Input": {
+        "properties": {
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": true
+          },
+          "bold_passes": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 2.0,
+            "title": "Bold Passes",
+            "default": 2
+          },
+          "bold_width_mm": {
+            "type": "number",
+            "maximum": 1.5,
+            "minimum": 0.05,
+            "title": "Bold Width Mm",
+            "description": "加粗时各遍笔画错开的总宽度",
+            "default": 0.3
+          },
+          "underline": {
+            "type": "boolean",
+            "title": "Underline",
+            "default": true
+          },
+          "dots": {
+            "type": "boolean",
+            "title": "Dots",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "EmphasisConfig",
+        "description": "Which emphasis of the document is written. Italics always are."
+      },
+      "EmphasisConfig-Output": {
+        "properties": {
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": true
+          },
+          "bold_passes": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 2.0,
+            "title": "Bold Passes",
+            "default": 2
+          },
+          "bold_width_mm": {
+            "type": "number",
+            "maximum": 1.5,
+            "minimum": 0.05,
+            "title": "Bold Width Mm",
+            "description": "加粗时各遍笔画错开的总宽度",
+            "default": 0.3
+          },
+          "underline": {
+            "type": "boolean",
+            "title": "Underline",
+            "default": true
+          },
+          "dots": {
+            "type": "boolean",
+            "title": "Dots",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "bold",
+          "bold_passes",
+          "bold_width_mm",
+          "underline",
+          "dots"
+        ],
+        "title": "EmphasisConfig",
+        "description": "Which emphasis of the document is written. Italics always are."
       },
       "FallbackConfig-Input": {
         "properties": {
@@ -12146,6 +12353,12 @@
           "perturb": {
             "$ref": "#/components/schemas/PerturbConfig-Input"
           },
+          "emphasis": {
+            "$ref": "#/components/schemas/EmphasisConfig-Input"
+          },
+          "pinyin": {
+            "$ref": "#/components/schemas/PinyinConfig-Input"
+          },
           "formula": {
             "$ref": "#/components/schemas/FormulaConfig-Input"
           },
@@ -12219,6 +12432,12 @@
           "perturb": {
             "$ref": "#/components/schemas/PerturbConfig-Output"
           },
+          "emphasis": {
+            "$ref": "#/components/schemas/EmphasisConfig-Output"
+          },
+          "pinyin": {
+            "$ref": "#/components/schemas/PinyinConfig-Output"
+          },
           "formula": {
             "$ref": "#/components/schemas/FormulaConfig-Output"
           },
@@ -12265,6 +12484,8 @@
           "page",
           "text",
           "perturb",
+          "emphasis",
+          "pinyin",
           "formula",
           "chart",
           "table",
@@ -15539,6 +15760,145 @@
         ],
         "title": "PerturbConfig"
       },
+      "PinyinBlock": {
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "title": "Block Id"
+          },
+          "chars": {
+            "items": {
+              "$ref": "#/components/schemas/PinyinChar"
+            },
+            "type": "array",
+            "title": "Chars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "block_id",
+          "chars"
+        ],
+        "title": "PinyinBlock"
+      },
+      "PinyinChar": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char",
+            "description": "一个字；公式为「公式」，换行为换行符"
+          },
+          "inline_index": {
+            "type": "integer",
+            "title": "Inline Index"
+          },
+          "char_index": {
+            "type": "integer",
+            "title": "Char Index"
+          },
+          "pinyin": {
+            "type": "string",
+            "title": "Pinyin",
+            "default": ""
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "全部读音，含少见的；只有一个时为空"
+          },
+          "polyphonic": {
+            "type": "boolean",
+            "title": "Polyphonic",
+            "description": "有两个以上常见读音，值得核对",
+            "default": false
+          },
+          "fixed": {
+            "type": "boolean",
+            "title": "Fixed",
+            "description": "读音由用户指定",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "inline_index",
+          "char_index"
+        ],
+        "title": "PinyinChar"
+      },
+      "PinyinConfig-Input": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "marked",
+              "all"
+            ],
+            "title": "Mode",
+            "description": "marked：只标文稿中指定了读音的字；all：全部汉字",
+            "default": "off"
+          },
+          "size_ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.4,
+            "title": "Size Ratio",
+            "description": "拼音高度（四线格总高）与字号之比",
+            "default": 0.6
+          },
+          "grid": {
+            "type": "boolean",
+            "title": "Grid",
+            "description": "画出四线三格",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PinyinConfig",
+        "description": "Pinyin above body text in horizontal reflow; tables, form fields and formulas have none."
+      },
+      "PinyinConfig-Output": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "marked",
+              "all"
+            ],
+            "title": "Mode",
+            "description": "marked：只标文稿中指定了读音的字；all：全部汉字",
+            "default": "off"
+          },
+          "size_ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.4,
+            "title": "Size Ratio",
+            "description": "拼音高度（四线格总高）与字号之比",
+            "default": 0.6
+          },
+          "grid": {
+            "type": "boolean",
+            "title": "Grid",
+            "description": "画出四线三格",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "size_ratio",
+          "grid"
+        ],
+        "title": "PinyinConfig",
+        "description": "Pinyin above body text in horizontal reflow; tables, form fields and formulas have none."
+      },
       "PlacedBlockBox": {
         "properties": {
           "block_id": {
@@ -16234,6 +16594,52 @@
           "active_writer_id"
         ],
         "title": "SetActiveWriterResponse"
+      },
+      "SetPinyinRequest": {
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "title": "Block Id"
+          },
+          "inline_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Inline Index"
+          },
+          "char_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Char Index"
+          },
+          "char": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 1,
+            "title": "Char",
+            "description": "该位置现在的字，与文稿不符时拒绝修改"
+          },
+          "pinyin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinyin",
+            "description": "读音，如 háng 或 hang2；null 恢复自动注音"
+          }
+        },
+        "type": "object",
+        "required": [
+          "block_id",
+          "inline_index",
+          "char_index",
+          "char"
+        ],
+        "title": "SetPinyinRequest"
       },
       "SettingsBackup": {
         "properties": {
@@ -17552,6 +17958,27 @@
             "type": "boolean",
             "title": "Italic",
             "default": false
+          },
+          "underline": {
+            "type": "boolean",
+            "title": "Underline",
+            "default": false
+          },
+          "dots": {
+            "type": "boolean",
+            "title": "Dots",
+            "default": false
+          },
+          "pinyin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinyin"
           }
         },
         "type": "object",
@@ -17559,7 +17986,10 @@
           "t",
           "text",
           "bold",
-          "italic"
+          "italic",
+          "underline",
+          "dots",
+          "pinyin"
         ],
         "title": "TextInline"
       },

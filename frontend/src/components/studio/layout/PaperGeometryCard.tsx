@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
-import { isVerticalText, resolveDirectedTypography, resolvePageRuleForIndex } from '../../../api/types';
+import {
+  effectiveAutoFontRatio,
+  isVerticalText,
+  resolveDirectedTypography,
+  resolvePageRuleForIndex,
+} from '../../../api/types';
 import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../../stores/useMachineStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
@@ -64,7 +69,7 @@ export const PaperGeometryCard: React.FC = () => {
     linesPerPage: effLpp,
     charsPerLine: config.text.chars_per_line,
     autoFontSize: config.text.auto_font_size,
-    autoFontRatio: config.text.auto_font_ratio,
+    autoFontRatio: effectiveAutoFontRatio(config),
   });
 
   const wsX = activeProfile?.workspace_mm.x ?? 210;

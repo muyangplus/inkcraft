@@ -1982,3 +1982,85 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+/* Emphasis of the document text, and pinyin */
+.mark-bold {
+  font-weight: 700;
+}
+
+.mark-italic {
+  font-style: italic;
+}
+
+/* Keeps the blanks to fill in visible */
+.mark-underline {
+  white-space: pre-wrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mark-dots {
+  -webkit-text-emphasis: filled dot;
+  text-emphasis: filled dot;
+  -webkit-text-emphasis-position: under right;
+  text-emphasis-position: under right;
+}
+
+.pinyin-text {
+  max-height: 46vh;
+  overflow-y: auto;
+  font-size: 18px;
+  line-height: 2.3;
+}
+
+.pinyin-text p {
+  margin: 0 0 6px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 42px;
+}
+
+.pinyin-text rt {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pinyin-char {
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pinyin-char:hover {
+  background: color-mix(in srgb, var(--accent-primary) 8%, transparent);
+}
+
+.pinyin-char.is-polyphonic {
+  background: color-mix(in srgb, var(--accent-primary) 14%, transparent);
+}
+
+.pinyin-char.is-fixed {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pinyin-char.active {
+  outline: 2px solid var(--accent-primary);
+}
+
+.pinyin-editor {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.pinyin-editor input {
+  width: 130px;
+}
+
+.pinyin-editor-char {
+  font-size: 22px;
+}

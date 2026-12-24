@@ -5,6 +5,8 @@ import { useViewportStore } from '../../../stores/useViewportStore';
 import { useWriterStore } from '../../../stores/useWriterStore';
 import { PaperGeometryCard } from '../layout/PaperGeometryCard';
 import { PresetGalleryCard } from '../layout/PresetGalleryCard';
+import { EmphasisCard } from '../layout/EmphasisCard';
+import { PinyinCard } from '../layout/PinyinCard';
 import { TypographyCard } from '../layout/TypographyCard';
 import { BackgroundLibraryCard } from '../pages/BackgroundLibraryCard';
 import { PageStrategySection } from '../pages/PageStrategySection';
@@ -54,6 +56,8 @@ export const StepPaperPanel: React.FC = () => {
 
       <PaperGeometryCard />
       <TypographyCard />
+      <EmphasisCard />
+      <PinyinCard />
       <PageStrategySection visibleBackgrounds={visibleBackgrounds} visibleWriters={visibleWriters} />
       <BackgroundLibraryCard visibleBackgrounds={visibleBackgrounds} />
 

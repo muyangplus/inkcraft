@@ -373,6 +373,7 @@ def compose_overlay(
                                 missing_out=page_missing,
                                 page_index=pidx,
                                 source_kind="text",
+                                emphasis=config.emphasis,
                             )
                         )
                         for m_idx, m_tex, m_box in inline_math_boxes:
@@ -447,6 +448,7 @@ def compose_overlay(
                                     missing_out=page_missing,
                                     page_index=pidx,
                                     source_kind="text",
+                                    emphasis=config.emphasis,
                                 )
                             )
                             for m_idx, m_tex, m_box in inline_math_boxes:

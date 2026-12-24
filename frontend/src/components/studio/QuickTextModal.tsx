@@ -85,7 +85,7 @@ export const QuickTextModal: React.FC = () => {
                 className="mono"
                 value={text}
                 autoFocus
-                placeholder={'在此输入或粘贴正文。支持：\n# 标题\n$行内公式$ 与 $$块级公式$$\n| 表格 |'}
+                placeholder={'在此输入或粘贴正文。支持：\n# 标题\n$行内公式$ 与 $$块级公式$$\n**加粗**、<u>下划线</u>、<em>着重号</em>\n| 表格 |'}
                 onChange={(e) => setText(e.target.value)}
                 style={{ fontSize: 12, lineHeight: 1.5 }}
               />
