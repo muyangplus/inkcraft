@@ -44,7 +44,8 @@ export interface DocumentSlice {
   cancelImportPreview: () => Promise<void>;
   renameDocument: (docId: string, filename: string) => Promise<boolean>;
   deleteDocument: (docId: string) => Promise<boolean>;
-  createTextDocument: (title: string, text: string) => Promise<void>;
+  /** `titleAsHeading`: also write the title above a text that has no heading. */
+  createTextDocument: (title: string, text: string, titleAsHeading?: boolean) => Promise<boolean>;
   handleTaskProgress: (task: TaskProgressData) => void;
 
   saveDocumentMarkdown: (markdown: string) => Promise<boolean>;

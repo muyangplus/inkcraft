@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Download, Edit2, Edit3, FilePlus2, FileText, Trash2, Upload, X } from 'lucide-react';
+import { Check, Download, Edit2, Edit3, FilePlus2, FileText, History, ScanText, Trash2, Upload, X } from 'lucide-react';
 import { restClient } from '../../../api/restClient';
 import { useDocumentLayoutStore } from '../../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../../stores/useViewportStore';
+import { usePhotoImportStore } from '../../../stores/usePhotoImportStore';
+import { isPhotoFile, PHOTO_ACCEPT } from '../../../utils/photoFiles';
 import { ConfirmButton } from '../../common/ConfirmButton';
 
 export const DocumentSourceCard: React.FC = () => {
@@ -21,6 +23,7 @@ export const DocumentSourceCard: React.FC = () => {
 
   const appMode = useViewportStore((s) => s.appMode);
   const openModal = useViewportStore((s) => s.openModal);
+  const pushToast = useViewportStore((s) => s.pushToast);
   const setWorkspaceView = useViewportStore((s) => s.setWorkspaceView);
 
   useEffect(() => {
@@ -39,6 +42,15 @@ export const DocumentSourceCard: React.FC = () => {
 
   const canModifyDoc = Boolean(currentDoc && !currentDoc.is_builtin && currentDoc.doc_id !== 'doc_demo');
 
+  /** Photos go to text recognition together; of other files, one is imported at a time. */
+  const importFiles = (files: File[]) => {
+    const photos = files.filter(isPhotoFile);
+    if (photos.length > 0) usePhotoImportStore.getState().open(photos);
+    else if (files[0]) void openImportPreview(files[0]);
+    const taken = photos.length || 1;
+    if (files.length > taken) pushToast('照片可以一起导入，Word、PDF 等文稿请逐个导入', 'info');
+  };
+
   const handleConfirmRename = async () => {
     if (!currentDoc) return;
     const trimmed = renameText.trim();
@@ -54,9 +66,19 @@ export const DocumentSourceCard: React.FC = () => {
           <FileText size={13} style={{ color: 'var(--accent-primary)' }} />
           当前文稿
         </span>
-        <button className="btn btn-xs" onClick={() => openModal('quick-text')}>
-          <FilePlus2 size={11} /> 输入文字
-        </button>
+        <div className="row-gap" style={{ gap: 5 }}>
+          <button className="btn btn-xs" onClick={() => openModal('quick-text')}>
+            <FilePlus2 size={11} /> 输入文字
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs"
+            title="识别照片或扫描件中的文字，核对后生成文稿"
+            onClick={() => usePhotoImportStore.getState().open()}
+          >
+            <ScanText size={11} /> 拍照导入
+          </button>
+        </div>
       </div>
 
       <div className="row-gap" style={{ gap: 5 }}>
@@ -165,6 +187,14 @@ export const DocumentSourceCard: React.FC = () => {
             >
               <Download size={11} /> 导出 .md
             </a>
+            <button
+              type="button"
+              className="btn btn-xs"
+              title="查看和恢复之前的版本"
+              onClick={() => openModal('document-versions')}
+            >
+              <History size={11} /> 历史版本
+            </button>
           </div>
           <button
             type="button"
@@ -188,24 +218,23 @@ export const DocumentSourceCard: React.FC = () => {
         onDrop={(e) => {
           e.preventDefault();
           setDragOver(false);
-          const f = e.dataTransfer.files?.[0];
-          if (f) void openImportPreview(f);
+          importFiles(Array.from(e.dataTransfer.files));
         }}
       >
         <Upload size={14} />
         <span>
           {importPreviewLoading
             ? '正在生成预解析预览…'
-            : '拖入或点击导入 Word、PDF、Markdown、TXT'}
+            : '拖入或点击导入 Word、PDF、Markdown、TXT 或照片'}
         </span>
         <input
           ref={fileRef}
           type="file"
-          accept=".docx,.pdf,.txt,.md"
+          accept={`.docx,.pdf,.txt,.md,${PHOTO_ACCEPT}`}
+          multiple
           style={{ display: 'none' }}
           onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void openImportPreview(f);
+            importFiles(Array.from(e.target.files ?? []));
             e.target.value = '';
           }}
         />
