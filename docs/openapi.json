@@ -1553,6 +1553,598 @@
         }
       }
     },
+    "/api/v1/handwriting": {
+      "get": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "List Handwriting",
+        "operationId": "list_handwriting_api_v1_handwriting_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandwritingListResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Handwriting Api V1 Handwriting Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Start Handwriting",
+        "operationId": "start_handwriting_api_v1_handwriting_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHandwritingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandwritingSessionResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Start Handwriting Api V1 Handwriting Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/handwriting/{session_id}": {
+      "get": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Get Handwriting",
+        "operationId": "get_handwriting_api_v1_handwriting__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Handwriting Api V1 Handwriting  Session Id  Get",
+                  "$ref": "#/components/schemas/HandwritingSessionResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Delete Handwriting",
+        "operationId": "delete_handwriting_api_v1_handwriting__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Handwriting Api V1 Handwriting  Session Id  Delete",
+                  "$ref": "#/components/schemas/DeletedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/handwriting/{session_id}/chars": {
+      "post": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Add Handwriting Chars",
+        "operationId": "add_handwriting_chars_api_v1_handwriting__session_id__chars_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddHandwritingCharsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Add Handwriting Chars Api V1 Handwriting  Session Id  Chars Post",
+                  "$ref": "#/components/schemas/HandwritingSessionResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/handwriting/{session_id}/samples": {
+      "get": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Get Handwriting Samples",
+        "operationId": "get_handwriting_samples_api_v1_handwriting__session_id__samples_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "char",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1,
+              "title": "Char"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Handwriting Samples Api V1 Handwriting  Session Id  Samples Get",
+                  "$ref": "#/components/schemas/HandwritingSamplesResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Save Handwriting Samples",
+        "operationId": "save_handwriting_samples_api_v1_handwriting__session_id__samples_put",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveHandwritingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Save Handwriting Samples Api V1 Handwriting  Session Id  Samples Put",
+                  "$ref": "#/components/schemas/SavedHandwritingResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/handwriting/{session_id}/finish": {
+      "post": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Finish Handwriting",
+        "description": "Put everything written so far into the font. Characters it has by now are left alone.",
+        "operationId": "finish_handwriting_api_v1_handwriting__session_id__finish_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Finish Handwriting Api V1 Handwriting  Session Id  Finish Post",
+                  "$ref": "#/components/schemas/HandwritingTaskResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drawings": {
+      "get": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "List Drawings",
+        "operationId": "list_drawings_api_v1_drawings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawingListResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Drawings Api V1 Drawings Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "Create Drawing",
+        "operationId": "create_drawing_api_v1_drawings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDrawingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawingResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Drawing Api V1 Drawings Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drawings/svg": {
+      "post": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "Import Svg",
+        "operationId": "import_svg_api_v1_drawings_svg_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_svg_api_v1_drawings_svg_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedDrawingResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Import Svg Api V1 Drawings Svg Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drawings/{drawing_id}": {
+      "patch": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "Rename Drawing",
+        "operationId": "rename_drawing_api_v1_drawings__drawing_id__patch",
+        "parameters": [
+          {
+            "name": "drawing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Drawing Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameDrawingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Rename Drawing Api V1 Drawings  Drawing Id  Patch",
+                  "$ref": "#/components/schemas/DrawingResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "Delete Drawing",
+        "operationId": "delete_drawing_api_v1_drawings__drawing_id__delete",
+        "parameters": [
+          {
+            "name": "drawing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Drawing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Drawing Api V1 Drawings  Drawing Id  Delete",
+                  "$ref": "#/components/schemas/DeletedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/copybooks/preview": {
       "post": {
         "tags": [
@@ -6208,6 +6800,19 @@
         ],
         "title": "ActiveWriterResponse"
       },
+      "AddHandwritingCharsRequest": {
+        "properties": {
+          "chars": {
+            "type": "string",
+            "title": "Chars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chars"
+        ],
+        "title": "AddHandwritingCharsRequest"
+      },
       "AiConsentRequest": {
         "properties": {
           "accepted": {
@@ -7782,6 +8387,21 @@
         ],
         "title": "Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"
       },
+      "Body_import_svg_api_v1_drawings_svg_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_svg_api_v1_drawings_svg_post"
+      },
       "Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post": {
         "properties": {
           "files": {
@@ -9104,6 +9724,36 @@
         ],
         "title": "CreateBatchLayoutRequest"
       },
+      "CreateDrawingRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array",
+              "maxItems": 20000,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 3000,
+            "title": "Strokes",
+            "description": "每笔为 [x0, y0, x1, y1, ...]，y 向下；单位不限，保存时按墨迹裁切"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "strokes"
+        ],
+        "title": "CreateDrawingRequest"
+      },
       "CreateHandoffRequest": {
         "properties": {
           "layout_id": {
@@ -9122,6 +9772,62 @@
           "layout_id"
         ],
         "title": "CreateHandoffRequest"
+      },
+      "CreateHandwritingRequest": {
+        "properties": {
+          "writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Id",
+            "description": "写进这套字库；留空时新建一套"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Name",
+            "description": "新字库的名称",
+            "default": ""
+          },
+          "chars": {
+            "type": "string",
+            "title": "Chars",
+            "description": "要写的字；空白和重复的会去掉",
+            "default": ""
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "quick",
+                  "standard",
+                  "common"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset",
+            "description": "加上一组常用的字：约 80 字的最小一套、采集表的标准字表、GB2312 一级 3755 字"
+          },
+          "repeats": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "description": "每字写几遍",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "title": "CreateHandwritingRequest"
       },
       "CreateJobRequest": {
         "properties": {
@@ -10102,6 +10808,89 @@
         "title": "DrawSizeLinesRequest",
         "description": "Lengths default to the longest round value that fits; the paper starts at the work zero."
       },
+      "DrawingInfo": {
+        "properties": {
+          "drawing_id": {
+            "type": "string",
+            "title": "Drawing Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "drawn",
+              "svg"
+            ],
+            "title": "Source"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width",
+            "description": "长边为 1000，另一边按比例"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          },
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Strokes",
+            "description": "每笔为 [x0, y0, x1, y1, ...]"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawing_id",
+          "name",
+          "source",
+          "width",
+          "height",
+          "strokes",
+          "created_at"
+        ],
+        "title": "DrawingInfo"
+      },
+      "DrawingListResponse": {
+        "properties": {
+          "drawings": {
+            "items": {
+              "$ref": "#/components/schemas/DrawingInfo"
+            },
+            "type": "array",
+            "title": "Drawings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawings"
+        ],
+        "title": "DrawingListResponse"
+      },
+      "DrawingResponse": {
+        "properties": {
+          "drawing": {
+            "$ref": "#/components/schemas/DrawingInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawing"
+        ],
+        "title": "DrawingResponse"
+      },
       "EditableCopyResponse": {
         "properties": {
           "writer_id": {
@@ -10907,6 +11696,251 @@
         ],
         "title": "HandoffResponse"
       },
+      "HandwritingCheck": {
+        "properties": {
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "不能写进字库的原因"
+          },
+          "recognized": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recognized",
+            "description": "识字检查是否认得出；没有安装识字组件或不支持这个字时为 null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem",
+          "recognized"
+        ],
+        "title": "HandwritingCheck"
+      },
+      "HandwritingListResponse": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/HandwritingSummary"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessions"
+        ],
+        "title": "HandwritingListResponse"
+      },
+      "HandwritingSamplesResponse": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "samples": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "samples"
+        ],
+        "title": "HandwritingSamplesResponse"
+      },
+      "HandwritingSession": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "开始录字时的字库名称"
+          },
+          "writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Id",
+            "description": "写进的字库；还没有建成，或已被删除时为 null"
+          },
+          "writer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Name"
+          },
+          "chars": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Chars"
+          },
+          "repeats": {
+            "type": "integer",
+            "title": "Repeats"
+          },
+          "written": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Written",
+            "description": "已写的字及遍数"
+          },
+          "in_font": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "In Font",
+            "description": "字库里已有、不会再加入的字"
+          },
+          "baseline_y": {
+            "type": "integer",
+            "title": "Baseline Y"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "name",
+          "writer_id",
+          "writer_name",
+          "chars",
+          "repeats",
+          "written",
+          "in_font",
+          "baseline_y",
+          "created_at"
+        ],
+        "title": "HandwritingSession"
+      },
+      "HandwritingSessionResponse": {
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/HandwritingSession"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session"
+        ],
+        "title": "HandwritingSessionResponse"
+      },
+      "HandwritingSummary": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Id",
+            "description": "写进的字库；还没有建成，或已被删除时为 null"
+          },
+          "writer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Name"
+          },
+          "char_count": {
+            "type": "integer",
+            "title": "Char Count"
+          },
+          "written_count": {
+            "type": "integer",
+            "title": "Written Count"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "name",
+          "writer_id",
+          "writer_name",
+          "char_count",
+          "written_count",
+          "created_at"
+        ],
+        "title": "HandwritingSummary"
+      },
+      "HandwritingTaskResponse": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id"
+        ],
+        "title": "HandwritingTaskResponse"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -11247,6 +12281,30 @@
           "thumb_url"
         ],
         "title": "ImportPreviewPage"
+      },
+      "ImportedDrawingResponse": {
+        "properties": {
+          "drawing": {
+            "$ref": "#/components/schemas/DrawingInfo"
+          },
+          "filled_shapes": {
+            "type": "integer",
+            "title": "Filled Shapes",
+            "description": "只有填充、没有描边的图形数；只写出它们的轮廓"
+          },
+          "skipped_texts": {
+            "type": "integer",
+            "title": "Skipped Texts",
+            "description": "没有导入的文字数"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawing",
+          "filled_shapes",
+          "skipped_texts"
+        ],
+        "title": "ImportedDrawingResponse"
       },
       "InkConfig-Input": {
         "properties": {
@@ -15898,6 +16956,21 @@
         ],
         "title": "RenameDocumentRequest"
       },
+      "RenameDrawingRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "RenameDrawingRequest"
+      },
       "RenamedDocumentResponse": {
         "properties": {
           "doc_id": {
@@ -16088,6 +17161,43 @@
         ],
         "title": "RuledConfig"
       },
+      "SaveHandwritingRequest": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "maxLength": 1,
+            "minLength": 1,
+            "title": "Char"
+          },
+          "samples": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "integer",
+                  "maximum": 1000.0,
+                  "minimum": 0.0
+                },
+                "type": "array",
+                "maxItems": 2000,
+                "minItems": 4
+              },
+              "type": "array",
+              "maxItems": 64,
+              "minItems": 1
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Samples",
+            "description": "每一遍的笔画，按书写顺序；每笔为 [x0, y0, x1, y1, ...]，坐标 0..1000"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "samples"
+        ],
+        "title": "SaveHandwritingRequest"
+      },
       "SaveVariantRequest": {
         "properties": {
           "strokes": {
@@ -16113,6 +17223,28 @@
           "base_revision"
         ],
         "title": "SaveVariantRequest"
+      },
+      "SavedHandwritingResponse": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/HandwritingCheck"
+            },
+            "type": "array",
+            "title": "Checks",
+            "description": "与提交的各遍一一对应"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "checks"
+        ],
+        "title": "SavedHandwritingResponse"
       },
       "SavedVariantResponse": {
         "properties": {
@@ -18371,6 +19503,17 @@
               }
             ],
             "title": "Pen Id"
+          },
+          "drawing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawing Id"
           }
         },
         "type": "object",
@@ -18619,6 +19762,17 @@
               }
             ],
             "title": "Pen Id"
+          },
+          "drawing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawing Id"
           }
         },
         "type": "object",
@@ -18649,7 +19803,8 @@
           "writer_id",
           "neatness",
           "enabled",
-          "pen_id"
+          "pen_id",
+          "drawing_id"
         ],
         "title": "WritingRegion"
       },

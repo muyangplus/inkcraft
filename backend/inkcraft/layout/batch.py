@@ -15,7 +15,7 @@ from inkcraft.api.schemas import (
 )
 from inkcraft.docparse.docir import DocIR
 from inkcraft.layout.compose.regions import RegionFit
-from inkcraft.layout.compose.rules import ComposeProgressCB, WriterResolver
+from inkcraft.layout.compose.rules import ComposeProgressCB, DrawingResolver, WriterResolver
 from inkcraft.layout.composer import compose_document
 
 MAX_PAGES = 1000
@@ -44,6 +44,7 @@ def compose_batch(
     records: list[BatchRecordInput],
     progress_cb: ComposeProgressCB | None = None,
     writer_resolver: WriterResolver | None = None,
+    drawing_resolver: DrawingResolver | None = None,
 ) -> tuple[list[ComposedPage], BatchInfo]:
     """Compose every record on pages of its own, numbered through; blank pages are left out."""
     pages: list[ComposedPage] = []
@@ -54,7 +55,12 @@ def compose_batch(
             progress_cb("compose", number / len(records), f"正在排版第 {number + 1} / {len(records)} 份")
         fits: list[RegionFit] = []
         composed = compose_document(
-            doc, reader, record_config(config, record, number), writer_resolver=writer_resolver, fits_out=fits
+            doc,
+            reader,
+            record_config(config, record, number),
+            writer_resolver=writer_resolver,
+            fits_out=fits,
+            drawing_resolver=drawing_resolver,
         )
         issues = _issues(record, columns, composed, fits)
         written = [page for page in composed if page.strokes]

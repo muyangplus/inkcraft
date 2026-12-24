@@ -38,6 +38,7 @@ from inkcraft.layout.compose.regions import RegionFit, compose_field_region
 from inkcraft.layout.compose.rules import (
     SKIP_IN_REFLOW,
     ComposeProgressCB,
+    DrawingResolver,
     SelectorGetter,
     build_block_box_label,
     compute_effective_line_pitch_mm,
@@ -656,7 +657,9 @@ class _VerticalFlow:
 
     # -- finish -------------------------------------------------------------------------------
 
-    def finish(self, fits_out: list[RegionFit] | None = None) -> list[ComposedPage]:
+    def finish(
+        self, fits_out: list[RegionFit] | None = None, drawing_resolver: DrawingResolver | None = None
+    ) -> list[ComposedPage]:
         cfg = self.config
         last = max(max_explicit_region_page(cfg.regions), max(self.floats, default=0))
         while len(self.pages) <= last:
@@ -673,7 +676,7 @@ class _VerticalFlow:
             fields = [
                 r
                 for r in cfg.regions
-                if r.enabled and r.role == "field" and r.text.strip() and matches_page_scope(r.page_scope, idx)
+                if r.writes_something and matches_page_scope(r.page_scope, idx)
             ]
             field_strokes: list[EmittedStroke] = []
             for region in sorted(fields, key=lambda r: (r.order, r.y_mm, r.x_mm)):
@@ -685,6 +688,7 @@ class _VerticalFlow:
                     cfg,
                     missing_out=page.missing_glyphs,
                     fits_out=fits_out,
+                    drawing_resolver=drawing_resolver,
                 )
                 field_strokes.extend(strokes)
             composed.append(
@@ -715,6 +719,7 @@ def compose_vertical(
     config: LayoutConfig,
     progress_cb: ComposeProgressCB | None,
     fits_out: list[RegionFit] | None = None,
+    drawing_resolver: DrawingResolver | None = None,
 ) -> list[ComposedPage]:
     """Compose a document in vertical columns, right to left."""
     blocks = [b for b in sorted(doc.blocks, key=lambda b: b.reading_order) if b.type not in SKIP_IN_REFLOW]
@@ -741,4 +746,4 @@ def compose_vertical(
             flow.figure_block(blk, prev_blk, next_blk)
         elif blk.inlines:
             flow.text_block(blk, next_blk)
-    return flow.finish(fits_out)
+    return flow.finish(fits_out, drawing_resolver)

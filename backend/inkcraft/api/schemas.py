@@ -226,6 +226,12 @@ class WritingRegion(ContractModel):
     neatness: float | None = Field(default=None, ge=0.0, le=1.0)
     enabled: bool = True
     pen_id: str | None = None  # wins over the per-content rules of InkConfig
+    drawing_id: str | None = None  # a signature or drawing, written in place of the text
+
+    @property
+    def writes_something(self) -> bool:
+        """Whether this is a field with content of its own."""
+        return self.enabled and self.role == "field" and bool(self.drawing_id or self.text.strip())
 
 
 class PageRuleOverride(ContractModel):

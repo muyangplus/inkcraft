@@ -54,6 +54,15 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    title: '手写板录字',
+    note: '在录字窗口中有效，不会移动写字机',
+    items: [
+      { keys: [['Enter'], ['空格']], label: '下一遍，或下一个没写的字' },
+      { keys: [['←'], ['→']], label: '上一个 / 下一个字' },
+      { keys: [['Backspace'], ['Ctrl', 'Z']], label: '撤销一笔' },
+    ],
+  },
+  {
     title: '微调字形',
     note: '在微调窗口中有效，不会移动写字机',
     items: [

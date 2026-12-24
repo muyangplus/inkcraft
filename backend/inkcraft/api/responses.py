@@ -303,6 +303,80 @@ class RestoreSupplementResponse(BaseModel):
     removed_writer: bool
 
 
+class HandwritingSummary(BaseModel):
+    session_id: str
+    name: str
+    writer_id: str | None = Field(description="写进的字库；还没有建成，或已被删除时为 null")
+    writer_name: str | None
+    char_count: int
+    written_count: int
+    created_at: str
+
+
+class HandwritingListResponse(BaseModel):
+    sessions: list[HandwritingSummary]
+
+
+class HandwritingSession(BaseModel):
+    session_id: str
+    name: str = Field(description="开始录字时的字库名称")
+    writer_id: str | None = Field(description="写进的字库；还没有建成，或已被删除时为 null")
+    writer_name: str | None
+    chars: list[str]
+    repeats: int
+    written: dict[str, int] = Field(description="已写的字及遍数")
+    in_font: list[str] = Field(description="字库里已有、不会再加入的字")
+    baseline_y: int
+    created_at: str
+
+
+class HandwritingSessionResponse(BaseModel):
+    session: HandwritingSession
+
+
+class HandwritingSamplesResponse(BaseModel):
+    char: str
+    samples: list[list[list[int]]]
+
+
+class HandwritingCheck(BaseModel):
+    problem: str | None = Field(description="不能写进字库的原因")
+    recognized: bool | None = Field(description="识字检查是否认得出；没有安装识字组件或不支持这个字时为 null")
+
+
+class SavedHandwritingResponse(BaseModel):
+    char: str
+    checks: list[HandwritingCheck] = Field(description="与提交的各遍一一对应")
+
+
+class HandwritingTaskResponse(BaseModel):
+    task_id: str
+
+
+class DrawingInfo(BaseModel):
+    drawing_id: str
+    name: str
+    source: Literal["drawn", "svg"]
+    width: float = Field(description="长边为 1000，另一边按比例")
+    height: float
+    strokes: list[list[float]] = Field(description="每笔为 [x0, y0, x1, y1, ...]")
+    created_at: str
+
+
+class DrawingListResponse(BaseModel):
+    drawings: list[DrawingInfo]
+
+
+class DrawingResponse(BaseModel):
+    drawing: DrawingInfo
+
+
+class ImportedDrawingResponse(BaseModel):
+    drawing: DrawingInfo
+    filled_shapes: int = Field(description="只有填充、没有描边的图形数；只写出它们的轮廓")
+    skipped_texts: int = Field(description="没有导入的文字数")
+
+
 class AutofillOptions(BaseModel):
     writer_id: str
     target_writer_id: str | None = Field(description="新字会加入的书写者；演示字库还没有副本时为 null")

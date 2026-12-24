@@ -5,10 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
+import numpy as np
+
 from inkcraft.api.schemas import LayoutConfig, MissingGlyphBox, PageRuleOverride, WritingRegion
+from inkcraft.core.drawings import Drawing
 from inkcraft.docparse.docir import BreakInline, DocInline
 from inkcraft.docparse.pdf_parser import split_inline_math
 from inkcraft.layout.compose.rules import (
+    DrawingResolver,
     SelectorGetter,
     compute_effective_line_pitch_mm,
     diff_counts,
@@ -35,6 +39,23 @@ class RegionFit:
     wanted_font_mm: float
 
 
+def _place_drawing(region: WritingRegion, drawing: Drawing) -> list[EmittedStroke]:
+    """The drawing as large as fits into the region, undistorted, without hand jitter."""
+    scale = min(region.width_mm / max(drawing.width, 1e-6), region.height_mm / max(drawing.height, 1e-6))
+    share_x = {"center": 0.5, "right": 1.0}.get(region.align, 0.0)
+    share_y = {"middle": 0.5, "bottom": 1.0}.get(region.valign, 0.0)
+    origin = np.array(
+        [
+            region.x_mm + share_x * (region.width_mm - drawing.width * scale),
+            region.y_mm + share_y * (region.height_mm - drawing.height * scale),
+        ]
+    )
+    return [
+        EmittedStroke(pts=s * scale + origin, kind="text", block_id=f"region:{region.region_id}")
+        for s in drawing.strokes
+    ]
+
+
 def compose_field_region(
     region: WritingRegion,
     page_index: int,
@@ -44,8 +65,12 @@ def compose_field_region(
     *,
     missing_out: list[MissingGlyphBox] | None = None,
     fits_out: list[RegionFit] | None = None,
+    drawing_resolver: DrawingResolver | None = None,
 ) -> tuple[list[EmittedStroke], dict[str, int]]:
     """Compose an independent positioned `WritingRegion` (`role=='field'`)."""
+    if region.enabled and region.drawing_id:
+        drawing = drawing_resolver(region.drawing_id) if drawing_resolver is not None else None
+        return (_place_drawing(region, drawing) if drawing is not None else []), {}
     txt = region.text or ""
     if not region.enabled or not txt.strip():
         return [], {}
