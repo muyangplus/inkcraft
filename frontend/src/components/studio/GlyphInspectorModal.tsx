@@ -251,7 +251,7 @@ export const GlyphInspectorModal: React.FC = () => {
             </div>
           ) : !glyphResp || glyphResp.variants.length === 0 ? (
             <div style={{ padding: 24, textAlign: 'center', color: 'var(--fallback-text)' }}>
-              当前书写人字库中未收录字符「{glyphChar}」（将按回退策略使用内置单线矢量或占位）。
+              当前书写者字库中未收录字符「{glyphChar}」（将按回退策略使用内置单线矢量或占位）。
             </div>
           ) : (
             <div className="glyph-variants">
@@ -301,7 +301,7 @@ export const GlyphInspectorModal: React.FC = () => {
               units_per_em: {activeWriter.units_per_em} · baseline_y: {activeWriter.baseline_y} · y-down
             </span>
             <span>
-              书写人: {activeWriter.writer_name} (U+
+              书写者: {activeWriter.writer_name} (U+
               {glyphChar ? glyphChar.codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0') : '0000'})
             </span>
           </div>

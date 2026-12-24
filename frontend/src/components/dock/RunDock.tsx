@@ -187,7 +187,7 @@ export const RunDock: React.FC = () => {
         : machineState === 'ERROR'
           ? '通信出错，请检查串口后重新连接'
           : machineState === 'ALARM' || machineState === 'ESTOPPED'
-            ? '写字机已锁定，排查后解锁并重新对零'
+            ? '写字机已锁定，排查后解锁并重新设 0 点'
             : machineState === 'FRAMING'
               ? framingKind === 'size_lines'
                 ? '正在画标准线段…'

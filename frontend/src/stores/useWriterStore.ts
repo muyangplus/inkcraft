@@ -73,7 +73,7 @@ export const useWriterStore = create<WriterStoreState>((set, get) => ({
     } catch (err) {
       useViewportStore
         .getState()
-        .pushToast(`加载书写人列表失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+        .pushToast(`加载书写者列表失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
     } finally {
       set({ loading: false });
     }
@@ -86,12 +86,12 @@ export const useWriterStore = create<WriterStoreState>((set, get) => ({
       set({ activeWriterId: res.active_writer_id });
       const w = get().writers.find((x) => x.writer_id === res.active_writer_id);
       if (w) {
-        useViewportStore.getState().pushToast(`已热切换书写人：${w.writer_name}`, 'info');
+        useViewportStore.getState().pushToast(`已热切换书写者：${w.writer_name}`, 'info');
       }
     } catch (err) {
       useViewportStore
         .getState()
-        .pushToast(`切换书写人失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+        .pushToast(`切换书写者失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
     }
   },
 

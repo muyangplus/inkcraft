@@ -175,7 +175,7 @@ export const BrushSteps: React.FC<CalibrationTabProps> = ({ state, profile, canD
         </div>
         {travel === 'min_time' && (
           <div className="calibration-note">
-            现在的笔画顺序是「最低书写时间」，会把首尾相近的笔画连成一笔，连接处不出笔锋。
+            现在的笔画顺序是「最短书写时间」，会把首尾相近的笔画连成一笔，连接处不出笔锋。
             <button
               type="button"
               className="link-btn"

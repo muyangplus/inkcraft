@@ -3,7 +3,7 @@
   "info": {
     "title": "InkCraft API",
     "description": "Standalone AI Multi-Writer Handwriting & GRBL Writing Arm Host System (Contract v1)",
-    "version": "2.2.0"
+    "version": "2.3.0"
   },
   "paths": {
     "/api/v1/health": {

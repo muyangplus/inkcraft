@@ -149,7 +149,7 @@ export const HistoryModal: React.FC = () => {
           )}
         </div>
         <div className="modal-foot history-foot">
-          用时从开始算到结束，包括暂停和换纸。重写只载入内容和设置，对零点和开始书写仍由你操作。
+          用时从开始算到结束，包括暂停和换纸。重写只载入内容和设置，设 0 点和开始书写仍由你操作。
         </div>
       </div>
     </div>

@@ -27,7 +27,7 @@ export const MachinePanel: React.FC = () => {
       <div className="panel-head">
         <div>
           <h2>写字机</h2>
-          <p>连接、对零和手动移动</p>
+          <p>连接、设 0 点和手动移动</p>
         </div>
         <button
           type="button"
@@ -43,7 +43,7 @@ export const MachinePanel: React.FC = () => {
         <JobRecoveryCard />
         <ConnectionCard />
         {machineState === 'DISCONNECTED' ? (
-          <p className="panel-note">连接后，可以在这里对零、移动和抬落笔。</p>
+          <p className="panel-note">连接后，可以在这里设 0 点、移动和抬落笔。</p>
         ) : (
           <>
             <DroTelemetryCard />

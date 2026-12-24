@@ -100,7 +100,7 @@ export const JogControlPad: React.FC = () => {
   return (
     <div className="section-card">
       <div className="section-head">
-        <span>移动与对零</span>
+        <span>移动与设 0 点</span>
         <button
           type="button"
           className={`btn btn-xs ${jogKeyboardActive ? 'is-on' : ''}`}

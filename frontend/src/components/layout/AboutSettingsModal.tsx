@@ -126,7 +126,7 @@ export const AboutSettingsModal: React.FC = () => {
                       GRBL 仿真模式（Mock GRBL）
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
-                      免硬件仿真调试开关：开启后无需连接真实写字机串口，使用内置 GRBL 1.1 运动学仿真器测试点动、对零、外框巡边与书写流程。
+                      免硬件仿真调试开关：开启后无需连接真实写字机串口，使用内置 GRBL 1.1 运动学仿真器测试点动、设 0 点、外框巡边与书写流程。
                       {isConnected ? '（当前已连接机台，断开后可切换）' : ''}
                     </div>
                   </div>

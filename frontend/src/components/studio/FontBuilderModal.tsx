@@ -65,7 +65,7 @@ export const FontBuilderModal: React.FC = () => {
   const [sheetResult, setSheetResult] = useState<GenerateSheetResponse | null>(null);
 
   // Step 2: Writer metadata & scans
-  const [writerName, setWriterName] = useState('自定义书写人');
+  const [writerName, setWriterName] = useState('自定义书写者');
   const [writerAlias, setWriterAlias] = useState('手写体');
   const [styleTags, setStyleTags] = useState('行楷, 自然');
   const [engine, setEngine] = useState<FontBuilderEngine>('auto');
@@ -186,7 +186,7 @@ export const FontBuilderModal: React.FC = () => {
       return;
     }
     if (!writerName.trim()) {
-      pushToast('请填写书写人名称', 'warn');
+      pushToast('请填写书写者名称', 'warn');
       return;
     }
 
@@ -325,7 +325,7 @@ export const FontBuilderModal: React.FC = () => {
         <div className="modal-head">
           <div className="modal-title">
             <Sparkles size={15} style={{ color: 'var(--accent-primary)' }} />
-            构建新书写人笔迹 (.hwfont) · 本机训练 / Google Colab
+            构建新书写者笔迹 (.hwfont) · 本机训练 / Google Colab
           </div>
           <button
             className="btn btn-sm"
@@ -470,7 +470,7 @@ export const FontBuilderModal: React.FC = () => {
           <div className="section-card">
             <div className="section-head">
               <span>
-                步骤 2 · 书写人信息与扫描件上传 ({modeTab === 'local' ? '本机训练' : '打包至 Colab'})
+                步骤 2 · 书写者信息与扫描件上传 ({modeTab === 'local' ? '本机训练' : '打包至 Colab'})
               </span>
               {modeTab === 'local' && (
                 <label
@@ -495,7 +495,7 @@ export const FontBuilderModal: React.FC = () => {
             <div className="grid-3">
               <div>
                 <div className="ctrl-label" style={{ marginBottom: 3 }}>
-                  <span>书写人名称 *</span>
+                  <span>书写者名称 *</span>
                 </div>
                 <input
                   type="text"
