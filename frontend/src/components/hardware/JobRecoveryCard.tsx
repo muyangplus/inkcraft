@@ -56,14 +56,14 @@ export const JobRecoveryCard: React.FC = () => {
               ? '写字机已就绪'
               : '排除故障并解锁写字机'}
         </li>
-        <li>{freshPage ? recoverySheetText(job.next_sheet) : '确认原来的纸没有移动过'}，把笔尖移到纸张左上角并「设为 0 点」</li>
-        {job.aligned && (
-          <li>{aligned ? '已重新对位' : '这次作业用了套打对位：在下方「套打对位」里重新对好两个点'}</li>
-        )}
         {pen && (
           <li>
             装上 <PenTag pen={pen} /> 笔
           </li>
+        )}
+        <li>{freshPage ? recoverySheetText(job.next_sheet) : '确认原来的纸没有移动过'}，把笔尖移到纸张左上角并「设为 0 点」</li>
+        {job.aligned && (
+          <li>{aligned ? '已重新对位' : '这次作业用了套打对位：在下方「套打对位」里重新对好两个点'}</li>
         )}
         <li>点「移至断点」，核对笔尖位置后续写</li>
       </ol>

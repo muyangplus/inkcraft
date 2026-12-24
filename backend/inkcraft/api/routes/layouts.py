@@ -628,14 +628,17 @@ async def get_layout_page_gcode(
     if profile is None:
         raise ApiError(404, "PROFILE_NOT_FOUND", f"未找到机台档案: {profile_id}")
 
+    layout = ctx.db.get_layout(layout_id)
+    # Whoever sends the file sets the zero with the pen it starts with.
+    _, shifts = await asyncio.to_thread(ctx.nib_compensation, layout, page_index, 0, profile)
     compiled = await asyncio.to_thread(
         ctx.compile_layout_page,
         layout_id,
         page_index,
         profile,
         validate_bounds=False,
+        pen_shifts=shifts,
     )
-    layout = ctx.db.get_layout(layout_id)
     pens = layout_pens(layout["config"]) if layout else []
     return PlainTextResponse(
         content=compiled.to_download_text([p["color"] for p in pens]),

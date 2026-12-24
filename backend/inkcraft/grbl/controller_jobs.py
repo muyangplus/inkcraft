@@ -61,6 +61,7 @@ class _ControllerJobsMixin:
         duplex: bool = False,
         pens: list[dict[str, Any]] | None = None,
         history: dict[str, str | None] | None = None,
+        zero_pen_id: str | None = None,
     ) -> dict[str, Any]:
         """Start writing; ``recover_from_stroke`` continues an interrupted page.
 
@@ -69,6 +70,8 @@ class _ControllerJobsMixin:
         Recovery never auto-zeroes: the operator has already re-zeroed on the paper corner and
         may have moved the pen over the breakpoint since. ``pens`` are those of a multi-colour
         layout; the workbench has told the operator which one to put in first.
+
+        ``zero_pen_id`` is the pen the pages were compiled for, see ``zero_pen_id()``.
 
         For ``duplex``, ``page_indices`` must already be in ``duplex_order``.
         """
@@ -101,6 +104,10 @@ class _ControllerJobsMixin:
                     raise MachineStateError("准备过程中纸张对位发生了变化，请核对后重新开始")
                 if alignment is not None:
                     self._require_no_offset_gcode(prof)
+                if zero_pen_id is not None and zero_pen_id != self.zero_pen_id(
+                    zero_pen_id, auto_zero=auto_zero
+                ):
+                    raise MachineStateError("准备过程中 0 点发生了变化，请核对后重新开始")
                 start_stroke = recover_from_stroke or 0
                 first_page = compiled_pages[page_indices[start_pos]]
                 if start_stroke != 0 and start_stroke not in first_page.stroke_to_line:
@@ -121,6 +128,8 @@ class _ControllerJobsMixin:
                 )
                 job.loaded_pen = job.pen_at_breakpoint()
                 self._job = job
+                if zero_pen_id is not None:
+                    self._zero_pen_id = zero_pen_id
                 self._streamer.reset()  # A stale acknowledged line must not pass for this page's.
                 self._job_state = JobState.PREPARING
                 self._machine_state = MachineState.RUNNING
@@ -179,6 +188,7 @@ class _ControllerJobsMixin:
                     self._send_sync_lines(["G92 X0 Y0"], timeout=2.0)
                     if not self._estop_event.is_set():
                         self._set_work_zero("set", "开始时自动置零")
+                        self._zero_pen_id = zero_pen_id
                     self._query_status_sync(timeout=0.3)
                 except Exception:
                     with self._state_lock:

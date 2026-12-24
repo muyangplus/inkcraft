@@ -1663,6 +1663,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/machine/calibration/nib/scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Nib Scales
+         * @description The first pen draws a millimetre scale for each of the others.
+         */
+        post: operations["draw_nib_scales_api_v1_machine_calibration_nib_scales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/nib/cross": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Nib Cross
+         * @description The pen that has just been put in draws a cross onto its scale.
+         */
+        post: operations["draw_nib_cross_api_v1_machine_calibration_nib_cross_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/nib/offsets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Nib Offsets
+         * @description Store the readings. Pens not mentioned keep theirs, converted to the new reference pen.
+         */
+        put: operations["save_nib_offsets_api_v1_machine_calibration_nib_offsets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/brush/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Brush Trial
+         * @description Draw basic strokes with weaker, the given, and stronger settings.
+         */
+        post: operations["draw_brush_trial_api_v1_machine_calibration_brush_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/brush/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Brush Trial
+         * @description Save the settings of the chosen row and write with them from now on.
+         */
+        post: operations["apply_brush_trial_api_v1_machine_calibration_brush_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -2393,6 +2493,11 @@ export interface components {
         ApiErrorEnvelope: {
             error: components["schemas"]["ApiErrorBody"];
         };
+        /** ApplyBrushTrialRequest */
+        ApplyBrushTrialRequest: {
+            /** Level Index */
+            level_index: number;
+        };
         /** ApplyImageStyleRequest */
         ApplyImageStyleRequest: {
             /**
@@ -3008,6 +3113,78 @@ export interface components {
             config: components["schemas"]["LayoutConfig-Output"];
         };
         /**
+         * BrushConfig
+         * @description Thick and thin strokes for a soft nib (stepper Z only): how the pen height changes in a stroke.
+         */
+        "BrushConfig-Input": {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled?: boolean;
+            /**
+             * Start Lift Mm
+             * @default 0.3
+             */
+            start_lift_mm?: number;
+            /**
+             * End Lift Mm
+             * @default 0.6
+             */
+            end_lift_mm?: number;
+            /**
+             * Turn Press Mm
+             * @default 0.15
+             */
+            turn_press_mm?: number;
+            /**
+             * Ramp Mm
+             * @default 1.5
+             */
+            ramp_mm?: number;
+        };
+        /**
+         * BrushConfig
+         * @description Thick and thin strokes for a soft nib (stepper Z only): how the pen height changes in a stroke.
+         */
+        "BrushConfig-Output": {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Start Lift Mm
+             * @default 0.3
+             */
+            start_lift_mm: number;
+            /**
+             * End Lift Mm
+             * @default 0.6
+             */
+            end_lift_mm: number;
+            /**
+             * Turn Press Mm
+             * @default 0.15
+             */
+            turn_press_mm: number;
+            /**
+             * Ramp Mm
+             * @default 1.5
+             */
+            ramp_mm: number;
+        };
+        /**
+         * BrushRange
+         * @description Deepest changes the travel of this pen allows.
+         */
+        BrushRange: {
+            /** Lift Max Mm */
+            lift_max_mm: number;
+            /** Press Max Mm */
+            press_max_mm: number;
+        };
+        /**
          * CalibrationAxis
          * @description One size line: which firmware setting scales it and how long it may be.
          */
@@ -3037,6 +3214,10 @@ export interface components {
             /** Pen Plan Error */
             pen_plan_error: string | null;
             drawn_pen_trial: components["schemas"]["PenTrialGrid"] | null;
+            drawn_nib_scales: components["schemas"]["NibScales"] | null;
+            brush_range: components["schemas"]["BrushRange"] | null;
+            /** Drawn Brush Trial */
+            drawn_brush_trial: components["schemas"]["BrushConfig-Output"][] | null;
         };
         /** ChangelogResponse */
         ChangelogResponse: {
@@ -3821,6 +4002,31 @@ export interface components {
         DocumentsResponse: {
             /** Documents */
             documents: components["schemas"]["DocumentListItem"][];
+        };
+        /**
+         * DrawBrushTrialRequest
+         * @description Settings to try; they are not saved.
+         */
+        DrawBrushTrialRequest: {
+            brush: components["schemas"]["BrushConfig-Input"];
+        };
+        /** DrawNibCrossRequest */
+        DrawNibCrossRequest: {
+            /** Pen Id */
+            pen_id: string;
+            /**
+             * Check
+             * @default false
+             */
+            check?: boolean;
+        };
+        /**
+         * DrawNibScalesRequest
+         * @description Pens of the layout in use. The first one draws the scales the others are read off on.
+         */
+        DrawNibScalesRequest: {
+            /** Pen Ids */
+            pen_ids: string[];
         };
         /** DrawPenTrialRequest */
         DrawPenTrialRequest: {
@@ -5147,6 +5353,10 @@ export interface components {
             previous_steps?: {
                 [key: string]: number;
             };
+            /** Pen Offsets Mm */
+            pen_offsets_mm?: {
+                [key: string]: components["schemas"]["PenOffset-Input"];
+            };
         };
         /**
          * MachineProfile
@@ -5296,6 +5506,10 @@ export interface components {
             previous_steps: {
                 [key: string]: number;
             };
+            /** Pen Offsets Mm */
+            pen_offsets_mm: {
+                [key: string]: components["schemas"]["PenOffset-Output"];
+            };
         };
         /** MachineProfileResponse */
         MachineProfileResponse: {
@@ -5355,7 +5569,7 @@ export interface components {
             /** Alignment Marks */
             alignment_marks: number;
             /** Framing Kind */
-            framing_kind: ("frame" | "size_lines" | "pen_trial") | null;
+            framing_kind: ("frame" | "size_lines" | "pen_trial" | "nib_offsets" | "brush_trial") | null;
         };
         /** MacroRunResponse */
         MacroRunResponse: {
@@ -5593,6 +5807,18 @@ export interface components {
             source: "resume_breakpoint" | "page_first_stroke";
             /** Stroke Index */
             stroke_index: number;
+        };
+        /**
+         * NibScales
+         * @description Scales that are on the paper, and which pens have drawn on them.
+         */
+        NibScales: {
+            /** Pen Ids */
+            pen_ids: string[];
+            /** Crossed */
+            crossed: string[];
+            /** Checked */
+            checked: string[];
         };
         /** OptimizeConfig */
         "OptimizeConfig-Input": {
@@ -6063,6 +6289,7 @@ export interface components {
              * @default 1000
              */
             laser_power?: number;
+            brush?: components["schemas"]["BrushConfig-Input"];
         };
         /**
          * PenConfig
@@ -6128,6 +6355,39 @@ export interface components {
              * @default 1000
              */
             laser_power: number;
+            brush: components["schemas"]["BrushConfig-Output"];
+        };
+        /**
+         * PenOffset
+         * @description How far right of and below its place a pen writes (mm), seen on the finished paper.
+         */
+        "PenOffset-Input": {
+            /**
+             * X
+             * @default 0
+             */
+            x?: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y?: number;
+        };
+        /**
+         * PenOffset
+         * @description How far right of and below its place a pen writes (mm), seen on the finished paper.
+         */
+        "PenOffset-Output": {
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
         };
         /** PenRequest */
         PenRequest: {
@@ -6479,6 +6739,18 @@ export interface components {
              */
             draw: boolean;
         };
+        /**
+         * SaveNibOffsetsRequest
+         * @description Readings in mm against ``reference_pen_id``, by pen id.
+         */
+        SaveNibOffsetsRequest: {
+            /** Reference Pen Id */
+            reference_pen_id: string;
+            /** Offsets */
+            offsets: {
+                [key: string]: components["schemas"]["PenOffset-Input"];
+            };
+        };
         /** SaveVariantRequest */
         SaveVariantRequest: {
             /**
@@ -6691,6 +6963,11 @@ export interface components {
              * @default 0
              */
             pen: number;
+            /**
+             * Flipped
+             * @default false
+             */
+            flipped: boolean;
         };
         /** SupplementMerge */
         SupplementMerge: {
@@ -10911,6 +11188,171 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ApplyPenTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineProfileResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_nib_scales_api_v1_machine_calibration_nib_scales_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawNibScalesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_nib_cross_api_v1_machine_calibration_nib_cross_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawNibCrossRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    save_nib_offsets_api_v1_machine_calibration_nib_offsets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveNibOffsetsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineProfileResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_brush_trial_api_v1_machine_calibration_brush_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawBrushTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    apply_brush_trial_api_v1_machine_calibration_brush_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyBrushTrialRequest"];
             };
         };
         responses: {

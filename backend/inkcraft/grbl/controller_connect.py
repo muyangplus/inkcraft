@@ -242,6 +242,8 @@ class _ControllerConnectMixin:
                 self._work_zero = "unknown"
                 self._size_drawing = None
                 self._pen_drawing = None
+                self._nib_drawing = None
+                self._brush_drawing = None
                 self._mpos = Vec3()
                 self._wpos = Vec3()
                 self._wco = Vec3()

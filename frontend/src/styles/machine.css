@@ -279,6 +279,16 @@
   color: var(--text-secondary);
 }
 
+.nib-table input {
+  width: 76px;
+}
+
+.nib-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
 .trial-grid td {
   padding: 3px;
 }
