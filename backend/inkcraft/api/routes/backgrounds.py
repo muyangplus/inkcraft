@@ -22,6 +22,7 @@ from inkcraft.api.responses import (
 )
 from inkcraft.api.schemas import BackgroundTemplate, MarginsMM
 from inkcraft.api.state import ApiError, AppContext
+from inkcraft.docparse.form_fields import pdf_page_chars
 
 router = APIRouter()
 
@@ -254,6 +255,11 @@ def background_image_path(ctx: AppContext, background_id: str) -> Path:
     return img_path
 
 
+def chars_path(img_path: Path) -> Path:
+    """Characters of a background uploaded as a PDF, next to its image."""
+    return img_path.with_suffix(".chars.json")
+
+
 def render_builtin_background(bg_id: str, img_path: Path) -> None:
     img_path.parent.mkdir(parents=True, exist_ok=True)
     img_path.write_bytes(_render_builtin_png(bg_id))
@@ -302,6 +308,8 @@ def _store_background(
             eff_h = round(float(p0.rect.height) * 25.4 / 72.0, 2)
             pix = p0.get_pixmap(dpi=150)
             pix.save(str(out_png))
+            # Names for the blanks when the sheet is a form, see form_fields.py
+            chars_path(out_png).write_text(json.dumps(pdf_page_chars(p0)), encoding="utf-8")
             pdf.close()
         except Exception as exc:
             raise ApiError(400, "PDF_RENDER_FAILED", f"PDF 背景底稿解析失败: {exc}") from exc
@@ -419,4 +427,5 @@ async def delete_background(background_id: str, request: Request) -> dict[str, A
     img_path = (bg_root / f"{bg_id}.png").resolve()
     if img_path.is_relative_to(bg_root) and img_path.is_file():
         img_path.unlink()
+        chars_path(img_path).unlink(missing_ok=True)
     return {"deleted": True, "background_id": bg_id}

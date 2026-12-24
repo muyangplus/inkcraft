@@ -17,6 +17,7 @@ from inkcraft.layout.compose.rules import (
     compute_effective_line_pitch_mm,
     diff_counts,
     estimate_cjk_advance_ratio,
+    merge_counts,
     resolve_writing_area_typography,
 )
 from inkcraft.layout.perturb import scope_rng
@@ -56,6 +57,68 @@ def _place_drawing(region: WritingRegion, drawing: Drawing) -> list[EmittedStrok
     ]
 
 
+def _compose_boxes(
+    region: WritingRegion,
+    columns: int,
+    page_index: int,
+    page_rule: PageRuleOverride,
+    get_selector: SelectorGetter,
+    config: LayoutConfig,
+    missing_out: list[MissingGlyphBox] | None,
+    fits_out: list[RegionFit] | None,
+) -> tuple[list[EmittedStroke], dict[str, int]]:
+    """One character in each printed box. A line break continues in the next row."""
+    rows = region.box_rows
+    box_w, box_h = region.width_mm / columns, region.height_mm / rows
+    font = region.font_size_mm or min(40.0, max(1.5, 0.72 * min(box_w, box_h)))
+    strokes: list[EmittedStroke] = []
+    counts: dict[str, int] = {}
+    fits: list[RegionFit] = []
+    overflow = False
+    row = column = 0
+    for char in region.text.strip().replace("\r\n", "\n").replace("\r", "\n"):
+        if char == "\n":
+            row, column = row + 1, 0
+            continue
+        if column == columns:
+            row, column = row + 1, 0
+        if row >= rows:
+            overflow = True
+            break
+        if not char.isspace():
+            box = region.model_copy(
+                update={
+                    "text": char,
+                    "x_mm": region.x_mm + column * box_w,
+                    "y_mm": region.y_mm + row * box_h,
+                    "width_mm": box_w,
+                    "height_mm": box_h,
+                    "font_size_mm": font,
+                    "lines_per_page": None,
+                    "chars_per_line": None,
+                    "single_line": True,
+                    "align": "center",
+                    "valign": "middle",
+                    "box_columns": None,
+                }
+            )
+            emitted, found = compose_field_region(
+                box, page_index, page_rule, get_selector, config,
+                missing_out=missing_out, fits_out=fits, box_index=row * columns + column,
+            )
+            strokes.extend(emitted)
+            # With `missing_out` the counts already include the boxes before
+            if missing_out is None:
+                merge_counts(counts, found)
+            else:
+                counts = found
+        column += 1
+    if fits_out is not None and (fits or overflow):
+        smallest = min((f.font_mm for f in fits), default=font)
+        fits_out.append(RegionFit(region.region_id, overflow, smallest, font))
+    return strokes, counts
+
+
 def compose_field_region(
     region: WritingRegion,
     page_index: int,
@@ -66,6 +129,7 @@ def compose_field_region(
     missing_out: list[MissingGlyphBox] | None = None,
     fits_out: list[RegionFit] | None = None,
     drawing_resolver: DrawingResolver | None = None,
+    box_index: int | None = None,
 ) -> tuple[list[EmittedStroke], dict[str, int]]:
     """Compose an independent positioned `WritingRegion` (`role=='field'`)."""
     if region.enabled and region.drawing_id:
@@ -74,7 +138,13 @@ def compose_field_region(
     txt = region.text or ""
     if not region.enabled or not txt.strip():
         return [], {}
+    if region.box_columns is not None:
+        return _compose_boxes(
+            region, region.box_columns, page_index, page_rule, get_selector, config, missing_out, fits_out
+        )
 
+    # Equal characters in different boxes must not look the same
+    scope_id = region.region_id if box_index is None else f"{region.region_id}#{box_index}"
     selector, units_per_em, baseline_u, _ = get_selector(region.writer_id or page_rule.writer_id)
     fb_before = dict(selector.fallback_counts)
 
@@ -167,7 +237,7 @@ def compose_field_region(
 
     use_font = base_font
     if region.single_line:
-        rng0 = scope_rng(perturb_cfg.seed, "region_shape", page_index, region.region_id)
+        rng0 = scope_rng(perturb_cfg.seed, "region_shape", page_index, scope_id)
         atoms = shape_inlines(
             inlines,
             selector,
@@ -190,7 +260,7 @@ def compose_field_region(
             shrink = min(1.0, scale_w, scale_h)
             if shrink < 0.995:
                 use_font = max(1.5, use_font * shrink)
-                rng0 = scope_rng(perturb_cfg.seed, "region_shape", page_index, region.region_id)
+                rng0 = scope_rng(perturb_cfg.seed, "region_shape", page_index, scope_id)
                 atoms = shape_inlines(
                     inlines,
                     selector,
@@ -209,7 +279,7 @@ def compose_field_region(
     else:
         lines = []
         for attempt in range(4):
-            rng0 = scope_rng(perturb_cfg.seed, "region_shape", page_index, region.region_id)
+            rng0 = scope_rng(perturb_cfg.seed, "region_shape", page_index, scope_id)
             atoms = shape_inlines(
                 inlines,
                 selector,
@@ -277,7 +347,7 @@ def compose_field_region(
             align=region.align,
             perturb_cfg=perturb_cfg,
             seed=perturb_cfg.seed,
-            scope_key=("region", page_index, region.region_id, li),
+            scope_key=("region", page_index, scope_id, li),
             block_id=block_id,
             kind="text",
             units_per_em=units_per_em,

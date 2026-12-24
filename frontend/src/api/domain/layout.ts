@@ -28,6 +28,9 @@ export type LayoutConfig = Schemas['LayoutConfig-Output'];
 export type InkConfig = Schemas['InkConfig-Output'];
 export type InkPen = InkConfig['pens'][number];
 export type WritingRegion = Schemas['WritingRegion-Output'];
+/** A blank found on a form, with the region settings that suit it. */
+export type FormFieldItem = Schemas['FormFieldItem'];
+export type FormFieldsResponse = Schemas['FormFieldsResponse'];
 export type PageStats = Schemas['PageStats'];
 export type FallbackGlyphInfo = Schemas['FallbackGlyphInfo'];
 export type MissingGlyphBox = Schemas['MissingGlyphBox'];

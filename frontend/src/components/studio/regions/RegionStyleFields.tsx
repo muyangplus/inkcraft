@@ -352,6 +352,36 @@ export const RegionStyleFields: React.FC<RegionStyleFieldsProps> = ({
         </div>
       )}
 
+      {r.role === 'field' && !r.drawing_id && (
+        <div className="grid-2">
+          <div className="mini-field">
+            <span>每行格数 (一格一字)</span>
+            <NumericInput
+              className="mono"
+              allowEmpty
+              min={1}
+              max={200}
+              decimals={0}
+              placeholder="不分格"
+              value={r.box_columns}
+              onCommit={(val) => onUpdate(r.region_id, { box_columns: val }, true)}
+            />
+          </div>
+          <div className="mini-field">
+            <span>格子行数</span>
+            <NumericInput
+              className="mono"
+              min={1}
+              max={120}
+              decimals={0}
+              disabled={r.box_columns === null}
+              value={r.box_rows}
+              onCommit={(val) => val !== null && onUpdate(r.region_id, { box_rows: val }, true)}
+            />
+          </div>
+        </div>
+      )}
+
       {!r.drawing_id && (
         <div className="grid-2">
           <div className="mini-field">
