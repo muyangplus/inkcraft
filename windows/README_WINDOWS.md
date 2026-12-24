@@ -1,5 +1,7 @@
 # Windows 安装与使用
 
+[English](README_WINDOWS.en.md) | 简体中文
+
 本文说明 Windows 10/11 便携包的安装、更新和常见问题。便携包已包含工作台页面和演示字库，不需要预先安装 Python 或 Node.js。
 
 > 安装脚本、启动脚本和自动更新尚未在真实的 Windows 电脑上验证，遇到问题请[反馈](../docs/troubleshooting.md#6-反馈问题)。

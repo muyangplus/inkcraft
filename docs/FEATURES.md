@@ -1,5 +1,7 @@
 # 功能梳理
 
+[English](en/FEATURES.md) | 简体中文
+
 本文供维护者查找代码位置与接口。功能的用法见[使用指南](user_guide.md)，数据格式、处理流程与设计约定见[架构说明](architecture.md)，
 接口字段以 [openapi.json](openapi.json) 为准，术语见[术语表](README.md#术语表)。
 

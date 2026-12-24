@@ -1,5 +1,7 @@
 # 使用指南
 
+[English](en/user_guide.md) | 简体中文
+
 本文按一次书写的顺序介绍工作台的各项功能。安装与启动见[安装与启动](getting_started.md)，写字机的接线、校准和安全操作见
 [写字机连接与控制](machine_control.md)。
 

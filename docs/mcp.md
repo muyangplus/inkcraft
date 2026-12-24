@@ -1,5 +1,7 @@
 # 接入 AI 助手（MCP）
 
+[English](en/mcp.md) | 简体中文
+
 墨迹工坊内置 [MCP](https://modelcontextprotocol.io) 服务。Claude、Cursor、VS Code 等支持 MCP 的 AI 助手接入后，
 可以替你新建或导入文稿、排版、检查效果，再把排好的稿子送到工作台。
 

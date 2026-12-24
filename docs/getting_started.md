@@ -1,5 +1,7 @@
 # 安装与启动
 
+[English](en/getting_started.md) | 简体中文
+
 本文说明如何从源码安装、启动、配置、更新和备份墨迹工坊。Windows 便携包的用法见
 [Windows 安装与使用](../windows/README_WINDOWS.md)。
 
