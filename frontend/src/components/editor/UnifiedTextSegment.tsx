@@ -220,7 +220,8 @@ export const UnifiedTextSegment: React.FC<UnifiedTextSegmentProps> = ({
           <button
             type="button"
             className="btn btn-xs btn-primary"
-            onMouseDown={(e) => e.preventDefault()} // leaving the text would swap this button before the click
+            // Keeps the focus: leaving the field would already turn this into the edit button
+            onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
               e.stopPropagation();
               commitIfDirtyAndExit();

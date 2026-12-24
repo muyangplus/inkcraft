@@ -34,6 +34,7 @@ from inkcraft.api.schemas import (
     Vec2,
     Vec3,
 )
+from inkcraft.core.document_history import DiffPart, DocumentVersion, DocumentVersions
 from inkcraft.docparse.docir import DocBlock, DocSource
 
 
@@ -478,6 +479,35 @@ class DocumentPinyinResponse(BaseModel):
 
 class DocumentBlockEditResponse(DocumentMarkdownResponse):
     block: DocBlock
+
+
+class DocumentVersionsResponse(DocumentVersions):
+    doc_id: str
+
+
+class DocumentVersionResponse(DocumentVersion):
+    doc_id: str
+    diff: list[DiffPart] = Field(description="From the present text to that of the version")
+
+
+class DocumentRestoreResponse(DocumentEditResponse):
+    changed: bool = Field(description="False if there was nothing to undo, redo or bring back")
+
+
+class PhotoTextStatusResponse(BaseModel):
+    available: bool
+
+
+class PhotoTextLine(BaseModel):
+    text: str
+    score: float = Field(description="Confidence from 0 to 1")
+    box: list[float] = Field(description="x0, y0, x1, y1 as fractions of the upright photo")
+
+
+class PhotoTextResponse(BaseModel):
+    text: str = Field(description="The lines joined into paragraphs, which blank lines separate")
+    lines: list[PhotoTextLine]
+    sideways: bool = Field(description="The photo probably has to be turned by 90 degrees")
 
 
 class ApplyImageStyleResponse(DocumentEditResponse):

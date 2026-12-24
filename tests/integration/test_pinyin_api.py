@@ -69,6 +69,9 @@ def test_a_polyphonic_character_can_be_corrected_and_reset(client: TestClient) -
     assert _set(client, doc_id, block_id, changed, None).status_code == 200
     assert _chars(client, doc_id)[3][1] == {**line, "pinyin": automatic}
 
+    assert client.post(f"{API}/documents/{doc_id}/undo").status_code == 200
+    assert _chars(client, doc_id)[3][1]["pinyin"] == "héng"
+
 
 def test_unknown_document(client: TestClient) -> None:
     assert client.get(f"{API}/documents/none/pinyin").status_code == 404

@@ -20,14 +20,17 @@ import {
 } from '../../api/types';
 import { useAiWritingStore } from '../../stores/useAiWritingStore';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { useVersionStore } from '../../stores/useVersionStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import type { TextRange } from '../../utils/aiEdit';
+import { ConfirmButton } from '../common/ConfirmButton';
 import { AiWritingPanel } from './AiWritingPanel';
 import { InlineFigureBlock } from './InlineFigureBlock';
 import { InlineFormulaBlock } from './InlineFormulaBlock';
 import { InlineTableBlock } from './InlineTableBlock';
 import { textInline } from './inlineFormat';
 import { buildDocumentSegments, createBlock, createCell } from './unifiedDocUtils';
+import { UndoButtons } from './UndoButtons';
 import { UnifiedTextSegment } from './UnifiedTextSegment';
 
 function createStarterTableBlock(readingOrder: number): DocBlock {
@@ -97,6 +100,13 @@ export const DocumentEditorPane: React.FC = () => {
   useEffect(() => {
     setMdDraft(markdown);
   }, [markdown, currentDoc?.doc_id]);
+
+  const draftChanged = currentDoc !== null && mdDraft !== markdown;
+  useEffect(() => {
+    const { setUnsavedDraft } = useVersionStore.getState();
+    setUnsavedDraft(draftChanged);
+    return () => setUnsavedDraft(false);
+  }, [draftChanged]);
 
   useEffect(() => {
     setMdSelection(null);
@@ -365,6 +375,7 @@ export const DocumentEditorPane: React.FC = () => {
         </div>
 
         <div className="row-gap" style={{ gap: 5 }}>
+          <UndoButtons />
           {aiButton}
           <a
             className="btn btn-xs"
@@ -486,10 +497,21 @@ export const DocumentEditorPane: React.FC = () => {
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               支持 `# 标题`、`(1)(2)(3)` 合并列表、`$$公式$$`、`![图](asset){'{mode=outline}'}`、`&lt;!-- hw:table style=compact --&gt;`
             </span>
+            {draftChanged && (
+              <ConfirmButton
+                className="btn btn-xs"
+                style={{ marginLeft: 'auto' }}
+                confirmLabel="确认放弃"
+                disabled={savingDoc || aiApplying}
+                onConfirm={() => setMdDraft(markdown)}
+              >
+                放弃修改
+              </ConfirmButton>
+            )}
             <button
               type="button"
               className="btn btn-xs btn-primary"
-              style={{ marginLeft: 'auto' }}
+              style={draftChanged ? undefined : { marginLeft: 'auto' }}
               disabled={savingDoc}
               onClick={() => void handleSaveMarkdown()}
             >
