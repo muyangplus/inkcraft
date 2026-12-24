@@ -5,7 +5,7 @@ import { useViewportStore } from '../../stores/useViewportStore';
 
 const SAMPLE_TEXT = `# 实验记录：单线手写与微扰分析
 
-本系统直接调用活动书写人的单线笔迹进行流式排版，支持行内公式 $E = mc^2$ 与居中公式：
+本系统直接调用活动书写者的单线笔迹进行流式排版，支持行内公式 $E = mc^2$ 与居中公式：
 
 $$F(x) = \\int_{0}^{L} \\frac{\\alpha x^2 + \\beta}{\\sqrt{1 + k^2}} dx$$
 

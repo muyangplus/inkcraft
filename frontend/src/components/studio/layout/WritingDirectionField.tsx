@@ -44,7 +44,7 @@ export const WritingDirectionField: React.FC = () => {
 
       {direction === 'vertical' && !isOverlay && travel === 'min_time' && (
         <div className="sync-hint-banner">
-          <span>当前按最短时间书写，落笔不按阅读顺序。</span>
+          <span>当前按「最短书写时间」安排笔画，落笔不按阅读顺序。</span>
           <button
             type="button"
             className="btn btn-xs"

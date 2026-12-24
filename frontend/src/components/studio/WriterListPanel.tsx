@@ -189,7 +189,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   e.preventDefault();
                   void handleSelect(w.writer_id);
                 }}
-                title={isJobLocked ? '书写作业进行中，禁止切换书写人' : `切换到 ${w.writer_name}`}
+                title={isJobLocked ? '书写作业进行中，禁止切换书写者' : `切换到 ${w.writer_name}`}
               >
                 <WriterThumbCanvas writer={w} glyphData={glyphCache[cacheKey]} />
                 <div style={{ minWidth: 0 }}>
@@ -414,7 +414,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
         {pageFallbacks.length === 0 ? (
           <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-            当前页所有字符均已命中书写人字库，无缺字告警。
+            当前页所有字符均已命中书写者字库，无缺字告警。
           </div>
         ) : (
           <>

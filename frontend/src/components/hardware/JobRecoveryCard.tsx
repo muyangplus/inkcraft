@@ -101,7 +101,7 @@ export const JobRecoveryCard: React.FC = () => {
           className="btn btn-primary"
           disabled={!ready}
           title="需点击两次；不会自动重新置零"
-          confirmLabel="已对零，开始"
+          confirmLabel="已设 0 点，开始"
           onConfirm={() => void recoverJob(parsed - 1)}
         >
           <RotateCcw size={12} /> {freshPage ? `续写第 ${pageNo} 页` : '从断点续写'}

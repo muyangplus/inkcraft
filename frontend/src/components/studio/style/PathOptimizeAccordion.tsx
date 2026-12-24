@@ -53,7 +53,7 @@ export const PathOptimizeAccordion: React.FC = () => {
                 )
               }
             >
-              <option value="min_time">最低书写时间（推荐，全局重排 + 减抬笔）</option>
+              <option value="min_time">最短书写时间（推荐，全局重排 + 减抬笔）</option>
               <option value="greedy_2opt">保留文字笔顺（仅优化图表/表格空移）</option>
               <option value="none">关闭空移重排（按原始顺序）</option>
             </select>

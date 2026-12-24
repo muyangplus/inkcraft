@@ -105,7 +105,7 @@ export const DocumentSourceCard: React.FC = () => {
             </optgroup>
           )}
           {demoDocs.length > 0 && (
-            <optgroup label="演示样例（已在关于页开启演示模式）">
+            <optgroup label="演示样例（可在「设置 → 仿真与演示」中关闭）">
               {demoDocs.map((d) => (
                 <option key={d.doc_id} value={d.doc_id}>
                   [演示样例] {d.source.filename} ({d.page_count}页)
