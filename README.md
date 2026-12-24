@@ -48,6 +48,7 @@
 - **检查更新与自动更新**：显示新版本的更新内容；Windows 便携包可自动下载并在下次启动时安装，GitHub 连接不畅时自动改用镜像源
 - **设置备份与恢复**：把机台档案、版式预设、个人模板、外观与配色、自动清理旧排版的开关导出为一个文件，换电脑后预览确认再导入
 - **接入 AI 助手（MCP）**：Claude、Cursor 等 AI 助手可以建文稿、排版、预览并送到工作台，由你核对后开始书写，详见 [docs/mcp.md](docs/mcp.md)
+- **手机查看**：同一局域网内的手机扫码配对后，可查看书写进度、暂停和急停，不能启动书写；默认关闭，详见 [docs/phone.md](docs/phone.md)
 - **AI 写作**：接入你自己的模型服务（OpenAI 兼容或 Anthropic 接口），在工作台里起草、改写和校对文稿；默认关闭，详见 [docs/ai_writing.md](docs/ai_writing.md)
 - **笔迹字库构建器（本机或 Google Colab）**
   - 从书写者的 A4 手写扫描件完成矫正、格线滤除、笔顺恢复、笔迹训练、多异形生成与质检，导出 `.hwfont`。本机构建只需 CPU，扫描件不离开本机，完成后自动加入书写者列表。
@@ -80,7 +81,7 @@ flowchart LR
 ```text
 inkcraft/
 ├── packages/hwfont_sdk/     # 后端与 Colab 共享的 .hwfont 编解码与校验 SDK
-├── backend/inkcraft/        # FastAPI 后端：api / core / docparse / layout / writers / gcode / grbl / machine / mcp_server / ai_writing
+├── backend/inkcraft/        # FastAPI 后端：api / core / docparse / layout / writers / gcode / grbl / machine / mcp_server / ai_writing / phone
 ├── frontend/                # React 18 + TypeScript + Vite + Zustand + Canvas 2D 工作台
 ├── colab_builder/           # 笔迹字库构建器：采集表、扫描切字、笔顺恢复、笔迹训练、质检导出
 │   ├── hwbuilder/           # 构建流程与命令行（python -m hwbuilder）
@@ -425,6 +426,7 @@ cd frontend && npm run typecheck && npm run build
 - 写字机连接与控制（含奎享雕刻兼容）：[docs/machine_control.md](docs/machine_control.md)
 - 接入 AI 助手：[docs/mcp.md](docs/mcp.md)
 - AI 写作：[docs/ai_writing.md](docs/ai_writing.md)
+- 手机查看：[docs/phone.md](docs/phone.md)
 - Windows 安装：[windows/README_WINDOWS.md](windows/README_WINDOWS.md)
 - 更新日志：[CHANGELOG.md](CHANGELOG.md)
 

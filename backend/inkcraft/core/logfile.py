@@ -164,6 +164,8 @@ class RunLog:
             self._record(kind, level, data.get("message", ""), data)
         elif kind == "writer.changed":
             self._record(kind, logging.INFO, f"书写者变更：{data.get('writer_id')}", data)
+        elif kind == "phone.action":
+            self._record(kind, logging.INFO, f"手机操作：{data['device']} {data['action']}", data)
 
     def _on_machine_status(self, data: dict[str, Any]) -> None:
         """Status is polled several times a second; keep state changes only, without jogs."""

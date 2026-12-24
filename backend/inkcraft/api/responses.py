@@ -1088,6 +1088,37 @@ class HandoffResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Phones
+# ---------------------------------------------------------------------------
+
+class PairedPhone(BaseModel):
+    device_id: str
+    name: str
+    paired_at: str
+    # Seconds since it last asked for the progress
+    idle_s: float
+
+
+class PhoneStatusResponse(BaseModel):
+    open: bool
+    port: int | None
+    # The program runs under WSL, where phones usually cannot reach it
+    wsl: bool
+    devices: list[PairedPhone]
+
+
+class PhoneLink(BaseModel):
+    address: str
+    url: str
+
+
+class PhonePairingResponse(BaseModel):
+    # One for each local network this computer is in, the most likely one first
+    links: list[PhoneLink]
+    expires_in_s: float
+
+
+# ---------------------------------------------------------------------------
 # Updates
 # ---------------------------------------------------------------------------
 

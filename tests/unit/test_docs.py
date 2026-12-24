@@ -25,6 +25,7 @@ DOCS = [
     "docs/architecture.md",
     "docs/machine_control.md",
     "docs/mcp.md",
+    "docs/phone.md",
     "windows/README_WINDOWS.md",
 ]
 
