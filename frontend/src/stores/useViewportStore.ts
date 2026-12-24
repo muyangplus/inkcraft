@@ -57,6 +57,7 @@ export type ActiveModal =
   | 'machine-profile'
   | 'calibration'
   | 'paper-change'
+  | 'phone'
   | 'quick-text'
   | 'font-builder'
   | 'font-supplement'

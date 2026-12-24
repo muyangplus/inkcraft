@@ -171,6 +171,11 @@ export const CalibrationModal = lazyPanel(
   (s) => s.activeModal === 'calibration',
   closeModal,
 );
+export const PhoneAccessModal = lazyPanel(
+  () => import('./hardware/PhoneAccessModal').then((m) => m.PhoneAccessModal),
+  (s) => s.activeModal === 'phone',
+  closeModal,
+);
 export const FormulaEditorModal = lazyPanel(
   () => import('./editor/FormulaEditorModal').then((m) => m.FormulaEditorModal),
   (s) => s.formulaEditorTarget !== null,

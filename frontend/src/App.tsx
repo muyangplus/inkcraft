@@ -35,6 +35,7 @@ import {
   HistoryModal,
   PhotoImportModal,
   MachineProfileModal,
+  PhoneAccessModal,
   QuickTextModal,
   UpdateModal,
   ShortcutsModal,
@@ -47,6 +48,7 @@ import { useGuideStore, watchGuideSteps } from './stores/useGuideStore';
 import { useHandoffStore } from './stores/useHandoffStore';
 import { useUpdateStore } from './stores/useUpdateStore';
 import { useMachineStore } from './stores/useMachineStore';
+import { usePhoneStore } from './stores/usePhoneStore';
 import { useReminderStore } from './stores/useReminderStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
@@ -70,6 +72,7 @@ export const App: React.FC = () => {
           void useMachineStore.getState().syncJob();
           void useHandoffStore.getState().syncHandoff();
           void useUpdateStore.getState().sync();
+          void usePhoneStore.getState().sync();
         }
         if (connected) {
           wasConnectedOnce = true;
@@ -115,6 +118,12 @@ export const App: React.FC = () => {
       onUpdateStatus: (status) => {
         useUpdateStore.getState().applyStatus(status);
       },
+      onPhoneStatus: (status) => {
+        usePhoneStore.getState().applyStatus(status);
+      },
+      onPhoneAction: (action) => {
+        usePhoneStore.getState().announce(action);
+      },
       onAlarm: (alarm) => {
         useMachineStore.getState().handleAlarm(alarm);
       },
@@ -142,6 +151,7 @@ export const App: React.FC = () => {
       await useMachineStore.getState().syncJob(true);
       useReminderStore.getState().warnIfSoundLocked();
       await useHandoffStore.getState().syncHandoff();
+      await usePhoneStore.getState().sync();
       await useUpdateStore.getState().sync();
       await useUpdateStore.getState().announceInstalled();
       prefetchLazyPanels();
@@ -218,6 +228,7 @@ export const App: React.FC = () => {
       <QuickTextModal />
       <MachineProfileModal />
       <CalibrationModal />
+      <PhoneAccessModal />
       <PaperChangeModal />
       <PenChangePopover />
 

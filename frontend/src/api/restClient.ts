@@ -556,6 +556,26 @@ export const restClient = {
     return call('delete', '/api/v1/handoff/{handoff_id}', { path: { handoff_id: handoffId } });
   },
 
+  getPhoneStatus() {
+    return call('get', '/api/v1/phone', {});
+  },
+
+  openPhoneAccess() {
+    return call('post', '/api/v1/phone/open', {});
+  },
+
+  closePhoneAccess() {
+    return call('post', '/api/v1/phone/close', {});
+  },
+
+  createPhonePairing() {
+    return call('post', '/api/v1/phone/pairing', {});
+  },
+
+  removePhone(deviceId: string) {
+    return call('delete', '/api/v1/phone/devices/{device_id}', { path: { device_id: deviceId } });
+  },
+
   previewMath(req: Schemas['MathPreviewRequest']) {
     return call('post', '/api/v1/math/preview', { body: req });
   },

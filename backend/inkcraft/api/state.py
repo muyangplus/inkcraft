@@ -37,6 +37,7 @@ from inkcraft.docparse.docir import DocIR
 from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
 from inkcraft.grbl.controller import MachineController
 from inkcraft.machine.alignment import PaperAlignment
+from inkcraft.phone.service import PhoneAccess
 from inkcraft.update.bundle import LAUNCHER_ENV
 from inkcraft.update.service import UpdateService
 from inkcraft.writers.autofill import AutofillPreviews
@@ -133,6 +134,7 @@ class AppContext:
         self.ai = AiWritingService(settings.DATA_DIR)
         # Layout an AI assistant offered to the workbench; not worth keeping across restarts.
         self.handoff: dict[str, Any] | None = None
+        self.phone = PhoneAccess(self)
 
     async def estop(self) -> dict[str, Any]:
         """Stop the machine without waiting for any other request."""
@@ -173,6 +175,7 @@ class AppContext:
             self.updates.start()
 
     def shutdown(self) -> None:
+        self.phone.close()
         self.updates.stop()
         self.layout_cleanup.stop()
         try:
