@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { telemetrySocket } from './api/telemetrySocket';
+import { QueueModal } from './components/dock/QueueModal';
 import { RunDock } from './components/dock/RunDock';
 import { SerialDrawer } from './components/dock/SerialDrawer';
 import { MachinePanel } from './components/hardware/MachinePanel';
@@ -43,6 +44,7 @@ import { useGuideStore, watchGuideSteps } from './stores/useGuideStore';
 import { useHandoffStore } from './stores/useHandoffStore';
 import { useUpdateStore } from './stores/useUpdateStore';
 import { useMachineStore } from './stores/useMachineStore';
+import { useQueueStore } from './stores/useQueueStore';
 import { useReminderStore } from './stores/useReminderStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
 import { useWriterStore } from './stores/useWriterStore';
@@ -65,6 +67,7 @@ export const App: React.FC = () => {
           // Events missed while offline (e.g. a paper change) are not replayed.
           void useMachineStore.getState().syncJob();
           void useHandoffStore.getState().syncHandoff();
+          void useQueueStore.getState().sync();
           void useUpdateStore.getState().sync();
         }
         if (connected) {
@@ -77,6 +80,7 @@ export const App: React.FC = () => {
       },
       onJobEvent: (ev) => {
         useMachineStore.getState().handleJobEvent(ev);
+        useQueueStore.getState().handleJobEvent(ev);
       },
       onJobProgressDiscrete: (prog) => {
         // A last report can arrive just after the job ended; it must not bring the job back.
@@ -108,6 +112,9 @@ export const App: React.FC = () => {
       onHandoff: (handoff) => {
         useHandoffStore.getState().setHandoff(handoff);
       },
+      onQueueChanged: () => {
+        void useQueueStore.getState().sync();
+      },
       onUpdateStatus: (status) => {
         useUpdateStore.getState().applyStatus(status);
       },
@@ -136,6 +143,7 @@ export const App: React.FC = () => {
       await useDocumentLayoutStore.getState().bootstrap();
       if (!disposed) stopSession = watchWorkspaceSession(useDocumentLayoutStore);
       await useMachineStore.getState().syncJob(true);
+      void useQueueStore.getState().sync();
       useReminderStore.getState().warnIfSoundLocked();
       await useHandoffStore.getState().syncHandoff();
       await useUpdateStore.getState().sync();
@@ -211,6 +219,7 @@ export const App: React.FC = () => {
       <MachineProfileModal />
       <CalibrationModal />
       <PaperChangeModal />
+      <QueueModal />
       <PenChangePopover />
 
       <ToastStack />

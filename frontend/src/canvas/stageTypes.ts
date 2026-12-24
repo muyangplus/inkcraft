@@ -11,6 +11,7 @@ import type {
 } from '../api/types';
 import type { StageColors } from '../theme/palette';
 import type { DecodedPagePaths } from './f32PathDecoder';
+import type { RectMm } from './strokeSelection';
 
 export interface StageEngineOptions {
   mainCanvas: HTMLCanvasElement;
@@ -22,6 +23,8 @@ export interface StageEngineOptions {
   onBlockDragEnd?: (blockId: string, nudgeX: number, nudgeY: number) => void;
   onSelectRegion?: (regionId: string | null) => void;
   onCreateRegion?: (rect: { x_mm: number; y_mm: number; width_mm: number; height_mm: number }) => void;
+  /** A frame drawn with the select tool. */
+  onSelectRect?: (rect: RectMm) => void;
   onUpdateRegionRect?: (
     regionId: string,
     rect: { x_mm: number; y_mm: number; width_mm: number; height_mm: number },
@@ -50,6 +53,8 @@ export interface StageSceneSnapshot {
   theme: 'dark' | 'light';
   colors: StageColors;
   paths: DecodedPagePaths | null;
+  /** Part of `paths` to write on its own; the rest is shown faded. */
+  selectedPaths: DecodedPagePaths | null;
   config: LayoutConfig;
   profile: MachineProfile;
   blocks: DocBlock[];
@@ -73,7 +78,7 @@ export interface StageSceneSnapshot {
   showRegions: boolean;
   showMissingGlyphs: boolean;
   inkColor: string;
-  stageTool: 'pan' | 'draw_region' | 'pick_mark';
+  stageTool: 'pan' | 'select' | 'draw_region' | 'pick_mark';
   /** Page points used to locate the sheet; empty while the guide is closed. */
   alignmentMarks: AlignmentMarkView[];
   /** Colours of a multi-colour layout by pen index; null when `inkColor` applies to everything */
@@ -109,6 +114,7 @@ export interface RegionRect {
 }
 
 export interface DrawDraftState {
+  tool: 'select' | 'draw_region';
   startX: number;
   startY: number;
   curX: number;

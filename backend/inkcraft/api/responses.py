@@ -34,6 +34,7 @@ from inkcraft.api.schemas import (
     Vec2,
     Vec3,
 )
+from inkcraft.core.write_queue import QueueStatus
 from inkcraft.docparse.docir import DocBlock, DocSource
 
 
@@ -886,6 +887,8 @@ class JobDetail(BaseModel):
     job_state: JobState
     page_indices: list[int]
     duplex: bool
+    # Strokes of the only page that are written; null for whole pages.
+    selection: list[int] | None = None
     current_page_index: int
     # The sheet to load next, while the job waits for paper.
     next_page_index: int | None = None
@@ -910,6 +913,8 @@ class RecoverableJob(BaseModel):
     stroke_total: int
     remaining_pages: list[int]
     duplex: bool
+    # Strokes of the page that were to be written, null for all; `stroke_index` counts within them.
+    selection: list[int] | None
     # Set when a duplex job continues on a sheet that is not loaded yet.
     next_sheet: SheetChange | None
     interrupted_at: str
@@ -957,6 +962,8 @@ class JobHistoryItem(BaseModel):
     # In writing order: a duplex job has all fronts first
     page_indices: list[int]
     duplex: bool
+    # Only some strokes of the page were to be written
+    partial: bool
     # Pages of the whole layout, of which `page_indices` were to be written
     layout_page_count: int | None
     pages_done: int
@@ -987,6 +994,8 @@ class JobRewriteResponse(BaseModel):
     # In writing order: a duplex job has all fronts first
     page_indices: list[int]
     duplex: bool
+    # Strokes of the only page that were written; null for whole pages
+    selection: list[int] | None
     # The document, writer, or program changed since: composing again would give another result
     source_changed: bool
 
@@ -1005,6 +1014,39 @@ class JobControlResponse(JobStateResponse):
 
 
 class PaperReadyResponse(JobStateResponse):
+    page_index: int
+
+
+# ---------------------------------------------------------------------------
+# Writing queue
+# ---------------------------------------------------------------------------
+
+class QueueItem(BaseModel):
+    item_id: str
+    layout_id: str
+    # Null for writing regions without a document from older versions
+    document_name: str | None
+    page_indices: list[int]
+    duplex: bool
+    # "stopped": writing began but did not get to the end
+    status: QueueStatus
+    # Places left blank because the writer lacks the character
+    missing_count: int
+    # The pen to put in first, for multi-colour layouts
+    first_pen: JobPen | None
+    # Why it cannot be written any more; null when it can
+    blocker: str | None
+
+
+class QueueResponse(BaseModel):
+    items: list[QueueItem]
+    # The item to write next; null when none is waiting
+    next_item_id: str | None
+    # Whether that one goes on with the zero point of the one before, even with auto-zero on
+    keeps_zero: bool
+
+
+class QueueJobStartedResponse(JobStartedResponse):
     page_index: int
 
 

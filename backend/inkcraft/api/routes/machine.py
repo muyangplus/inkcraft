@@ -26,7 +26,7 @@ from inkcraft.api.responses import (
     SerialPortsResponse,
     ZeroResponse,
 )
-from inkcraft.api.routes.jobs import require_same_placement
+from inkcraft.api.routes.jobs import load_selected_page, require_same_placement
 from inkcraft.api.schemas import (
     FrameCheckRequest,
     GrblSettingsWriteRequest,
@@ -202,20 +202,16 @@ async def move_to_start_machine(
     request: Request,
 ) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
-    page = ctx.load_composed_page(body.layout_id, body.page_index)
-    if page is None:
-        raise ApiError(
-            404,
-            "PAGE_NOT_FOUND",
-            f"排版 '{body.layout_id}' 第 {body.page_index + 1} 页不存在",
-        )
+    page = load_selected_page(ctx, body.layout_id, body.page_index, body.selection)
     target = None
     if body.stroke_index is not None:
         profile, alignment = ctx.machine.page_mapping()
         job_id = ctx.db.get_latest_job_id()
         row = ctx.db.get_job(job_id) if job_id else None
+        selection = None
         if row is not None and row["layout_id"] == body.layout_id:
             require_same_placement(row, alignment)
+            selection = row["selection"]
         compiled = await asyncio.to_thread(
             ctx.compile_layout_page,
             body.layout_id,
@@ -223,6 +219,7 @@ async def move_to_start_machine(
             profile,
             validate_bounds=False,
             alignment=alignment,
+            selection=selection,
         )
         xy = compiled.stroke_start_xy.get(body.stroke_index)
         if xy is None:
@@ -260,13 +257,7 @@ async def frame_check_machine(
     request: Request,
 ) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
-    page = ctx.load_composed_page(body.layout_id, body.page_index)
-    if page is None:
-        raise ApiError(
-            404,
-            "PAGE_NOT_FOUND",
-            f"排版 '{body.layout_id}' 第 {body.page_index + 1} 页不存在",
-        )
+    page = load_selected_page(ctx, body.layout_id, body.page_index, body.selection)
     return await asyncio.to_thread(
         ctx.machine.frame_check,
         page.bbox,

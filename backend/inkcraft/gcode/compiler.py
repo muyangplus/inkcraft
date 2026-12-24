@@ -174,6 +174,23 @@ def _fuse_touching_strokes(
     return fused
 
 
+def select_strokes(page: ComposedPage, selection: list[int] | None) -> ComposedPage:
+    """``page`` with only the strokes in ``selection``, or unchanged without one.
+
+    Indices count the strokes that can be drawn, as in the f32 paths the canvas shows.
+    """
+    if selection is None:
+        return page
+    drawable = [st for st in page.strokes if len(st.pts) >= 4]
+    wanted = sorted(set(selection))
+    if not wanted or wanted[0] < 0 or wanted[-1] >= len(drawable):
+        raise ValueError("选中的笔画超出本页范围")
+    strokes = [drawable[i] for i in wanted]
+    xs = [x for st in strokes for x in st.pts[0::2]]
+    ys = [y for st in strokes for y in st.pts[1::2]]
+    return page.model_copy(update={"strokes": strokes, "bbox": [min(xs), min(ys), max(xs), max(ys)]})
+
+
 def page_stroke_count(page: ComposedPage) -> int:
     """Number of pen-down strokes ``page`` compiles to (stroke indices in jobs refer to these)."""
     return len(_fuse_touching_strokes(page.strokes))

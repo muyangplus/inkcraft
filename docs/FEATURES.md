@@ -56,6 +56,11 @@
 书写历史：`GET /jobs` 按时间倒序列出全部作业，`GET /jobs/{id}/rewrite` 返回重写所需的排版、文稿与页码，并在原文稿、
 字库或排版数据缺失时说明原因；两者都只读，不会启动书写。
 
+只写选中的部分：`POST /jobs` 与 `POST /machine/frame` 的 `selection` 给出一页中要写的笔画序号，不填则写整页。
+
+书写队列：`GET/POST /queue` 列出与加入，`PUT /queue/order` 调整顺序，`DELETE /queue/{id}` 与 `/queue/done` 移除，
+`POST /queue/{id}/again` 重新排队，`POST /queue/{id}/start` 开始最前面的一份；规则见[架构说明](architecture.md#书写队列)。
+
 按名单批量填写：`POST /roster` 把 .xlsx 或 .csv 读成文字表格（不保存文件），`POST /layouts/batch` 用每一行填写指定的
 书写区域，排成一份连续编号的多页排版。排版详情的 `batch` 给出每份对应的页、名单行号，以及超框、缺字、空单元格等检查结果。
 书写、换纸和断点续写沿用普通的多页作业。

@@ -4,13 +4,16 @@ import { restClient } from '../../api/restClient';
 import { resolveDirectedTypography, resolvePageRuleForIndex } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
 import { alignmentMarkViews, useAlignmentStore } from '../../stores/useAlignmentStore';
+import { isJobRunning } from '../../stores/loadStoredLayout';
 import { layoutPens } from '../../utils/pens';
 import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
+import { usePageSelection, useSelectionStore, type SelectMode } from '../../stores/useSelectionStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { CanvasImageToolbar } from './CanvasImageToolbar';
 import { MissingGlyphNavigator } from './MissingGlyphNavigator';
 import { PageFilmstrip } from './PageFilmstrip';
+import { SelectionBar } from './SelectionBar';
 import { StageFloatingBar } from './StageFloatingBar';
 import { StageZoomBar } from './StageZoomBar';
 
@@ -34,6 +37,8 @@ export const VectorCanvasStage: React.FC = () => {
   const cursorHudRef = useRef<HTMLSpanElement>(null);
   const engineRef = useRef<VectorStageEngine | null>(null);
   const panStartRef = useRef<{ x: number; y: number } | null>(null);
+  /** Set by a key held when the frame was finished; otherwise the mode chosen in the bar applies. */
+  const selectModeRef = useRef<SelectMode | undefined>(undefined);
   const clickCandidateRef = useRef<{ x: number; y: number; sx: number; sy: number } | null>(null);
 
   const [spacePressed, setSpacePressed] = useState(false);
@@ -68,6 +73,7 @@ export const VectorCanvasStage: React.FC = () => {
   const currentPageIndex = useDocumentLayoutStore((s) => s.currentPageIndex);
   const templatePage = useDocumentLayoutStore(selectTemplatePageIndex);
   const activePagePaths = useDocumentLayoutStore((s) => s.activePagePaths);
+  const selectedPaths = usePageSelection()?.paths ?? null;
   const composing = useDocumentLayoutStore((s) => s.composing);
   const parseTask = useDocumentLayoutStore((s) => s.parseTask);
   const setOverlayBlockNudge = useDocumentLayoutStore((s) => s.setOverlayBlockNudge);
@@ -144,6 +150,9 @@ export const VectorCanvasStage: React.FC = () => {
         vp.setStageTool('pan');
         vp.setLeftTab('form');
         vp.pushToast(`已划定「${created.name}」(${rect.width_mm}×${rect.height_mm} mm)`, 'success');
+      },
+      onSelectRect: (rect) => {
+        useSelectionStore.getState().selectRect(rect, selectModeRef.current);
       },
       onUpdateRegionRect: (regionId, rect) => {
         useDocumentLayoutStore.getState().updateRegion(regionId, rect, true);
@@ -307,6 +316,7 @@ export const VectorCanvasStage: React.FC = () => {
       theme,
       colors,
       paths: activePagePaths,
+      selectedPaths,
       config,
       profile,
       blocks,
@@ -343,6 +353,7 @@ export const VectorCanvasStage: React.FC = () => {
     theme,
     colors,
     activePagePaths,
+    selectedPaths,
     config,
     backgrounds,
     layout,
@@ -434,6 +445,8 @@ export const VectorCanvasStage: React.FC = () => {
             vp.setSelectedRegionId(null);
           } else if (vp.selectedBlockId) {
             vp.setSelectedBlockId(null);
+          } else if (!isJobRunning()) {
+            useSelectionStore.getState().clear();
           }
         }
         return;
@@ -488,6 +501,8 @@ export const VectorCanvasStage: React.FC = () => {
           vp.setShowRegions(true);
           vp.setStageTool('draw_region');
         }
+      } else if (e.key === 'm' || e.key === 'M') {
+        vp.setStageTool(vp.stageTool === 'select' ? 'pan' : 'select');
       } else if (e.key === 'v' || e.key === 'V') {
         vp.setStageTool('pan');
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && vp.selectedRegionId) {
@@ -652,6 +667,7 @@ export const VectorCanvasStage: React.FC = () => {
         engineRef.current?.handleCanvasClick(cand.sx, cand.sy);
       }
     }
+    selectModeRef.current = e?.shiftKey ? 'add' : e?.altKey ? 'remove' : undefined;
     engineRef.current?.handlePointerUp();
   };
 
@@ -807,6 +823,8 @@ export const VectorCanvasStage: React.FC = () => {
             在纸上按住左键拖出区域，按 Esc 退出
           </div>
         )}
+
+        <SelectionBar />
 
         {stageTool === 'pick_mark' && (
           <div className="stage-tip" role="status">

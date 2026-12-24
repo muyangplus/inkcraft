@@ -28,6 +28,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     items: [
       { keys: [['Alt', '1'], ['Alt', '2'], ['Alt', '3']], label: '画布 / 分屏 / 文稿' },
       { keys: [['Alt', '4']], label: '打开或关闭书写历史' },
+      { keys: [['Alt', '5']], label: '打开或关闭书写队列' },
       { keys: [['Alt', 'A']], label: '打开或关闭 AI 写作' },
       { keys: [['?']], label: '打开或关闭本说明' },
       { keys: [['Esc']], label: '写字机静止时：关闭弹窗、取消当前工具' },
@@ -47,6 +48,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: '编辑画布',
     items: [
+      { keys: [['M']], label: '框选几行或一块，只写这部分；加选按住 Shift，减选按住 Alt' },
       { keys: [['R'], ['V']], label: '框选书写区域 / 拖拽画布' },
       { keys: [['Delete'], ['Backspace']], label: '删除选中的区域' },
       { keys: [['T'], ['B'], ['U']], label: '显示或隐藏空移 / 外框 / 底稿' },

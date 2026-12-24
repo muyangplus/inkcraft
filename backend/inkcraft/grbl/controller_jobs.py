@@ -59,6 +59,8 @@ class _ControllerJobsMixin:
         *,
         recover_from_stroke: int | None = None,
         duplex: bool = False,
+        selection: list[int] | None = None,
+        keep_zero: bool = False,
         pens: list[dict[str, Any]] | None = None,
         history: dict[str, str | None] | None = None,
     ) -> dict[str, Any]:
@@ -71,6 +73,10 @@ class _ControllerJobsMixin:
         layout; the workbench has told the operator which one to put in first.
 
         For ``duplex``, ``page_indices`` must already be in ``duplex_order``.
+
+        ``selection`` is what ``compiled_pages`` was reduced to, to be kept with the job. With
+        ``keep_zero`` a zero point set before is not replaced: the pen rests at the parking place, not
+        at the corner of the sheet.
         """
         with self._op_lock:
             with self._state_lock:
@@ -92,7 +98,10 @@ class _ControllerJobsMixin:
                 alignment = self._alignment
                 # A new zero here would move the sheet away from where it was just measured.
                 auto_zero = (
-                    prof.auto_zero_on_start and recover_from_stroke is None and alignment is None
+                    prof.auto_zero_on_start
+                    and recover_from_stroke is None
+                    and alignment is None
+                    and not (keep_zero and self._work_zero == "set")
                 )
                 if not auto_zero:
                     self._require_fresh_zero()
@@ -117,6 +126,7 @@ class _ControllerJobsMixin:
                     resume_line_idx=first_page.stroke_to_line.get(start_stroke, 0) if start_stroke else 0,
                     resume_stroke_idx=start_stroke,
                     aligned=alignment is not None,
+                    selection=selection,
                     pens=list(pens or []),
                 )
                 job.loaded_pen = job.pen_at_breakpoint()
@@ -138,6 +148,7 @@ class _ControllerJobsMixin:
                     duplex=duplex,
                     current_page_index=job.current_page_index,
                     aligned=job.aligned,
+                    selection=selection,
                     **(history or {}),
                 )
                 if start_stroke:
@@ -773,6 +784,7 @@ class _ControllerJobsMixin:
                 },
             )
 
+            following = self._following_document(job)
             with self._state_lock:
                 if self._stream_interrupted(is_job=True):
                     return
@@ -789,7 +801,10 @@ class _ControllerJobsMixin:
                 else:
                     self._machine_state = MachineState.IDLE
                     self._job_state = JobState.COMPLETED
-                    self._raise_attention("done", "全部页面已写完")
+                    self._raise_attention(
+                        "done",
+                        f"这份已写完，请换纸，队列里下一份是「{following}」" if following else "全部页面已写完",
+                    )
                     self._pen_state = "up"
 
             if next_page is not None:
@@ -834,9 +849,11 @@ class _ControllerJobsMixin:
                         "event": "job_done",
                         "page_index": page_index,
                         "message": "全部页面书写完成",
+                        "next_in_queue": following,
                     },
                 )
-                if self._profile.sleep_after_job:
+                # Asleep, the motors let go and the zero point is lost for the next document.
+                if self._profile.sleep_after_job and following is None:
                     self._enter_sleep()
             self._publish_status()
 
@@ -864,6 +881,15 @@ class _ControllerJobsMixin:
                 },
             )
             self._publish_status()
+
+    def _following_document(self, job: ActiveJobContext) -> str | None:
+        if job.next_page_index is not None:
+            return None
+        try:
+            return self.next_in_queue(job.job_id)
+        except Exception as exc:  # The page is written; a queue that cannot be read must not fail it.
+            logger.warning("Could not read the writing queue: %s", exc)
+            return None
 
     def _publish_job_progress(
         self,

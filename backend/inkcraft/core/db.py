@@ -79,6 +79,18 @@ CREATE TABLE IF NOT EXISTS job_checkpoints (
 );
 CREATE INDEX IF NOT EXISTS idx_job_checkpoints_job ON job_checkpoints(job_id);
 
+-- Layouts to write one after another. `job_id` is set once writing began; how far it got is in `jobs`.
+CREATE TABLE IF NOT EXISTS write_queue (
+    item_id           TEXT PRIMARY KEY,
+    position          INTEGER NOT NULL,
+    layout_id         TEXT NOT NULL,
+    page_indices_json TEXT NOT NULL,
+    duplex            INTEGER NOT NULL DEFAULT 0,
+    document_name     TEXT,
+    job_id            TEXT,
+    added_at          TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS tasks (
     task_id     TEXT PRIMARY KEY,
     kind        TEXT NOT NULL,
@@ -109,6 +121,7 @@ _ADDED_COLUMNS: dict[str, dict[str, str]] = {
         "recovered_from": "TEXT",
         "duplex": "INTEGER NOT NULL DEFAULT 0",  # Older jobs were all written in page order.
         "aligned": "INTEGER NOT NULL DEFAULT 0",
+        "selection_json": "TEXT",  # NULL: the whole pages, not only some strokes of one
     },
 }
 
@@ -125,6 +138,7 @@ _REMOVABLE_LAYOUT = f"""
     files_state IS NULL
     AND {_LAST_USED} < ?
     AND NOT EXISTS (SELECT 1 FROM jobs WHERE jobs.layout_id = layouts.layout_id)
+    AND NOT EXISTS (SELECT 1 FROM write_queue WHERE write_queue.layout_id = layouts.layout_id)
     AND layout_id NOT IN (
         SELECT layout_id FROM layouts WHERE files_state IS NULL ORDER BY {_LAST_USED} DESC, rowid DESC LIMIT ?
     )
@@ -519,6 +533,7 @@ class Database:
         document_name: str | None = None,
         writer_name: str | None = None,
         recovered_from: str | None = None,
+        selection: list[int] | None = None,
     ) -> None:
         now = _utc_now()
         with self._lock:
@@ -527,8 +542,9 @@ class Database:
                 INSERT INTO jobs
                     (job_id, layout_id, profile_id, state, page_indices_json, duplex,
                      current_page_index, last_stroke_index, last_line_acked,
-                     created_at, updated_at, aligned, document_name, writer_name, recovered_from)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)
+                     created_at, updated_at, aligned, document_name, writer_name, recovered_from,
+                     selection_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job_id,
@@ -544,6 +560,7 @@ class Database:
                     document_name,
                     writer_name,
                     recovered_from,
+                    json.dumps(selection) if selection is not None else None,
                 ),
             )
             self._conn.commit()
@@ -620,6 +637,7 @@ class Database:
                 "created_at": row["created_at"],
                 "updated_at": row["updated_at"],
                 "aligned": bool(row["aligned"]),
+                "selection": json.loads(row["selection_json"]) if row["selection_json"] else None,
             }
 
     # Joined by hand: layouts and documents may be gone, and their large JSON columns are not needed.
@@ -658,6 +676,8 @@ class Database:
         item = dict(row)
         item["job_state"] = item.pop("state")
         item["page_indices"] = json.loads(item.pop("page_indices_json"))
+        selection = item.pop("selection_json")
+        item["selection"] = json.loads(selection) if selection else None
         batch = item.pop("batch_json")
         item["batch"] = json.loads(batch) if batch else None
         progress = item.pop("progress_json")
@@ -738,6 +758,79 @@ class Database:
                 "wpos": json.loads(row["wpos_json"]) if row["wpos_json"] else None,
                 "created_at": row["created_at"],
             }
+
+    # ------------------------------------------------------------------
+    # Writing queue
+    # ------------------------------------------------------------------
+
+    def add_queue_item(
+        self, *, item_id: str, layout_id: str, page_indices: list[int], duplex: bool, document_name: str | None
+    ) -> None:
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO write_queue
+                    (item_id, position, layout_id, page_indices_json, duplex, document_name, added_at)
+                VALUES (?, (SELECT COALESCE(MAX(position), 0) + 1 FROM write_queue), ?, ?, ?, ?, ?)
+                """,
+                (item_id, layout_id, json.dumps(page_indices), int(duplex), document_name, _utc_now()),
+            )
+            self._conn.commit()
+
+    def list_queue(self) -> list[dict[str, Any]]:
+        """Queue items in writing order, each with the last job that worked on it and its state."""
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM write_queue ORDER BY position").fetchall()
+            items = []
+            for row in rows:
+                job_id, state = row["job_id"], None
+                while job_id is not None:
+                    job = self._conn.execute("SELECT state FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+                    if job is None:
+                        job_id = None  # It never got as far as starting.
+                        break
+                    state = job["state"]
+                    following = self._conn.execute(
+                        "SELECT job_id FROM jobs WHERE recovered_from = ? ORDER BY rowid DESC LIMIT 1", (job_id,)
+                    ).fetchone()
+                    if following is None:
+                        break
+                    job_id = following["job_id"]
+                items.append(
+                    {
+                        "item_id": row["item_id"],
+                        "layout_id": row["layout_id"],
+                        "page_indices": json.loads(row["page_indices_json"]),
+                        "duplex": bool(row["duplex"]),
+                        "document_name": row["document_name"],
+                        "job_id": job_id,
+                        "job_state": state,
+                    }
+                )
+            return items
+
+    def set_queue_job(self, item_id: str, job_id: str | None) -> None:
+        with self._lock:
+            self._conn.execute("UPDATE write_queue SET job_id = ? WHERE item_id = ?", (job_id, item_id))
+            self._conn.commit()
+
+    def reorder_queue(self, item_ids: list[str]) -> None:
+        """Give these items the places they hold together, in the order given."""
+        marks = ", ".join("?" * len(item_ids))
+        with self._lock:
+            places = self._conn.execute(
+                f"SELECT position FROM write_queue WHERE item_id IN ({marks}) ORDER BY position", item_ids
+            ).fetchall()
+            self._conn.executemany(
+                "UPDATE write_queue SET position = ? WHERE item_id = ?",
+                [(place["position"], item_id) for place, item_id in zip(places, item_ids, strict=True)],
+            )
+            self._conn.commit()
+
+    def delete_queue_items(self, item_ids: list[str]) -> None:
+        with self._lock:
+            self._conn.executemany("DELETE FROM write_queue WHERE item_id = ?", [(i,) for i in item_ids])
+            self._conn.commit()
 
     # ------------------------------------------------------------------
     # Tasks

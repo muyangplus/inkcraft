@@ -21,6 +21,7 @@ from inkcraft.api.responses import (
 )
 from inkcraft.api.schemas import (
     BatchInfo,
+    ComposedPage,
     CreateJobRequest,
     JobState,
     MachineProfile,
@@ -28,7 +29,7 @@ from inkcraft.api.schemas import (
     RecoverJobRequest,
 )
 from inkcraft.api.state import ApiError, AppContext
-from inkcraft.gcode.compiler import CompiledGcode, page_stroke_pens
+from inkcraft.gcode.compiler import CompiledGcode, page_stroke_pens, select_strokes
 from inkcraft.gcode.pens import group_runs, layout_pens, pen_info
 from inkcraft.grbl.duplex import duplex_order, sheet_change
 from inkcraft.layout.batch import record_title, two_sided_sheets_match
@@ -42,7 +43,13 @@ async def create_job(
     body: CreateJobRequest,
     request: Request,
 ) -> dict[str, Any]:
-    ctx: AppContext = request.app.state.ctx
+    return await launch_job(request.app.state.ctx, body)
+
+
+async def launch_job(
+    ctx: AppContext, body: CreateJobRequest, *, job_id: str | None = None, keep_zero: bool = False
+) -> dict[str, Any]:
+    """Check, compile and start what ``body`` asks for. ``keep_zero``: see ``start_job``."""
     ctx.use_layout(body.layout_id)
     layout = ctx.db.get_layout(body.layout_id)
     if layout is None:
@@ -65,6 +72,10 @@ async def create_job(
                 f"页码 {idx} 超出范围 [0, {page_count - 1}]",
             )
 
+    selection = None if body.selection is None else sorted(set(body.selection))
+    if selection is not None and len(page_indices) != 1:
+        raise ApiError(422, "SELECTION_NEEDS_ONE_PAGE", "只写选中部分时，一次只能写一页")
+
     start_page_index = body.start_page_index
     duplex = body.duplex and len(page_indices) > 1
     if duplex:
@@ -86,20 +97,26 @@ async def create_job(
         raise ApiError(
             409, "DUPLEX_WITH_ALIGNMENT", "正面的套打对位不适用于背面，不能一起使用；请清除对位，或取消双面后分次书写"
         )
-    compiled_pages = await _compile_pages(ctx, body.layout_id, page_indices, profile, alignment)
+    compiled_pages = await _compile_pages(ctx, body.layout_id, page_indices, profile, alignment, selection)
 
-    job_id = f"job_{uuid.uuid4().hex[:10]}"
     return await asyncio.to_thread(
         ctx.machine.start_job,
-        job_id,
+        job_id or new_job_id(),
         body.layout_id,
         compiled_pages,
         page_indices,
         start_page_index,
         duplex=duplex,
+        selection=selection,
+        # The rest is on the sheet already and only fits the zero point it was written with.
+        keep_zero=keep_zero or selection is not None,
         pens=layout_pens(layout["config"]),
         history=record_names(ctx, layout),
     )
+
+
+def new_job_id() -> str:
+    return f"job_{uuid.uuid4().hex[:10]}"
 
 
 async def _compile_pages(
@@ -108,8 +125,11 @@ async def _compile_pages(
     page_indices: list[int],
     profile: MachineProfile,
     alignment: PaperAlignment | None,
+    selection: list[int] | None,
 ) -> dict[int, CompiledGcode]:
     """Compile and strictly validate workspace bounds for every page before sending to hardware."""
+    if selection is not None:
+        load_selected_page(ctx, layout_id, page_indices[0], selection)
     return {
         idx: await asyncio.to_thread(
             ctx.compile_layout_page,
@@ -118,9 +138,23 @@ async def _compile_pages(
             profile,
             validate_bounds=True,
             alignment=alignment,
+            selection=selection,
         )
         for idx in page_indices
     }
+
+
+def load_selected_page(
+    ctx: AppContext, layout_id: str, page_index: int, selection: list[int] | None
+) -> ComposedPage:
+    """A stored page, reduced to ``selection`` if there is one."""
+    page = ctx.load_composed_page(layout_id, page_index)
+    if page is None:
+        raise ApiError(404, "PAGE_NOT_FOUND", f"排版 '{layout_id}' 第 {page_index + 1} 页不存在")
+    try:
+        return select_strokes(page, selection)
+    except ValueError as exc:
+        raise ApiError(422, "INVALID_SELECTION", str(exc)) from exc
 
 
 def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | None:
@@ -137,7 +171,7 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
 
     def pens_of(idx: int) -> list[int] | None:
         page = ctx.load_composed_page(row["layout_id"], idx)
-        return None if page is None else page_stroke_pens(page)
+        return None if page is None else page_stroke_pens(select_strokes(page, row["selection"]))
 
     stroke_pens = pens_of(page_index)
     if stroke_pens is None:
@@ -176,6 +210,7 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
         "stroke_total": len(stroke_pens),
         "remaining_pages": page_indices[page_indices.index(page_index) :],
         "duplex": row["duplex"],
+        "selection": row["selection"],
         "next_sheet": sheet_change(page_indices, page_index) if row["duplex"] and stroke_index == 0 else None,
         "interrupted_at": checkpoint["created_at"],
         "record_title": title,
@@ -235,19 +270,20 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
     pages = row["page_indices"][row["page_indices"].index(page_index) :]
     profile, alignment = ctx.machine.page_mapping()
     require_same_placement(row, alignment)
-    compiled_pages = await _compile_pages(ctx, row["layout_id"], pages, profile, alignment)
+    compiled_pages = await _compile_pages(ctx, row["layout_id"], pages, profile, alignment, row["selection"])
     if stroke_index != 0 and stroke_index not in compiled_pages[page_index].stroke_to_line:
         raise ApiError(422, "INVALID_STROKE_INDEX", f"第 {stroke_index + 1} 笔超出本页范围")
 
     return await asyncio.to_thread(
         ctx.machine.start_job,
-        f"job_{uuid.uuid4().hex[:10]}",
+        new_job_id(),
         row["layout_id"],
         compiled_pages,
         pages,
         page_index,
         recover_from_stroke=stroke_index,
         duplex=row["duplex"],
+        selection=row["selection"],
         pens=layout_pens(layout["config"]) if layout else [],
         history={**record_names(ctx, ctx.db.get_layout(row["layout_id"])), "recovered_from": job_id},
     )
@@ -286,6 +322,7 @@ async def get_job(job_id: str, request: Request) -> dict[str, Any]:
         "job_state": row["job_state"],
         "page_indices": row["page_indices"],
         "duplex": row["duplex"],
+        "selection": row["selection"],
         "current_page_index": row["current_page_index"],
         "progress": row["progress"],
     }

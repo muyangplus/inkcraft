@@ -45,8 +45,10 @@ export function findStartIssues(input: {
   aligned: boolean;
   /** The name list in use, which a changed setting takes off the canvas until it is filled in again. */
   listName?: string;
+  /** Outline of the strokes to write when it is not the whole page. */
+  selectionBbox?: readonly number[];
 }): StartIssue[] {
-  const { layout, pageIndices, workspace, workZero, autoZero, duplex, aligned, listName } = input;
+  const { layout, pageIndices, workspace, workZero, autoZero, duplex, aligned, listName, selectionBbox } = input;
   const pages = pageIndices.flatMap((i) => layout.pages[i] ?? []);
   const issues: StartIssue[] = [];
 
@@ -74,7 +76,9 @@ export function findStartIssues(input: {
     });
   }
 
-  const outside = pages.filter((p) => isOutsideWorkspace(p.bbox, workspace)).map((p) => p.page_index);
+  const outside = pages
+    .filter((p) => isOutsideWorkspace(selectionBbox ?? p.bbox, workspace))
+    .map((p) => p.page_index);
   if (outside.length > 0) {
     issues.push({
       id: 'out-of-bounds',
@@ -84,8 +88,8 @@ export function findStartIssues(input: {
     });
   }
 
-  // Other fallback policies write a substitute
-  const blanks = pages.flatMap((p) =>
+  // Other fallback policies write a substitute. A selection was made by looking at what is there.
+  const blanks = (selectionBbox ? [] : pages).flatMap((p) =>
     (p.missing_glyphs ?? []).filter((m) => m.policy === 'blank' || m.policy === 'skip'),
   );
   if (blanks.length > 0) {
@@ -99,7 +103,13 @@ export function findStartIssues(input: {
     });
   }
 
-  if (workZero === 'unknown' && !autoZero) {
+  if (workZero === 'unknown' && selectionBbox) {
+    issues.push({
+      id: 'no-zero',
+      blocking: false,
+      text: '补写要对准纸上原来的字：请放好原来的纸，把笔尖移到当时的 0 点，再设为 0 点',
+    });
+  } else if (workZero === 'unknown' && !autoZero) {
     issues.push({
       id: 'no-zero',
       blocking: false,

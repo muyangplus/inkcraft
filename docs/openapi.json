@@ -5365,6 +5365,299 @@
         }
       }
     },
+    "/api/v1/queue": {
+      "get": {
+        "tags": [
+          "queue"
+        ],
+        "summary": "Get Queue",
+        "operationId": "get_queue_api_v1_queue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Queue Api V1 Queue Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "queue"
+        ],
+        "summary": "Add To Queue",
+        "description": "Append a layout as it is now. Later changes to the document do not affect it.",
+        "operationId": "add_to_queue_api_v1_queue_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddQueueItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Add To Queue Api V1 Queue Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queue/order": {
+      "put": {
+        "tags": [
+          "queue"
+        ],
+        "summary": "Reorder Queue",
+        "operationId": "reorder_queue_api_v1_queue_order_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderQueueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Reorder Queue Api V1 Queue Order Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queue/done": {
+      "delete": {
+        "tags": [
+          "queue"
+        ],
+        "summary": "Clear Done",
+        "operationId": "clear_done_api_v1_queue_done_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Clear Done Api V1 Queue Done Delete"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queue/{item_id}": {
+      "delete": {
+        "tags": [
+          "queue"
+        ],
+        "summary": "Remove From Queue",
+        "description": "Take an item off the queue. What it has written so far stays in the history.",
+        "operationId": "remove_from_queue_api_v1_queue__item_id__delete",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Remove From Queue Api V1 Queue  Item Id  Delete",
+                  "$ref": "#/components/schemas/QueueResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queue/{item_id}/again": {
+      "post": {
+        "tags": [
+          "queue"
+        ],
+        "summary": "Write Again",
+        "description": "Let an item that was written, or stopped on the way, wait to be written from its start.",
+        "operationId": "write_again_api_v1_queue__item_id__again_post",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Write Again Api V1 Queue  Item Id  Again Post",
+                  "$ref": "#/components/schemas/QueueResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/queue/{item_id}/start": {
+      "post": {
+        "tags": [
+          "queue"
+        ],
+        "summary": "Start Queue Item",
+        "description": "Start writing the next item. The operator has put in new paper and, if needed, the right pen.",
+        "operationId": "start_queue_item_api_v1_queue__item_id__start_post",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Start Queue Item Api V1 Queue  Item Id  Start Post",
+                  "$ref": "#/components/schemas/QueueJobStartedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/handoff": {
       "get": {
         "tags": [
@@ -6207,6 +6500,33 @@
           "writer"
         ],
         "title": "ActiveWriterResponse"
+      },
+      "AddQueueItemRequest": {
+        "properties": {
+          "layout_id": {
+            "type": "string",
+            "title": "Layout Id"
+          },
+          "page_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Page Indices"
+          },
+          "duplex": {
+            "type": "boolean",
+            "title": "Duplex",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "layout_id",
+          "page_indices"
+        ],
+        "title": "AddQueueItemRequest"
       },
       "AiConsentRequest": {
         "properties": {
@@ -9152,6 +9472,22 @@
             "type": "boolean",
             "title": "Duplex",
             "default": false
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "minimum": 0.0
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection"
           }
         },
         "type": "object",
@@ -10387,6 +10723,22 @@
             "type": "integer",
             "title": "Page Index",
             "default": 0
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "minimum": 0.0
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection"
           }
         },
         "type": "object",
@@ -11502,6 +11854,20 @@
             "type": "boolean",
             "title": "Duplex"
           },
+          "selection": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection"
+          },
           "current_page_index": {
             "type": "integer",
             "title": "Current Page Index"
@@ -11626,6 +11992,10 @@
             "type": "boolean",
             "title": "Duplex"
           },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial"
+          },
           "layout_page_count": {
             "anyOf": [
               {
@@ -11730,6 +12100,7 @@
           "writer_name",
           "page_indices",
           "duplex",
+          "partial",
           "layout_page_count",
           "pages_done",
           "batch",
@@ -11947,6 +12318,20 @@
             "type": "boolean",
             "title": "Duplex"
           },
+          "selection": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection"
+          },
           "source_changed": {
             "type": "boolean",
             "title": "Source Changed"
@@ -11960,6 +12345,7 @@
           "document_name",
           "page_indices",
           "duplex",
+          "selection",
           "source_changed"
         ],
         "title": "JobRewriteResponse"
@@ -13875,6 +14261,22 @@
               }
             ],
             "title": "Stroke Index"
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "minimum": 0.0
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection"
           }
         },
         "type": "object",
@@ -15659,6 +16061,143 @@
         ],
         "title": "PlannerBuffers"
       },
+      "QueueItem": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "layout_id": {
+            "type": "string",
+            "title": "Layout Id"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "page_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Page Indices"
+          },
+          "duplex": {
+            "type": "boolean",
+            "title": "Duplex"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "active",
+              "done",
+              "stopped"
+            ],
+            "title": "Status"
+          },
+          "missing_count": {
+            "type": "integer",
+            "title": "Missing Count"
+          },
+          "first_pen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobPen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "blocker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "layout_id",
+          "document_name",
+          "page_indices",
+          "duplex",
+          "status",
+          "missing_count",
+          "first_pen",
+          "blocker"
+        ],
+        "title": "QueueItem"
+      },
+      "QueueJobStartedResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "job_state": {
+            "$ref": "#/components/schemas/JobState"
+          },
+          "page_index": {
+            "type": "integer",
+            "title": "Page Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "job_state",
+          "page_index"
+        ],
+        "title": "QueueJobStartedResponse"
+      },
+      "QueueResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Item Id"
+          },
+          "keeps_zero": {
+            "type": "boolean",
+            "title": "Keeps Zero"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_item_id",
+          "keeps_zero"
+        ],
+        "title": "QueueResponse"
+      },
       "RawCommandRequest": {
         "properties": {
           "command": {
@@ -15782,6 +16321,20 @@
             "type": "boolean",
             "title": "Duplex"
           },
+          "selection": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection"
+          },
           "next_sheet": {
             "anyOf": [
               {
@@ -15840,6 +16393,7 @@
           "stroke_total",
           "remaining_pages",
           "duplex",
+          "selection",
           "next_sheet",
           "interrupted_at",
           "record_title",
@@ -15915,6 +16469,23 @@
           "filename"
         ],
         "title": "RenamedDocumentResponse"
+      },
+      "ReorderQueueRequest": {
+        "properties": {
+          "item_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Item Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_ids"
+        ],
+        "title": "ReorderQueueRequest",
+        "description": "All waiting items, in the new order."
       },
       "RestoreSupplementResponse": {
         "properties": {

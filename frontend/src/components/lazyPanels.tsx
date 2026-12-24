@@ -4,8 +4,8 @@ import { useViewportStore, type ViewportState } from '../stores/useViewportStore
 /**
  * On-demand panels: kept out of the startup bundle, prefetched once the browser is idle.
  *
- * `PaperChangeModal` and `PenChangePopover` are deliberately NOT here: they are needed in the
- * middle of a running job and must never depend on fetching another file.
+ * `PaperChangeModal`, `QueueModal` and `PenChangePopover` are deliberately NOT here: they are needed in the
+ * middle of writing and must never depend on fetching another file.
  */
 
 const prefetchers: Array<() => Promise<unknown>> = [];

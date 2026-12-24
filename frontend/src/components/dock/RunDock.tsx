@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileCheck2, Pause, PenLine, PenTool, Play, Scan, XCircle } from 'lucide-react';
+import { FileCheck2, ListOrdered, ListPlus, Pause, PenLine, PenTool, Play, Scan, X, XCircle } from 'lucide-react';
 import { batchRecordTitle, type JobProgressData } from '../../api/types';
 import { telemetryBus } from '../../stores/telemetryBus';
 import { useBatchStore } from '../../stores/useBatchStore';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
+import { useQueueStore } from '../../stores/useQueueStore';
+import { usePageSelection, useSelectionStore } from '../../stores/useSelectionStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { duplexOrder, duplexSummary, isBackPage } from '../../utils/duplex';
 import { JOB_STATE_LABEL, MACHINE_STATE_LABEL, isJobLockedState, machineStateLabel } from '../../utils/machineLabels';
@@ -65,6 +67,13 @@ export const RunDock: React.FC = () => {
   const activePagePaths = useDocumentLayoutStore((s) => s.activePagePaths);
   const composing = useDocumentLayoutStore((s) => s.composing);
 
+  const selection = usePageSelection();
+  const clearSelection = useSelectionStore((s) => s.clear);
+  const queued = useQueueStore((s) => s.items.filter((i) => i.status === 'waiting').length);
+  const queueSize = useQueueStore((s) => s.items.length);
+  const queueBusy = useQueueStore((s) => s.busy);
+  const addToQueue = useQueueStore((s) => s.add);
+
   const listName = useBatchStore((s) => s.input?.source_name);
 
   const jobState = useMachineStore((s) => s.jobState);
@@ -119,9 +128,17 @@ export const RunDock: React.FC = () => {
 
   const pageCount = layout?.page_count ?? 0;
   const currentPageSummary = layout?.pages[currentPageIndex];
-  const stats = currentPageSummary?.stats;
-  const strokeCount = activePagePaths?.strokeCount ?? stats?.stroke_count ?? 0;
-  const bbox = activePagePaths?.bbox ?? currentPageSummary?.bbox ?? [0, 0, 0, 0];
+  const pageStats = currentPageSummary?.stats;
+  const pageStrokes = activePagePaths?.strokeCount ?? pageStats?.stroke_count ?? 0;
+  const strokeCount = selection ? (selection.paths?.strokeCount ?? 0) : pageStrokes;
+  // Only the whole page was measured; strokes of a page are much alike
+  const share = pageStrokes > 0 ? strokeCount / pageStrokes : 0;
+  const stats = pageStats && {
+    est_s: pageStats.est_s * share,
+    draw_mm: pageStats.draw_mm * share,
+    travel_mm: pageStats.travel_mm * share,
+  };
+  const bbox = selection?.paths?.bbox ?? activePagePaths?.bbox ?? currentPageSummary?.bbox ?? [0, 0, 0, 0];
 
   const isOutOfBounds = isOutsideWorkspace(bbox, profile.workspace_mm);
 
@@ -137,7 +154,7 @@ export const RunDock: React.FC = () => {
 
   const hasMorePages = currentPageIndex + 1 < pageCount;
   const pagesToWrite =
-    writeScope === 'page' || !hasMorePages
+    selection || writeScope === 'page' || !hasMorePages
       ? [currentPageIndex]
       : Array.from({ length: pageCount - currentPageIndex }, (_, i) => currentPageIndex + i);
   const canDuplex = pagesToWrite.length > 1;
@@ -251,7 +268,7 @@ export const RunDock: React.FC = () => {
       pushToast('当前页外框超出写字机物理工作区，请缩小纸张或调整偏移', 'error');
       return;
     }
-    void frameCheck(layout.layout_id, currentPageIndex);
+    void frameCheck(layout.layout_id, currentPageIndex, selection?.strokes);
   };
 
   const startIssues = layout
@@ -264,6 +281,7 @@ export const RunDock: React.FC = () => {
         duplex: useDuplex,
         aligned,
         listName,
+        selectionBbox: selection ? bbox : undefined,
       })
     : [];
   const duplexIssue = startIssues.find((i) => i.id === 'duplex-aligned' || i.id === 'duplex-batch');
@@ -279,7 +297,19 @@ export const RunDock: React.FC = () => {
       return;
     }
     setCheckOpen(false);
-    void startJob(layout.layout_id, pagesToWrite, currentPageIndex, useDuplex);
+    void startJob(layout.layout_id, pagesToWrite, currentPageIndex, useDuplex, selection?.strokes);
+  };
+
+  const canQueue = Boolean(layout) && !composing && strokeCount > 0 && !isOutOfBounds && !queueBusy;
+  const handleQueue = () => {
+    if (!layout) return;
+    // The zero point and the alignment are settled when its turn comes
+    const obstacle = startIssues.find((i) => i.blocking || i.id === 'list-left-out');
+    if (obstacle) {
+      pushToast(`没有加入队列：${obstacle.text}`, 'warn');
+      return;
+    }
+    void addToQueue(layout.layout_id, pagesToWrite, useDuplex);
   };
 
   const isMultiPage = pageCount > 1;
@@ -287,7 +317,7 @@ export const RunDock: React.FC = () => {
   const shownRecord = batchRecordTitle(layout?.batch, currentPageIndex);
   // Writing both sides from an even page on starts with a later page, maybe with another pen.
   const firstPage = useDuplex ? duplexOrder(pagesToWrite)[0] : currentPageIndex;
-  const penOrder = pagePenOrder(layout, firstPage);
+  const penOrder = pagePenOrder(layout, firstPage, selection?.paths);
   const pct = Math.max(0, Math.min(100, liveProgress?.pct ?? 0));
 
   // The live controls sit on the left and the start button on the right, so a click
@@ -412,6 +442,11 @@ export const RunDock: React.FC = () => {
         </div>
 
         <div className="dock-eta mono">
+          {queued > 0 && (
+            <button type="button" className="link-btn" onClick={() => openModal('queue')}>
+              队列还有 {queued} 份
+            </button>
+          )}
           <span>剩余</span>
           <strong>{liveProgress ? formatDuration(liveProgress.eta_s) : '--:--'}</strong>
         </div>
@@ -461,7 +496,7 @@ export const RunDock: React.FC = () => {
             空移 <strong>{toMetres(stats?.travel_mm ?? 0)}</strong>
           </span>
           <span>
-            本页约 <strong>{formatDuration(stats?.est_s ?? 0)}</strong>
+            {selection ? '选中部分约' : '本页约'} <strong>{formatDuration(stats?.est_s ?? 0)}</strong>
           </span>
         </div>
         <PreviewSlider />
@@ -471,7 +506,7 @@ export const RunDock: React.FC = () => {
         {checkOpen && machineState === 'IDLE' && (
           <StartCheck
             issues={startIssues}
-            zeroesHere={profile.auto_zero_on_start}
+            zeroesHere={profile.auto_zero_on_start && !(selection && workZero === 'set')}
             canStart={canStart && busyAction !== 'startJob'}
             onStart={handleStart}
             onClose={closeCheck}
@@ -514,7 +549,16 @@ export const RunDock: React.FC = () => {
           </label>
         )}
 
-        {isMultiPage && (
+        {selection && (
+          <span className="dock-selection" title="只写画布上选中的部分，纸要放在原来的位置">
+            只写选中的 {strokeCount} 笔
+            <button type="button" className="icon-btn" aria-label="取消选中，写整页" title="取消选中，写整页" onClick={clearSelection}>
+              <X size={14} />
+            </button>
+          </span>
+        )}
+
+        {isMultiPage && !selection && (
           <select
             className="dock-scope"
             aria-label="书写范围"
@@ -539,13 +583,36 @@ export const RunDock: React.FC = () => {
             isOutOfBounds
               ? '外框超出写字机幅面，已拦截'
               : machineState === 'IDLE'
-                ? '抬笔沿当前页外框走一圈，确认纸张位置'
+                ? `抬笔沿${selection ? '选中部分的' : '当前页'}外框走一圈，确认纸张位置`
                 : `当前状态（${machineStateLabel(machineState, framingKind)}）不能试跑外框`
           }
           onClick={handleFrame}
         >
           <Scan size={15} /> 外框试跑
         </button>
+
+        {!selection && (
+          <button
+            type="button"
+            className="btn btn-lg btn-icon"
+            disabled={!canQueue}
+            aria-label="加入队列"
+            title="把这一份加入书写队列，与其他文稿按顺序写"
+            onClick={handleQueue}
+          >
+            <ListPlus size={16} />
+          </button>
+        )}
+        {queueSize > 0 && (
+          <button
+            type="button"
+            className="btn btn-lg"
+            title="查看书写队列，开始写下一份 (Alt+5)"
+            onClick={() => openModal('queue')}
+          >
+            <ListOrdered size={15} /> 队列 {queued}
+          </button>
+        )}
 
         <button
           type="button"

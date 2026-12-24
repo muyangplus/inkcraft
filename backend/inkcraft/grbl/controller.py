@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 import logging
 import threading
@@ -135,6 +135,8 @@ class MachineController(
         self._expect_reset_until: float = float("-inf")
 
         self._job: ActiveJobContext | None = None
+        # Name of what the operator wants to write after the given job, if anything.
+        self.next_in_queue: Callable[[str], str | None] = lambda _job_id: None
         self._grbl_settings: dict[int, float] = {}
         self._report_scale: float = 1.0
         self._report_scale_pending: bool = False
@@ -272,6 +274,7 @@ class MachineController(
                 "page_indices": list(job.page_indices),
                 "current_page_index": job.current_page_index,
                 "duplex": job.duplex,
+                "selection": job.selection,
                 "next_page_index": next_page,
                 "next_sheet": (
                     sheet_change(job.page_indices, next_page)
@@ -281,6 +284,11 @@ class MachineController(
                 "progress": dict(job.last_progress) if job.last_progress else None,
                 **self._pen_payload(job),
             }
+
+    @property
+    def work_zero(self) -> WorkZero:
+        with self._state_lock:
+            return self._work_zero
 
     def _page_pos_snapshot(self) -> dict[str, float]:
         px, py = self._machine_to_page(self._wpos.x, self._wpos.y)

@@ -26,6 +26,10 @@ export type SheetChange = Schemas['SheetChange'];
 /** One entry of the writing history. Fields older versions did not record are null. */
 export type JobHistoryItem = Schemas['JobHistoryItem'];
 
+export type WriteQueue = Schemas['QueueResponse'];
+/** A document waiting to be written, or written, as part of the writing queue. */
+export type QueueItem = Schemas['QueueItem'];
+
 export type FramingKind = NonNullable<Schemas['MachineStatusResponse']['framing_kind']>;
 export type WorkZero = Schemas['MachineStatusResponse']['work_zero'];
 export type CalibrationState = Schemas['CalibrationResponse'];
@@ -93,6 +97,8 @@ export interface JobEventData {
   pen?: JobPen | null;
   /** Whether that is a different pen from the one in the holder. */
   pen_change?: boolean;
+  /** With `job_done`: name of the next document in the writing queue. */
+  next_in_queue?: string | null;
 }
 
 export type TaskProgressData = TaskStatus;

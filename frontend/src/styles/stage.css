@@ -784,3 +784,26 @@
   pointer-events: none;
   z-index: 14;
 }
+
+.selection-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 64px; /* clear of the page and zoom bars */
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--float-border);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  white-space: nowrap;
+  z-index: 14;
+}
+
+.selection-modes {
+  display: flex;
+  gap: 2px;
+}
