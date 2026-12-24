@@ -3,6 +3,7 @@ import { isMoveRequested } from '../api/restClient';
 import { useAiWritingStore } from '../stores/useAiWritingStore';
 import { useDocumentLayoutStore } from '../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../stores/useMachineStore';
+import { useVersionStore } from '../stores/useVersionStore';
 import { useViewportStore, type WorkspaceView } from '../stores/useViewportStore';
 
 const FOCUSABLE =
@@ -120,6 +121,19 @@ export function useGlobalShortcuts(): void {
         if (vp.activeModal || vp.formulaEditorTarget) return;
         e.preventDefault();
         if (!e.repeat) useAiWritingStore.getState().togglePanel();
+        return;
+      }
+
+      // While the manuscript is on screen; text fields undo typing themselves
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !isTextEntry(e.target)) {
+        const key = e.key.toLowerCase();
+        if (key !== 'z' && !(key === 'y' && !e.shiftKey)) return;
+        const vp = useViewportStore.getState();
+        if (vp.activeModal || vp.formulaEditorTarget || vp.workspaceView === 'canvas') return;
+        e.preventDefault();
+        if (e.repeat) return;
+        const { undo, redo } = useVersionStore.getState();
+        void (key === 'y' || e.shiftKey ? redo() : undo());
         return;
       }
 

@@ -25,6 +25,7 @@ from inkcraft.api.schemas import (
 )
 from inkcraft.config import Settings
 from inkcraft.core.db import Database
+from inkcraft.core.document_history import DocumentAction, DocumentHistory
 from inkcraft.core.events import EventBus
 from inkcraft.core.layout_cleanup import LayoutCleanup
 from inkcraft.core.logfile import RunLog
@@ -233,6 +234,18 @@ class AppContext:
                 "pages": pages_meta,
             },
         )
+
+    def document_history(self, doc_id: str) -> DocumentHistory:
+        return DocumentHistory(self.doc_dir(doc_id))
+
+    def save_edit(self, doc: DocIR, action: DocumentAction) -> None:
+        """Store a changed manuscript as a new version, so that the change can be undone."""
+        history = self.document_history(doc.doc_id)
+        before = self.load_docir(doc.doc_id)
+        index = history.record(before, doc, action) if before is not None else None
+        self.save_docir(doc)
+        if index is not None:
+            history.commit(index)
 
     def load_docir(self, doc_id: str) -> DocIR | None:
         path = self.doc_dir(doc_id) / "docir.json"
