@@ -65,7 +65,9 @@ export type ActiveModal =
   | 'glyph-browser'
   | 'glyph-editor'
   | 'copybook'
-  | 'document-import';
+  | 'document-import'
+  | 'document-versions'
+  | 'photo-import';
 
 /** One variant of a character to adjust by hand */
 export interface GlyphEditorTarget {

@@ -332,7 +332,7 @@ export const restClient = {
     return call('post', '/api/v1/documents/preview', { body: fileForm(file) });
   },
 
-  getPreviewThumbUrl(previewId: string, pageIndex: number, dpi: 96 | 150 = 96): string {
+  getPreviewThumbUrl(previewId: string, pageIndex: number, dpi: 96 | 150 | 200 = 96): string {
     return urlOf('/api/v1/documents/preview/{preview_id}/pages/{page_index}/thumb', {
       path: { preview_id: previewId, page_index: pageIndex },
       query: { dpi },
@@ -360,8 +360,42 @@ export const restClient = {
     return call('delete', '/api/v1/documents/{doc_id}', { path: { doc_id: docId } });
   },
 
-  createTextDocument(title: string, text: string) {
-    return call('post', '/api/v1/documents/text', { body: { title, text } });
+  createTextDocument(title: string, text: string, titleAsHeading = true) {
+    return call('post', '/api/v1/documents/text', {
+      body: { title, text, title_as_heading: titleAsHeading },
+    });
+  },
+
+  getPhotoTextStatus() {
+    return call('get', '/api/v1/photo-text', {});
+  },
+
+  recognizePhotoText(file: File) {
+    return call('post', '/api/v1/photo-text', { body: fileForm(file) });
+  },
+
+  listDocumentVersions(docId: string) {
+    return call('get', '/api/v1/documents/{doc_id}/versions', { path: { doc_id: docId } });
+  },
+
+  getDocumentVersion(docId: string, versionId: string) {
+    return call('get', '/api/v1/documents/{doc_id}/versions/{version_id}', {
+      path: { doc_id: docId, version_id: versionId },
+    });
+  },
+
+  restoreDocumentVersion(docId: string, versionId: string) {
+    return call('post', '/api/v1/documents/{doc_id}/versions/{version_id}/restore', {
+      path: { doc_id: docId, version_id: versionId },
+    });
+  },
+
+  undoDocument(docId: string) {
+    return call('post', '/api/v1/documents/{doc_id}/undo', { path: { doc_id: docId } });
+  },
+
+  redoDocument(docId: string) {
+    return call('post', '/api/v1/documents/{doc_id}/redo', { path: { doc_id: docId } });
   },
 
   getDocument(docId: string) {

@@ -56,6 +56,11 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    title: '编辑文稿',
+    note: '分屏或文稿视图中，光标不在输入框里时有效',
+    items: [{ keys: [['Ctrl', 'Z'], ['Ctrl', 'Shift', 'Z']], label: '撤销 / 重做对文稿的修改' }],
+  },
+  {
     title: '微调字形',
     note: '在微调窗口中有效，不会移动写字机',
     items: [

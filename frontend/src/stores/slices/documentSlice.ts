@@ -329,17 +329,19 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
     }
   },
 
-  createTextDocument: async (title, text) => {
+  createTextDocument: async (title, text, titleAsHeading) => {
     try {
-      const doc = await restClient.createTextDocument(title, text);
+      const doc = await restClient.createTextDocument(title, text, titleAsHeading);
       const docs = await restClient.listDocuments().catch(() => [doc, ...get().documents]);
       set({ documents: docs });
       await get().selectDocument(doc.doc_id);
       useViewportStore.getState().pushToast(`已生成手写文稿：${title}`, 'success');
+      return true;
     } catch (err) {
       useViewportStore
         .getState()
         .pushToast(`创建文本失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      return false;
     }
   },
 
