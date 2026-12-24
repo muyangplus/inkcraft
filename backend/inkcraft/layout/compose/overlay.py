@@ -22,9 +22,7 @@ from inkcraft.layout.compose.rules import (
     append_math_missing_boxes,
     build_block_box_label,
     count_missing_chars,
-    diff_counts,
     matches_page_scope,
-    merge_counts,
     resolve_page_rule,
     resolve_page_size,
 )
@@ -118,7 +116,6 @@ def compose_overlay(
         page_strokes: list[EmittedStroke] = []
         placed_boxes: list[PlacedBlockBox] = []
         page_missing: list[MissingGlyphBox] = []
-        fb_before_page = dict(selector.fallback_counts)
 
         row_band_mm = max(3.5, float(config.text.font_size_mm) * 0.75)
 

@@ -13,11 +13,22 @@ from inkcraft.api.schemas import WsEnvelope
 HIGH_FREQ_EVENTS = frozenset({"machine.status", "job.progress", "serial.log"})
 
 
+class _EventQueue(asyncio.Queue[dict[str, Any]]):
+    """A bounded queue that sheds readings before news, so a slow page still hears of a paper change."""
+
+    def push(self, envelope: dict[str, Any]) -> None:
+        if self.full():
+            waiting = self._queue  # type: ignore[attr-defined]
+            old = next((i for i, e in enumerate(waiting) if e["type"] in HIGH_FREQ_EVENTS), 0)
+            del waiting[old]
+        self.put_nowait(envelope)
+
+
 @dataclass(eq=False)
 class EventSubscriber:
     """Subscription handle owned by a WebSocket connection."""
 
-    queue: asyncio.Queue[dict[str, Any]]
+    queue: _EventQueue
     loop: asyncio.AbstractEventLoop
     include_serial_log: bool = False
 
@@ -45,7 +56,7 @@ class EventBus:
     ) -> EventSubscriber:
         target_loop = loop or asyncio.get_running_loop()
         sub = EventSubscriber(
-            queue=asyncio.Queue(maxsize=self._max_queue_size),
+            queue=_EventQueue(maxsize=self._max_queue_size),
             loop=target_loop,
             include_serial_log=include_serial_log,
         )
@@ -86,7 +97,6 @@ class EventBus:
             sync_cbs = list(self._sync_listeners)
 
         is_serial = event_type == "serial.log"
-        is_high_freq = event_type in HIGH_FREQ_EVENTS
 
         for sub in subs:
             if is_serial and not sub.include_serial_log:
@@ -94,9 +104,7 @@ class EventBus:
             if sub.loop.is_closed():
                 continue
             try:
-                sub.loop.call_soon_threadsafe(
-                    self._enqueue_on_loop, sub.queue, envelope, is_high_freq
-                )
+                sub.loop.call_soon_threadsafe(sub.queue.push, envelope)
             except RuntimeError:
                 # Loop closed between check and call_soon_threadsafe
                 continue
@@ -108,26 +116,3 @@ class EventBus:
                 pass
 
         return envelope
-
-    @staticmethod
-    def _enqueue_on_loop(
-        queue: asyncio.Queue[dict[str, Any]],
-        envelope: dict[str, Any],
-        is_high_freq: bool,
-    ) -> None:
-        if queue.full():
-            if is_high_freq:
-                # Drop oldest entry to keep telemetry fresh without stalling producers
-                try:
-                    queue.get_nowait()
-                except asyncio.QueueEmpty:
-                    pass
-            else:
-                try:
-                    queue.get_nowait()
-                except asyncio.QueueEmpty:
-                    pass
-        try:
-            queue.put_nowait(envelope)
-        except asyncio.QueueFull:
-            pass

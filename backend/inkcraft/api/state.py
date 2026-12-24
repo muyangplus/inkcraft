@@ -12,6 +12,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import shutil
 from typing import Any, TypeVar
 
 from hwfont_sdk.reader import HwFontReader
@@ -178,6 +179,7 @@ class AppContext:
 
     def startup(self) -> None:
         self.run_log.start()
+        self.db.close_old_tasks()
         self.writers.start_watching()
         self.seed_demo_document()
         self.layout_cleanup.start()
@@ -384,7 +386,9 @@ class AppContext:
         config: LayoutConfig,
         pages: list[ComposedPage],
         batch: BatchInfo | None = None,
+        on_page: Callable[[int, int], None] | None = None,
     ) -> dict[str, Any]:
+        """``on_page`` hears how many of the pages are ready, and may raise to give the layout up."""
         ldir = self.layout_dir(layout_id)
         pdir = ldir / "pages"
         pdir.mkdir(parents=True, exist_ok=True)
@@ -394,7 +398,13 @@ class AppContext:
             if self.machine.machine_state.value != "DISCONNECTED"
             else self.get_active_profile()
         )
-        summaries = self.page_exporter.export(pdir, layout_id, pages, config.optimize, active_profile)
+        try:
+            summaries = self.page_exporter.export(
+                pdir, layout_id, pages, config.optimize, active_profile, on_page=on_page
+            )
+        except BaseException:
+            shutil.rmtree(ldir, ignore_errors=True)  # without a record, cleaning up would never find it
+            raise
 
         config_dict = config.model_dump(mode="json")
         (ldir / "meta.json").write_text(

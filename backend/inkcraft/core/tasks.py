@@ -17,6 +17,14 @@ logger = logging.getLogger(__name__)
 ProgressReporter = Callable[[str, float, str, int | None, int | None], None]
 
 
+# Making a layout changes nothing else, so it can be dropped at any point.
+CANCELLABLE_KINDS: frozenset[TaskKind] = frozenset({"compose"})
+
+
+class TaskCancelled(Exception):
+    """Raised by the progress report of a task that nobody waits for any more."""
+
+
 class TaskManager:
     """Runs background tasks in a worker pool and streams task.progress events."""
 
@@ -31,7 +39,8 @@ class TaskManager:
         self._bus = event_bus
         self._pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="hw-task")
         self._lock = threading.RLock()
-        self._tasks: dict[str, dict[str, Any]] = {}
+        self._tasks: dict[str, dict[str, Any]] = {}  # unfinished ones; the database keeps the rest
+        self._cancelled: set[str] = set()
 
     def create_task(
         self,
@@ -123,6 +132,7 @@ class TaskManager:
             page: int | None = None,
             page_count: int | None = None,
         ) -> None:
+            self._raise_if_cancelled(tid)
             self.update_task(
                 tid,
                 state="running",
@@ -135,6 +145,7 @@ class TaskManager:
 
         def _runner() -> None:
             try:
+                self._raise_if_cancelled(tid)
                 self.update_task(tid, state="running", stage="starting", pct=1.0)
                 result = fn(tid, _report)
                 self.update_task(
@@ -145,6 +156,8 @@ class TaskManager:
                     message="完成",
                     result=result if isinstance(result, dict) else None,
                 )
+            except TaskCancelled:
+                self.update_task(tid, state="failed", stage="cancelled", message="已取消", error="已取消")
             except Exception as exc:
                 logger.exception("Background task %s (%s) failed: %s", tid, kind, exc)
                 self.update_task(
@@ -154,9 +167,31 @@ class TaskManager:
                     message=str(exc),
                     error=str(exc),
                 )
+            finally:
+                with self._lock:
+                    self._tasks.pop(tid, None)
+                    self._cancelled.discard(tid)
 
         self._pool.submit(_runner)
         return tid
+
+    def cancel(self, task_id: str) -> None:
+        """Stop a task at its next progress report. Finished tasks stay as they are.
+
+        Raises ``ValueError`` for work that must not be left half done.
+        """
+        with self._lock:
+            record = self._tasks.get(task_id)
+            if record is None:
+                return
+            if record["kind"] not in CANCELLABLE_KINDS:
+                raise ValueError("这类任务开始后不能取消")
+            self._cancelled.add(task_id)
+
+    def _raise_if_cancelled(self, task_id: str) -> None:
+        with self._lock:
+            if task_id in self._cancelled:
+                raise TaskCancelled(task_id)
 
     def has_running(self) -> bool:
         with self._lock:

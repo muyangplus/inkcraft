@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 import logging
 import time
 from typing import Any
@@ -64,6 +65,17 @@ async def ws_telemetry(websocket: WebSocket) -> None:
             {"code": "JOG_REJECTED", "message": str(exc), "severity": "warn"},
         )
 
+    async def _stop(stop: Callable[[], Awaitable[dict[str, Any]]], failed: str) -> None:
+        """A stop that fails is reported, and must not take the connection for the next one with it."""
+        try:
+            await stop()
+        except Exception as exc:
+            logger.exception("Stop over the WebSocket failed")
+            ctx.event_bus.publish(
+                "alarm",
+                {"code": "STOP_FAILED", "message": f"{failed}（{exc}）", "severity": "critical"},
+            )
+
     async def _receiver() -> None:
         while True:
             payload = await websocket.receive_json()
@@ -100,12 +112,12 @@ async def ws_telemetry(websocket: WebSocket) -> None:
 
             elif msg_type == "jog.cancel":
                 _drop_pending_jogs()
-                await ctx.cancel_jog()
+                await _stop(ctx.cancel_jog, "点动没有停下，请按急停")
 
             elif msg_type == "estop":
                 # Execute immediately off the event loop so 0x18 fires with minimal latency
                 _drop_pending_jogs()
-                await ctx.estop()
+                await _stop(ctx.estop, "急停没有完成，请立即切断写字机电源")
 
     sender_task = asyncio.create_task(_sender())
     receiver_task = asyncio.create_task(_receiver())

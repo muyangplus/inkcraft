@@ -425,9 +425,6 @@ def generate_collection_sheets(
             y1_mm = y0_mm + cell_h
             wy0_mm = y0_mm + cfg.prompt_h_mm
 
-            full_rect = fitz.Rect(
-                x0_mm * MM_TO_PT, y0_mm * MM_TO_PT, x1_mm * MM_TO_PT, y1_mm * MM_TO_PT
-            )
             prompt_rect = fitz.Rect(
                 x0_mm * MM_TO_PT, y0_mm * MM_TO_PT, x1_mm * MM_TO_PT, wy0_mm * MM_TO_PT
             )

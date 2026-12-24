@@ -878,6 +878,21 @@ class Database:
             )
             self._conn.commit()
 
+    def close_old_tasks(self, *, keep_days: int = 7) -> None:
+        """At start: tasks cut off by the last exit will never finish, and old results are not asked for."""
+        oldest = (datetime.now(timezone.utc) - timedelta(days=keep_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        reason = "程序在任务完成前退出，请重试"
+        with self._lock:
+            self._conn.execute(
+                """
+                UPDATE tasks SET state = 'failed', stage = 'failed', message = ?, error_text = ?, updated_at = ?
+                WHERE state IN ('pending', 'running')
+                """,
+                (reason, reason, _utc_now()),
+            )
+            self._conn.execute("DELETE FROM tasks WHERE updated_at < ?", (oldest,))
+            self._conn.commit()
+
     def get_task(self, task_id: str) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute(

@@ -111,3 +111,9 @@ def test_hostile_files_do_no_harm(tmp_path) -> None:
     bomb = "".join(f'<g id="g{i}">{f"""<use href="#g{i + 1}"/>""" * 10}</g>' for i in range(9))
     with pytest.raises(SvgError, match="太复杂"):
         _svg(f'<defs>{bomb}<circle id="g9" r="5"/></defs><use href="#g0"/>')
+
+
+def test_nested_references_that_draw_nothing_are_refused_too() -> None:
+    bomb = "".join(f'<g id="g{i}">{f"""<use href="#g{i + 1}"/>""" * 10}</g>' for i in range(20))
+    with pytest.raises(SvgError, match="太复杂"):
+        _svg(f'<defs>{bomb}<g id="g20"/></defs><use href="#g0"/>')

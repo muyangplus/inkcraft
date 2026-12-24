@@ -118,7 +118,7 @@ def export_pdf(
     pen_colors: Sequence[str] = (),
 ) -> bytes:
     """Render pages at their physical size. ``ink`` is ``#RRGGBB``, as are the colours of the pens."""
-    import fitz
+    import pymupdf as fitz
 
     images: dict[tuple[Path, float], int | None] = {}  # xref of every embedded underlay
     with fitz.open() as pdf:

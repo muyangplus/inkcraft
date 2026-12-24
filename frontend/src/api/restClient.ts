@@ -112,6 +112,7 @@ const MOVING_REQUESTS = new Set<string>([
   '/api/v1/jobs/{job_id}/pen-change',
   '/api/v1/jobs/{job_id}/paper-ready',
   '/api/v1/jobs/{job_id}/abort',
+  '/api/v1/queue/{item_id}/start',
 ]);
 /** The status messages that tell of a move started by a request arrive a little after its response. */
 const MOVE_REPORT_DELAY_MS = 600;
@@ -254,6 +255,11 @@ export const restClient = {
 
   getTask(taskId: string) {
     return call('get', '/api/v1/tasks/{task_id}', { path: { task_id: taskId } });
+  },
+
+  /** Gives up a layout nobody waits for any more; other tasks refuse. */
+  cancelTask(taskId: string) {
+    return call('delete', '/api/v1/tasks/{task_id}', { path: { task_id: taskId } });
   },
 
   // Writers

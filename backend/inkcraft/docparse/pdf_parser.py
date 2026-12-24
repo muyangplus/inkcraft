@@ -6,7 +6,6 @@ import hashlib
 import logging
 from pathlib import Path
 import re
-import statistics
 from typing import Callable
 
 import pymupdf as fitz
@@ -41,7 +40,6 @@ from inkcraft.docparse.formula_ocr import (
     build_cjk_lexicon,
     classify_raster_image,
     extract_pdf_native_math_blocks,
-    normalize_text_math_alnum,
     recognize_formula_image,
     recognize_text_caption_image,
 )
@@ -49,7 +47,6 @@ from inkcraft.docparse.pdf_paragraph import (
     PageTypographyProfile,
     compute_page_profile,
     extract_raw_pdf_lines,
-    looks_like_formula_line,
     merge_cross_page_paragraphs,
     reconstruct_page_paragraphs,
 )
@@ -63,9 +60,6 @@ from inkcraft.docparse.mineru_worker import (
 logger = logging.getLogger(__name__)
 
 ProgressHook = Callable[[str, float, int, int, str], None]
-
-_MATH_HINT_CHARS = set("∫∑∏√±×÷≤≥≠≈∞∂∇αβγδεθλμπρστφωΔΣΠΩ")
-_LATEX_CMD_RE = re.compile(r"\\(?:frac|sqrt|sum|int|prod|lim|alpha|beta|gamma|pi|theta|Delta|Sigma)")
 
 
 def _parse_html_table(table_html: str) -> TableData | None:
@@ -377,22 +371,6 @@ def _adapt_mineru_result(
                     )
                 )
     return blocks
-
-
-def _looks_like_formula(text: str) -> bool:
-    s = text.strip()
-    if not s or len(s) > 160:
-        return False
-    if (s.startswith("$$") and s.endswith("$$")) or (s.startswith("$") and s.endswith("$") and s.count("$") == 2):
-        return True
-    if _LATEX_CMD_RE.search(s):
-        return True
-    math_hits = sum(1 for ch in s if ch in _MATH_HINT_CHARS)
-    if math_hits >= 2 and len(s) <= 80:
-        return True
-    if "=" in s and math_hits >= 1 and len(s) <= 60:
-        return True
-    return False
 
 
 def _bbox_overlaps(a: list[float], b: list[float], tol: float = 1.5) -> bool:
@@ -779,32 +757,6 @@ def _sort_and_assign_page_block_ids(blocks: list[DocBlock]) -> None:
         idx = counters.get(p, 0)
         counters[p] = idx + 1
         blk.block_id = f"p{p}-b{idx}"
-
-
-def _extract_page_fallback_pymupdf(
-    page: fitz.Page,
-    page_index: int,
-    assets_dir: Path | None,
-    *,
-    prev_page_tail_text: str = "",
-) -> list[DocBlock]:
-    """Structured PyMuPDF fallback extraction for a single page (with paragraph reconstruction)."""
-    blocks, chart_bboxes, _ = _extract_page_structure_pymupdf(page, page_index)
-    doc_lex = build_cjk_lexicon(
-        " ".join([prev_page_tail_text] + [_block_plain(b) for b in blocks if _block_plain(b)])
-    )
-    img_blocks = _extract_page_images_pymupdf(
-        page,
-        page_index,
-        assets_dir,
-        existing_blocks=blocks,
-        chart_bboxes=chart_bboxes,
-        prev_page_tail_text=prev_page_tail_text,
-        doc_lexicon=doc_lex,
-    )
-    blocks.extend(img_blocks)
-    _sort_and_assign_page_block_ids(blocks)
-    return blocks
 
 
 def parse_pdf(

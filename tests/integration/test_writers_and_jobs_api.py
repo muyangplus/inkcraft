@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import shutil
+import threading
 import time
 from typing import Any, Iterator
 
@@ -173,3 +174,31 @@ def test_job_can_be_aborted_while_waiting_for_paper(client: TestClient) -> None:
     assert _poll(client, url, "job_state", {"ABORTED"})["job_state"] == "ABORTED"
     # Without a built frontend the API still answers, and "/" is simply absent.
     assert client.get("/").status_code == 404
+
+
+def test_a_layout_nobody_waits_for_is_given_up(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx = client.app.state.ctx
+    export, reached = ctx.page_exporter.export, threading.Event()
+
+    def slow_export(*args, on_page, **kwargs):
+        def held(done: int, total: int) -> None:
+            reached.set()
+            time.sleep(0.3)
+            on_page(done, total)
+
+        return export(*args, on_page=held, **kwargs)
+
+    monkeypatch.setattr(ctx.page_exporter, "export", slow_export)
+    doc = client.post(f"{API}/documents/text", json={"title": "长", "text": "永和九年"}).json()["doc_id"]
+    created = client.post(f"{API}/layouts", json={"doc_id": doc, "config": {}}).json()
+    assert reached.wait(10)
+    assert client.delete(f"{API}/tasks/{created['task_id']}").status_code == 200
+    task = _poll(client, f"{API}/tasks/{created['task_id']}", "state", {"done", "failed"})
+    assert task["stage"] == "cancelled"
+    assert client.get(f"{API}/layouts/{created['layout_id']}").status_code == 404
+    assert not (ctx.settings.layouts_dir / created["layout_id"]).exists()
+
+    monkeypatch.setattr(ctx.page_exporter, "export", export)
+    again = client.post(f"{API}/layouts", json={"doc_id": doc, "config": {}}).json()
+    assert _poll(client, f"{API}/tasks/{again['task_id']}", "state", {"done", "failed"})["state"] == "done"
+    assert client.delete(f"{API}/tasks/tsk_none").status_code == 404

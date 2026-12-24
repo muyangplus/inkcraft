@@ -78,7 +78,7 @@ export const InkPensCard: React.FC = () => {
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
         每页按笔分批书写，写完一支就停下，等你换好笔再继续。
-        {ink.enabled && '换笔后笔尖位置可能有偏差，程序不会自动补偿，请先试写确认。'}
+        {ink.enabled && '换笔后笔尖位置可能有偏差。请先在「写字机 → 校准 → 笔尖偏移」中测量，保存后书写时会自动补偿。'}
       </div>
 
       {ink.enabled && (

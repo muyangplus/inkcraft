@@ -92,12 +92,10 @@ class MachineController(
         self._marks_page: tuple[float, float] | None = None
         self._mock: bool = False
         self._port: str = ""
-        self._baud: int = 115200
 
         self._mpos = Vec3()
         self._wpos = Vec3()
         self._wco = Vec3()
-        self._raw_mpos = Vec3()
         self._raw_wpos = Vec3()
         self._raw_wco = Vec3()
         self._feed: float = 0.0
@@ -467,11 +465,15 @@ class MachineController(
             self._alarm_code = 3
 
         if job is not None and job_was_live and self._db is not None:
-            self._db.update_job(
-                job.job_id,
-                state=JobState.ABORTED.value,
-                error_message="Emergency stop triggered",
-            )
+            try:
+                self._db.update_job(
+                    job.job_id,
+                    state=JobState.ABORTED.value,
+                    error_message="Emergency stop triggered",
+                )
+            except Exception:
+                # The machine has stopped; a full disk must not turn that into a failed E-Stop.
+                logger.exception("Could not record the E-Stop")
         self._save_breakpoint(breakpoint_)
 
         if job is not None and job_was_live:

@@ -226,7 +226,6 @@ class _ControllerConnectMixin:
             with self._state_lock:
                 self._adopt_profile(profile)
                 self._port = port
-                self._baud = int(baud)
                 self._mock = bool(mock or port.upper() == "MOCK")
                 self._machine_state = MachineState.CONNECTING
                 self._framing_return_state = MachineState.IDLE
@@ -247,7 +246,6 @@ class _ControllerConnectMixin:
                 self._mpos = Vec3()
                 self._wpos = Vec3()
                 self._wco = Vec3()
-                self._raw_mpos = Vec3()
                 self._raw_wpos = Vec3()
                 self._raw_wco = Vec3()
                 self._streamer = CharacterCountingStreamer(

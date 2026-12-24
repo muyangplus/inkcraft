@@ -18,7 +18,7 @@ from typing import Literal, Sequence
 import numpy as np
 from PIL import Image, ImageFilter
 
-from hwbuilder.sheet_gen import ARUCO_4X4_PATTERNS, GridColor, SheetCellSpec, SheetManifest, page_id_boxes_mm
+from hwbuilder.sheet_gen import ARUCO_4X4_PATTERNS, GridColor, SheetManifest, page_id_boxes_mm
 
 try:  # Optional OpenCV acceleration in Google Colab
     import cv2  # type: ignore[import-not-found]
@@ -65,22 +65,6 @@ class CroppedGlyph:
     flags: list[str] = field(default_factory=list)
     image_path: str = ""
     kept: bool = True
-
-    def to_metadata_dict(self) -> dict:
-        return {
-            "cell_id": self.cell_id,
-            "char": self.char,
-            "codepoint": self.codepoint,
-            "page": self.page,
-            "row": self.row,
-            "col": self.col,
-            "repeat_index": self.repeat_index,
-            "ink_ratio": round(self.ink_ratio, 5),
-            "ink_pixels": self.ink_pixels,
-            "flags": list(self.flags),
-            "image_path": self.image_path,
-            "kept": self.kept,
-        }
 
 
 def normalize_illumination(rgb_or_gray: np.ndarray, blur_radius: int = 35) -> np.ndarray:

@@ -335,3 +335,46 @@ def test_writing_with_brush_pauses_and_resumes(client: TestClient) -> None:
     _ok(client.post(f"{API}/jobs/{job_id}/resume"))
     _idle(client)
     assert _ok(client.get(f"{API}/jobs/{job_id}"))["job_state"] == "COMPLETED"
+
+
+@pytest.mark.parametrize("stopped_at", [2, 9])
+def test_a_queued_document_with_everything_on_survives_an_estop(client: TestClient, stopped_at: int) -> None:
+    """Queue, two colours, nib offsets and brush together: every stroke is written, each in its place."""
+    pen = _profile(client)["pen"] | {
+        "brush": {"enabled": True, "start_lift_mm": 0.5, "end_lift_mm": 1.0, "turn_press_mm": 0.2, "ramp_mm": 1.5}
+    }
+    _save_offsets(client)
+    _set_profile(client, pen=pen, auto_zero_on_start=False)
+    layout_id = _two_colour_layout(client)
+    for _ in range(2):
+        queue = _ok(client.post(f"{API}/queue", json={"layout_id": layout_id, "page_indices": [0]}))
+    machine = _machine(client)
+    _zero(client)
+    sent = _record(client)
+    machine.transport.speed_multiplier = 20.0
+    job_id = _ok(client.post(f"{API}/queue/{queue['items'][0]['item_id']}/start"))["job_id"]
+    whole = _compiled(client)
+    _wait(
+        lambda: ((_ok(client.get(f"{API}/jobs/{job_id}"))["progress"] or {}).get("stroke_index") or 0) >= stopped_at
+    )
+    _ok(client.post(f"{API}/machine/estop"))
+    assert _state(client) == "ESTOPPED"
+    before = _starts(sent)
+    _ok(client.post(f"{API}/machine/unlock"))
+    _idle(client)
+    machine.transport.speed_multiplier = 200.0
+    _zero(client)
+
+    point = _ok(client.get(f"{API}/jobs/current"))["recoverable"]
+    assert point["pen"]["pen_id"] == "black" and 0 < point["stroke_index"] <= len(before)
+    sent.clear()
+    _ok(client.post(f"{API}/jobs/{job_id}/recover", json={}))
+    _wait(lambda: _state(client) == "PEN_CHANGE")
+    _ok(client.post(f"{API}/jobs/{machine._job.job_id}/resume"))
+    _idle(client)
+
+    expected = [(round(x, 2), round(-y, 2)) for x, y in whole.stroke_start_xy.values()]
+    after = {(round(x, 2), round(y, 2)) for x, y in _starts(sent)}
+    assert set(expected[point["stroke_index"]:]) <= after
+    assert not set(expected[: point["stroke_index"]]) & after, "nothing is written twice"
+    assert [i["status"] for i in _ok(client.get(f"{API}/queue"))["items"]] == ["done", "waiting"]

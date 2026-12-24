@@ -394,6 +394,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     set({
       alarmCode: alarm.code,
       lastAlarmMessage: alarm.message,
+      ...(alarm.code === 'STOP_FAILED' && { machineState: 'ERROR' as const }),
     });
     const tone = alarm.severity === 'critical' ? 'error' : alarm.severity === 'warn' ? 'warn' : 'info';
     useViewportStore.getState().pushToast(`[${alarm.code}] ${alarm.message}`, tone);
@@ -761,10 +762,13 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       const res = await restClient.estopMachine();
       set({ machineState: res.machine_state });
     } catch {
-      if (sentOverSocket) return;
-      // Neither channel got through: never let the screen claim that the machine has stopped.
-      set({ machineState: 'ERROR', lastAlarmMessage: '急停没有送达，请立即切断写字机电源' });
-      useViewportStore.getState().pushToast('急停没有送达：后端没有响应，请立即切断写字机电源', 'error');
+      // Never let the screen claim that the machine has stopped. A socket takes messages for a while
+      // after the server is gone; if this one did arrive, the next status says so.
+      const message = sentOverSocket
+        ? '没有收到急停的确认，如果写字机还在动，请立即切断电源'
+        : '急停没有送达：后端没有响应，请立即切断写字机电源';
+      set({ machineState: 'ERROR', lastAlarmMessage: message });
+      useViewportStore.getState().pushToast(message, 'error');
     }
   },
 
