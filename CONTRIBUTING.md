@@ -4,59 +4,87 @@
 
 ## 提问与反馈
 
-- **Bug**：在 [Issues](https://github.com/muyangplus/inkcraft/issues) 中描述复现步骤、期望结果与实际结果，
-  并附上诊断信息（工作台「设置 → 复制诊断信息」）、写字机型号与固件（可在连接后访问 `/api/v1/machine/grbl-settings` 获取 `$$` 参数）。
+- **Bug**：先看[常见问题](docs/troubleshooting.md)。仍未解决时，在 [Issues](https://github.com/muyangplus/inkcraft/issues) 中写明复现步骤、
+  期望结果与实际结果，并附上诊断信息（「设置 → 更新与帮助 → 复制诊断信息」）和写字机型号与固件。
 - **功能建议**：说明使用场景与期望效果，尽量附示意图或样例文档。
-- **安全问题**：请不要公开提交，按 [SECURITY.md](SECURITY.md) 私下报告。
+- **安全问题**：请不要公开提交，按[安全策略](SECURITY.md)私下报告。
 
 ## 开发环境
 
-```bash
-# Python workspace（hwfont_sdk / backend / colab_builder）
-uv sync
-# 或：python3 -m venv .venv && .venv/bin/pip install -e packages/hwfont_sdk -e backend -e colab_builder pytest pytest-asyncio httpx
-
-# 前端
-cd frontend && npm install && cd ..
-
-# 启动（无需真实写字机：在「设置」中开启 GRBL 仿真模式）
-uv run python -m inkcraft
-```
-
-前后端联调：
+按[安装与启动](docs/getting_started.md#2-安装)安装依赖。`uv sync` 已包含测试所需的包；用 `pip` 安装时，还需执行：
 
 ```bash
-uv run uvicorn inkcraft.api.app:create_app --factory --reload --port 8765
+pip install pytest pytest-asyncio httpx
 ```
 
+开发时前后端分别启动，修改代码后自动重新加载。在一个终端中启动后端：
+
 ```bash
-cd frontend && npm run dev
+uv run uvicorn inkcraft.api.app:create_app --factory --reload --host 127.0.0.1 --port 8765
 ```
+
+在另一个终端中启动前端，然后打开终端中显示的地址；`/api` 与 `/ws` 会转发到 8765 端口：
+
+```bash
+npm --prefix frontend run dev
+```
+
+不需要真实写字机：在「写字机」面板的串口列表中选择「仿真机」。
+
+### 目录结构
+
+| 目录 | 内容 |
+| --- | --- |
+| `backend/inkcraft/` | FastAPI 后端 |
+| `frontend/` | React 18 + TypeScript + Vite 工作台 |
+| `packages/hwfont_sdk/` | `.hwfont` 的读写与校验，后端与字库构建共用 |
+| `colab_builder/` | 笔迹字库构建：`hwbuilder/` 为流程与命令行，`notebooks/` 为 Colab Notebook |
+| `config/` | 内置机台档案与 MinerU 配置模板 |
+| `fonts/` | 内置演示字库 |
+| `scripts/` | OpenAPI 导出、演示字库生成、MinerU 显存压测、Windows 打包 |
+| `windows/` | Windows 安装与启动脚本 |
+| `docs/` | 文档 |
+| `tests/` | 单元测试、快照回归与仿真机集成测试 |
+
+各模块的职责见[功能梳理](docs/FEATURES.md)，设计约定见[架构说明](docs/architecture.md)。
 
 ## 提交前检查
+
+后端测试：
 
 ```bash
 uv run pytest
 ```
 
+接口定义与代码一致：
+
 ```bash
 uv run python scripts/export_openapi.py --check
 ```
 
+前端类型、测试与构建，在 `frontend/` 目录下执行：
+
 ```bash
-cd frontend && npm run gen:api:check && npm run typecheck && npm test && npm run test:node && npm run build
+npm run gen:api:check && npm run typecheck && npm test && npm run test:node && npm run build
 ```
 
+测试使用仿真机与合成样例，不需要写字机、GPU 或已构建的前端。依赖本地样例 PDF 的 5 项用例会自动跳过；没有安装 `ocr` 可选组件时，另有 3 项跳过。
 `npm test` 用 Vitest 运行 `src/` 下的测试。`npm run test:node` 用 Node 自带的测试工具运行 `tests/` 下的测试，需要 Node 22.18 或更高版本；CI 目前不运行这一项。
 
 以上检查会在 Pull Request 上由 GitHub Actions 自动执行（Python 3.11 与 3.13）。
 
 - 修改了 API 模型或路由时，运行 `uv run python scripts/export_openapi.py` 更新 `docs/openapi.json`，再在 `frontend/` 下运行 `npm run gen:api` 重新生成 `src/api/schema.d.ts`（不要手改）。
 - 返回 JSON 的新路由要在 `backend/inkcraft/api/responses.py` 定义响应模型，并写进路由的 `responses=`；测试会核对实际返回与模型是否一致。WebSocket 消息不在 OpenAPI 中，其类型仍在 `frontend/src/api/domain/machine.ts` 手工维护。
+- 改动内置字形后，运行 `uv run python scripts/generate_demo_writers.py` 重新生成演示字库。
 - 有意改动公式排版、图表绘制或演示字库时，运行 `INKCRAFT_UPDATE_GOLDEN=1 uv run pytest tests/unit/test_formula_golden.py tests/unit/test_chart_golden.py` 更新快照，并在浏览器中打开 `tests/golden/formulas.svg` 与 `charts.svg` 目检。
 - `tests/golden/horizontal_layouts.json` 记录横排结果，用于确认改动没有影响横排；没有打算改变横排效果时，不要更新它。
 - 新功能与 Bug 修复请附带测试；涉及 GRBL 行为的改动请在 `MockGrblTransport` 上覆盖。
 - 涉及真实运动的改动（坐标映射、抬落笔、急停、续写）请在描述中写明已在哪台机器上实测。
+
+### 修改文档
+
+用户能看到的改动，须同时更新对应的文档和 `CHANGELOG.md` 的「未发布」一节。写法和术语以[文档规范](docs/README.md#文档规范)为准，
+`tests/unit/test_docs.py` 会检查链接、标题层级、代码块和索引。
 
 ## 发版
 

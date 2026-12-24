@@ -1,7 +1,7 @@
-# 墨迹工坊 InkCraft 功能梳理
+# 功能梳理
 
-本文按模块梳理当前实现的功能、代码位置与接口，便于维护。术语见 [README.md](README.md#术语表)；
-数据格式、处理流程与设计约定见[架构说明](architecture.md)。
+本文供维护者查找代码位置与接口。功能的用法见[使用指南](user_guide.md)，数据格式、处理流程与设计约定见[架构说明](architecture.md)，
+接口字段以 [openapi.json](openapi.json) 为准，术语见[术语表](README.md#术语表)。
 
 ## 1. 模块清单
 
@@ -16,12 +16,12 @@
 | 排版 | `backend/inkcraft/layout` | 重排（横排 / 竖排）、套打、信笺格线、下划线 / 着重号 / 加粗、拼音标注、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动、按内容分配多色笔；签名与 SVG 线稿（`svg_import.py`，接口 `/drawings`）；排版结果导出为 PDF / SVG，多色笔按各自颜色导出，预览用的格线辅助线不导出（`vector_export.py`，接口 `GET /layouts/{id}/export`） |
 | 书写者 | `backend/inkcraft/writers` | 笔迹字库热插拔注册表、异形选择器、多字体混写、Hershey 单线兜底、手写板录字的进度（接口 `/handwriting`） |
 | G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、多色笔按笔分批、舵机/步进 Z/激光笔控、按笔补偿笔尖偏移、步进 Z 笔锋（`brush.py`）、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
-| 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见 [machine_control.md](machine_control.md)） |
+| 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见[写字机连接与控制](machine_control.md)） |
 | GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、多色笔自动停机换笔、急停、中断后断点续写、MockGrbl 仿真 |
 | 更新 | `backend/inkcraft/update` | 检查、下载并校验 GitHub 发布版；由启动脚本在服务启动前安装（`python -m inkcraft.update`），失败时还原 |
-| AI 接入 | `backend/inkcraft/mcp_server` | MCP 工具（`/mcp` 与 stdio 转接），通过 REST 接口排版并送到工作台；不能启动书写（见 [mcp.md](mcp.md)） |
-| AI 写作 | `backend/inkcraft/ai_writing` | 用使用者自己的模型服务起草和修改文稿，支持 OpenAI 兼容与 Anthropic 接口；默认关闭（见 [ai_writing.md](ai_writing.md)） |
-| 手机查看 | `backend/inkcraft/phone` | 单独端口上的手机页面：扫码配对、查看进度、暂停、急停；默认关闭，不能启动书写（见 [phone.md](phone.md)） |
+| AI 接入 | `backend/inkcraft/mcp_server` | MCP 工具（`/mcp` 与 stdio 转接），通过 REST 接口排版并送到工作台；不能启动书写（见[接入 AI 助手](mcp.md)） |
+| AI 写作 | `backend/inkcraft/ai_writing` | 用使用者自己的模型服务起草和修改文稿，支持 OpenAI 兼容与 Anthropic 接口；默认关闭（见 [AI 写作](ai_writing.md)） |
+| 手机查看 | `backend/inkcraft/phone` | 单独端口上的手机页面：扫码配对、查看进度、暂停、急停；默认关闭，不能启动书写（见[手机查看](phone.md)） |
 | 前端 | `frontend/src` | React + Zustand + Canvas 2D 工作台：文稿、纸张、笔迹为主线，填表、精调可选；画布预览与预演，写字机面板与书写控制条 |
 | 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、本机笔迹训练、手写板录字、质检与识字检查、导出 |
 | Windows 打包 | `windows/`、`*.bat`、`scripts/package_windows_bundle.py` | 一键安装/启动、MinerU GPU 环境、便携包 |
@@ -50,33 +50,29 @@
 | POST | `/move-to`、`/move-to-start`、`/frame`、`/home` | 移动到坐标、移至书写起点或续写断点、外框试跑、硬件回零 |
 | POST | `/raw`、`/unlock`、`/estop` | 原始指令、解锁、急停 |
 
-版式预设：`GET /layout/presets`（代码内置 + 可选的 `config/presets/*.json` + 用户的 `data/presets/*.json`），
-`PUT/DELETE /layout/presets/{id}` 维护用户预设。
+### 其他接口
 
-首次使用引导：`GET /usage` 返回这份安装中是否已有用户数据（自带的演示文稿与演示笔迹不算）。
+以下路径都以 `/api/v1` 开头。
 
-设置备份：`POST /settings/backup/export`、`/preview`、`/import` 分别导出、预览和导入；格式与规则见[架构说明](architecture.md#8-运行数据)。
-
-书写历史：`GET /jobs` 按时间倒序列出全部作业，`GET /jobs/{id}/rewrite` 返回重写所需的排版、文稿与页码，并在原文稿、
-字库或排版数据缺失时说明原因；两者都只读，不会启动书写。
-
-只写选中的部分：`POST /jobs` 与 `POST /machine/frame` 的 `selection` 给出一页中要写的笔画序号，不填则写整页。
-
-书写队列：`GET/POST /queue` 列出与加入，`PUT /queue/order` 调整顺序，`DELETE /queue/{id}` 与 `/queue/done` 移除，
-`POST /queue/{id}/again` 重新排队，`POST /queue/{id}/start` 开始最前面的一份；规则见[架构说明](architecture.md#书写队列)。
-
-识别表格空位：`POST /form-fields` 在底稿（`background_id`）或文稿页面（`doc_id` 与 `page_index`）上找出单元格、方框和横线，
-返回建议的书写区域设置与名称；只读，不会改动版面。
-
-按名单批量填写：`POST /roster` 把 .xlsx 或 .csv 读成文字表格（不保存文件），`POST /layouts/batch` 用每一行填写指定的
-书写区域，排成一份连续编号的多页排版。排版详情的 `batch` 给出每份对应的页、名单行号，以及超框、缺字、空单元格等检查结果。
-书写、换纸和断点续写沿用普通的多页作业。
+- **版式预设**：`GET /layout/presets` 列出代码内置、`config/presets/*.json`（可选）和用户 `data/presets/*.json` 中的预设；
+  `PUT /layout/presets/{id}` 与 `DELETE /layout/presets/{id}` 维护用户预设。
+- **首次使用引导**：`GET /usage` 返回这份安装中是否已有用户数据，自带的演示文稿与演示笔迹不算。
+- **设置备份**：`POST /settings/backup/export`、`/preview`、`/import` 分别导出、预览和导入；格式与规则见[架构说明](architecture.md#8-运行数据)。
+- **书写历史**：`GET /jobs` 按时间倒序列出全部作业；`GET /jobs/{id}/rewrite` 返回重写所需的排版、文稿与页码，
+  并在原文稿、字库或排版数据缺失时说明原因。两者都只读，不会启动书写。
+- **只写选中的部分**：`POST /jobs` 与 `POST /machine/frame` 的 `selection` 给出一页中要写的笔画序号，不填则写整页。
+- **书写队列**：`GET /queue` 与 `POST /queue` 列出与加入，`PUT /queue/order` 调整顺序，`DELETE /queue/{id}` 与 `/queue/done` 移除，
+  `POST /queue/{id}/again` 重新排队，`POST /queue/{id}/start` 开始最前面的一份；规则见[架构说明](architecture.md#书写队列)。
+- **识别表格空位**：`POST /form-fields` 在底稿（`background_id`）或文稿页面（`doc_id` 与 `page_index`）上找出单元格、方框和横线，
+  返回建议的书写区域设置与名称；只读，不改动版面。
+- **按名单批量填写**：`POST /roster` 把 `.xlsx` 或 `.csv` 读成文字表格，不保存文件；`POST /layouts/batch` 用每一行填写指定的书写区域，
+  排成一份连续编号的多页排版。排版详情的 `batch` 给出每份对应的页、名单行号，以及超框、缺字、空单元格等检查结果。
 
 ## 3. 坐标约定
 
-* **纸面坐标**：毫米，原点在纸张左上角，x 向右、y 向下。排版、预览、外框、换笔位等全部使用纸面坐标。
-* **机器坐标**：GRBL 工作坐标（`G92` 置零后的 WPos）。由机台档案（`MachineProfile`）的
+- **纸面坐标**：毫米，原点在纸张左上角，x 向右、y 向下。排版、预览、外框、换笔位等全部使用纸面坐标。
+- **机器坐标**：GRBL 工作坐标（`G92` 置零后的 WPos）。由机台档案（`MachineProfile`）的
   `origin`（零点所在纸角）、`x_axis` / `y_axis`（机器正方向指向纸面哪一侧）、`swap_xy`、
   `invert_x/y`（镜像）、`offset_mm`（整体偏移）、`rotation_deg`（绕纸面中心旋转）共同决定；套打对位生效时，后两项改用对位结果。实现见
   `backend/inkcraft/machine/geometry.py`。点动与工作区边界只使用原点、轴向与对调，不受偏移和旋转影响。
-* 前端状态中的 `page_pos` 为后端换算回纸面的笔尖位置；`wpos` 保持机器原始坐标。
+- 前端状态中的 `page_pos` 为后端换算回纸面的笔尖位置；`wpos` 保持机器原始坐标。
