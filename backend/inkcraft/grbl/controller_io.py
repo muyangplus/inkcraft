@@ -630,7 +630,6 @@ class _ControllerIOMixin:
             if raw_wco is not None:
                 self._raw_wco = Vec3(x=raw_wco[0], y=raw_wco[1], z=raw_wco[2])
             if raw_mpos is not None:
-                self._raw_mpos = Vec3(x=raw_mpos[0], y=raw_mpos[1], z=raw_mpos[2])
                 if raw_wpos is None:
                     self._raw_wpos = Vec3(
                         x=raw_mpos[0] - self._raw_wco.x,
@@ -639,12 +638,6 @@ class _ControllerIOMixin:
                     )
             if raw_wpos is not None:
                 self._raw_wpos = Vec3(x=raw_wpos[0], y=raw_wpos[1], z=raw_wpos[2])
-                if raw_mpos is None:
-                    self._raw_mpos = Vec3(
-                        x=raw_wpos[0] + self._raw_wco.x,
-                        y=raw_wpos[1] + self._raw_wco.y,
-                        z=raw_wpos[2] + self._raw_wco.z,
-                    )
 
             k = self._report_scale
             scaled = (

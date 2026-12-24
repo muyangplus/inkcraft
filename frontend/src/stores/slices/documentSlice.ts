@@ -5,6 +5,7 @@ import {
   type DocumentDetail,
   type ImageRenderMode,
 } from '../../api/types';
+import { pollTask } from '../../utils/waitForTask';
 import { isJobRunning } from '../loadStoredLayout';
 import { useViewportStore } from '../useViewportStore';
 import { useWriterStore } from '../useWriterStore';
@@ -59,29 +60,7 @@ async function pollDocumentParseTask(
   set((s) => ({
     parseTask: s.parseTask ? { ...s.parseTask, task_id: taskId } : null,
   }));
-  for (let i = 0; i < 360; i++) {
-    const task = await restClient.getTask(taskId);
-    set({
-      parseTask: {
-        task_id: task.task_id,
-        kind: task.kind,
-        state: task.state,
-        stage: task.stage,
-        pct: task.pct,
-        page: task.page,
-        page_count: task.page_count,
-        message: task.message,
-      },
-    });
-    if (task.state === 'done') {
-      return;
-    }
-    if (task.state === 'failed') {
-      throw new Error(task.error || task.message || '文档解析失败');
-    }
-    await new Promise((r) => setTimeout(r, 350));
-  }
-  throw new Error('文档解析超时，请稍后重试');
+  await pollTask(taskId, { onStatus: (parseTask) => set({ parseTask }) });
 }
 
 export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, get) => ({

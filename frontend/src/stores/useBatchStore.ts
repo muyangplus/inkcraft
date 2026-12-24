@@ -23,7 +23,6 @@ export type BatchInput = Pick<CreateBatchLayoutRequest, 'source_name' | 'columns
 
 /** Choice for a region that keeps the template's text. */
 export const KEEP_TEXT = -1;
-const GENERATE_TIMEOUT_MS = 15 * 60_000;
 const LABEL_COLUMNS = ['姓名', '名字', '名称', '收件人', '收信人', '称呼', 'name'];
 
 const normalized = (name: string) => name.replace(/[\s:：_-]/g, '').toLowerCase();
@@ -115,10 +114,7 @@ export const useBatchStore = create<BatchStoreState>((set, get) => {
         ...input,
       });
       if (created.task_id) {
-        await waitForLayoutTask(created.task_id, isCurrent, {
-          timeoutMs: GENERATE_TIMEOUT_MS,
-          onProgress: (progress) => set({ progress }),
-        });
+        await waitForLayoutTask(created.task_id, isCurrent, (progress) => set({ progress }));
       }
       const layout = isCurrent() ? await restClient.getLayout(created.layout_id) : null;
       if (!layout || !isCurrent()) {

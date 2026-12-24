@@ -14,7 +14,7 @@ Provides:
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import dataclass, field, replace
 import hashlib
 import importlib.util
 import io

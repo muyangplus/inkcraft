@@ -138,6 +138,21 @@ def _moves_sent(ctrl: MachineController) -> list[str]:
     return moves
 
 
+def test_estop_succeeds_when_it_cannot_be_recorded(
+    make: Callable[..., MachineController], db: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctrl = make()
+    ctrl.start_job("job", "ly", {0: _bars(80, length=100.0)}, [0])
+    _wait(lambda: ctrl.machine_state == MachineState.RUNNING)
+
+    def full_disk(*_args: Any, **_kwargs: Any) -> None:
+        raise OSError("database or disk is full")
+
+    monkeypatch.setattr(db, "update_job", full_disk)
+    assert ctrl.estop()["machine_state"] == "ESTOPPED"
+    assert not ctrl.is_busy_with_job()
+
+
 @pytest.mark.parametrize("start_stroke", [None, 3], ids=["start", "recover"])
 def test_estop_while_a_job_is_being_set_up_ends_that_job(
     make: Callable[..., MachineController], db: Database, monkeypatch: pytest.MonkeyPatch, start_stroke: int | None

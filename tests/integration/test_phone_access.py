@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from pathlib import Path
+import re
 import time
-from typing import Any
+from typing import Any, get_args
 
 from fastapi.testclient import TestClient
 import httpx
@@ -16,6 +17,8 @@ from inkcraft.api.schemas import ComposedPage, MachineProfile, StrokeItem
 from inkcraft.api.state import AppContext
 from inkcraft.config import Settings
 from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
+from inkcraft.grbl.controller_calibration import FramingKind
+import inkcraft.phone as phone_package
 from inkcraft.phone.app import create_phone_app, device_name
 from inkcraft.phone.network import is_address_host, is_lan_client, lan_addresses, listen_on_free_port
 from inkcraft.phone.pairing import CODE_TTL_S, IDLE_TTL_S, MAX_DEVICES, Pairing, PairingError
@@ -300,3 +303,10 @@ def test_address_checks() -> None:
 )
 def test_device_names(user_agent: str, name: str) -> None:
     assert device_name(user_agent) == name
+
+
+def test_the_page_names_every_calibration_drawing() -> None:
+    script = (Path(phone_package.__file__).parent / "static/phone.js").read_text(encoding="utf-8")
+    block = re.search(r"FRAMING_LABEL = \{(.*?)\}", script, re.S)
+    assert block
+    assert set(re.findall(r"(\w+):", block[1])) == set(get_args(FramingKind)) - {"frame"}

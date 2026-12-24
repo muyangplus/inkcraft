@@ -91,11 +91,6 @@ class CharacterCountingStreamer:
         with self._lock:
             return len(self._in_flight) == 0
 
-    @property
-    def rx_available(self) -> int:
-        with self._lock:
-            return max(0, self.rx_buffer - self._in_flight_bytes)
-
     def can_send(self, raw_line: str) -> bool:
         nbytes = self.line_byte_len(raw_line)
         if nbytes == 0:

@@ -25,10 +25,15 @@ const MACHINE_LABEL = {
   ESTOPPED: '已急停',
   ERROR: '通信出错',
 };
-const FRAMING_LABEL = { size_lines: '正在画标准线段', pen_trial: '正在试写' };
+const FRAMING_LABEL = {
+  size_lines: '正在画标准线段',
+  pen_trial: '正在试写',
+  nib_offsets: '正在画笔尖偏移刻度',
+  brush_trial: '正在试写笔锋',
+};
 const HINT = {
-  PAUSED: '笔已抬起。请在电脑上点「继续」。',
-  PEN_CHANGE: '换好笔后，请在电脑上点「继续」。',
+  PAUSED: '笔已抬起。请在电脑上点「续写」。',
+  PEN_CHANGE: '换好笔后，请在电脑上点「换笔完成，回位续写」。',
   PAPER_CHANGE: '换好纸后，请在电脑上确认。',
   ALARM: '请到写字机旁检查，再在电脑上解锁。',
   ESTOPPED: '请到写字机旁检查，再在电脑上解锁。',

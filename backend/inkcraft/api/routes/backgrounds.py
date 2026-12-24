@@ -298,7 +298,7 @@ def _store_background(
     """Convert an upload to PNG and return the sheet size in mm derived from it."""
     if ext == ".pdf":
         try:
-            import fitz
+            import pymupdf as fitz
 
             pdf = fitz.open(stream=raw, filetype="pdf")
             if len(pdf) == 0:

@@ -114,6 +114,18 @@ def test_event_bus_filters_serial_log_and_drops_oldest_when_full() -> None:
     asyncio.run(scenario())
 
 
+def test_a_slow_page_loses_readings_before_news() -> None:
+    async def scenario() -> None:
+        bus = EventBus(max_queue_size=3)
+        page = bus.subscribe()
+        for event in ("job.state", "machine.status", "job.progress", "attention", "machine.status", "machine.status"):
+            bus.publish(event, {})
+        await asyncio.sleep(0)
+        assert [page.queue.get_nowait()["type"] for _ in range(3)] == ["job.state", "attention", "machine.status"]
+
+    asyncio.run(scenario())
+
+
 def test_event_bus_survives_failing_listener() -> None:
     bus = EventBus()
     seen: list[int] = []

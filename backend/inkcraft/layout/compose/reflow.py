@@ -6,6 +6,7 @@ from inkcraft.api.schemas import (
     ComposedPage,
     LayoutConfig,
     MarginsMM,
+    MissingGlyphBox,
     PageRuleOverride,
     PlacedBlockBox,
     RuledConfig,

@@ -9,14 +9,25 @@ import numpy as np
 import pytest
 
 from inkcraft.api.schemas import ComposedPage, MachineProfile, OptimizeConfig, PageStats, StrokeItem
-from inkcraft.core.page_export import MIN_PAGES, PageExporter
+from inkcraft.core import page_export
+from inkcraft.core.page_export import PageExporter
+
+
+PAGES = 4
+STROKES = 40
+
+
+@pytest.fixture(autouse=True)
+def _small_pages_are_worth_sharing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(page_export, "MIN_SPARED_TO_START", (PAGES - 1) * STROKES)
+    monkeypatch.setattr(page_export, "MIN_SPARED_WHEN_RUNNING", STROKES)
 
 
 def _pages(count: int) -> list[ComposedPage]:
     rng = np.random.default_rng(3)
     pages = []
     for index in range(count):
-        starts = rng.uniform(20.0, 180.0, size=(40, 2))
+        starts = rng.uniform(20.0, 180.0, size=(STROKES, 2))
         strokes = [
             StrokeItem(
                 id=i,
@@ -41,7 +52,7 @@ def _pages(count: int) -> list[ComposedPage]:
 
 def _export(exporter: PageExporter, out: Path) -> tuple[list[dict], dict[str, bytes]]:
     out.mkdir()
-    pages = _pages(MIN_PAGES)
+    pages = _pages(PAGES)
     summaries = exporter.export(out, "ly_test", pages, OptimizeConfig(), MachineProfile())
     return summaries, {p.name: p.read_bytes() for p in out.iterdir()}
 
@@ -76,3 +87,38 @@ def test_layout_survives_dead_workers(tmp_path: Path, expected) -> None:
         assert exporter._pool is not None
     finally:
         exporter.close()
+
+
+def test_short_documents_do_not_wait_for_workers_to_start() -> None:
+    exporter = PageExporter()
+    try:
+        assert not exporter._worth_sharing([])
+        assert not exporter._worth_sharing(_pages(PAGES - 1))
+        assert exporter._worth_sharing(_pages(PAGES))
+        exporter._get_pool()
+        assert not exporter._worth_sharing(_pages(1))
+        assert exporter._worth_sharing(_pages(2))
+    finally:
+        exporter.close()
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_progress_is_reported_and_can_stop_the_export(tmp_path: Path, workers: int) -> None:
+    class Unwanted(Exception):
+        pass
+
+    heard: list[tuple[int, int]] = []
+
+    def on_page(done: int, total: int) -> None:
+        heard.append((done, total))
+        if done == 2:
+            raise Unwanted
+
+    exporter = PageExporter()
+    exporter._workers = workers
+    try:
+        with pytest.raises(Unwanted):
+            exporter.export(tmp_path, "ly", _pages(PAGES), OptimizeConfig(), MachineProfile(), on_page=on_page)
+    finally:
+        exporter.close()
+    assert heard == [(1, PAGES), (2, PAGES)]

@@ -73,7 +73,6 @@ class MockGrblTransport(SerialTransport):
         self._rx_bytes: int = 0
         self._planner: deque[_PlannerBlock] = deque()
         self._active: _PlannerBlock | None = None
-        self._peak_rx_bytes: int = 0
 
         # Persistent `$` settings (EEPROM); profile expectations override defaults
         self.settings: dict[int, float] = {
@@ -90,11 +89,6 @@ class MockGrblTransport(SerialTransport):
             k = str(key).lstrip("$")
             if k.isdigit():
                 self.settings[int(k)] = float(val)
-
-    @property
-    def peak_rx_bytes(self) -> int:
-        with self._lock:
-            return self._peak_rx_bytes
 
     def open(self) -> None:
         with self._lock:
@@ -148,8 +142,6 @@ class MockGrblTransport(SerialTransport):
             else:
                 self._rx_queue.append((cleaned, nbytes))
                 self._rx_bytes += nbytes
-                if self._rx_bytes > self._peak_rx_bytes:
-                    self._peak_rx_bytes = self._rx_bytes
 
         if overflow:
             self._emit("error:14")
