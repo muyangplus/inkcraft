@@ -1,0 +1,256 @@
+/* ============================================================================
+   Writing by hand: the pad, characters for a font, signatures and drawings
+   ============================================================================ */
+.ink-pad {
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+  background: var(--paper-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  cursor: crosshair;
+  /* The page must not scroll or zoom under the pen */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ink-pad.is-disabled {
+  cursor: not-allowed;
+}
+
+.ink-pad path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ink-line {
+  stroke: var(--accent-on-paper);
+  stroke-width: 14;
+}
+
+.ink-guide {
+  stroke: var(--accent-on-paper);
+  stroke-width: 1.5;
+  stroke-dasharray: 10 10;
+  opacity: 0.4;
+}
+
+.ink-guide.is-strong {
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+
+.ink-model {
+  stroke: var(--accent-on-paper);
+  stroke-width: 30;
+  opacity: 0.15;
+}
+
+.ink-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ink-bar input {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+/* Writing characters */
+.handwriting-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.handwriting-start .copybook-row,
+.handwriting-start textarea {
+  width: 100%;
+}
+
+.handwriting-start .copybook-row select,
+.handwriting-start .copybook-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.handwriting-name {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.handwriting-write {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  outline: none;
+}
+
+.handwriting-pad-side {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.handwriting-pad-side .ink-bar {
+  justify-content: center;
+}
+
+.handwriting-info {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.handwriting-prompt {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.handwriting-prompt > b {
+  font-size: 64px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.handwriting-prompt > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.handwriting-prompt p {
+  margin: 0;
+}
+
+.handwriting-model {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.handwriting-status {
+  min-height: 3.2em;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.handwriting-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+  gap: 4px;
+}
+
+.handwriting-strip button {
+  height: 30px;
+  padding: 0;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.handwriting-strip .is-written {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.handwriting-strip .is-odd {
+  border: 1px dashed var(--state-warn);
+}
+
+.handwriting-strip .is-in-font {
+  opacity: 0.45;
+}
+
+.handwriting-strip .active {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+@media (max-width: 900px) {
+  .handwriting-write {
+    flex-flow: column;
+  }
+
+  .handwriting-pad-side {
+    flex: none;
+  }
+
+  /* The character to write goes above the pad */
+  .handwriting-info {
+    display: contents;
+  }
+
+  .handwriting-prompt {
+    order: -1;
+  }
+}
+
+/* Signatures and drawings */
+.drawing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drawing-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawing-list .drawing-preview {
+  flex: 0 0 96px;
+  width: 96px;
+}
+
+.drawing-row-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.drawing-preview {
+  display: block;
+  max-width: 100%;
+  background: var(--paper-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-s);
+}
+
+.drawing-preview path {
+  fill: none;
+  stroke: var(--accent-on-paper);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.drawing-gone {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}

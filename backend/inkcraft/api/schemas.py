@@ -248,9 +248,15 @@ class WritingRegion(ContractModel):
     neatness: float | None = Field(default=None, ge=0.0, le=1.0)
     enabled: bool = True
     pen_id: str | None = None  # wins over the per-content rules of InkConfig
+    drawing_id: str | None = None  # a signature or drawing, written in place of the text
     # Printed boxes for one character each: the text is centred in them one by one, row by row
     box_columns: int | None = Field(default=None, ge=1, le=200)
     box_rows: int = Field(default=1, ge=1, le=120)
+
+    @property
+    def writes_something(self) -> bool:
+        """Whether this is a field with content of its own."""
+        return self.enabled and self.role == "field" and bool(self.drawing_id or self.text.strip())
 
 
 class PageRuleOverride(ContractModel):
@@ -380,6 +386,16 @@ class LayoutPreset(ContractModel):
 # MachineProfile
 # ---------------------------------------------------------------------------
 
+class BrushConfig(ContractModel):
+    """Thick and thin strokes for a soft nib (stepper Z only): how the pen height changes in a stroke."""
+
+    enabled: bool = False
+    start_lift_mm: float = Field(default=0.3, ge=0.0, le=5.0)  # higher than "down" where a stroke starts
+    end_lift_mm: float = Field(default=0.6, ge=0.0, le=5.0)  # ... and where it ends
+    turn_press_mm: float = Field(default=0.15, ge=0.0, le=1.0)  # deeper than "down" at sharp turns
+    ramp_mm: float = Field(default=1.5, ge=0.3, le=10.0)  # distance over which each change happens
+
+
 class PenConfig(ContractModel):
     """Pen actuator.
 
@@ -402,6 +418,14 @@ class PenConfig(ContractModel):
     z_down_mm: float = 0.0
     z_feed: float = 1200.0
     laser_power: int = Field(default=1000, ge=0, le=100000)
+    brush: BrushConfig = Field(default_factory=BrushConfig)
+
+
+class PenOffset(ContractModel):
+    """How far right of and below its place a pen writes (mm), seen on the finished paper."""
+
+    x: float = Field(default=0.0, ge=-10.0, le=10.0)
+    y: float = Field(default=0.0, ge=-10.0, le=10.0)
 
 
 class MachineMacro(ContractModel):
@@ -456,6 +480,8 @@ class MachineProfile(ContractModel):
     grbl_expected: dict[str, float] = Field(default_factory=dict)  # "$100": 80.0 ...
     # Firmware steps before the last size calibration, so that it can be undone.
     previous_steps: dict[str, float] = Field(default_factory=dict)
+    # Keyed by InkPen.pen_id, all measured against the same pen; a pen left out counts as 0.
+    pen_offsets_mm: dict[str, PenOffset] = Field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -469,6 +495,7 @@ class StrokeItem(ContractModel):
     reversible: bool = False
     pts: list[float]  # flat [x0, y0, x1, y1, ...] in mm
     pen: int = 0  # index into LayoutConfig.ink.pens
+    flipped: bool = False  # drawn from its end to its start, to save time
 
 
 class PageStats(ContractModel):
@@ -867,6 +894,35 @@ class ApplyPenTrialRequest(ContractModel):
 
     level_index: int = Field(ge=0)
     feed_index: int = Field(ge=0)
+
+
+class DrawNibScalesRequest(ContractModel):
+    """Pens of the layout in use. The first one draws the scales the others are read off on."""
+
+    pen_ids: list[str] = Field(min_length=2, max_length=6)
+
+
+class DrawNibCrossRequest(ContractModel):
+    pen_id: str
+    # Draw into the second row, with the stored offset of this pen compensated.
+    check: bool = False
+
+
+class SaveNibOffsetsRequest(ContractModel):
+    """Readings in mm against ``reference_pen_id``, by pen id."""
+
+    reference_pen_id: str = Field(min_length=1, max_length=40)
+    offsets: dict[str, PenOffset] = Field(min_length=1, max_length=6)
+
+
+class DrawBrushTrialRequest(ContractModel):
+    """Settings to try; they are not saved."""
+
+    brush: BrushConfig
+
+
+class ApplyBrushTrialRequest(ContractModel):
+    level_index: int = Field(ge=0)
 
 
 class AlignmentMarkRequest(ContractModel):

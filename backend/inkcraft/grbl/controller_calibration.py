@@ -3,13 +3,22 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import logging
 import re
 import threading
 from typing import Any, Literal
 
-from inkcraft.gcode.calibration import compile_pen_trial, compile_size_lines
+from inkcraft.api.schemas import BrushConfig
+from inkcraft.gcode.brush import limited_brush
+from inkcraft.gcode.calibration import (
+    compile_brush_trial,
+    compile_nib_cross,
+    compile_nib_scales,
+    compile_pen_trial,
+    compile_size_lines,
+)
+from inkcraft.gcode.pens import nib_shifts
 from inkcraft.grbl.controller_types import MachineProfile, MachineState, MachineStateError
 from inkcraft.machine.calibration import STEP_KEYS, PenTrialPlan, plan_pen_trial
 from inkcraft.machine.grbl_settings import parse_setting_line
@@ -19,12 +28,15 @@ logger = logging.getLogger(__name__)
 # "unknown": not set since connecting, or lost to a reset. "stale": the step setting changed, so the
 # stored zero now names another place.
 WorkZero = Literal["unknown", "set", "stale"]
-FramingKind = Literal["frame", "size_lines", "pen_trial"]
+FramingKind = Literal["frame", "size_lines", "pen_trial", "nib_offsets", "brush_trial"]
 _FRAMING_LABEL: dict[FramingKind, str] = {
     "frame": "外框试跑",
     "size_lines": "画尺寸校准线",
     "pen_trial": "画落笔试写格",
+    "nib_offsets": "画笔尖偏移刻度",
+    "brush_trial": "试写笔锋",
 }
+BRUSH_STRENGTHS = (0.5, 1.0, 1.5)
 
 _XY_WORD_RE = re.compile(r"[XY][-+.\d]")
 # Commands that move or switch the work coordinate system (G92.1, G10 L2/L20, G54..G59).
@@ -65,6 +77,22 @@ class PenDrawing:
     plan: PenTrialPlan
 
 
+@dataclass(frozen=True)
+class NibDrawing:
+    """Scales on the paper. Only usable from the work zero they were drawn with."""
+
+    profile_id: str
+    pen_ids: tuple[str, ...]  # the first one drew the scales
+    crossed: frozenset[str] = frozenset()  # pens that have drawn their cross
+    checked: frozenset[str] = frozenset()  # ... and the one that checks the compensation
+
+
+@dataclass(frozen=True)
+class BrushDrawing:
+    profile_id: str
+    levels: tuple[BrushConfig, ...]  # weakest first
+
+
 class _ControllerCalibrationMixin:
     """Lines and grids that are drawn to be measured, outside the job workflow."""
 
@@ -79,6 +107,8 @@ class _ControllerCalibrationMixin:
         """
         self._invalidate_alignment(reason)
         with self._state_lock:
+            self._zero_pen_id = None
+            self._nib_drawing = None
             if state == "unknown" and self._work_zero == "stale":
                 return  # Still needs a new zero, and for the more serious reason.
             self._work_zero = state
@@ -100,6 +130,15 @@ class _ControllerCalibrationMixin:
             effect = "unknown"  # It may have been carried out all the same.
         if effect is not None:
             self._set_work_zero(effect, "设置了新的 0 点" if effect == "set" else "执行了改变坐标系的指令")
+
+    def zero_pen_id(self, first_pen_id: str | None, *, auto_zero: bool = False) -> str | None:
+        """Pen the present work zero (or alignment) belongs to: nib offsets count from there.
+
+        Nobody is asked which pen it was. The workbench has the operator put in the first pen of a
+        job and set the zero with it; a zero that has served a job before keeps the pen it had then.
+        """
+        with self._state_lock:
+            return first_pen_id if auto_zero or self._zero_pen_id is None else self._zero_pen_id
 
     def _steps_changed(self) -> None:
         self._set_work_zero("stale", "固件步数已改变")
@@ -203,6 +242,71 @@ class _ControllerCalibrationMixin:
             self._launch_framing(lines, "pen_trial", (MachineState.IDLE,), done)
             return {"machine_state": MachineState.FRAMING.value}
 
+    def draw_nib_scales(self, pen_ids: list[str]) -> dict[str, Any]:
+        """The first of ``pen_ids`` is in the holder and draws a scale for each of the others."""
+        if len(set(pen_ids)) != len(pen_ids):
+            raise ValueError("同一支笔不能出现两次")
+        with self._op_lock:
+            prof = self._require_calibration_ready()
+            lines = compile_nib_scales(prof, len(pen_ids))
+            drawing = NibDrawing(prof.profile_id, tuple(pen_ids))
+            self._nib_drawing = None
+            return self._draw_nib(lines, drawing)
+
+    def draw_nib_cross(self, pen_id: str, *, check: bool = False) -> dict[str, Any]:
+        """``pen_id`` has been put in: draw its cross onto its scale, compensated for ``check``."""
+        with self._op_lock:
+            prof = self._require_calibration_ready()
+            drawing = self.nib_drawing
+            if drawing is None:
+                raise MachineStateError("没有可用的刻度：请先装上第一支笔画刻度，之后不要重新设 0 点")
+            if pen_id not in drawing.pen_ids[1:]:
+                raise ValueError("这支笔没有对应的刻度，请重新画刻度")
+            column = drawing.pen_ids.index(pen_id) - 1
+            shift = None
+            if check:
+                pens = [{"index": 0, "pen_id": pen_id}]
+                shift = nib_shifts(prof, pens, drawing.pen_ids[0]).get(0, (0.0, 0.0))
+            lines = compile_nib_cross(prof, len(drawing.pen_ids), column, shift)
+            done = "checked" if check else "crossed"
+            return self._draw_nib(lines, replace(drawing, **{done: getattr(drawing, done) | {pen_id}}))
+
+    def _draw_nib(self, lines: list[str], drawing: NibDrawing) -> dict[str, Any]:
+        def done() -> None:
+            self._nib_drawing = drawing
+
+        self._launch_framing(lines, "nib_offsets", (MachineState.IDLE,), done)
+        return {"machine_state": MachineState.FRAMING.value}
+
+    @property
+    def nib_drawing(self) -> NibDrawing | None:
+        with self._state_lock:
+            drawing = self._nib_drawing
+            return drawing if drawing and drawing.profile_id == self._profile.profile_id else None
+
+    def draw_brush_trial(self, brush: BrushConfig) -> dict[str, Any]:
+        """Basic strokes with weaker, the given, and stronger thick-and-thin settings."""
+        with self._op_lock:
+            prof = self._require_calibration_ready()
+            if prof.pen.mode != "z":
+                raise ValueError("只有步进 Z 笔控能改变落笔深度")
+            wanted = brush.model_copy(update={"enabled": True})
+            levels = tuple(limited_brush(prof, wanted, strength) for strength in BRUSH_STRENGTHS)
+            lines = compile_brush_trial(prof, list(levels))
+            self._brush_drawing = None
+
+            def done() -> None:
+                self._brush_drawing = BrushDrawing(prof.profile_id, levels)
+
+            self._launch_framing(lines, "brush_trial", (MachineState.IDLE,), done)
+            return {"machine_state": MachineState.FRAMING.value}
+
+    @property
+    def brush_drawing(self) -> BrushDrawing | None:
+        with self._state_lock:
+            drawing = self._brush_drawing
+            return drawing if drawing and drawing.profile_id == self._profile.profile_id else None
+
     @property
     def size_drawing(self) -> SizeDrawing | None:
         """Finished size lines, unless the steps have changed since they were drawn."""
@@ -253,7 +357,9 @@ class _ControllerCalibrationMixin:
 
 
 __all__ = [
+    "BrushDrawing",
     "FramingKind",
+    "NibDrawing",
     "PenDrawing",
     "SizeDrawing",
     "WorkZero",

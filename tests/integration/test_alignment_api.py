@@ -119,7 +119,7 @@ def _expected_starts(client: TestClient, layout_id: str, page: int = 0) -> list[
     composed = client.app.state.ctx.load_composed_page(layout_id, page)  # type: ignore[attr-defined]
     from inkcraft.gcode.compiler import _fuse_touching_strokes
 
-    return [_on_sheet(client, pts[0], pts[1]) for _, pts in _fuse_touching_strokes(composed.strokes)]
+    return [_on_sheet(client, s.pts[0], s.pts[1]) for s in _fuse_touching_strokes(composed.strokes)]
 
 
 def _pen_down_places(sent: list[str]) -> list[tuple[float, float]]:

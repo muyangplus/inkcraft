@@ -25,6 +25,7 @@ from inkcraft.api.schemas import (
 )
 from inkcraft.config import Settings
 from inkcraft.core.db import Database
+from inkcraft.core.drawings import DrawingStore
 from inkcraft.core.document_history import DocumentAction, DocumentHistory
 from inkcraft.core.events import EventBus
 from inkcraft.core.layout_cleanup import LayoutCleanup
@@ -33,13 +34,15 @@ from inkcraft.core.page_export import PageExporter
 from inkcraft.core.presets import PresetStore
 from inkcraft.core.tasks import TaskManager
 from inkcraft.docparse.docir import DocIR
-from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode
+from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode, page_stroke_pens
+from inkcraft.gcode.pens import layout_pens, nib_shifts, pen_info
 from inkcraft.grbl.controller import MachineController
 from inkcraft.machine.alignment import PaperAlignment
 from inkcraft.phone.service import PhoneAccess
 from inkcraft.update.bundle import LAUNCHER_ENV
 from inkcraft.update.service import UpdateService
 from inkcraft.writers.autofill import AutofillPreviews
+from inkcraft.writers.handwriting import HandwritingStore
 from inkcraft.writers.registry import WriterRegistry
 from inkcraft.writers.supplement import SupplementStore
 
@@ -94,6 +97,8 @@ class AppContext:
             on_update=self.announce_writer_update,
         )
         self.supplements = SupplementStore(settings.DATA_DIR / "font_builder", self.writers)
+        self.handwriting = HandwritingStore(settings.DATA_DIR / "font_builder" / "handwriting")
+        self.drawings = DrawingStore(settings.DATA_DIR / "drawings")
         self.autofill = AutofillPreviews(settings.DATA_DIR / "font_builder" / "autofill")
         self.machine = MachineController(
             self.event_bus,
@@ -304,6 +309,8 @@ class AppContext:
             "writer_id": writer_id,
             "writer_sha": writer_sha,
             "config": config.model_dump(mode="json"),
+            # Raise when stored pages gain something that older ones lack. 2: StrokeItem.flipped
+            "pages": 2,
         }
         if extra_writer_shas:
             payload["extra_writer_shas"] = dict(sorted(extra_writer_shas.items()))
@@ -423,6 +430,33 @@ class AppContext:
             return None
         return ComposedPage.model_validate_json(path.read_text(encoding="utf-8"))
 
+    def nib_compensation(
+        self,
+        layout: dict[str, Any] | None,
+        page_index: int,
+        stroke_index: int,
+        profile: MachineProfile,
+        *,
+        machine: MachineController | None = None,
+        auto_zero: bool = False,
+    ) -> tuple[str | None, dict[int, tuple[float, float]]]:
+        """Pen the zero belongs to and the shift of every pen, for writing from this stroke on.
+
+        ``machine`` knows the pen of an earlier zero; without it the first pen counts.
+        """
+        pens = layout_pens(layout["config"]) if layout else []
+        if layout is None or not pens:
+            return None, {}
+        page = self.load_composed_page(layout["layout_id"], page_index)
+        stroke_pens = page_stroke_pens(page) if page is not None else []
+        if not stroke_pens:
+            return None, {}
+        first = pen_info(pens, stroke_pens[min(stroke_index, len(stroke_pens) - 1)])
+        zero_pen = first["pen_id"] if first is not None else None
+        if machine is not None:
+            zero_pen = machine.zero_pen_id(zero_pen, auto_zero=auto_zero)
+        return zero_pen, nib_shifts(profile, pens, zero_pen)
+
     def compile_layout_page(
         self,
         layout_id: str,
@@ -431,6 +465,7 @@ class AppContext:
         *,
         validate_bounds: bool = True,
         alignment: PaperAlignment | None = None,
+        pen_shifts: dict[int, tuple[float, float]] | None = None,
     ) -> CompiledGcode:
         page = self.load_composed_page(layout_id, page_index)
         if page is None:
@@ -440,7 +475,11 @@ class AppContext:
                 f"Layout '{layout_id}' page {page_index} not found",
             )
         compiled = compile_page_gcode(
-            page, profile, validate_bounds=validate_bounds, alignment=alignment
+            page,
+            profile,
+            validate_bounds=validate_bounds,
+            alignment=alignment,
+            pen_shifts=pen_shifts,
         )
         pdir = self.layout_dir(layout_id) / "pages"
         pdir.mkdir(parents=True, exist_ok=True)

@@ -32,6 +32,7 @@ from inkcraft.layout.compose.regions import RegionFit, compose_field_region
 from inkcraft.layout.compose.rules import (
     SKIP_IN_REFLOW,
     ComposeProgressCB,
+    DrawingResolver,
     SelectorGetter,
     append_math_missing_boxes,
     build_block_box_label,
@@ -74,6 +75,7 @@ def compose_reflow(
     config: LayoutConfig,
     progress_cb: ComposeProgressCB | None,
     fits_out: list[RegionFit] | None = None,
+    drawing_resolver: DrawingResolver | None = None,
 ) -> list[ComposedPage]:
     """Compose a document in adaptive Smart Reflow mode across frames and pages."""
     page_w, page_h = resolve_page_size(config)
@@ -1048,7 +1050,7 @@ def compose_reflow(
             [
                 r
                 for r in config.regions
-                if r.enabled and r.role == "field" and r.text.strip() and matches_page_scope(r.page_scope, pbuf.page_index)
+                if r.writes_something and matches_page_scope(r.page_scope, pbuf.page_index)
             ],
             key=lambda r: (r.order, r.y_mm, r.x_mm),
         )
@@ -1062,6 +1064,7 @@ def compose_reflow(
                 config,
                 missing_out=pbuf.missing_glyphs,
                 fits_out=fits_out,
+                drawing_resolver=drawing_resolver,
             )
             field_strokes.extend(fs)
             merge_counts(pbuf.fallback_counts, f_fb)

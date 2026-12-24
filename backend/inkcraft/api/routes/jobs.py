@@ -86,7 +86,18 @@ async def create_job(
         raise ApiError(
             409, "DUPLEX_WITH_ALIGNMENT", "正面的套打对位不适用于背面，不能一起使用；请清除对位，或取消双面后分次书写"
         )
-    compiled_pages = await _compile_pages(ctx, body.layout_id, page_indices, profile, alignment)
+    if start_page_index not in page_indices:
+        start_page_index = page_indices[0]
+    zero_pen_id, shifts = await asyncio.to_thread(
+        ctx.nib_compensation,
+        layout,
+        start_page_index,
+        0,
+        profile,
+        machine=ctx.machine,
+        auto_zero=profile.auto_zero_on_start and alignment is None,
+    )
+    compiled_pages = await _compile_pages(ctx, body.layout_id, page_indices, profile, alignment, shifts)
 
     job_id = f"job_{uuid.uuid4().hex[:10]}"
     return await asyncio.to_thread(
@@ -99,6 +110,7 @@ async def create_job(
         duplex=duplex,
         pens=layout_pens(layout["config"]),
         history=record_names(ctx, layout),
+        zero_pen_id=zero_pen_id,
     )
 
 
@@ -108,6 +120,7 @@ async def _compile_pages(
     page_indices: list[int],
     profile: MachineProfile,
     alignment: PaperAlignment | None,
+    pen_shifts: dict[int, tuple[float, float]],
 ) -> dict[int, CompiledGcode]:
     """Compile and strictly validate workspace bounds for every page before sending to hardware."""
     return {
@@ -118,6 +131,7 @@ async def _compile_pages(
             profile,
             validate_bounds=True,
             alignment=alignment,
+            pen_shifts=pen_shifts,
         )
         for idx in page_indices
     }
@@ -235,7 +249,10 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
     pages = row["page_indices"][row["page_indices"].index(page_index) :]
     profile, alignment = ctx.machine.page_mapping()
     require_same_placement(row, alignment)
-    compiled_pages = await _compile_pages(ctx, row["layout_id"], pages, profile, alignment)
+    zero_pen_id, shifts = await asyncio.to_thread(
+        ctx.nib_compensation, layout, page_index, stroke_index, profile, machine=ctx.machine
+    )
+    compiled_pages = await _compile_pages(ctx, row["layout_id"], pages, profile, alignment, shifts)
     if stroke_index != 0 and stroke_index not in compiled_pages[page_index].stroke_to_line:
         raise ApiError(422, "INVALID_STROKE_INDEX", f"第 {stroke_index + 1} 笔超出本页范围")
 
@@ -250,6 +267,7 @@ async def recover_job(job_id: str, body: RecoverJobRequest, request: Request) ->
         duplex=row["duplex"],
         pens=layout_pens(layout["config"]) if layout else [],
         history={**record_names(ctx, ctx.db.get_layout(row["layout_id"])), "recovered_from": job_id},
+        zero_pen_id=zero_pen_id,
     )
 
 

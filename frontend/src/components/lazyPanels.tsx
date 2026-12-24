@@ -146,6 +146,16 @@ export const CopybookModal = lazyPanel(
   (s) => s.activeModal === 'copybook',
   closeModal,
 );
+export const HandwritingModal = lazyPanel(
+  () => import('./studio/handwriting/HandwritingModal').then((m) => m.HandwritingModal),
+  (s) => s.activeModal === 'handwriting',
+  closeModal,
+);
+export const DrawingPadModal = lazyPanel(
+  () => import('./studio/drawings/DrawingPadModal').then((m) => m.DrawingPadModal),
+  (s) => s.activeModal === 'drawing-pad',
+  closeModal,
+);
 export const QuickTextModal = lazyPanel(
   () => import('./studio/QuickTextModal').then((m) => m.QuickTextModal),
   (s) => s.activeModal === 'quick-text',

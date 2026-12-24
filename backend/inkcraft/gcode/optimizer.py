@@ -212,6 +212,7 @@ def optimize_page(
         if len(arr) < 2:
             continue
         simplified.append((s, arr))
+    forward = {id(s): arr for s, arr in simplified}
 
     change_xy = (
         (float(profile.pen_change_pos_mm.x), float(profile.pen_change_pos_mm.y))
@@ -242,6 +243,8 @@ def optimize_page(
                 reversible=orig.reversible,
                 pts=flat_pts,
                 pen=orig.pen,
+                # Joined strokes go by the first of them.
+                flipped=not np.array_equal(arr[:2], forward[id(orig)][:2]),
             )
         )
 

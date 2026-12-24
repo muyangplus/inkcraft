@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Eye, Grid2x2,
-  PenLine, Plus, Trash2, Upload, WandSparkles } from 'lucide-react';
+  PenLine, PenTool, Plus, Trash2, Upload, WandSparkles } from 'lucide-react';
 import type { GlyphVariantsResponse, HwFontMeta } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useGuideStore } from '../../stores/useGuideStore';
@@ -94,6 +94,7 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const openGlyphInspector = useViewportStore((s) => s.openGlyphInspector);
   const openModal = useViewportStore((s) => s.openModal);
   const openSupplement = useViewportStore((s) => s.openSupplement);
+  const openHandwriting = useViewportStore((s) => s.openHandwriting);
 
   const isJobLocked =
     machineState === 'RUNNING' ||
@@ -154,6 +155,13 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
               title="本机 GPU/CPU 离线构建或 Google Colab 云端构建新笔迹"
             >
               <Plus size={11} /> 构建新笔迹
+            </button>
+            <button
+              className="btn btn-xs"
+              onClick={() => openHandwriting(null)}
+              title="用手写板、触屏笔或鼠标逐字书写，建立自己的字库，不用打印和扫描"
+            >
+              <PenTool size={11} /> 手写板录字
             </button>
           </div>
         </div>
@@ -314,6 +322,14 @@ export const WriterListPanel: React.FC<{ embedded?: boolean }> = ({ embedded = f
             title="把字库里没有的字打印成采集表，手写后扫描并入"
           >
             <PenLine size={12} /> 补写
+          </button>
+          <button
+            className="btn btn-sm"
+            disabled={!activeWriterId}
+            onClick={() => openHandwriting(activeWriterId)}
+            title="用手写板、触屏笔或鼠标写出字库里没有的字，直接加入"
+          >
+            <PenTool size={12} /> 手写板补字
           </button>
           <button
             className="btn btn-sm"

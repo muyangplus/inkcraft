@@ -10,6 +10,7 @@ from typing import Any
 
 from inkcraft.gcode.compiler import CompiledGcode, pen_up_commands
 from inkcraft.grbl.controller_types import (
+    LIVE_JOB_STATES,
     RESET_ANSWER_S,
     ActiveJobContext,
     JobState,
@@ -607,6 +608,10 @@ class _ControllerIOMixin:
 
     def _machine_to_page(self, mx: float, my: float) -> tuple[float, float]:
         w, h = self._page_dims()
+        job = self._job
+        if job is not None and job.loaded_pen is not None and self._job_state in LIVE_JOB_STATES:
+            dx, dy = job.current_compiled.pen_shifts.get(job.loaded_pen, (0.0, 0.0))
+            mx, my = mx - dx, my - dy
         return machine_to_page(mx, my, w, h, self._profile)
 
     @staticmethod

@@ -243,9 +243,15 @@ export function normalizeWritingRegion(
     neatness: typeof raw?.neatness === 'number' ? raw.neatness : null,
     enabled: raw?.enabled !== undefined ? Boolean(raw.enabled) : true,
     pen_id: raw?.pen_id ?? null,
+    drawing_id: raw?.drawing_id ?? null,
     box_columns: typeof raw?.box_columns === 'number' ? Math.max(1, Math.round(raw.box_columns)) : null,
     box_rows: typeof raw?.box_rows === 'number' ? Math.max(1, Math.round(raw.box_rows)) : 1,
   };
+}
+
+/** Whether a region puts something on paper besides the flowing body text. */
+export function writesSomething(r: WritingRegion): boolean {
+  return r.enabled && r.role === 'field' && (Boolean(r.drawing_id) || r.text.trim().length > 0);
 }
 
 function normalizeRuleOverride(

@@ -2,6 +2,7 @@
 
 import type { Schemas } from '../contract';
 
+export type DrawingInfo = Schemas['DrawingInfo'];
 export type MarginsMM = Schemas['MarginsMM-Output'];
 export type RuledConfig = Schemas['RuledConfig-Output'];
 export type ImageRenderMode = LayoutConfig['chart']['image_render_mode'];

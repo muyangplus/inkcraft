@@ -48,6 +48,13 @@ const FALLBACK_PROFILE: MachineProfile = {
     down_delay_ms: 0,
     up_delay_ms: 0,
     laser_power: 1000,
+    brush: {
+      enabled: false,
+      start_lift_mm: 0.3,
+      end_lift_mm: 0.6,
+      turn_press_mm: 0.15,
+      ramp_mm: 1.5,
+    },
   },
   workspace_mm: { x: 220, y: 310 },
   pen_change_pos_mm: { x: 10, y: 10 },
@@ -75,6 +82,7 @@ const FALLBACK_PROFILE: MachineProfile = {
   macros: [],
   grbl_expected: {},
   previous_steps: {},
+  pen_offsets_mm: {},
 };
 
 /** Fill fields that older backends / stored profiles may lack. */

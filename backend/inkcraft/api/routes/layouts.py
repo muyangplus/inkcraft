@@ -365,6 +365,7 @@ async def create_layout(
             body.config,
             progress_cb=progress_cb,
             writer_resolver=ctx.writers.get,
+            drawing_resolver=ctx.drawings.get,
         )
         return pages, None
 
@@ -375,7 +376,11 @@ async def create_layout(
 async def create_batch_layout(body: CreateBatchLayoutRequest, request: Request) -> JSONResponse:
     """Fill the writing regions in with each row of a name list, every row on sheets of its own."""
     ctx: AppContext = request.app.state.ctx
-    fields = {region.region_id for region in body.config.regions if region.enabled and region.role == "field"}
+    fields = {
+        region.region_id
+        for region in body.config.regions
+        if region.enabled and region.role == "field" and not region.drawing_id
+    }
     unknown = [column for region_id, column in body.columns.items() if region_id not in fields]
     if unknown:
         raise ApiError(422, "REGION_NOT_FOUND", f"「{'、'.join(unknown)}」对应的书写区域不存在或已停用")
@@ -397,6 +402,7 @@ async def create_batch_layout(body: CreateBatchLayoutRequest, request: Request) 
             body.records,
             progress_cb=progress_cb,
             writer_resolver=ctx.writers.get,
+            drawing_resolver=ctx.drawings.get,
         )
 
     return _submit_layout(ctx, doc, reader, body.config, cache_key, _compose)
@@ -434,6 +440,12 @@ async def _layout_sources(
     ctx: AppContext, body: CreateLayoutRequest | CreateBatchLayoutRequest
 ) -> tuple[DocIR, HwFontReader | None]:
     """The document and writer to compose with."""
+    # Left out without a word, a missing signature would only be noticed on paper
+    for region in body.config.regions:
+        if region.writes_something and region.drawing_id and ctx.drawings.get(region.drawing_id) is None:
+            raise ApiError(
+                422, "DRAWING_NOT_FOUND", f"「{region.name}」用的签名或图形已不在素材库，请移除这个区域后重新放置"
+            )
     if not body.doc_id or body.doc_id == REGIONS_ONLY_DOC_ID:
         from inkcraft.docparse.docir import DocPageInfo, DocSource
 
@@ -628,14 +640,17 @@ async def get_layout_page_gcode(
     if profile is None:
         raise ApiError(404, "PROFILE_NOT_FOUND", f"未找到机台档案: {profile_id}")
 
+    layout = ctx.db.get_layout(layout_id)
+    # Whoever sends the file sets the zero with the pen it starts with.
+    _, shifts = await asyncio.to_thread(ctx.nib_compensation, layout, page_index, 0, profile)
     compiled = await asyncio.to_thread(
         ctx.compile_layout_page,
         layout_id,
         page_index,
         profile,
         validate_bounds=False,
+        pen_shifts=shifts,
     )
-    layout = ctx.db.get_layout(layout_id)
     pens = layout_pens(layout["config"]) if layout else []
     return PlainTextResponse(
         content=compiled.to_download_text([p["color"] for p in pens]),

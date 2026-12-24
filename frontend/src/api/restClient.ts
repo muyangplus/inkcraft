@@ -101,6 +101,9 @@ const MOVING_REQUESTS = new Set<string>([
   '/api/v1/machine/macros/{index}/run',
   '/api/v1/machine/calibration/size/draw',
   '/api/v1/machine/calibration/pen/draw',
+  '/api/v1/machine/calibration/nib/scales',
+  '/api/v1/machine/calibration/nib/cross',
+  '/api/v1/machine/calibration/brush/draw',
   '/api/v1/machine/alignment/marks/{index}',
   '/api/v1/jobs',
   '/api/v1/jobs/{job_id}/recover',
@@ -707,6 +710,29 @@ export const restClient = {
     });
   },
 
+  drawNibScales(penIds: string[]) {
+    return call('post', '/api/v1/machine/calibration/nib/scales', { body: { pen_ids: penIds } });
+  },
+
+  /** `check` draws with the stored offset compensated, into the second row. */
+  drawNibCross(penId: string, check: boolean) {
+    return call('post', '/api/v1/machine/calibration/nib/cross', { body: { pen_id: penId, check } });
+  },
+
+  saveNibOffsets(body: Schemas['SaveNibOffsetsRequest']) {
+    return call('put', '/api/v1/machine/calibration/nib/offsets', { body });
+  },
+
+  drawBrushTrial(brush: Schemas['BrushConfig-Input']) {
+    return call('post', '/api/v1/machine/calibration/brush/draw', { body: { brush } });
+  },
+
+  applyBrushTrial(levelIndex: number) {
+    return call('post', '/api/v1/machine/calibration/brush/apply', {
+      body: { level_index: levelIndex },
+    });
+  },
+
   getAlignment() {
     return call('get', '/api/v1/machine/alignment', {});
   },
@@ -948,6 +974,74 @@ export const restClient = {
       path: { preview_id: previewId },
       body: { excluded },
     });
+  },
+
+  // Writing characters on a tablet
+  listHandwriting() {
+    return call('get', '/api/v1/handwriting', {});
+  },
+
+  startHandwriting(payload: Schemas['CreateHandwritingRequest']) {
+    return call('post', '/api/v1/handwriting', { body: payload });
+  },
+
+  getHandwriting(sessionId: string) {
+    return call('get', '/api/v1/handwriting/{session_id}', { path: { session_id: sessionId } });
+  },
+
+  deleteHandwriting(sessionId: string) {
+    return call('delete', '/api/v1/handwriting/{session_id}', { path: { session_id: sessionId } });
+  },
+
+  addHandwritingChars(sessionId: string, chars: string) {
+    return call('post', '/api/v1/handwriting/{session_id}/chars', {
+      path: { session_id: sessionId },
+      body: { chars },
+    });
+  },
+
+  getHandwritingSamples(sessionId: string, char: string) {
+    return call('get', '/api/v1/handwriting/{session_id}/samples', {
+      path: { session_id: sessionId },
+      query: { char },
+    });
+  },
+
+  saveHandwritingSamples(sessionId: string, char: string, samples: number[][][]) {
+    return call('put', '/api/v1/handwriting/{session_id}/samples', {
+      path: { session_id: sessionId },
+      body: { char, samples },
+    });
+  },
+
+  finishHandwriting(sessionId: string) {
+    return call('post', '/api/v1/handwriting/{session_id}/finish', { path: { session_id: sessionId } });
+  },
+
+  // Signatures and drawings
+  listDrawings() {
+    return call('get', '/api/v1/drawings', {});
+  },
+
+  createDrawing(payload: Schemas['CreateDrawingRequest']) {
+    return call('post', '/api/v1/drawings', { body: payload });
+  },
+
+  importSvgDrawing(file: File) {
+    const fd = new FormData();
+    fd.append('file', file);
+    return call('post', '/api/v1/drawings/svg', { body: fd });
+  },
+
+  renameDrawing(drawingId: string, name: string) {
+    return call('patch', '/api/v1/drawings/{drawing_id}', {
+      path: { drawing_id: drawingId },
+      body: { name },
+    });
+  },
+
+  deleteDrawing(drawingId: string) {
+    return call('delete', '/api/v1/drawings/{drawing_id}', { path: { drawing_id: drawingId } });
   },
 
   // Copybooks
