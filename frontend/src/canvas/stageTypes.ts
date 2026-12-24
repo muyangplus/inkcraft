@@ -35,6 +35,8 @@ export interface StageEngineOptions {
     pageIndex: number,
     bboxMm: [number, number, number, number],
   ) => void;
+  /** A blank found on the form was clicked while they are being reviewed. */
+  onToggleFormBlank?: (index: number) => void;
   onPickMark?: (mm: { x: number; y: number }) => void;
   onCursorStyleChange?: (cursor: string) => void;
 }
@@ -44,6 +46,13 @@ export interface AlignmentMarkView {
   x: number;
   y: number;
   recorded: boolean;
+}
+
+/** A blank found on the form, not a writing region yet. */
+export interface FormBlankView {
+  rect: RegionRect;
+  name: string;
+  checked: boolean;
 }
 
 export interface StageSceneSnapshot {
@@ -76,6 +85,8 @@ export interface StageSceneSnapshot {
   stageTool: 'pan' | 'draw_region' | 'pick_mark';
   /** Page points used to locate the sheet; empty while the guide is closed. */
   alignmentMarks: AlignmentMarkView[];
+  /** Blanks under review; empty at all other times. */
+  formBlanks: FormBlankView[];
   /** Colours of a multi-colour layout by pen index; null when `inkColor` applies to everything */
   penColors: string[] | null;
   selectedRegionId: string | null;

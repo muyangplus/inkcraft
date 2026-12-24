@@ -29,6 +29,7 @@ from inkcraft.api.routes import (
     font_autofill,
     font_builder,
     font_supplement,
+    form_fields,
     glyph_editor,
     glyphs,
     handoff,
@@ -36,6 +37,7 @@ from inkcraft.api.routes import (
     jobs,
     layouts,
     machine,
+    phone,
     photo_text,
     storage,
     tasks,
@@ -213,6 +215,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(font_autofill.router, prefix=api_prefix, tags=["font-autofill"])
     app.include_router(copybook.router, prefix=api_prefix, tags=["copybook"])
     app.include_router(backgrounds.router, prefix=api_prefix, tags=["backgrounds"])
+    app.include_router(form_fields.router, prefix=api_prefix, tags=["backgrounds"])
     app.include_router(documents.router, prefix=api_prefix, tags=["documents"])
     app.include_router(document_versions.router, prefix=api_prefix, tags=["documents"])
     app.include_router(photo_text.router, prefix=api_prefix, tags=["documents"])
@@ -222,6 +225,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(calibration.router, prefix=api_prefix, tags=["machine"])
     app.include_router(jobs.router, prefix=api_prefix, tags=["jobs"])
     app.include_router(handoff.router, prefix=api_prefix, tags=["handoff"])
+    app.include_router(phone.router, prefix=api_prefix, tags=["phone"])
     app.include_router(storage.router, prefix=api_prefix, tags=["storage"])
     app.include_router(updates.router, prefix=api_prefix, tags=["updates"])
     app.include_router(backup.router, prefix=api_prefix, tags=["backup"])

@@ -646,6 +646,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/form-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Form Fields
+         * @description Suggest writing regions for the blanks of a form. Nothing is changed.
+         */
+        post: operations["find_form_fields_api_v1_form_fields_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents": {
         parameters: {
             query?: never;
@@ -2096,6 +2116,100 @@ export interface paths {
          * @description Clear the offer once opened or ignored; a newer one stays.
          */
         delete: operations["dismiss_handoff_api_v1_handoff__handoff_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Phone Status */
+        get: operations["get_phone_status_api_v1_phone_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phone/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Phone Access
+         * @description Start listening in the local network, on a port of its own.
+         */
+        post: operations["open_phone_access_api_v1_phone_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phone/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Phone Access
+         * @description Stop listening and forget every paired phone.
+         */
+        post: operations["close_phone_access_api_v1_phone_close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phone/pairing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Phone Pairing
+         * @description Links for the QR code. They work once and for a few minutes; earlier ones stop working.
+         */
+        post: operations["create_phone_pairing_api_v1_phone_pairing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phone/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Phone */
+        delete: operations["remove_phone_api_v1_phone_devices__device_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4340,6 +4454,82 @@ export interface components {
             /** Description */
             description: string;
         };
+        /** FormFieldItem */
+        FormFieldItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cell" | "grid" | "line" | "lines";
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            /** Columns */
+            columns: number;
+            region: components["schemas"]["FormFieldRegion"];
+        };
+        /**
+         * FormFieldRegion
+         * @description The settings of a ``WritingRegion`` that suit the blank; all others keep their defaults.
+         */
+        FormFieldRegion: {
+            /** X Mm */
+            x_mm: number;
+            /** Y Mm */
+            y_mm: number;
+            /** Width Mm */
+            width_mm: number;
+            /** Height Mm */
+            height_mm: number;
+            /** Single Line */
+            single_line: boolean;
+            /**
+             * Align
+             * @enum {string}
+             */
+            align: "left" | "center";
+            /**
+             * Valign
+             * @enum {string}
+             */
+            valign: "top" | "middle" | "bottom";
+            /** Lines Per Page */
+            lines_per_page: number | null;
+            /** Paragraph Spacing Mm */
+            paragraph_spacing_mm: number | null;
+            /** Box Columns */
+            box_columns: number | null;
+            /** Box Rows */
+            box_rows: number;
+        };
+        /**
+         * FormFieldsRequest
+         * @description The sheet the canvas shows: a page of a document, or else a background.
+         */
+        FormFieldsRequest: {
+            /** Doc Id */
+            doc_id?: string | null;
+            /**
+             * Page Index
+             * @default 0
+             */
+            page_index?: number;
+            /** Background Id */
+            background_id?: string | null;
+            page?: components["schemas"]["PageConfig-Input"];
+        };
+        /** FormFieldsResponse */
+        FormFieldsResponse: {
+            /** Fields */
+            fields: components["schemas"]["FormFieldItem"][];
+            /** Skew Deg */
+            skew_deg: number;
+            /** Truncated */
+            truncated: boolean;
+            /** Has Text */
+            has_text: boolean;
+        };
         /** FormulaConfig */
         "FormulaConfig-Input": {
             /**
@@ -6377,6 +6567,17 @@ export interface components {
              */
             est_s: number;
         };
+        /** PairedPhone */
+        PairedPhone: {
+            /** Device Id */
+            device_id: string;
+            /** Name */
+            name: string;
+            /** Paired At */
+            paired_at: string;
+            /** Idle S */
+            idle_s: number;
+        };
         /** PaperReadyRequest */
         PaperReadyRequest: {
             /** Page Index */
@@ -6750,6 +6951,31 @@ export interface components {
              * @default 3
              */
             variant_no_repeat_window: number;
+        };
+        /** PhoneLink */
+        PhoneLink: {
+            /** Address */
+            address: string;
+            /** Url */
+            url: string;
+        };
+        /** PhonePairingResponse */
+        PhonePairingResponse: {
+            /** Links */
+            links: components["schemas"]["PhoneLink"][];
+            /** Expires In S */
+            expires_in_s: number;
+        };
+        /** PhoneStatusResponse */
+        PhoneStatusResponse: {
+            /** Open */
+            open: boolean;
+            /** Port */
+            port: number | null;
+            /** Wsl */
+            wsl: boolean;
+            /** Devices */
+            devices: components["schemas"]["PairedPhone"][];
         };
         /** PhotoTextLine */
         PhotoTextLine: {
@@ -8006,6 +8232,13 @@ export interface components {
             enabled?: boolean;
             /** Pen Id */
             pen_id?: string | null;
+            /** Box Columns */
+            box_columns?: number | null;
+            /**
+             * Box Rows
+             * @default 1
+             */
+            box_rows?: number;
         };
         /** WritingRegion */
         "WritingRegion-Output": {
@@ -8111,6 +8344,13 @@ export interface components {
             enabled: boolean;
             /** Pen Id */
             pen_id: string | null;
+            /** Box Columns */
+            box_columns: number | null;
+            /**
+             * Box Rows
+             * @default 1
+             */
+            box_rows: number;
         };
         /** ZeroRequest */
         ZeroRequest: {
@@ -9375,6 +9615,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedBackgroundResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    find_form_fields_api_v1_form_fields_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormFieldsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormFieldsResponse"];
                 };
             };
             /** @description Request rejected */
@@ -12255,6 +12528,153 @@ export interface operations {
             header?: never;
             path: {
                 handoff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_phone_status_api_v1_phone_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    open_phone_access_api_v1_phone_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    close_phone_access_api_v1_phone_close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_phone_pairing_api_v1_phone_pairing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhonePairingResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    remove_phone_api_v1_phone_devices__device_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
             };
             cookie?: never;
         };

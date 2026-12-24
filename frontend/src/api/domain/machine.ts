@@ -71,6 +71,15 @@ export interface MachineStatusData {
 
 export type JobProgressData = Schemas['JobProgressData'];
 
+export type PhoneStatus = Schemas['PhoneStatusResponse'];
+export type PhonePairing = Schemas['PhonePairingResponse'];
+
+/** Somebody used a paired phone. */
+export interface PhoneActionData {
+  action: 'paired' | 'pause' | 'estop';
+  device: string;
+}
+
 export interface JobEventData {
   job_id: string;
   event:

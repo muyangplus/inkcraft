@@ -1,9 +1,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FileInput, SquareDashedMousePointer, Type } from 'lucide-react';
 import { restClient } from '../../api/restClient';
-import { resolveDirectedTypography, resolvePageRuleForIndex } from '../../api/types';
+import { resolveDirectedTypography, resolvePageRuleForIndex, underlaySource } from '../../api/types';
 import { VectorStageEngine } from '../../canvas/VectorStageEngine';
 import { alignmentMarkViews, useAlignmentStore } from '../../stores/useAlignmentStore';
+import { useFormFieldsStore, useShownFormFields } from '../../stores/useFormFieldsStore';
 import { layoutPens } from '../../utils/pens';
 import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useMachineStore } from '../../stores/useMachineStore';
@@ -96,6 +97,8 @@ export const VectorCanvasStage: React.FC = () => {
     [alignmentOpen, alignmentPoints, alignmentState],
   );
 
+  const formBlanks = useShownFormFields();
+
   // Mount VectorStageEngine once
   useEffect(() => {
     if (!mainCanvasRef.current || !topRulerRef.current || !leftRulerRef.current) return;
@@ -186,6 +189,9 @@ export const VectorCanvasStage: React.FC = () => {
           float_box_mm: bboxMm,
         });
       },
+      onToggleFormBlank: (index) => {
+        useFormFieldsStore.getState().toggle(index);
+      },
       onPickMark: (mm) => {
         useAlignmentStore.getState().setPoint(mm);
       },
@@ -213,18 +219,14 @@ export const VectorCanvasStage: React.FC = () => {
 
     const pageSummary = layout?.pages[currentPageIndex];
     const resolvedRule = resolvePageRuleForIndex(config.page_rules, templatePage);
-    const effectiveBgId = pageSummary?.background_id ?? resolvedRule?.background_id ?? null;
+    const sheet = underlaySource(config, currentDoc, layout, currentPageIndex);
+    const effectiveBgId = sheet.backgroundId;
     const effectiveBgOpacity =
       typeof pageSummary?.background_opacity === 'number'
         ? pageSummary.background_opacity
         : resolvedRule?.background_opacity ?? 0.72;
 
-    const pageInfo = currentDoc?.pages?.[templatePage];
-    const hasPdfImage = Boolean(currentDoc && (pageInfo?.image || currentDoc.source.type === 'pdf'));
-    const pdfUnderlayUrl =
-      config.mode === 'overlay' && hasPdfImage && currentDoc
-        ? restClient.getPageImageUrl(currentDoc.doc_id, templatePage)
-        : null;
+    const pdfUnderlayUrl = sheet.docId ? restClient.getPageImageUrl(sheet.docId, templatePage) : null;
 
     const underlayUrl =
       config.mode === 'overlay' && pdfUnderlayUrl
@@ -338,6 +340,7 @@ export const VectorCanvasStage: React.FC = () => {
       playbackProgress: useViewportStore.getState().playbackProgress,
       machineState,
       alignmentMarks,
+      formBlanks,
     });
   }, [
     theme,
@@ -365,6 +368,7 @@ export const VectorCanvasStage: React.FC = () => {
     activeMissingGlyphId,
     machineState,
     alignmentMarks,
+    formBlanks,
   ]);
 
   // Fit-to-viewport requests

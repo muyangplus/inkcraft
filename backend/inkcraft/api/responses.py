@@ -394,6 +394,37 @@ class BackgroundResponse(BaseModel):
     background: BackgroundTemplate
 
 
+class FormFieldRegion(BaseModel):
+    """The settings of a ``WritingRegion`` that suit the blank; all others keep their defaults."""
+
+    x_mm: float
+    y_mm: float
+    width_mm: float
+    height_mm: float
+    single_line: bool
+    align: Literal["left", "center"]
+    valign: Literal["top", "middle", "bottom"]
+    lines_per_page: int | None
+    paragraph_spacing_mm: float | None
+    box_columns: int | None
+    box_rows: int
+
+
+class FormFieldItem(BaseModel):
+    kind: Literal["cell", "grid", "line", "lines"]
+    name: str
+    rows: int
+    columns: int
+    region: FormFieldRegion
+
+
+class FormFieldsResponse(BaseModel):
+    fields: list[FormFieldItem]
+    skew_deg: float
+    truncated: bool
+    has_text: bool
+
+
 class DeletedBackgroundResponse(DeletedResponse):
     background_id: str
 
@@ -1075,6 +1106,37 @@ class LayoutHandoff(BaseModel):
 
 class HandoffResponse(BaseModel):
     handoff: LayoutHandoff | None
+
+
+# ---------------------------------------------------------------------------
+# Phones
+# ---------------------------------------------------------------------------
+
+class PairedPhone(BaseModel):
+    device_id: str
+    name: str
+    paired_at: str
+    # Seconds since it last asked for the progress
+    idle_s: float
+
+
+class PhoneStatusResponse(BaseModel):
+    open: bool
+    port: int | None
+    # The program runs under WSL, where phones usually cannot reach it
+    wsl: bool
+    devices: list[PairedPhone]
+
+
+class PhoneLink(BaseModel):
+    address: str
+    url: str
+
+
+class PhonePairingResponse(BaseModel):
+    # One for each local network this computer is in, the most likely one first
+    links: list[PhoneLink]
+    expires_in_s: float
 
 
 # ---------------------------------------------------------------------------
