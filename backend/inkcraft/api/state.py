@@ -33,8 +33,14 @@ from inkcraft.core.logfile import RunLog
 from inkcraft.core.page_export import PageExporter
 from inkcraft.core.presets import PresetStore
 from inkcraft.core.tasks import TaskManager
+from inkcraft.core.write_queue import next_after
 from inkcraft.docparse.docir import DocIR
-from inkcraft.gcode.compiler import CompiledGcode, compile_page_gcode, page_stroke_pens
+from inkcraft.gcode.compiler import (
+    CompiledGcode,
+    compile_page_gcode,
+    page_stroke_pens,
+    select_strokes,
+)
 from inkcraft.gcode.pens import layout_pens, nib_shifts, pen_info
 from inkcraft.grbl.controller import MachineController
 from inkcraft.machine.alignment import PaperAlignment
@@ -124,6 +130,7 @@ class AppContext:
             is_writing=self.machine.is_busy_with_job,
             has_launcher=bool(os.environ.get(LAUNCHER_ENV)),
         )
+        self.machine.next_in_queue = partial(next_after, self.db)
         self.layout_cleanup = LayoutCleanup(
             db=self.db,
             layouts_dir=settings.layouts_dir,
@@ -132,6 +139,8 @@ class AppContext:
             is_offered=lambda layout_id: (self.handoff or {}).get("layout_id") == layout_id,
             can_be_made_again=self._can_make_layout_again,
         )
+        # Two tabs starting the next item of the writing queue must not both get to do it.
+        self.queue_lock = asyncio.Lock()
         self.ai = AiWritingService(settings.DATA_DIR)
         # Layout an AI assistant offered to the workbench; not worth keeping across restarts.
         self.handoff: dict[str, Any] | None = None
@@ -439,6 +448,7 @@ class AppContext:
         *,
         machine: MachineController | None = None,
         auto_zero: bool = False,
+        selection: list[int] | None = None,
     ) -> tuple[str | None, dict[int, tuple[float, float]]]:
         """Pen the zero belongs to and the shift of every pen, for writing from this stroke on.
 
@@ -448,7 +458,7 @@ class AppContext:
         if layout is None or not pens:
             return None, {}
         page = self.load_composed_page(layout["layout_id"], page_index)
-        stroke_pens = page_stroke_pens(page) if page is not None else []
+        stroke_pens = page_stroke_pens(select_strokes(page, selection)) if page is not None else []
         if not stroke_pens:
             return None, {}
         first = pen_info(pens, stroke_pens[min(stroke_index, len(stroke_pens) - 1)])
@@ -466,6 +476,7 @@ class AppContext:
         validate_bounds: bool = True,
         alignment: PaperAlignment | None = None,
         pen_shifts: dict[int, tuple[float, float]] | None = None,
+        selection: list[int] | None = None,
     ) -> CompiledGcode:
         page = self.load_composed_page(layout_id, page_index)
         if page is None:
@@ -475,12 +486,14 @@ class AppContext:
                 f"Layout '{layout_id}' page {page_index} not found",
             )
         compiled = compile_page_gcode(
-            page,
+            select_strokes(page, selection),
             profile,
             validate_bounds=validate_bounds,
             alignment=alignment,
             pen_shifts=pen_shifts,
         )
+        if selection is not None:
+            return compiled  # The files below describe the whole page.
         pdir = self.layout_dir(layout_id) / "pages"
         pdir.mkdir(parents=True, exist_ok=True)
         (pdir / f"{page_index}.gcode").write_text(compiled.to_text(), encoding="utf-8")

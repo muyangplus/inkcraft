@@ -36,6 +36,7 @@ class ActiveJobContext:
     last_progress: dict[str, Any] = field(default_factory=dict)
     aligned: bool = False
     pens: list[dict[str, Any]] = field(default_factory=list)  # empty: written with a single pen
+    selection: list[int] | None = None  # strokes of the only page; None: all of them
     loaded_pen: int | None = None  # what the operator last confirmed to have put in
 
     def pen_at_breakpoint(self) -> int | None:

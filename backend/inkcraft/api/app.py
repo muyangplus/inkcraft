@@ -40,6 +40,7 @@ from inkcraft.api.routes import (
     layouts,
     machine,
     phone,
+    queue,
     photo_text,
     storage,
     tasks,
@@ -228,6 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(alignment.router, prefix=api_prefix, tags=["machine"])
     app.include_router(calibration.router, prefix=api_prefix, tags=["machine"])
     app.include_router(jobs.router, prefix=api_prefix, tags=["jobs"])
+    app.include_router(queue.router, prefix=api_prefix, tags=["queue"])
     app.include_router(handoff.router, prefix=api_prefix, tags=["handoff"])
     app.include_router(phone.router, prefix=api_prefix, tags=["phone"])
     app.include_router(storage.router, prefix=api_prefix, tags=["storage"])

@@ -15,6 +15,7 @@ from inkcraft.api.routes import (
     jobs,
     layouts,
     machine,
+    queue,
     tasks,
     writers,
 )
@@ -34,6 +35,7 @@ __all__ = [
     "jobs",
     "layouts",
     "machine",
+    "queue",
     "tasks",
     "writers",
 ]

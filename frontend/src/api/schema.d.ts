@@ -2245,6 +2245,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Queue */
+        get: operations["get_queue_api_v1_queue_get"];
+        put?: never;
+        /**
+         * Add To Queue
+         * @description Append a layout as it is now. Later changes to the document do not affect it.
+         */
+        post: operations["add_to_queue_api_v1_queue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/queue/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder Queue */
+        put: operations["reorder_queue_api_v1_queue_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/queue/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Clear Done */
+        delete: operations["clear_done_api_v1_queue_done_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/queue/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove From Queue
+         * @description Take an item off the queue. What it has written so far stays in the history.
+         */
+        delete: operations["remove_from_queue_api_v1_queue__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/queue/{item_id}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Again
+         * @description Let an item that was written, or stopped on the way, wait to be written from its start.
+         */
+        post: operations["write_again_api_v1_queue__item_id__again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/queue/{item_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Queue Item
+         * @description Start writing the next item. The operator has put in new paper and, if needed, the right pen.
+         */
+        post: operations["start_queue_item_api_v1_queue__item_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/handoff": {
         parameters: {
             query?: never;
@@ -2709,6 +2824,18 @@ export interface components {
         AddHandwritingCharsRequest: {
             /** Chars */
             chars: string;
+        };
+        /** AddQueueItemRequest */
+        AddQueueItemRequest: {
+            /** Layout Id */
+            layout_id: string;
+            /** Page Indices */
+            page_indices: number[];
+            /**
+             * Duplex
+             * @default false
+             */
+            duplex?: boolean;
         };
         /** AiConsentRequest */
         AiConsentRequest: {
@@ -4150,6 +4277,8 @@ export interface components {
              * @default false
              */
             duplex?: boolean;
+            /** Selection */
+            selection?: number[] | null;
         };
         /** CreateLayoutRequest */
         CreateLayoutRequest: {
@@ -4917,6 +5046,8 @@ export interface components {
              * @default 0
              */
             page_index?: number;
+            /** Selection */
+            selection?: number[] | null;
         };
         /** FrameCheckResponse */
         FrameCheckResponse: {
@@ -5551,6 +5682,8 @@ export interface components {
             page_indices: number[];
             /** Duplex */
             duplex: boolean;
+            /** Selection */
+            selection?: number[] | null;
             /** Current Page Index */
             current_page_index: number;
             /** Next Page Index */
@@ -5586,6 +5719,8 @@ export interface components {
             page_indices: number[];
             /** Duplex */
             duplex: boolean;
+            /** Partial */
+            partial: boolean;
             /** Layout Page Count */
             layout_page_count: number | null;
             /** Pages Done */
@@ -5690,6 +5825,8 @@ export interface components {
             page_indices: number[];
             /** Duplex */
             duplex: boolean;
+            /** Selection */
+            selection: number[] | null;
             /** Source Changed */
             source_changed: boolean;
         };
@@ -6631,6 +6768,8 @@ export interface components {
             page_index?: number;
             /** Stroke Index */
             stroke_index?: number | null;
+            /** Selection */
+            selection?: number[] | null;
         };
         /** MoveToStartResponse */
         MoveToStartResponse: {
@@ -7578,6 +7717,46 @@ export interface components {
             /** Rx */
             rx: number;
         };
+        /** QueueItem */
+        QueueItem: {
+            /** Item Id */
+            item_id: string;
+            /** Layout Id */
+            layout_id: string;
+            /** Document Name */
+            document_name: string | null;
+            /** Page Indices */
+            page_indices: number[];
+            /** Duplex */
+            duplex: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "active" | "done" | "stopped";
+            /** Missing Count */
+            missing_count: number;
+            first_pen: components["schemas"]["JobPen"] | null;
+            /** Blocker */
+            blocker: string | null;
+        };
+        /** QueueJobStartedResponse */
+        QueueJobStartedResponse: {
+            /** Job Id */
+            job_id: string;
+            job_state: components["schemas"]["JobState"];
+            /** Page Index */
+            page_index: number;
+        };
+        /** QueueResponse */
+        QueueResponse: {
+            /** Items */
+            items: components["schemas"]["QueueItem"][];
+            /** Next Item Id */
+            next_item_id: string | null;
+            /** Keeps Zero */
+            keeps_zero: boolean;
+        };
         /** RawCommandRequest */
         RawCommandRequest: {
             /** Command */
@@ -7625,6 +7804,8 @@ export interface components {
             remaining_pages: number[];
             /** Duplex */
             duplex: boolean;
+            /** Selection */
+            selection: number[] | null;
             next_sheet: components["schemas"]["SheetChange"] | null;
             /** Interrupted At */
             interrupted_at: string;
@@ -7663,6 +7844,14 @@ export interface components {
             doc_id: string;
             /** Filename */
             filename: string;
+        };
+        /**
+         * ReorderQueueRequest
+         * @description All waiting items, in the new order.
+         */
+        ReorderQueueRequest: {
+            /** Item Ids */
+            item_ids: string[];
         };
         /** RestoreSupplementResponse */
         RestoreSupplementResponse: {
@@ -13522,6 +13711,223 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_queue_api_v1_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    add_to_queue_api_v1_queue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddQueueItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reorder_queue_api_v1_queue_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderQueueRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    clear_done_api_v1_queue_done_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    remove_from_queue_api_v1_queue__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    write_again_api_v1_queue__item_id__again_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_queue_item_api_v1_queue__item_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueJobStartedResponse"];
                 };
             };
             /** @description Request rejected */

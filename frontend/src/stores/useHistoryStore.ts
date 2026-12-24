@@ -5,6 +5,7 @@ import { formatPageList } from '../utils/jobHistory';
 import { isJobRunning, loadStoredLayout } from './loadStoredLayout';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
 import { useMachineStore } from './useMachineStore';
+import { useSelectionStore } from './useSelectionStore';
 import { useViewportStore } from './useViewportStore';
 
 const PAGE_SIZE = 30;
@@ -76,10 +77,11 @@ export const useHistoryStore = create<HistoryStoreState>((set, get) => {
         const toTheEnd = pages.length === layoutPages - first;
         if (layoutPages > 1) vp.setWriteScope(toTheEnd && pages.length > 1 ? 'all' : 'page');
         vp.setDuplex(job.duplex);
+        useSelectionStore.getState().setSelection(job.layout_id, first, job.selection);
         vp.openModal(null);
         const name = job.document_name ? `「${job.document_name}」` : '那次的内容';
         vp.pushToast(
-          `已载入${name}第 ${formatPageList(pages)} 页${job.duplex ? '（双面）' : ''}和当时的设置。写字机不会自动开始，请放好纸、对好零点，再点「开始书写」`,
+          `已载入${name}第 ${formatPageList(pages)} 页${job.duplex ? '（双面）' : ''}${job.selection ? '选中的部分' : ''}和当时的设置。写字机不会自动开始，请放好纸、对好零点，再点「开始书写」`,
           'success',
         );
         if (pages.length > 1 && !toTheEnd) {

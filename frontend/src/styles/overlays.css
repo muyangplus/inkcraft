@@ -878,3 +878,31 @@
   font-size: 12px;
   color: var(--text-muted);
 }
+
+/* Writing queue */
+.queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.queue-next {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-m);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.queue-next ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.queue-list .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

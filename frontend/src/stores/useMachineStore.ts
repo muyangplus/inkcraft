@@ -20,6 +20,7 @@ import { isJobLockedState } from '../utils/machineLabels';
 import { remakeCleanedLayout } from './cleanedLayout';
 import { telemetryBus } from './telemetryBus';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
+import { useSelectionStore } from './useSelectionStore';
 import { useViewportStore } from './useViewportStore';
 
 const MOCK_PORT: SerialPortInfo = {
@@ -188,7 +189,8 @@ export interface MachineStoreState {
     state: 'up' | 'down',
     overrides?: { overrideCmd?: string; overrideZMm?: number; overrideZFeed?: number },
   ) => Promise<void>;
-  frameCheck: (layoutId: string, pageIndex: number) => Promise<void>;
+  /** `selection`: go round these strokes only. */
+  frameCheck: (layoutId: string, pageIndex: number, selection?: number[] | null) => Promise<void>;
   unlock: () => Promise<void>;
   estop: () => Promise<void>;
 
@@ -197,6 +199,8 @@ export interface MachineStoreState {
     pageIndices: number[],
     startPageIndex?: number,
     duplex?: boolean,
+    /** Write only these strokes of the only page. */
+    selection?: number[] | null,
   ) => Promise<void>;
   /**
    * Re-read the live or interrupted job after a page reload, reconnect, or interruption.
@@ -328,7 +332,12 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         telemetryBus.publishProgress(null);
         vp.setPenChangeOpen(false);
         vp.closePaperChangeModal();
-        vp.pushToast('全部页面书写完成！笔头已安全归位', 'success');
+        vp.pushToast(
+          ev.next_in_queue
+            ? `这份已写完。换好纸后，再开始队列里的「${ev.next_in_queue}」`
+            : '全部页面书写完成！笔头已安全归位',
+          'success',
+        );
         break;
       case 'aborted':
         set({ jobState: 'ABORTED', activeJobId: null });
@@ -713,12 +722,12 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     }
   },
 
-  frameCheck: async (layoutId, pageIndex) => {
+  frameCheck: async (layoutId, pageIndex, selection = null) => {
     set({ busyAction: 'frame' });
     try {
-      const res = await restClient.frameCheck(layoutId, pageIndex);
+      const res = await restClient.frameCheck(layoutId, pageIndex, selection);
       set({ machineState: res.machine_state, framingKind: 'frame' });
-      useViewportStore.getState().pushToast(`正在试跑第 ${pageIndex + 1} 页外框边界 (强制抬笔)`, 'info');
+      useViewportStore.getState().pushToast(`正在试跑第 ${pageIndex + 1} 页${selection ? '选中部分的' : ''}外框边界 (强制抬笔)`, 'info');
     } catch (err) {
       if (remakeCleanedLayout(err, layoutId)) return;
       useViewportStore
@@ -759,7 +768,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     }
   },
 
-  startJob: async (layoutId, pageIndices, startPageIndex = 0, duplex = false) => {
+  startJob: async (layoutId, pageIndices, startPageIndex = 0, duplex = false, selection = null) => {
     set({ busyAction: 'startJob' });
     try {
       const res = await restClient.createJob({
@@ -767,7 +776,9 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         page_indices: pageIndices,
         start_page_index: startPageIndex,
         duplex,
+        selection,
       });
+      if (!selection) useSelectionStore.getState().clear(); // the canvas shows what is written
       set({
         activeJobId: res.job_id,
         jobState: res.job_state,
@@ -815,6 +826,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
       });
       // Frame checks and the next-sheet preview must use the job's own layout.
       await useDocumentLayoutStore.getState().showLayout(active.layout_id, pageIndex, restoreSettings);
+      useSelectionStore.getState().setSelection(active.layout_id, pageIndex, active.selection ?? null);
       // Unless a newer event has opened it already, perhaps for a later page
       const vp = useViewportStore.getState();
       if (get().jobState === 'WAIT_PAPER' && vp.activeModal !== 'paper-change') {
@@ -833,6 +845,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     set({ busyAction: 'moveToStart' });
     try {
       await useDocumentLayoutStore.getState().showLayout(job.layout_id, job.page_index, true);
+      useSelectionStore.getState().setSelection(job.layout_id, job.page_index, job.selection);
       await restClient.moveToStartMachine(job.layout_id, job.page_index, strokeIndex);
       set({ pen: 'up' });
       useViewportStore
@@ -853,6 +866,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     set({ busyAction: 'startJob' });
     try {
       await useDocumentLayoutStore.getState().showLayout(job.layout_id, job.page_index, true);
+      useSelectionStore.getState().setSelection(job.layout_id, job.page_index, job.selection);
       const res = await restClient.recoverJob(job.job_id, job.page_index, strokeIndex);
       set({
         activeJobId: res.job_id,

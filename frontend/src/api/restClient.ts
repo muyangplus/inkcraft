@@ -830,9 +830,9 @@ export const restClient = {
     });
   },
 
-  frameCheck(layoutId: string, pageIndex: number) {
+  frameCheck(layoutId: string, pageIndex: number, selection: number[] | null = null) {
     return call('post', '/api/v1/machine/frame', {
-      body: { layout_id: layoutId, page_index: pageIndex },
+      body: { layout_id: layoutId, page_index: pageIndex, selection },
     });
   },
 
@@ -866,6 +866,34 @@ export const restClient = {
 
   getJobRewrite(jobId: string) {
     return call('get', '/api/v1/jobs/{job_id}/rewrite', { path: { job_id: jobId } });
+  },
+
+  getQueue() {
+    return call('get', '/api/v1/queue', {});
+  },
+
+  addToQueue(payload: Schemas['AddQueueItemRequest']) {
+    return call('post', '/api/v1/queue', { body: payload });
+  },
+
+  reorderQueue(itemIds: string[]) {
+    return call('put', '/api/v1/queue/order', { body: { item_ids: itemIds } });
+  },
+
+  clearWrittenFromQueue() {
+    return call('delete', '/api/v1/queue/done', {});
+  },
+
+  removeFromQueue(itemId: string) {
+    return call('delete', '/api/v1/queue/{item_id}', { path: { item_id: itemId } });
+  },
+
+  writeQueueItemAgain(itemId: string) {
+    return call('post', '/api/v1/queue/{item_id}/again', { path: { item_id: itemId } });
+  },
+
+  startQueueItem(itemId: string) {
+    return call('post', '/api/v1/queue/{item_id}/start', { path: { item_id: itemId } });
   },
 
   getJob(jobId: string) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Hand, Layers, SquareDashedMousePointer } from 'lucide-react';
+import { Hand, Layers, SquareDashedMousePointer, TextSelect } from 'lucide-react';
 import { resolvePageRuleForIndex } from '../../api/types';
 import { selectTemplatePageIndex, useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -61,6 +61,16 @@ export const StageFloatingBar: React.FC = () => {
       >
         <Hand size={15} />
         <span className="tool-label">拖动</span>
+      </button>
+      <button
+        type="button"
+        className={`tool-toggle ${stageTool === 'select' ? 'on' : ''}`}
+        aria-pressed={stageTool === 'select'}
+        onClick={() => setStageTool(stageTool === 'select' ? 'pan' : 'select')}
+        title="框选几行或一块，只写这部分 (M)"
+      >
+        <TextSelect size={15} />
+        <span className="tool-label">选内容</span>
       </button>
       <button
         type="button"

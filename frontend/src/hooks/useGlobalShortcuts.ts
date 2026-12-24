@@ -107,12 +107,13 @@ export function useGlobalShortcuts(): void {
         return;
       }
 
-      if (e.code === 'Digit4' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      const list = e.code === 'Digit4' ? 'history' : e.code === 'Digit5' ? 'queue' : null;
+      if (list && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
         const vp = useViewportStore.getState();
         if (vp.formulaEditorTarget) return;
-        if (vp.activeModal !== null && vp.activeModal !== 'history') return;
+        if (vp.activeModal !== null && vp.activeModal !== list) return;
         e.preventDefault();
-        if (!e.repeat) vp.openModal(vp.activeModal === 'history' ? null : 'history');
+        if (!e.repeat) vp.openModal(vp.activeModal === list ? null : list);
         return;
       }
 

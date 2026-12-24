@@ -543,7 +543,7 @@ export class VectorStageEngine {
       return;
     }
 
-    if (this.scene?.stageTool === 'draw_region' || this.scene?.stageTool === 'pick_mark') {
+    if (this.scene && this.scene.stageTool !== 'pan') {
       this.hoveredRegionId = null;
       this.hoveredHandle = null;
       this.setCursorStyle('crosshair');
@@ -802,10 +802,10 @@ export class VectorStageEngine {
       return 'none';
     }
 
-    if (scene.stageTool === 'draw_region') {
+    if (scene.stageTool === 'draw_region' || scene.stageTool === 'select') {
       const cx = Math.max(0, Math.min(pw, w.x));
       const cy = Math.max(0, Math.min(ph, w.y));
-      this.drawDraft = { startX: cx, startY: cy, curX: cx, curY: cy };
+      this.drawDraft = { tool: scene.stageTool, startX: cx, startY: cy, curX: cx, curY: cy };
       this.scheduleRender();
       return 'region';
     }
@@ -959,8 +959,20 @@ export class VectorStageEngine {
     }
 
     if (this.drawDraft) {
-      const { startX, startY, curX, curY } = this.drawDraft;
+      const { tool, startX, startY, curX, curY } = this.drawDraft;
       this.drawDraft = null;
+      if (tool === 'select') {
+        const rect = {
+          x0: Math.min(startX, curX),
+          y0: Math.min(startY, curY),
+          x1: Math.max(startX, curX),
+          y1: Math.max(startY, curY),
+        };
+        // A mere click must not throw away what is selected
+        if (Math.hypot(rect.x1 - rect.x0, rect.y1 - rect.y0) >= 1) this.opts.onSelectRect?.(rect);
+        this.scheduleRender();
+        return;
+      }
       const snap = (v: number) => Math.round(v * 2) / 2;
       const x0 = snap(Math.min(startX, curX));
       const y0 = snap(Math.min(startY, curY));
@@ -1034,7 +1046,7 @@ export class VectorStageEngine {
     if (!ctx) return;
 
     const s = this.zoom * BASE_PX_PER_MM;
-    const paths = scene.paths;
+    const paths = scene.selectedPaths ?? scene.paths;
     const liveProgress = telemetryBus.latestProgress;
     const isLiveRunning =
       (scene.machineState === 'RUNNING' ||
@@ -1048,7 +1060,11 @@ export class VectorStageEngine {
       paths && isPartialMode
         ? strokeAtProgress(paths, scene.playbackProgress, isLiveRunning ? liveProgress : null)
         : 0;
-    const finishedStrokes = Math.max(0, targetStroke - 1);
+    // A selection stands out from the faded page like strokes already written
+    const dimmed = isPartialMode || scene.selectedPaths !== null;
+    const finishedStrokes = isPartialMode
+      ? Math.max(0, targetStroke - 1)
+      : (scene.selectedPaths?.strokeCount ?? 0);
 
     let inkAlpha = 1;
     if (this.pageFadeStart !== null) {
@@ -1069,10 +1085,10 @@ export class VectorStageEngine {
     this.lastFrameKey = frameKey;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (canKeep && this.ensureBase(frameKey, scene, w, h, dpr, s, isPartialMode, finishedStrokes)) {
+    if (canKeep && this.ensureBase(frameKey, scene, w, h, dpr, s, dimmed, finishedStrokes)) {
       ctx.drawImage(this.baseCanvas!, 0, 0);
     } else {
-      this.paintBase(ctx, scene, w, h, dpr, s, isPartialMode, inkAlpha, false, moving);
+      this.paintBase(ctx, scene, w, h, dpr, s, dimmed, inkAlpha, false, moving);
       if (finishedStrokes > 0) this.paintFinished(ctx, scene, dpr, s, 0, finishedStrokes);
       this.scheduleSettle();
     }
@@ -1263,8 +1279,8 @@ export class VectorStageEngine {
       }
       renderTravelAndBboxLayer(
         ctx,
-        scene,
-        paths,
+        scene.selectedPaths ? { ...scene, showTravel: false } : scene,
+        scene.selectedPaths ?? paths,
         scene.profile.workspace_mm.x,
         scene.profile.workspace_mm.y,
         s,
@@ -1281,13 +1297,14 @@ export class VectorStageEngine {
     from: number,
     to: number,
   ): void {
-    if (!scene.paths) return;
+    const paths = scene.selectedPaths ?? scene.paths;
+    if (!paths) return;
     ctx.save();
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * this.panX, dpr * this.panY);
     ctx.lineWidth = Math.max(0.4, 0.85 / s);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    paintStrokes(ctx, scene.paths, from, to, scene.inkColor, scene.penColors);
+    paintStrokes(ctx, paths, from, to, scene.inkColor, scene.penColors);
     ctx.restore();
   }
 }

@@ -22,6 +22,7 @@ export interface TelemetryHandlers {
   onWriterChanged?: (writerId: string, contentChanged: boolean) => void;
   onUpdateStatus?: (status: UpdateStatus) => void;
   onHandoff?: (handoff: LayoutHandoff | null) => void;
+  onQueueChanged?: () => void;
   onPhoneStatus?: (status: PhoneStatus) => void;
   onPhoneAction?: (action: PhoneActionData) => void;
   onAlarm?: (alarm: AlarmEventData) => void;
@@ -212,6 +213,10 @@ class TelemetrySocket {
       }
       case 'layout.handoff': {
         this.handlers.onHandoff?.((env.data as { handoff: LayoutHandoff | null }).handoff);
+        break;
+      }
+      case 'queue.changed': {
+        this.handlers.onQueueChanged?.();
         break;
       }
       case 'phone.status': {

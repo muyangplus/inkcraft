@@ -60,6 +60,11 @@
 书写历史：`GET /jobs` 按时间倒序列出全部作业，`GET /jobs/{id}/rewrite` 返回重写所需的排版、文稿与页码，并在原文稿、
 字库或排版数据缺失时说明原因；两者都只读，不会启动书写。
 
+只写选中的部分：`POST /jobs` 与 `POST /machine/frame` 的 `selection` 给出一页中要写的笔画序号，不填则写整页。
+
+书写队列：`GET/POST /queue` 列出与加入，`PUT /queue/order` 调整顺序，`DELETE /queue/{id}` 与 `/queue/done` 移除，
+`POST /queue/{id}/again` 重新排队，`POST /queue/{id}/start` 开始最前面的一份；规则见[架构说明](architecture.md#书写队列)。
+
 识别表格空位：`POST /form-fields` 在底稿（`background_id`）或文稿页面（`doc_id` 与 `page_index`）上找出单元格、方框和横线，
 返回建议的书写区域设置与名称；只读，不会改动版面。
 

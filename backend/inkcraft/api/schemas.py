@@ -854,10 +854,17 @@ class MoveToRequest(ContractModel):
     space: Literal["machine", "page"] = "machine"
 
 
+# Strokes of a page to write on their own, counted as in the page's f32 paths: only those with at
+# least two points have a number.
+StrokeSelection = Annotated[list[Annotated[int, Field(ge=0)]], Field(min_length=1)]
+
+
 class MoveToStartRequest(ContractModel):
     layout_id: str
     page_index: int = Field(default=0, ge=0)
+    # Counted within the selection of the interrupted job, if it has one
     stroke_index: int | None = Field(default=None, ge=0)
+    selection: StrokeSelection | None = None
 
 
 class RawCommandRequest(ContractModel):
@@ -867,6 +874,8 @@ class RawCommandRequest(ContractModel):
 class FrameCheckRequest(ContractModel):
     layout_id: str
     page_index: int = 0
+    # Follow the outline of these strokes instead of the whole page
+    selection: StrokeSelection | None = None
 
 
 class DrawSizeLinesRequest(ContractModel):
@@ -940,6 +949,20 @@ class CreateJobRequest(ContractModel):
     start_page_index: int = 0
     # Write all odd-numbered pages, turn the stack over, then write the even-numbered ones.
     duplex: bool = False
+    # Write only these strokes; `page_indices` must then name a single page.
+    selection: StrokeSelection | None = None
+
+
+class AddQueueItemRequest(ContractModel):
+    layout_id: str
+    page_indices: list[int] = Field(min_length=1)
+    duplex: bool = False
+
+
+class ReorderQueueRequest(ContractModel):
+    """All waiting items, in the new order."""
+
+    item_ids: list[str]
 
 
 class RecoverJobRequest(ContractModel):

@@ -53,6 +53,16 @@
   cursor: pointer;
 }
 
+.dock-selection {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent-primary);
+}
+
 .dock-track {
   display: flex;
   flex-direction: column;
