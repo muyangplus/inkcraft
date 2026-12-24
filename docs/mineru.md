@@ -1,5 +1,7 @@
 # 用 MinerU 解析 PDF（可选）
 
+[English](en/mineru.md) | 简体中文
+
 墨迹工坊默认用 PyMuPDF 解析 PDF，可处理常规的矢量 PDF。对扫描版或公式、表格复杂的 PDF，可以另外安装 MinerU，在本机解析。
 没有安装 MinerU，或 MinerU 整体失败时，自动使用 PyMuPDF。
 

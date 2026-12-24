@@ -1,5 +1,7 @@
 # 参与贡献
 
+[English](CONTRIBUTING.en.md) | 简体中文
+
 感谢参与改进墨迹工坊 InkCraft。提交 Issue 或 Pull Request 前请先阅读本指南。
 
 ## 提问与反馈
@@ -43,7 +45,7 @@ npm --prefix frontend run dev
 | `fonts/` | 内置演示字库 |
 | `scripts/` | OpenAPI 导出、演示字库生成、MinerU 显存压测、Windows 打包 |
 | `windows/` | Windows 安装与启动脚本 |
-| `docs/` | 文档 |
+| `docs/` | 文档，英文版在 `docs/en/` |
 | `tests/` | 单元测试、快照回归与仿真机集成测试 |
 
 各模块的职责见[功能梳理](docs/FEATURES.md)，设计约定见[架构说明](docs/architecture.md)。
@@ -83,8 +85,8 @@ npm run gen:api:check && npm run typecheck && npm test && npm run test:node && n
 
 ### 修改文档
 
-用户能看到的改动，须同时更新对应的文档和 `CHANGELOG.md` 的「未发布」一节。写法和术语以[文档规范](docs/README.md#文档规范)为准，
-`tests/unit/test_docs.py` 会检查链接、标题层级、代码块和索引。
+用户能看到的改动，须同时更新对应的文档和 `CHANGELOG.md` 的「未发布」一节，并同步英文版；更新日志只有中文。写法和术语以[文档规范](docs/README.md#文档规范)为准，
+`tests/unit/test_docs.py` 会检查链接、标题层级、代码块和索引，以及中英文结构是否一致。不会写中文时，在 PR 中说明，由维护者补上中文版。
 
 ## 发版
 

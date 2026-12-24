@@ -1,5 +1,7 @@
 # 架构说明
 
+[English](en/architecture.md) | 简体中文
+
 本文说明各模块如何配合、数据以什么格式流转，以及修改时不能破坏的约定。描述的是当前实现；接口字段以
 [openapi.json](openapi.json) 为准，模块与代码位置见[功能梳理](FEATURES.md)，术语见[术语表](README.md#术语表)。
 
