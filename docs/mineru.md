@@ -17,9 +17,6 @@ MinerU 装在单独的虚拟环境中，与墨迹工坊的依赖互不影响。�
 
 ```bash
 uv venv runtime/mineru-venv --python 3.11
-```
-
-```bash
 uv pip install --python runtime/mineru-venv/bin/python "mineru[pipeline]"
 ```
 

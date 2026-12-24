@@ -8,7 +8,7 @@ This document lists what to do by symptom. If the machine behaves abnormally, pr
 
 | Symptom | What to do |
 | --- | --- |
-| The home page returns 404 | The workbench page has not been built yet; see [Installation and startup](getting_started.md#build-the-workbench-page) |
+| The home page returns 404 | The workbench page has not been built yet; see [Installation and startup](getting_started.md#2-installation) |
 | The port is in use | Add `--auto-port` to use another port automatically, or choose one with `--port` |
 | Requests are rejected when you open InkCraft with a domain name | Add the address with that domain to `INKCRAFT_ALLOWED_ORIGINS`, after reading [Using InkCraft safely](../../SECURITY.en.md#using-inkcraft-safely) |
 | Changes to `.env` have no effect | Restart InkCraft. Variables with the same name already set in the system take precedence; `.env` is not read when you start directly with `uvicorn` |

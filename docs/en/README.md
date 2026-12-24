@@ -8,7 +8,7 @@ This page lists all the documents and defines the terms they use. If you are new
 
 | Document | Contents |
 | --- | --- |
-| [Project overview](../../README.en.md) | Feature overview, quick installation and links to the documentation |
+| [Project overview](../../README.en.md) | Feature overview, the shortest installation steps and links to the documentation |
 | [Installation and startup](getting_started.md) | Installing from source, startup options, environment variables, updates, backups and logs |
 | [Installing and using InkCraft on Windows](../../windows/README_WINDOWS.en.md) | Installing and updating the portable package, and common problems |
 | [User guide](user_guide.md) | How to use each workbench feature, and the keyboard shortcuts |

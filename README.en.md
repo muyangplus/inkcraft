@@ -2,15 +2,11 @@
 
 English | [简体中文](README.md)
 
-<p align="left">
-  <a href="https://github.com/muyangplus/inkcraft"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-muyangplus%2Finkcraft-181717?logo=github&logoColor=white"></a>
-  <a href="https://github.com/muyangplus/inkcraft/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/muyangplus/inkcraft?logo=github&style=flat"></a>
-  <a href="https://github.com/muyangplus/inkcraft/issues"><img alt="Issues" src="https://img.shields.io/github/issues/muyangplus/inkcraft?logo=github"></a>
-  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-blue.svg"></a>
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Node 20+" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white">
-  <img alt="GRBL 1.1" src="https://img.shields.io/badge/GRBL-1.1-orange">
-</p>
+[![Latest release](https://img.shields.io/github/v/release/muyangplus/inkcraft)](https://github.com/muyangplus/inkcraft/releases)
+[![CI](https://github.com/muyangplus/inkcraft/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muyangplus/inkcraft/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![GRBL 1.1](https://img.shields.io/badge/GRBL-1.1-orange)](https://github.com/gnea/grbl)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
 InkCraft (墨迹工坊) is host software for writing machines (pen plotters), and it runs on your own computer. It lays out Word, PDF and text files
 as single-line strokes that look handwritten, then drives a GRBL writing machine to put them on paper.
@@ -39,69 +35,57 @@ The [User guide](docs/en/user_guide.md) explains how to use each feature.
 
 ## Installation
 
-**Windows**: download `inkcraft-windows-portable.zip` from the [releases page](https://github.com/muyangplus/inkcraft/releases), extract it, then double-click
-`安装Windows环境.bat` (install) and `启动墨迹工坊.bat` (start), in that order. You do not need to install Python or Node.js first. See [Installing and using InkCraft on Windows](windows/README_WINDOWS.en.md).
+### Windows
 
-**From source**: you need Python 3.11 or later, [uv](https://docs.astral.sh/uv/) and Node.js 20 or later.
+1. Download `inkcraft-windows-portable.zip` from the [releases page](https://github.com/muyangplus/inkcraft/releases) and extract it.
+2. Double-click `安装Windows环境.bat` (install) and wait for it to finish.
+3. Double-click `启动墨迹工坊.bat` (start). The workbench opens in your browser.
 
-1. Get the source code and install the Python dependencies. The optional `ocr` component is used for photo import, the legibility check and recognizing formulas in images. If you do not need it, replace the third command with `uv sync`.
+You do not need to install Python or Node.js first. For updates and common problems, see [Installing and using InkCraft on Windows](windows/README_WINDOWS.en.md).
 
-   ```bash
-   git clone https://github.com/muyangplus/inkcraft.git
-   ```
+### From source
 
-   ```bash
-   cd inkcraft
-   ```
+You need Git, Python 3.11 or later, [uv](https://docs.astral.sh/uv/) and Node.js 20 or later.
 
-   ```bash
-   uv sync --all-packages --extra ocr
-   ```
+```bash
+git clone https://github.com/muyangplus/inkcraft.git
+cd inkcraft
+uv sync --all-packages --extra ocr
+npm --prefix frontend ci
+npm --prefix frontend run build
+uv run python -m inkcraft
+```
 
-2. Build the workbench page.
+Then open <http://127.0.0.1:8765> in a browser.
 
-   ```bash
-   npm --prefix frontend ci
-   ```
+The optional `ocr` component is used for photo import, the legibility check and recognizing formulas in images. If you do not need it, replace the third command with `uv sync`.
+For installing with pip, startup options, updates and backups, see [Installation and startup](docs/en/getting_started.md).
 
-   ```bash
-   npm --prefix frontend run build
-   ```
+## Usage
 
-3. Start InkCraft, then open <http://127.0.0.1:8765> in a browser.
+The first time you open InkCraft, an on-screen guide takes you through choosing a writer, importing a document, a trial run on the simulator and connecting a machine. It never moves the machine by itself.
 
-   ```bash
-   uv run python -m inkcraft
-   ```
-
-To install without uv, change the port or data directory, or update to a new version, see [Installation and startup](docs/en/getting_started.md).
-
-## First use
-
-The first time you open InkCraft, a first-use guide below the top bar takes you through choosing a writer, importing a document, a trial run on the simulator and connecting a machine. It never moves the machine by itself.
-
-Before you switch to a real machine, read [Connecting and controlling the machine](docs/en/machine_control.md).
+- Before you switch to a real machine, read [Connecting and controlling the machine](docs/en/machine_control.md).
+- By default the service listens only on `127.0.0.1`. The API has no login, so do not expose it to the internet.
 
 ## Documentation
 
-| What you want to do | Document |
+| Document | Contents |
 | --- | --- |
-| Install, start, update and back up | [Installation and startup](docs/en/getting_started.md), [Installing and using InkCraft on Windows](windows/README_WINDOWS.en.md) |
-| Learn the workbench features and shortcuts | [User guide](docs/en/user_guide.md) |
-| Connect and calibrate a machine, handle emergency stops and resume writing | [Connecting and controlling the machine](docs/en/machine_control.md) |
-| Make and extend your own handwriting font | [Building a handwriting font](docs/en/font_building.md) |
-| Connect AI, follow progress on a phone, parse PDFs on a GPU | [Connecting an AI assistant](docs/en/mcp.md), [AI writing](docs/en/ai_writing.md), [Phone view](docs/en/phone.md), [Parsing with MinerU](docs/en/mineru.md) |
-| Solve a problem | [Troubleshooting](docs/en/troubleshooting.md) |
-| Understand the implementation or contribute | [Architecture](docs/en/architecture.md), [Feature map](docs/en/FEATURES.md), [Contributing](CONTRIBUTING.en.md) |
+| [Installation and startup](docs/en/getting_started.md) | All installation methods, startup options, updates, backups and logs |
+| [User guide](docs/en/user_guide.md) | How to use each workbench feature, and shortcuts |
+| [Connecting and controlling the machine](docs/en/machine_control.md) | First connection, calibration, emergency stops and resuming |
+| [Building a handwriting font](docs/en/font_building.md) | Making, extending and adjusting your own font |
+| [Troubleshooting](docs/en/troubleshooting.md) | Solutions listed by symptom |
+| [Architecture](docs/en/architecture.md) | How it is implemented, and known limitations |
 
-The [documentation index](docs/en/README.md) has the full list and a glossary. The [changelog](CHANGELOG.md) (in Chinese) lists the changes in each version.
+For the other documents, such as AI access, phone view and parsing with MinerU, see the [documentation index](docs/en/README.md). The [changelog](CHANGELOG.md) (in Chinese) lists the changes in each version.
 
-## Feedback and contributions
+## Contributing
 
-- To report a problem, follow [Reporting a problem](docs/en/troubleshooting.md#6-reporting-a-problem). To suggest a feature, open an [Issue](https://github.com/muyangplus/inkcraft/issues).
-- Help with testing on real machines, documentation and code is welcome; see [Contributing](CONTRIBUTING.en.md).
-- Do not report security vulnerabilities in public. Report them privately as described in the [Security policy](SECURITY.en.md).
-- By default the service listens only on `127.0.0.1`. The API has no login, so do not expose it to the internet.
+- Report a problem: follow the steps in [Reporting a problem](docs/en/troubleshooting.md#6-reporting-a-problem).
+- Help with testing, documentation or code: see [Contributing](CONTRIBUTING.en.md).
+- Report a security vulnerability: do not post it in public; report it privately as described in the [Security policy](SECURITY.en.md).
 
 ## License
 
