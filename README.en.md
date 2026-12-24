@@ -98,7 +98,8 @@ The [documentation index](docs/en/README.md) has the full list and a glossary. T
 
 ## Feedback and contributions
 
-- Report problems and suggest features in an [Issue](https://github.com/muyangplus/inkcraft/issues). To contribute code, see [Contributing](CONTRIBUTING.en.md).
+- To report a problem, follow [Reporting a problem](docs/en/troubleshooting.md#6-reporting-a-problem). To suggest a feature, open an [Issue](https://github.com/muyangplus/inkcraft/issues).
+- Help with testing on real machines, documentation and code is welcome; see [Contributing](CONTRIBUTING.en.md).
 - Do not report security vulnerabilities in public. Report them privately as described in the [Security policy](SECURITY.en.md).
 - By default the service listens only on `127.0.0.1`. The API has no login, so do not expose it to the internet.
 

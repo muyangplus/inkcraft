@@ -57,8 +57,41 @@ This document lists what to do by symptom. If the machine behaves abnormally, pr
 
 ## 6. Reporting a problem
 
-If none of this helps, open an [Issue](https://github.com/muyangplus/inkcraft/issues) and include:
+If none of this helps, open an [Issue](https://github.com/muyangplus/inkcraft/issues). Do not report security vulnerabilities in public; report them privately as described in the [Security policy](../../SECURITY.en.md#reporting-a-vulnerability).
 
-1. The text you get from 「复制诊断信息」 (Copy diagnostic information) in 「设置 → 更新与帮助」 (Settings → Updates and help). It contains no file names, paths or document contents.
-2. The log in `data/logs/` for the day of the problem. Logs may contain file names and local paths, so check them before you send them.
-3. The model of your machine and its firmware version.
+### Before you report
+
+- If the machine behaves abnormally, press the emergency stop and cut the power first. Do not trigger the problem again on a real machine just to collect more material.
+- Update to the latest version and check that the problem is still there.
+- Search the [Issues](https://github.com/muyangplus/inkcraft/issues?q=is%3Aissue) for the error message, including closed ones. If the problem has already been reported, add your details there instead of opening a new Issue.
+- If the problem has nothing to do with real movement, try it again on the [simulator](getting_started.md#4-first-use) if you can, and say whether it happens there too.
+
+### How to report
+
+1. Open [Issues](https://github.com/muyangplus/inkcraft/issues), click "New issue" and choose "Bug report (English)". Report one problem per Issue.
+2. In the title, say where the problem is and what happens, for example "Second table column is missing characters after importing a Word file" rather than "Does not work".
+3. List every step from opening InkCraft to the problem, what you expected and what happened, and whether it happens every time or only sometimes. Copy error messages in full.
+4. Click 「设置 → 更新与帮助 → 复制诊断信息」 (Settings → Updates and help → Copy diagnostic information) and paste the text into the form. It contains only the version, system and machine state, with no file names, paths or document contents.
+5. Attach the material listed below, check that it contains no personal information, and submit. Please watch for replies, because the maintainer may need more information.
+
+### What to attach
+
+| Problem | Material |
+| --- | --- |
+| InkCraft does not start, or installing or updating fails | All the text in the startup window, your operating system and how you installed InkCraft (Windows portable package or source). There is no diagnostic information in this case, so state the version |
+| The interface looks wrong or does not respond | A screenshot of the whole window, and the red errors under "Console" after pressing `F12` in the browser |
+| Import, recognition or layout gives a wrong result | The smallest document that shows the problem, a screenshot of the canvas, and the layout mode you used |
+| The result on paper is wrong | A photo of the paper with a ruler beside it, a screenshot of the same page on the canvas, the machine's model and firmware version, and the type of pen |
+| Connecting fails, an alarm occurs or writing stops partway | The machine's model and firmware version, and the serial log: click 「日志」 (Log) at the bottom left of the workbench, then 「复制」 (Copy). It keeps only the latest 500 lines, so copy it soon |
+| Making a handwriting font or adding characters | The step that failed, the characters affected and screenshots of the glyphs |
+
+Except for problems with how the interface looks, also attach the [log](getting_started.md#7-logs) for the day of the problem and state the time it happened. Logs are in `data/logs/`.
+GitHub does not accept `.jsonl` files, so change the extension to `.txt` before uploading.
+
+### Protecting your privacy
+
+Issues are public. Even if you delete one later, others may already have seen it.
+
+- Logs may contain file names and local paths, and screenshots may show document contents. Check them and cover anything private.
+- Do not upload documents or handwriting scans with real names, student numbers or signatures. Use a sample with unrelated content that still shows the problem.
+- Do not upload the whole `data/` directory or `.env`; they may contain your AI writing key.

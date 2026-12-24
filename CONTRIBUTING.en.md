@@ -6,10 +6,19 @@ Thank you for helping to improve InkCraft. Please read this guide before you ope
 
 ## Questions and feedback
 
-- **Bugs**: look at [Troubleshooting](docs/en/troubleshooting.md) first. If that does not solve it, open an [Issue](https://github.com/muyangplus/inkcraft/issues) with the steps to reproduce the problem,
-  what you expected and what happened. Include the diagnostic information (「设置 → 更新与帮助 → 复制诊断信息」, Settings → Updates and help → Copy diagnostic information) and your machine's model and firmware.
+- **Bugs**: look at [Troubleshooting](docs/en/troubleshooting.md) first. If that does not solve it, follow [Reporting a problem](docs/en/troubleshooting.md#6-reporting-a-problem), which covers the steps, what to attach for each kind of problem, and privacy.
 - **Feature suggestions**: describe the situation and the result you want, ideally with a sketch or a sample document.
 - **Security problems**: do not report them in public. Report them privately as described in the [Security policy](SECURITY.en.md).
+
+## Ways to contribute
+
+You can help without writing code:
+
+- **Testing on real machines and Windows**: machine control, the Windows scripts and scan recognition still need to be verified on real devices. The open items are listed in [Not yet verified, and known limitations](docs/en/architecture.md#11-not-yet-verified-and-known-limitations).
+  Open an Issue with your device, the steps and the result; reports that something works are just as useful. Before you test on a real machine, read [Connecting and controlling the machine](docs/en/machine_control.md).
+- **Adding to Issues**: say whether you can reproduce an existing Issue, or give simpler steps to reproduce it.
+- **Documentation**: correct mistakes, add explanations or improve the English translation; see [Changing the documentation](#changing-the-documentation).
+- **Code**: you can open a pull request for a bug fix directly. For new features, larger refactoring, or changes to file formats or the API, open an Issue first to agree on the approach, so that your work does not end up impossible to merge.
 
 ## Development setup
 
@@ -106,7 +115,18 @@ Versions marked as pre-release are offered only to users who chose 「包括预�
 
 ## Commit messages and pull requests
 
+1. Fork this repository and create a branch from the latest `main`. Start its name with `fix/` or `feat/`, for example `fix/table-missing-glyph`.
+2. Make your change, include tests, and update the documentation and changelog with it.
+3. Run the [checks before submitting](#checks-before-submitting) and push to your fork.
+4. Open a pull request against `main` and fill in the template. If it is not finished yet, mark it as a draft.
+5. If the automatic checks fail, read the log and push further commits to the same branch. Do the same when you respond to review comments; there is no need for a new pull request.
+
+Please follow these conventions:
+
+
 - Each commit does one thing. Its message briefly says, in Chinese, what was done and why, for example `修复：步进Z轴抬笔方向判断` (Fix: how the pen-up direction of the stepper Z axis is determined).
 - Signing commits with SSH or GPG is recommended (`git commit -S`).
-- A pull request description contains a summary of the change, how it was tested, screenshots (for interface changes) and related Issues.
+- Each pull request solves one problem, without unrelated reformatting or refactoring.
+- A pull request description contains a summary of the change, how it was tested, screenshots (for interface changes) and related Issues (write `Fixes #number` to close the Issue automatically on merge). It may be in English.
+- You may use AI tools, but read, understand and test every change yourself before submitting, and say which parts you have not tested.
 - By submitting, you agree to license your contribution under the [Apache License 2.0](LICENSE).

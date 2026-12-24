@@ -27,7 +27,7 @@
 | [架构说明](architecture.md) | 数据格式、处理流程、写字机控制、界面约定、字库构建与已知限制 |
 | [功能梳理](FEATURES.md) | 模块清单、接口一览、坐标约定 |
 | [openapi.json](openapi.json) | REST 接口定义，由 `scripts/export_openapi.py` 生成 |
-| [参与贡献](../CONTRIBUTING.md) | 开发环境、目录结构、提交前检查、发版、代码约定 |
+| [参与贡献](../CONTRIBUTING.md) | 参与方式、开发环境、目录结构、提交前检查、发版、代码约定、提交流程 |
 | [安全策略](../SECURITY.md) | 漏洞报告与使用安全须知 |
 | [更新日志](../CHANGELOG.md) | 各版本中影响使用者的改动 |
 

@@ -94,7 +94,8 @@
 
 ## 反馈与贡献
 
-- 问题反馈和功能建议请提交 [Issue](https://github.com/muyangplus/inkcraft/issues)，代码贡献见[参与贡献](CONTRIBUTING.md)。
+- 遇到问题时按[反馈问题](docs/troubleshooting.md#6-反馈问题)提交，功能建议请提交 [Issue](https://github.com/muyangplus/inkcraft/issues)。
+- 欢迎参与真机实测、文档和代码，做法见[参与贡献](CONTRIBUTING.md)。
 - 安全漏洞请不要公开提交，按[安全策略](SECURITY.md)私下报告。
 - 服务默认只监听 `127.0.0.1`，接口没有登录验证，请勿暴露到公网。
 
