@@ -5489,6 +5489,190 @@
         }
       }
     },
+    "/api/v1/phone": {
+      "get": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Get Phone Status",
+        "operationId": "get_phone_status_api_v1_phone_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Phone Status Api V1 Phone Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/phone/open": {
+      "post": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Open Phone Access",
+        "description": "Start listening in the local network, on a port of its own.",
+        "operationId": "open_phone_access_api_v1_phone_open_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Open Phone Access Api V1 Phone Open Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/phone/close": {
+      "post": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Close Phone Access",
+        "description": "Stop listening and forget every paired phone.",
+        "operationId": "close_phone_access_api_v1_phone_close_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Close Phone Access Api V1 Phone Close Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/phone/pairing": {
+      "post": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Create Phone Pairing",
+        "description": "Links for the QR code. They work once and for a few minutes; earlier ones stop working.",
+        "operationId": "create_phone_pairing_api_v1_phone_pairing_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhonePairingResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Phone Pairing Api V1 Phone Pairing Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/phone/devices/{device_id}": {
+      "delete": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Remove Phone",
+        "operationId": "remove_phone_api_v1_phone_devices__device_id__delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Remove Phone Api V1 Phone Devices  Device Id  Delete",
+                  "$ref": "#/components/schemas/DeletedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/storage/layouts": {
       "get": {
         "tags": [
@@ -14803,6 +14987,34 @@
         ],
         "title": "PageStats"
       },
+      "PairedPhone": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "paired_at": {
+            "type": "string",
+            "title": "Paired At"
+          },
+          "idle_s": {
+            "type": "number",
+            "title": "Idle S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id",
+          "name",
+          "paired_at",
+          "idle_s"
+        ],
+        "title": "PairedPhone"
+      },
       "PaperReadyRequest": {
         "properties": {
           "page_index": {
@@ -15538,6 +15750,83 @@
           "variant_no_repeat_window"
         ],
         "title": "PerturbConfig"
+      },
+      "PhoneLink": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "url"
+        ],
+        "title": "PhoneLink"
+      },
+      "PhonePairingResponse": {
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "expires_in_s": {
+            "type": "number",
+            "title": "Expires In S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "links",
+          "expires_in_s"
+        ],
+        "title": "PhonePairingResponse"
+      },
+      "PhoneStatusResponse": {
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "wsl": {
+            "type": "boolean",
+            "title": "Wsl"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/PairedPhone"
+            },
+            "type": "array",
+            "title": "Devices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "port",
+          "wsl",
+          "devices"
+        ],
+        "title": "PhoneStatusResponse"
       },
       "PlacedBlockBox": {
         "properties": {
