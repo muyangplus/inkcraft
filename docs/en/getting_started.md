@@ -17,47 +17,33 @@ Word documents, including formulas, are parsed by a built-in parser. You do not 
 
 ## 2. Installation
 
-Run all the commands below in the root directory of the repository.
-
-### Install the Python dependencies
-
-Basic installation:
+### With uv
 
 ```bash
-uv sync
-```
-
-Photo import, the legibility check when building a font, and recognizing formulas in images need the optional `ocr` component. To use them, run this instead:
-
-```bash
+git clone https://github.com/muyangplus/inkcraft.git
+cd inkcraft
 uv sync --all-packages --extra ocr
+npm --prefix frontend ci
+npm --prefix frontend run build
 ```
 
-If you do not use uv, you can install with venv:
+The last three commands install the Python dependencies, install the frontend dependencies and build the workbench page. Run all later commands in this document in the root directory of the repository, `inkcraft`.
+
+The optional `ocr` component is used for photo import, the legibility check when building a font, and recognizing formulas in images. If you do not need it, replace `uv sync --all-packages --extra ocr` with `uv sync`.
+
+### With pip
+
+If you do not use uv, replace the `uv sync` command above with:
 
 ```bash
 python3 -m venv .venv
-```
-
-```bash
 source .venv/bin/activate
-```
-
-```bash
 pip install -e packages/hwfont_sdk -e "backend[ocr]" -e "colab_builder[ocr]"
 ```
 
-If you do not need the `ocr` component, leave out both occurrences of `[ocr]`. After installing this way, activate `.venv` first and drop the leading `uv run` from every command in the documentation.
+In PowerShell on Windows, the second command is `.venv\Scripts\Activate.ps1` instead. Installing the `ocr` component with pip requires Python 3.11 or 3.12. If you do not need it, leave out both occurrences of `[ocr]`, and this limit does not apply.
 
-### Build the workbench page
-
-```bash
-npm --prefix frontend ci
-```
-
-```bash
-npm --prefix frontend run build
-```
+After installing this way, activate `.venv` first and drop the leading `uv run` from every command in the documentation.
 
 ## 3. Startup
 
@@ -111,13 +97,16 @@ To switch to a real machine, disconnect first, change the serial port from ã€Œä»
 ## 5. Updating
 
 - **Windows portable package**: updates automatically by default. See [Installing and using InkCraft on Windows](../../windows/README_WINDOWS.en.md#4-updating).
-- **Installed from source**: InkCraft tells you about new versions but does not install them. To update, close InkCraft and pull the code:
+- **Installed from source**: InkCraft tells you about new versions but does not install them. To update, close InkCraft and run:
 
   ```bash
   git pull
+  uv sync --all-packages --extra ocr
+  npm --prefix frontend ci
+  npm --prefix frontend run build
   ```
 
-  Then run the commands in [Installation](#2-installation) again.
+  If you installed without the `ocr` component or with pip, replace the second command with the installation command you used.
 
 ## 6. Data and backups
 

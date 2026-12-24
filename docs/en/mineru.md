@@ -17,9 +17,6 @@ MinerU goes into its own virtual environment, so its dependencies and InkCraft's
 
 ```bash
 uv venv runtime/mineru-venv --python 3.11
-```
-
-```bash
 uv pip install --python runtime/mineru-venv/bin/python "mineru[pipeline]"
 ```
 

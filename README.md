@@ -2,15 +2,11 @@
 
 [English](README.en.md) | 简体中文
 
-<p align="left">
-  <a href="https://github.com/muyangplus/inkcraft"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-muyangplus%2Finkcraft-181717?logo=github&logoColor=white"></a>
-  <a href="https://github.com/muyangplus/inkcraft/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/muyangplus/inkcraft?logo=github&style=flat"></a>
-  <a href="https://github.com/muyangplus/inkcraft/issues"><img alt="Issues" src="https://img.shields.io/github/issues/muyangplus/inkcraft?logo=github"></a>
-  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-blue.svg"></a>
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Node 20+" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white">
-  <img alt="GRBL 1.1" src="https://img.shields.io/badge/GRBL-1.1-orange">
-</p>
+[![最新版本](https://img.shields.io/github/v/release/muyangplus/inkcraft)](https://github.com/muyangplus/inkcraft/releases)
+[![CI](https://github.com/muyangplus/inkcraft/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muyangplus/inkcraft/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![GRBL 1.1](https://img.shields.io/badge/GRBL-1.1-orange)](https://github.com/gnea/grbl)
+[![许可证：Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
 墨迹工坊是在本机运行的写字机上位机。它把 Word、PDF 和文本排版成手写风格的单线笔画，再控制 GRBL 写字机写到纸上。
 笔迹来自 `.hwfont` 字库，可以用自己的手写扫描件或手写板制作。没有写字机时，可用内置的仿真机走完全部流程。
@@ -35,69 +31,57 @@
 
 ## 安装
 
-**Windows**：从[发布页](https://github.com/muyangplus/inkcraft/releases)下载 `inkcraft-windows-portable.zip`，解压后依次双击
-`安装Windows环境.bat` 和 `启动墨迹工坊.bat`，不需要预先安装 Python 或 Node.js。详见 [Windows 安装与使用](windows/README_WINDOWS.md)。
+### Windows
 
-**从源码安装**：需要 Python 3.11 或更高版本、[uv](https://docs.astral.sh/uv/) 和 Node.js 20 或更高版本。
+1. 从[发布页](https://github.com/muyangplus/inkcraft/releases)下载 `inkcraft-windows-portable.zip` 并解压。
+2. 双击 `安装Windows环境.bat`，等待安装完成。
+3. 双击 `启动墨迹工坊.bat`，浏览器会自动打开工作台。
 
-1. 下载源码并安装 Python 依赖。`ocr` 可选组件用于拍照导入、识字检查和图片公式识别；不需要时，把第三条命令换成 `uv sync`。
+不需要预先安装 Python 或 Node.js。更新和常见问题见 [Windows 安装与使用](windows/README_WINDOWS.md)。
 
-   ```bash
-   git clone https://github.com/muyangplus/inkcraft.git
-   ```
+### 从源码安装
 
-   ```bash
-   cd inkcraft
-   ```
+需要 Git、Python 3.11 或更高版本、[uv](https://docs.astral.sh/uv/) 和 Node.js 20 或更高版本。
 
-   ```bash
-   uv sync --all-packages --extra ocr
-   ```
+```bash
+git clone https://github.com/muyangplus/inkcraft.git
+cd inkcraft
+uv sync --all-packages --extra ocr
+npm --prefix frontend ci
+npm --prefix frontend run build
+uv run python -m inkcraft
+```
 
-2. 构建工作台页面。
+启动后在浏览器中打开 <http://127.0.0.1:8765>。
 
-   ```bash
-   npm --prefix frontend ci
-   ```
+`ocr` 可选组件用于拍照导入、识字检查和图片公式识别，不需要时把第三条命令换成 `uv sync`。
+使用 pip 安装、启动参数、更新和备份见[安装与启动](docs/getting_started.md)。
 
-   ```bash
-   npm --prefix frontend run build
-   ```
+## 使用
 
-3. 启动，然后在浏览器中打开 <http://127.0.0.1:8765>。
+首次打开时，页面上的引导会依次带你选择书写者、导入文稿、仿真试写和连接写字机，整个过程不会自动移动写字机。
 
-   ```bash
-   uv run python -m inkcraft
-   ```
-
-不使用 uv、修改端口或数据目录、更新到新版本，见[安装与启动](docs/getting_started.md)。
-
-## 第一次使用
-
-首次打开时，顶栏下方的首次使用引导会依次带你选择书写者、导入文稿、仿真试写和连接写字机，整个过程不会自动移动写字机。
-
-换到真实写字机之前，请先阅读[写字机连接与控制](docs/machine_control.md)。
+- 换到真实写字机之前，请先阅读[写字机连接与控制](docs/machine_control.md)。
+- 服务默认只监听 `127.0.0.1`，接口没有登录验证，请勿暴露到公网。
 
 ## 文档
 
-| 想做的事 | 文档 |
+| 文档 | 内容 |
 | --- | --- |
-| 安装、启动、更新和备份 | [安装与启动](docs/getting_started.md)、[Windows 安装与使用](windows/README_WINDOWS.md) |
-| 了解工作台的各项功能和快捷键 | [使用指南](docs/user_guide.md) |
-| 连接写字机、校准、处理急停和续写 | [写字机连接与控制](docs/machine_control.md) |
-| 制作和补充自己的笔迹字库 | [构建笔迹字库](docs/font_building.md) |
-| 接入 AI、用手机查看进度、用显卡解析 PDF | [接入 AI 助手](docs/mcp.md)、[AI 写作](docs/ai_writing.md)、[手机查看](docs/phone.md)、[MinerU 解析](docs/mineru.md) |
-| 排查问题 | [常见问题](docs/troubleshooting.md) |
-| 了解实现或参与开发 | [架构说明](docs/architecture.md)、[功能梳理](docs/FEATURES.md)、[参与贡献](CONTRIBUTING.md) |
+| [安装与启动](docs/getting_started.md) | 完整的安装方式、启动参数、更新、备份和日志 |
+| [使用指南](docs/user_guide.md) | 工作台各项功能的用法和快捷键 |
+| [写字机连接与控制](docs/machine_control.md) | 首次连接、校准、急停和续写 |
+| [构建笔迹字库](docs/font_building.md) | 制作、补充和微调自己的字库 |
+| [常见问题](docs/troubleshooting.md) | 按现象查找处理办法 |
+| [架构说明](docs/architecture.md) | 实现方式与已知限制 |
 
-完整目录、术语表和文档规范见[文档索引](docs/README.md)，各版本的改动见[更新日志](CHANGELOG.md)。
+AI 接入、手机查看、MinerU 解析等其他文档见[文档索引](docs/README.md)，各版本的改动见[更新日志](CHANGELOG.md)。
 
-## 反馈与贡献
+## 参与贡献
 
-- 遇到问题时按[反馈问题](docs/troubleshooting.md#6-反馈问题)提交，功能建议请提交 [Issue](https://github.com/muyangplus/inkcraft/issues)。
-- 欢迎参与真机实测、文档和代码，做法见[参与贡献](CONTRIBUTING.md)。
-- 安全漏洞请不要公开提交，按[安全策略](SECURITY.md)私下报告。
-- 服务默认只监听 `127.0.0.1`，接口没有登录验证，请勿暴露到公网。
+- 反馈问题：按[反馈问题](docs/troubleshooting.md#6-反馈问题)中的步骤提交。
+- 参与实测、文档或代码：见[参与贡献](CONTRIBUTING.md)。
+- 报告安全漏洞：不要公开提交，按[安全策略](SECURITY.md)私下报告。
 
 ## 许可证
 

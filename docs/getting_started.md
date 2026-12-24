@@ -17,47 +17,33 @@
 
 ## 2. 安装
 
-以下命令都在仓库根目录执行。
-
-### 安装 Python 依赖
-
-基础安装：
+### 使用 uv
 
 ```bash
-uv sync
-```
-
-拍照导入、构建字库时的识字检查和图片公式识别需要 `ocr` 可选组件，要用到时改为执行：
-
-```bash
+git clone https://github.com/muyangplus/inkcraft.git
+cd inkcraft
 uv sync --all-packages --extra ocr
+npm --prefix frontend ci
+npm --prefix frontend run build
 ```
 
-不使用 uv 时，可以用 venv 安装：
+后三条命令依次安装 Python 依赖、安装前端依赖和构建工作台页面。本文之后的命令都在仓库根目录 `inkcraft` 中执行。
+
+`ocr` 可选组件用于拍照导入、构建字库时的识字检查和图片公式识别。不需要时，把 `uv sync --all-packages --extra ocr` 换成 `uv sync`。
+
+### 使用 pip
+
+不使用 uv 时，把上面的 `uv sync` 一条换成：
 
 ```bash
 python3 -m venv .venv
-```
-
-```bash
 source .venv/bin/activate
-```
-
-```bash
 pip install -e packages/hwfont_sdk -e "backend[ocr]" -e "colab_builder[ocr]"
 ```
 
-不需要 `ocr` 组件时，去掉上面的两处 `[ocr]`。用这种方式安装后，本项目文档中的命令都要去掉开头的 `uv run`，并先激活 `.venv`。
+在 Windows 的 PowerShell 中，第二条改为 `.venv\Scripts\Activate.ps1`。用 pip 安装 `ocr` 组件需要 Python 3.11 或 3.12；不需要该组件时，去掉两处 `[ocr]`，Python 版本不受此限制。
 
-### 构建工作台页面
-
-```bash
-npm --prefix frontend ci
-```
-
-```bash
-npm --prefix frontend run build
-```
+用这种方式安装后，先激活 `.venv`，并去掉本项目文档中各命令开头的 `uv run`。
 
 ## 3. 启动
 
@@ -111,13 +97,16 @@ uv run python -m inkcraft
 ## 5. 更新
 
 - **Windows 便携包**：默认自动更新，见 [Windows 安装与使用](../windows/README_WINDOWS.md#4-更新)。
-- **源码安装**：程序只提示新版本，不自动安装。更新时先关闭程序，再拉取代码：
+- **源码安装**：程序只提示新版本，不自动安装。更新时先关闭程序，再执行：
 
   ```bash
   git pull
+  uv sync --all-packages --extra ocr
+  npm --prefix frontend ci
+  npm --prefix frontend run build
   ```
 
-  然后重新执行[安装](#2-安装)中的命令。
+  安装时没有选 `ocr` 组件或使用了 pip 的，第二条换成当时使用的安装命令。
 
 ## 6. 数据与备份
 
