@@ -3,6 +3,7 @@ import {
   DEFAULT_LAYOUT_CONFIG,
   normalizeLayoutConfig,
   normalizeWritingRegion,
+  writesSomething,
   templatePageIndex,
   type CustomUserPreset,
   type LayoutConfig,
@@ -409,7 +410,7 @@ export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> =
       },
       existing.length,
     );
-    const shouldCompose = region.role === 'body' || region.text.trim().length > 0;
+    const shouldCompose = region.role === 'body' || writesSomething(region);
     set((s) => ({
       config: {
         ...s.config,

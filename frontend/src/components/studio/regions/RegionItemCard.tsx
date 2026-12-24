@@ -1,6 +1,8 @@
 import React from 'react';
 import { ChevronDown, Copy, Trash2 } from 'lucide-react';
 import { matchesPageScope, type HwFontMeta, type WritingRegion } from '../../../api/types';
+import { useDrawingStore } from '../../../stores/useDrawingStore';
+import { DrawingPreview } from '../drawings/DrawingPreview';
 import { RegionStyleFields } from './RegionStyleFields';
 
 export interface RegionItemCardProps {
@@ -28,6 +30,8 @@ export const RegionItemCard: React.FC<RegionItemCardProps> = ({
   onDuplicate,
   onRemove,
 }) => {
+  const drawing = useDrawingStore((s) => s.drawings.find((d) => d.drawing_id === r.drawing_id));
+  const drawingGone = useDrawingStore((s) => s.loaded) && Boolean(r.drawing_id) && !drawing;
   const isOnCurrentPage = matchesPageScope(r.page_scope, currentPageIndex);
 
   return (
@@ -45,7 +49,7 @@ export const RegionItemCard: React.FC<RegionItemCardProps> = ({
             title="启用或停用该区域"
           />
           <span className={`region-role-badge ${r.role === 'body' ? 'body' : 'field'}`}>
-            {r.role === 'body' ? '正文' : '字段'}
+            {r.role === 'body' ? '正文' : r.drawing_id ? '图形' : '字段'}
           </span>
           <input
             type="text"
@@ -106,7 +110,13 @@ export const RegionItemCard: React.FC<RegionItemCardProps> = ({
         </div>
       </div>
 
-      {r.role === 'field' ? (
+      {r.drawing_id ? (
+        drawingGone ? (
+          <div className="drawing-gone">这个签名或图形已删除，请移除本区域后重新放置</div>
+        ) : (
+          drawing && <DrawingPreview drawing={drawing} height={36} />
+        )
+      ) : r.role === 'field' ? (
         <div onClick={(e) => e.stopPropagation()}>
           {r.single_line ? (
             <input

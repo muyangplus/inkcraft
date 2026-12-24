@@ -44,6 +44,14 @@ export type SupplementOutcome = {
   created_writer: boolean;
   merge_id: string | null;
 };
+export type HandwritingSummary = Schemas['HandwritingSummary'];
+export type HandwritingSession = Schemas['HandwritingSession'];
+export type HandwritingCheck = Schemas['HandwritingCheck'];
+/** Result of the `font_supplement` task that finishes writing by hand (see handwriting.py). */
+export type HandwritingOutcome = Pick<SupplementOutcome, 'chars' | 'added' | 'created_writer'> & {
+  writer_id: string | null;
+  writer_name: string | null;
+};
 export type AutofillOptions = Schemas['AutofillOptions'];
 export type AutofillPreview = Schemas['AutofillPreview'];
 /** Result of the `font_autofill` task that adds a preview (see font_autofill.py). */

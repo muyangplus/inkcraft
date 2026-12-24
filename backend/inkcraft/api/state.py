@@ -25,6 +25,7 @@ from inkcraft.api.schemas import (
 )
 from inkcraft.config import Settings
 from inkcraft.core.db import Database
+from inkcraft.core.drawings import DrawingStore
 from inkcraft.core.document_history import DocumentAction, DocumentHistory
 from inkcraft.core.events import EventBus
 from inkcraft.core.layout_cleanup import LayoutCleanup
@@ -41,6 +42,7 @@ from inkcraft.phone.service import PhoneAccess
 from inkcraft.update.bundle import LAUNCHER_ENV
 from inkcraft.update.service import UpdateService
 from inkcraft.writers.autofill import AutofillPreviews
+from inkcraft.writers.handwriting import HandwritingStore
 from inkcraft.writers.registry import WriterRegistry
 from inkcraft.writers.supplement import SupplementStore
 
@@ -95,6 +97,8 @@ class AppContext:
             on_update=self.announce_writer_update,
         )
         self.supplements = SupplementStore(settings.DATA_DIR / "font_builder", self.writers)
+        self.handwriting = HandwritingStore(settings.DATA_DIR / "font_builder" / "handwriting")
+        self.drawings = DrawingStore(settings.DATA_DIR / "drawings")
         self.autofill = AutofillPreviews(settings.DATA_DIR / "font_builder" / "autofill")
         self.machine = MachineController(
             self.event_bus,

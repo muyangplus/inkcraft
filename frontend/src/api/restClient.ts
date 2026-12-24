@@ -968,6 +968,74 @@ export const restClient = {
     });
   },
 
+  // Writing characters on a tablet
+  listHandwriting() {
+    return call('get', '/api/v1/handwriting', {});
+  },
+
+  startHandwriting(payload: Schemas['CreateHandwritingRequest']) {
+    return call('post', '/api/v1/handwriting', { body: payload });
+  },
+
+  getHandwriting(sessionId: string) {
+    return call('get', '/api/v1/handwriting/{session_id}', { path: { session_id: sessionId } });
+  },
+
+  deleteHandwriting(sessionId: string) {
+    return call('delete', '/api/v1/handwriting/{session_id}', { path: { session_id: sessionId } });
+  },
+
+  addHandwritingChars(sessionId: string, chars: string) {
+    return call('post', '/api/v1/handwriting/{session_id}/chars', {
+      path: { session_id: sessionId },
+      body: { chars },
+    });
+  },
+
+  getHandwritingSamples(sessionId: string, char: string) {
+    return call('get', '/api/v1/handwriting/{session_id}/samples', {
+      path: { session_id: sessionId },
+      query: { char },
+    });
+  },
+
+  saveHandwritingSamples(sessionId: string, char: string, samples: number[][][]) {
+    return call('put', '/api/v1/handwriting/{session_id}/samples', {
+      path: { session_id: sessionId },
+      body: { char, samples },
+    });
+  },
+
+  finishHandwriting(sessionId: string) {
+    return call('post', '/api/v1/handwriting/{session_id}/finish', { path: { session_id: sessionId } });
+  },
+
+  // Signatures and drawings
+  listDrawings() {
+    return call('get', '/api/v1/drawings', {});
+  },
+
+  createDrawing(payload: Schemas['CreateDrawingRequest']) {
+    return call('post', '/api/v1/drawings', { body: payload });
+  },
+
+  importSvgDrawing(file: File) {
+    const fd = new FormData();
+    fd.append('file', file);
+    return call('post', '/api/v1/drawings/svg', { body: fd });
+  },
+
+  renameDrawing(drawingId: string, name: string) {
+    return call('patch', '/api/v1/drawings/{drawing_id}', {
+      path: { drawing_id: drawingId },
+      body: { name },
+    });
+  },
+
+  deleteDrawing(drawingId: string) {
+    return call('delete', '/api/v1/drawings/{drawing_id}', { path: { drawing_id: drawingId } });
+  },
+
   // Copybooks
   previewCopybook(payload: Schemas['CopybookPreviewRequest']) {
     return call('post', '/api/v1/copybooks/preview', { body: payload });

@@ -28,9 +28,9 @@ const LABEL_COLUMNS = ['姓名', '名字', '名称', '收件人', '收信人', '
 
 const normalized = (name: string) => name.replace(/[\s:：_-]/g, '').toLowerCase();
 
-/** Regions a column can fill: enabled fields. */
+/** Regions a column can fill: enabled fields for text. */
 export function fillableRegions(config: LayoutConfig): WritingRegion[] {
-  return config.regions.filter((r) => r.enabled && r.role === 'field');
+  return config.regions.filter((r) => r.enabled && r.role === 'field' && !r.drawing_id);
 }
 
 /** The column for each region: the person's choice, or else the column of the same name. */

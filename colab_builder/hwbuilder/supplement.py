@@ -51,7 +51,7 @@ class SupplementResult:
     reports: list[CharReport] = field(default_factory=list)
 
 
-def _hanzi_box(font: Path) -> tuple[float, float, float, float]:
+def hanzi_box_of(font: Path) -> tuple[float, float, float, float]:
     """The square that a typical hanzi of this font fills, so that new ones come out the same size."""
     with sqlite3.connect(f"{font.as_uri()}?mode=ro", uri=True) as conn:
         rows = conn.execute(
@@ -79,6 +79,48 @@ def _failure(reasons: Sequence[str]) -> str:
     if "degenerate_bbox_span" in keys:
         return "墨迹太小"
     return "没有提取到可用的笔画"
+
+
+def natural_variation(written: Mapping[str, Sequence[VariantCandidate]]) -> LocalStyleTransferAugmentor:
+    """Makes further variants of handwritten characters.
+
+    The strokes already have the writer's slant and proportions, so only natural variation is added.
+    """
+    profile = LocalStyleTransferAugmentor().fit({ch: [c.strokes for c in cs] for ch, cs in written.items()})
+    return LocalStyleTransferAugmentor(
+        replace(profile, slant_deg=0.0, aspect_x=1.0, aspect_y=1.0, y_offset_u=0.0)
+    )
+
+
+def fill_up_variants(
+    ch: str,
+    accepted: list[VariantCandidate],
+    target: int,
+    variation: LocalStyleTransferAugmentor,
+    seed: int,
+    size: float,
+    check: Mapping[str, Any],
+) -> list[VariantCandidate]:
+    """`accepted`, topped up to `target` variants made from the first one.
+
+    `size` is the `size_ratio` of the character, `check` goes to the QC.
+    """
+    if len(accepted) >= target:
+        return accepted
+    base = accepted[0].strokes
+    made = variation.synthesize_variants(
+        ch,
+        base,
+        n_variants=target - len(accepted) + 2,
+        seed=seed,
+        diversity_boost=variation_strength(base) * size,
+    )
+    return qc_char_variants(
+        ch,
+        [VariantCandidate(strokes=s, source="generated", quality=0.92) for s in made],
+        already_accepted=accepted,
+        **check,
+    )[0]
 
 
 def read_supplement_scans(
@@ -126,7 +168,7 @@ def read_supplement_scans(
     priors = load_builtin_priors()
     if stroke_file is not None and Path(stroke_file).is_file():
         priors.update(load_makemeahanzi_priors(stroke_file))
-    hanzi_box = _hanzi_box(font)
+    hanzi_box = hanzi_box_of(font)
     written: dict[str, list[VariantCandidate]] = defaultdict(list)
     smudged: set[str] = set()
     for i, crop in enumerate(crops):
@@ -146,11 +188,7 @@ def read_supplement_scans(
         strokes = fit_box(res.strokes, hanzi_box) if is_hanzi else printed_size(crop.char, res.strokes)
         written[crop.char].append(VariantCandidate(strokes=strokes, source="scan", quality=res.quality, weight=1.5))
 
-    profile = LocalStyleTransferAugmentor().fit({ch: [c.strokes for c in cs] for ch, cs in written.items()})
-    # The strokes already have the writer's slant and proportions, so only natural variation is added
-    variation = LocalStyleTransferAugmentor(
-        replace(profile, slant_deg=0.0, aspect_x=1.0, aspect_y=1.0, y_offset_u=0.0)
-    )
+    variation = natural_variation(written)
 
     result = SupplementResult()
     for i, ch in enumerate(wanted):
@@ -188,21 +226,7 @@ def read_supplement_scans(
             else:
                 result.reports.append(CharReport(ch, "qc_failed", detail=_failure(reasons)))
             continue
-        if len(accepted) < target_variants:
-            base = accepted[0].strokes
-            made = variation.synthesize_variants(
-                ch,
-                base,
-                n_variants=target_variants - len(accepted) + 2,
-                seed=seed,
-                diversity_boost=variation_strength(base) * size,
-            )
-            accepted, _ = qc_char_variants(
-                ch,
-                [VariantCandidate(strokes=s, source="generated", quality=0.92) for s in made],
-                already_accepted=accepted,
-                **check,
-            )
+        accepted = fill_up_variants(ch, accepted, target_variants, variation, seed, size, check)
         result.char_variants[ch] = accepted
         result.reports.append(
             CharReport(ch, "added", variants=len(accepted), replaced=ch in auto_generated)

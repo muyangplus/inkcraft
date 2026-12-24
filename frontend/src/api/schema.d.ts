@@ -540,6 +540,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/handwriting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Handwriting */
+        get: operations["list_handwriting_api_v1_handwriting_get"];
+        put?: never;
+        /** Start Handwriting */
+        post: operations["start_handwriting_api_v1_handwriting_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Handwriting */
+        get: operations["get_handwriting_api_v1_handwriting__session_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Handwriting */
+        delete: operations["delete_handwriting_api_v1_handwriting__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/{session_id}/chars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Handwriting Chars */
+        post: operations["add_handwriting_chars_api_v1_handwriting__session_id__chars_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/{session_id}/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Handwriting Samples */
+        get: operations["get_handwriting_samples_api_v1_handwriting__session_id__samples_get"];
+        /** Save Handwriting Samples */
+        put: operations["save_handwriting_samples_api_v1_handwriting__session_id__samples_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/{session_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Handwriting
+         * @description Put everything written so far into the font. Characters it has by now are left alone.
+         */
+        post: operations["finish_handwriting_api_v1_handwriting__session_id__finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drawings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Drawings */
+        get: operations["list_drawings_api_v1_drawings_get"];
+        put?: never;
+        /** Create Drawing */
+        post: operations["create_drawing_api_v1_drawings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drawings/svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Svg */
+        post: operations["import_svg_api_v1_drawings_svg_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drawings/{drawing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Drawing */
+        delete: operations["delete_drawing_api_v1_drawings__drawing_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Drawing */
+        patch: operations["rename_drawing_api_v1_drawings__drawing_id__patch"];
+        trace?: never;
+    };
     "/api/v1/copybooks/preview": {
         parameters: {
             query?: never;
@@ -2537,6 +2681,11 @@ export interface components {
         ActiveWriterResponse: {
             writer: components["schemas"]["HwFontMeta"] | null;
         };
+        /** AddHandwritingCharsRequest */
+        AddHandwritingCharsRequest: {
+            /** Chars */
+            chars: string;
+        };
         /** AiConsentRequest */
         AiConsentRequest: {
             /** Accepted */
@@ -3151,6 +3300,14 @@ export interface components {
         Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post: {
             /** Files */
             files: string[];
+        };
+        /** Body_import_svg_api_v1_drawings_svg_post */
+        Body_import_svg_api_v1_drawings_svg_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post */
         Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
@@ -3902,6 +4059,16 @@ export interface components {
             /** Records */
             records: components["schemas"]["BatchRecordInput"][];
         };
+        /** CreateDrawingRequest */
+        CreateDrawingRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Strokes
+             * @description 每笔为 [x0, y0, x1, y1, ...]，y 向下；单位不限，保存时按墨迹裁切
+             */
+            strokes: number[][];
+        };
         /** CreateHandoffRequest */
         CreateHandoffRequest: {
             /** Layout Id */
@@ -3911,6 +4078,37 @@ export interface components {
              * @default
              */
             note?: string;
+        };
+        /** CreateHandwritingRequest */
+        CreateHandwritingRequest: {
+            /**
+             * Writer Id
+             * @description 写进这套字库；留空时新建一套
+             */
+            writer_id?: string | null;
+            /**
+             * Name
+             * @description 新字库的名称
+             * @default
+             */
+            name?: string;
+            /**
+             * Chars
+             * @description 要写的字；空白和重复的会去掉
+             * @default
+             */
+            chars?: string;
+            /**
+             * Preset
+             * @description 加上一组常用的字：约 80 字的最小一套、采集表的标准字表、GB2312 一级 3755 字
+             */
+            preset?: ("quick" | "standard" | "common") | null;
+            /**
+             * Repeats
+             * @description 每字写几遍
+             * @default 1
+             */
+            repeats?: number;
         };
         /** CreateJobRequest */
         CreateJobRequest: {
@@ -4374,6 +4572,41 @@ export interface components {
              */
             paper_height_mm?: number;
         };
+        /** DrawingInfo */
+        DrawingInfo: {
+            /** Drawing Id */
+            drawing_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "drawn" | "svg";
+            /**
+             * Width
+             * @description 长边为 1000，另一边按比例
+             */
+            width: number;
+            /** Height */
+            height: number;
+            /**
+             * Strokes
+             * @description 每笔为 [x0, y0, x1, y1, ...]
+             */
+            strokes: number[][];
+            /** Created At */
+            created_at: string;
+        };
+        /** DrawingListResponse */
+        DrawingListResponse: {
+            /** Drawings */
+            drawings: components["schemas"]["DrawingInfo"][];
+        };
+        /** DrawingResponse */
+        DrawingResponse: {
+            drawing: components["schemas"]["DrawingInfo"];
+        };
         /** EditableCopyResponse */
         EditableCopyResponse: {
             /** Writer Id */
@@ -4794,6 +5027,97 @@ export interface components {
         HandoffResponse: {
             handoff: components["schemas"]["LayoutHandoff"] | null;
         };
+        /** HandwritingCheck */
+        HandwritingCheck: {
+            /**
+             * Problem
+             * @description 不能写进字库的原因
+             */
+            problem: string | null;
+            /**
+             * Recognized
+             * @description 识字检查是否认得出；没有安装识字组件或不支持这个字时为 null
+             */
+            recognized: boolean | null;
+        };
+        /** HandwritingListResponse */
+        HandwritingListResponse: {
+            /** Sessions */
+            sessions: components["schemas"]["HandwritingSummary"][];
+        };
+        /** HandwritingSamplesResponse */
+        HandwritingSamplesResponse: {
+            /** Char */
+            char: string;
+            /** Samples */
+            samples: number[][][];
+        };
+        /** HandwritingSession */
+        HandwritingSession: {
+            /** Session Id */
+            session_id: string;
+            /**
+             * Name
+             * @description 开始录字时的字库名称
+             */
+            name: string;
+            /**
+             * Writer Id
+             * @description 写进的字库；还没有建成，或已被删除时为 null
+             */
+            writer_id: string | null;
+            /** Writer Name */
+            writer_name: string | null;
+            /** Chars */
+            chars: string[];
+            /** Repeats */
+            repeats: number;
+            /**
+             * Written
+             * @description 已写的字及遍数
+             */
+            written: {
+                [key: string]: number;
+            };
+            /**
+             * In Font
+             * @description 字库里已有、不会再加入的字
+             */
+            in_font: string[];
+            /** Baseline Y */
+            baseline_y: number;
+            /** Created At */
+            created_at: string;
+        };
+        /** HandwritingSessionResponse */
+        HandwritingSessionResponse: {
+            session: components["schemas"]["HandwritingSession"];
+        };
+        /** HandwritingSummary */
+        HandwritingSummary: {
+            /** Session Id */
+            session_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Writer Id
+             * @description 写进的字库；还没有建成，或已被删除时为 null
+             */
+            writer_id: string | null;
+            /** Writer Name */
+            writer_name: string | null;
+            /** Char Count */
+            char_count: number;
+            /** Written Count */
+            written_count: number;
+            /** Created At */
+            created_at: string;
+        };
+        /** HandwritingTaskResponse */
+        HandwritingTaskResponse: {
+            /** Task Id */
+            task_id: string;
+        };
         /** HealthResponse */
         HealthResponse: {
             /** Status */
@@ -4962,6 +5286,20 @@ export interface components {
             block_start?: number | null;
             /** Block End */
             block_end?: number | null;
+        };
+        /** ImportedDrawingResponse */
+        ImportedDrawingResponse: {
+            drawing: components["schemas"]["DrawingInfo"];
+            /**
+             * Filled Shapes
+             * @description 只有填充、没有描边的图形数；只写出它们的轮廓
+             */
+            filled_shapes: number;
+            /**
+             * Skipped Texts
+             * @description 没有导入的文字数
+             */
+            skipped_texts: number;
         };
         /**
          * InkConfig
@@ -7122,6 +7460,11 @@ export interface components {
             /** Filename */
             filename: string;
         };
+        /** RenameDrawingRequest */
+        RenameDrawingRequest: {
+            /** Name */
+            name: string;
+        };
         /** RenamedDocumentResponse */
         RenamedDocumentResponse: {
             /** Doc Id */
@@ -7207,6 +7550,16 @@ export interface components {
              */
             draw: boolean;
         };
+        /** SaveHandwritingRequest */
+        SaveHandwritingRequest: {
+            /** Char */
+            char: string;
+            /**
+             * Samples
+             * @description 每一遍的笔画，按书写顺序；每笔为 [x0, y0, x1, y1, ...]，坐标 0..1000
+             */
+            samples: number[][][];
+        };
         /**
          * SaveNibOffsetsRequest
          * @description Readings in mm against ``reference_pen_id``, by pen id.
@@ -7231,6 +7584,16 @@ export interface components {
              * @description 打开编辑时该异形的 revision，用来发现别处的改动
              */
             base_revision: string;
+        };
+        /** SavedHandwritingResponse */
+        SavedHandwritingResponse: {
+            /** Char */
+            char: string;
+            /**
+             * Checks
+             * @description 与提交的各遍一一对应
+             */
+            checks: components["schemas"]["HandwritingCheck"][];
         };
         /** SavedVariantResponse */
         SavedVariantResponse: {
@@ -8232,6 +8595,8 @@ export interface components {
             enabled?: boolean;
             /** Pen Id */
             pen_id?: string | null;
+            /** Drawing Id */
+            drawing_id?: string | null;
             /** Box Columns */
             box_columns?: number | null;
             /**
@@ -8344,6 +8709,8 @@ export interface components {
             enabled: boolean;
             /** Pen Id */
             pen_id: string | null;
+            /** Drawing Id */
+            drawing_id: string | null;
             /** Box Columns */
             box_columns: number | null;
             /**
@@ -9390,6 +9757,425 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutofillTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_handwriting_api_v1_handwriting_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingListResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_handwriting_api_v1_handwriting_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHandwritingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingSessionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_handwriting_api_v1_handwriting__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingSessionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_handwriting_api_v1_handwriting__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    add_handwriting_chars_api_v1_handwriting__session_id__chars_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddHandwritingCharsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingSessionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_handwriting_samples_api_v1_handwriting__session_id__samples_get: {
+        parameters: {
+            query: {
+                char: string;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingSamplesResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    save_handwriting_samples_api_v1_handwriting__session_id__samples_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveHandwritingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedHandwritingResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    finish_handwriting_api_v1_handwriting__session_id__finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_drawings_api_v1_drawings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawingListResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_drawing_api_v1_drawings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDrawingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawingResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    import_svg_api_v1_drawings_svg_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_svg_api_v1_drawings_svg_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedDrawingResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_drawing_api_v1_drawings__drawing_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    rename_drawing_api_v1_drawings__drawing_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameDrawingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawingResponse"];
                 };
             };
             /** @description Request rejected */

@@ -22,6 +22,7 @@ import {
   CopybookModal,
   DocumentEditorPane,
   DocumentImportModal,
+  DrawingPadModal,
   DocumentVersionsModal,
   FontBuilderModal,
   FontSupplementModal,
@@ -30,6 +31,7 @@ import {
   GlyphEditorModal,
   GlyphInspectorModal,
   BatchFillModal,
+  HandwritingModal,
   HistoryModal,
   PhotoImportModal,
   MachineProfileModal,
@@ -220,6 +222,8 @@ export const App: React.FC = () => {
       <GlyphBrowserModal />
       <GlyphEditorModal />
       <CopybookModal />
+      <HandwritingModal />
+      <DrawingPadModal />
       <FormulaEditorModal />
       <QuickTextModal />
       <MachineProfileModal />

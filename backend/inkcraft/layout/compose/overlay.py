@@ -17,6 +17,7 @@ from inkcraft.layout.compose.regions import RegionFit, compose_field_region
 from inkcraft.layout.compose.rules import (
     SKIP_IN_REFLOW,
     ComposeProgressCB,
+    DrawingResolver,
     SelectorGetter,
     append_math_missing_boxes,
     build_block_box_label,
@@ -44,6 +45,7 @@ def compose_overlay(
     config: LayoutConfig,
     progress_cb: ComposeProgressCB | None,
     fits_out: list[RegionFit] | None = None,
+    drawing_resolver: DrawingResolver | None = None,
 ) -> list[ComposedPage]:
     """Compose a document in Exact Overlay coordinate-registration mode."""
     default_w, default_h = resolve_page_size(config)
@@ -506,7 +508,7 @@ def compose_overlay(
             [
                 r
                 for r in config.regions
-                if r.enabled and r.role == "field" and r.text.strip() and matches_page_scope(r.page_scope, pidx)
+                if r.writes_something and matches_page_scope(r.page_scope, pidx)
             ],
             key=lambda r: (r.order, r.y_mm, r.x_mm),
         )
@@ -514,7 +516,14 @@ def compose_overlay(
         field_missing: list[MissingGlyphBox] = []
         for fr in field_regions:
             fs, _ = compose_field_region(
-                fr, pidx, rule, get_selector, config, missing_out=field_missing, fits_out=fits_out
+                fr,
+                pidx,
+                rule,
+                get_selector,
+                config,
+                missing_out=field_missing,
+                fits_out=fits_out,
+                drawing_resolver=drawing_resolver,
             )
             field_strokes.extend(fs)
 
