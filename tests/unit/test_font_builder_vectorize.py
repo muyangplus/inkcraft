@@ -110,7 +110,7 @@ def test_makemeahanzi_priors_flip_y_axis(tmp_path: Path) -> None:
 
 
 def test_cli_sheets_then_build(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """The two commands documented in README.md, on a two-character sheet."""
+    """The two commands documented in docs/font_building.md, on a two-character sheet."""
     sheets = tmp_path / "sheets"
     args = ["sheets", "--preset", "custom", "--custom-chars", "永和 永", "--writer", "zhangsan", "--no-previews"]
     assert hwbuilder_main([*args, "--out", str(sheets)]) == 0

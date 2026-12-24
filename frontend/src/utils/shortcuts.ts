@@ -1,4 +1,4 @@
-/** The one list of keyboard and mouse shortcuts shown in the app. Keep README.md in step. */
+/** The one list of keyboard and mouse shortcuts shown in the app. Keep docs/user_guide.md in step. */
 
 export interface ShortcutItem {
   /** Alternatives; keys inside one entry are pressed together. */

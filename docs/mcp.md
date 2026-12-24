@@ -3,11 +3,11 @@
 墨迹工坊内置 [MCP](https://modelcontextprotocol.io) 服务。Claude、Cursor、VS Code 等支持 MCP 的 AI 助手接入后，
 可以替你新建或导入文稿、排版、检查效果，再把排好的稿子送到工作台。
 
-AI **不能**启动书写，也不能移动写字机：由你在工作台核对后，自己点「开始书写」。AI 可以暂停和急停。
+AI **不能**启动书写，也不能移动写字机，由你在工作台核对后点击「开始书写」。AI 可以暂停和急停。
 
 ## 1. 连接
 
-先启动墨迹工坊并保持运行，MCP 地址为 `http://127.0.0.1:8765/mcp`（以「设置」中显示的为准）。
+先启动墨迹工坊并保持运行，MCP 地址为 `http://127.0.0.1:8765/mcp`（以「设置 → AI」中显示的为准）。
 
 **Claude Code**：
 
@@ -40,7 +40,7 @@ VS Code 的 `mcp.json` 中，外层键名为 `servers`，并需加上 `"type": "
 }
 ```
 
-Windows 下 `command` 为 `D:\\inkcraft\\.venv\\Scripts\\python.exe`（换成你的安装目录）；旧版升级后须先重新运行「安装Windows环境.bat」。
+Windows 下 `command` 为 `D:\\inkcraft\\.venv\\Scripts\\python.exe`（换成你的安装目录）；从旧版升级后，须先重新运行 `安装Windows环境.bat`。
 这个命令只负责转接，仍需先启动墨迹工坊。端口不是 8765 时，在 `args` 末尾加上 `"--url", "http://127.0.0.1:端口"`。
 
 ## 2. 使用
@@ -49,7 +49,7 @@ Windows 下 `command` 为 `D:\\inkcraft\\.venv\\Scripts\\python.exe`（换成你
 
 > 把 `/home/me/作业.docx` 用 A5 纸、7 毫米字高排成手写稿，检查有没有缺字，然后送到工作台。
 
-工作台顶部会出现「AI 助手送来排版」提示。点击 **打开核对** 载入文稿、版式与预览，确认后按平时的步骤对零、试跑外框并开始书写。
+工作台顶部会出现「AI 助手送来排版」提示。点击「打开核对」，载入文稿、版式与预览，确认后按平时的步骤设 0 点、外框试跑并开始书写。
 书写进行中不能打开新的排版。
 
 ## 3. 工具
@@ -64,7 +64,7 @@ Windows 下 `command` 为 `D:\\inkcraft\\.venv\\Scripts\\python.exe`（换成你
 | `preview_page` | 返回一页手写效果图（不含底稿） |
 | `send_to_workbench` | 送到工作台，等你核对 |
 | `get_machine_status` | 写字机状态与书写进度 |
-| `pause_writing`、`emergency_stop` | 暂停、急停；续写与解锁只能在工作台操作 |
+| `pause_writing`、`emergency_stop` | 暂停、急停；续写与解锁只能在工作台中操作 |
 
 ## 4. 安全
 
