@@ -101,6 +101,9 @@ const MOVING_REQUESTS = new Set<string>([
   '/api/v1/machine/macros/{index}/run',
   '/api/v1/machine/calibration/size/draw',
   '/api/v1/machine/calibration/pen/draw',
+  '/api/v1/machine/calibration/nib/scales',
+  '/api/v1/machine/calibration/nib/cross',
+  '/api/v1/machine/calibration/brush/draw',
   '/api/v1/machine/alignment/marks/{index}',
   '/api/v1/jobs',
   '/api/v1/jobs/{job_id}/recover',
@@ -696,6 +699,29 @@ export const restClient = {
   applyPenTrial(levelIndex: number, feedIndex: number) {
     return call('post', '/api/v1/machine/calibration/pen/apply', {
       body: { level_index: levelIndex, feed_index: feedIndex },
+    });
+  },
+
+  drawNibScales(penIds: string[]) {
+    return call('post', '/api/v1/machine/calibration/nib/scales', { body: { pen_ids: penIds } });
+  },
+
+  /** `check` draws with the stored offset compensated, into the second row. */
+  drawNibCross(penId: string, check: boolean) {
+    return call('post', '/api/v1/machine/calibration/nib/cross', { body: { pen_id: penId, check } });
+  },
+
+  saveNibOffsets(body: Schemas['SaveNibOffsetsRequest']) {
+    return call('put', '/api/v1/machine/calibration/nib/offsets', { body });
+  },
+
+  drawBrushTrial(brush: Schemas['BrushConfig-Input']) {
+    return call('post', '/api/v1/machine/calibration/brush/draw', { body: { brush } });
+  },
+
+  applyBrushTrial(levelIndex: number) {
+    return call('post', '/api/v1/machine/calibration/brush/apply', {
+      body: { level_index: levelIndex },
     });
   },
 

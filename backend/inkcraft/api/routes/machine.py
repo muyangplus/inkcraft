@@ -210,8 +210,16 @@ async def move_to_start_machine(
             f"排版 '{body.layout_id}' 第 {body.page_index + 1} 页不存在",
         )
     target = None
+    profile, alignment = ctx.machine.page_mapping()
+    _, shifts = await asyncio.to_thread(
+        ctx.nib_compensation,
+        ctx.db.get_layout(body.layout_id),
+        body.page_index,
+        body.stroke_index or 0,
+        profile,
+        machine=ctx.machine,
+    )
     if body.stroke_index is not None:
-        profile, alignment = ctx.machine.page_mapping()
         job_id = ctx.db.get_latest_job_id()
         row = ctx.db.get_job(job_id) if job_id else None
         if row is not None and row["layout_id"] == body.layout_id:
@@ -223,13 +231,17 @@ async def move_to_start_machine(
             profile,
             validate_bounds=False,
             alignment=alignment,
+            pen_shifts=shifts,
         )
         xy = compiled.stroke_start_xy.get(body.stroke_index)
         if xy is None:
             raise ApiError(422, "INVALID_STROKE_INDEX", f"第 {body.stroke_index + 1} 笔超出本页范围")
         target = (body.stroke_index, xy)
     try:
-        return await asyncio.to_thread(ctx.machine.move_to_start, page, target)
+        first_pen = page.strokes[0].pen if page.strokes else 0
+        return await asyncio.to_thread(
+            ctx.machine.move_to_start, page, target, shift=shifts.get(first_pen, (0.0, 0.0))
+        )
     except ValueError as exc:
         raise ApiError(422, "INVALID_TARGET", str(exc)) from exc
 

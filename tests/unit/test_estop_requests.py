@@ -23,6 +23,8 @@ NOT_MOVING = {
     "/api/v1/machine/calibration/size/apply",
     "/api/v1/machine/calibration/size/restore",
     "/api/v1/machine/calibration/pen/apply",
+    "/api/v1/machine/calibration/nib/offsets",
+    "/api/v1/machine/calibration/brush/apply",
 }
 
 

@@ -1,4 +1,4 @@
-"""Size calibration (firmware steps) and pen trial (pressure and speed) routes."""
+"""Size calibration, pen trial, nib offset and brush (thick and thin strokes) routes."""
 
 from __future__ import annotations
 
@@ -15,13 +15,20 @@ from inkcraft.api.responses import (
     StepsWrittenResponse,
 )
 from inkcraft.api.schemas import (
+    ApplyBrushTrialRequest,
     ApplyPenTrialRequest,
+    DrawBrushTrialRequest,
+    DrawNibCrossRequest,
+    DrawNibScalesRequest,
     DrawPenTrialRequest,
     DrawSizeLinesRequest,
     MachineProfile,
+    PenOffset,
+    SaveNibOffsetsRequest,
     SizeMeasurementRequest,
 )
 from inkcraft.api.state import ApiError, AppContext
+from inkcraft.gcode.brush import brush_limits
 from inkcraft.gcode.calibration import MIN_LINE_MM, default_line_mm, line_limits
 from inkcraft.grbl.controller_types import MachineStateError
 from inkcraft.machine.calibration import (
@@ -76,6 +83,8 @@ async def get_calibration(
     except ValueError as exc:
         plan_error = str(exc)
     lines, trial = machine.size_drawing, machine.pen_drawing
+    nibs, brushes = machine.nib_drawing, machine.brush_drawing
+    limits_z = brush_limits(profile) if profile.pen.mode == "z" else None
     return {
         "horizontal": axis("horizontal", limits[0]),
         "vertical": axis("vertical", limits[1]),
@@ -86,6 +95,19 @@ async def get_calibration(
         "pen_plan": plan,
         "pen_plan_error": plan_error,
         "drawn_pen_trial": _grid(trial.plan) if trial else None,
+        "drawn_nib_scales": (
+            {
+                "pen_ids": list(nibs.pen_ids),
+                "crossed": sorted(nibs.crossed),
+                "checked": sorted(nibs.checked),
+            }
+            if nibs
+            else None
+        ),
+        "brush_range": (
+            {"lift_max_mm": limits_z.lift_mm, "press_max_mm": limits_z.press_mm} if limits_z else None
+        ),
+        "drawn_brush_trial": [b.model_dump() for b in brushes.levels] if brushes else None,
     }
 
 
@@ -246,6 +268,65 @@ async def apply_pen_trial(body: ApplyPenTrialRequest, request: Request) -> dict[
     pen = stored.pen.model_copy(update={plan.setting: getattr(chosen, plan.setting)})
     profile = stored.model_copy(update={"pen": pen, "feed_draw": plan.feeds[body.feed_index]})
     return {"profile": _save_profile(ctx, profile).model_dump()}
+
+
+@router.post("/nib/scales", responses={200: {"model": MachineStateResponse}})
+async def draw_nib_scales(body: DrawNibScalesRequest, request: Request) -> dict[str, Any]:
+    """The first pen draws a millimetre scale for each of the others."""
+    ctx: AppContext = request.app.state.ctx
+    return await _draw(ctx.machine.draw_nib_scales, body.pen_ids)
+
+
+@router.post("/nib/cross", responses={200: {"model": MachineStateResponse}})
+async def draw_nib_cross(body: DrawNibCrossRequest, request: Request) -> dict[str, Any]:
+    """The pen that has just been put in draws a cross onto its scale."""
+    ctx: AppContext = request.app.state.ctx
+    return await _draw(lambda: ctx.machine.draw_nib_cross(body.pen_id, check=body.check))
+
+
+@router.put("/nib/offsets", responses={200: {"model": MachineProfileResponse}})
+async def save_nib_offsets(body: SaveNibOffsetsRequest, request: Request) -> dict[str, Any]:
+    """Store the readings. Pens not mentioned keep theirs, converted to the new reference pen."""
+    ctx: AppContext = request.app.state.ctx
+    if ctx.machine.is_busy_with_job():
+        raise ApiError(409, "JOB_ACTIVE", "书写进行中，不能修改笔尖偏移")
+    stored = _stored_profile(ctx)
+    # Without a reading of its own the new reference cannot be related to the old values.
+    base = stored.pen_offsets_mm.get(body.reference_pen_id)
+    offsets: dict[str, PenOffset] = {}
+    for pen_id, old in stored.pen_offsets_mm.items() if base is not None else ():
+        x, y = round(old.x - base.x, 3), round(old.y - base.y, 3)
+        if max(abs(x), abs(y)) <= 10.0:
+            offsets[pen_id] = PenOffset(x=x, y=y)
+    offsets |= body.offsets
+    offsets[body.reference_pen_id] = PenOffset()
+    profile = stored.model_copy(update={"pen_offsets_mm": offsets})
+    return {"profile": _save_profile(ctx, profile).model_dump()}
+
+
+@router.post("/brush/draw", responses={200: {"model": MachineStateResponse}})
+async def draw_brush_trial(body: DrawBrushTrialRequest, request: Request) -> dict[str, Any]:
+    """Draw basic strokes with weaker, the given, and stronger settings."""
+    ctx: AppContext = request.app.state.ctx
+    return await _draw(ctx.machine.draw_brush_trial, body.brush)
+
+
+@router.post("/brush/apply", responses={200: {"model": MachineProfileResponse}})
+async def apply_brush_trial(body: ApplyBrushTrialRequest, request: Request) -> dict[str, Any]:
+    """Save the settings of the chosen row and write with them from now on."""
+    ctx: AppContext = request.app.state.ctx
+    drawing = ctx.machine.brush_drawing
+    if drawing is None:
+        raise ApiError(409, "NO_BRUSH_TRIAL", "没有可用的笔锋试写：请先试写，写完后再选")
+    if ctx.machine.is_busy_with_job():
+        raise ApiError(409, "JOB_ACTIVE", "书写进行中，不能修改笔锋")
+    if body.level_index >= len(drawing.levels):
+        raise ApiError(422, "INVALID_CELL", "所选的行不在试写范围内")
+    stored = _stored_profile(ctx)
+    if stored.pen.mode != "z":
+        raise ApiError(409, "PEN_MODE_CHANGED", "试写后笔控类型已改变，只有步进 Z 能写出笔锋")
+    pen = stored.pen.model_copy(update={"brush": drawing.levels[body.level_index]})
+    return {"profile": _save_profile(ctx, stored.model_copy(update={"pen": pen})).model_dump()}
 
 
 async def _draw(fn: Any, *args: Any) -> dict[str, Any]:
