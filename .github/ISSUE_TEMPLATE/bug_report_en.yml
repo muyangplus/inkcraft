@@ -1,0 +1,59 @@
+name: Bug report (English)
+description: Something fails, shows an error, or is laid out or written incorrectly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report one problem per Issue. If the machine behaves abnormally, press the emergency stop and cut the power first; do not trigger the problem again to fill in this form.
+        See [Reporting a problem](https://github.com/muyangplus/inkcraft/blob/main/docs/en/troubleshooting.md#6-reporting-a-problem) for what to attach.
+        This page is public. Do not upload documents or scans with personal information such as real names or signatures.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I have read Troubleshooting and searched the existing Issues, including closed ones
+          required: true
+        - label: The problem still occurs in the latest version, or I explain below why I cannot update
+          required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happens
+      description: Describe what happens and what you expected. Copy error messages in full. For layout or writing problems, attach screenshots or photos.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, and whether it happens every time, sometimes, or happened only once.
+      placeholder: |
+        1. Import ...
+        2. Click ...
+        3. See ...
+        Happens every time, also on the simulator.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic information
+      description: Click 「设置 → 更新与帮助 → 复制诊断信息」 (Settings → Updates and help → Copy diagnostic information) in the workbench and paste the text here. If InkCraft does not start, state the version, operating system and how you installed it.
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Machine model and firmware
+      description: Leave this empty if the problem does not involve a machine or you use the simulator.
+      placeholder: "For example: CoreXY A4, servo pen lift, GRBL 1.1h"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Attach the log in `data/logs/` for the day of the problem and state the time it happened.
+        GitHub does not accept `.jsonl` files, so change the extension to `.txt` first. For connection or alarm problems, also attach the serial log copied from 「日志」 (Log) at the bottom left of the workbench.
+        Logs may contain file names, document identifiers and local paths. Check them and remove anything you do not want to publish.

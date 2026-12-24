@@ -6,6 +6,17 @@ body:
     attributes:
       value: |
         每份反馈只写一个问题。写字机动作异常时，请先急停并断电，不要为了填写本表再次触发。
+        各类问题需要附的材料见[反馈问题](https://github.com/muyangplus/inkcraft/blob/main/docs/troubleshooting.md#6-反馈问题)。
+        本页内容公开，请勿上传含真实姓名、签名等个人信息的文稿或扫描件。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 已看过常见问题，并搜索过已有的 Issue（包括已关闭的）
+          required: true
+        - label: 在最新版本上仍有这个问题，或已在下方说明无法更新的原因
+          required: true
   - type: textarea
     id: description
     attributes:
@@ -18,13 +29,18 @@ body:
     attributes:
       label: 发生经过
       description: 当时的操作步骤，以及是每次都出现、偶尔出现还是只出现过一次。
+      placeholder: |
+        1. 导入……
+        2. 点击……
+        3. 出现……
+        每次都出现；仿真机上也会出现。
     validations:
       required: true
   - type: textarea
     id: diagnostics
     attributes:
       label: 诊断信息
-      description: 在工作台点击「设置 → 复制诊断信息」后粘贴到这里。程序打不开时，请写明版本、操作系统和安装方式。
+      description: 在工作台点击「设置 → 更新与帮助 → 复制诊断信息」后粘贴到这里。程序打不开时，请写明版本、操作系统和安装方式。
     validations:
       required: true
   - type: input
@@ -39,4 +55,5 @@ body:
       label: 运行日志
       description: |
         附上 `data/logs/` 中问题当天的日志，并注明发生时间。
+        GitHub 不接受 `.jsonl` 文件，请把扩展名改为 `.txt` 后拖入。连接或报警问题请再附上工作台左下角「日志」中复制的串口日志。
         日志可能带有文件名、文档标识和本机路径，提交前请先检查并删去不想公开的内容。
