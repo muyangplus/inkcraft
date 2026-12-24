@@ -12,7 +12,7 @@ Provides two seamlessly compatible engines:
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 import hashlib
 import json
 import math
@@ -708,16 +708,3 @@ class SDTTrainer:
         out.parent.mkdir(parents=True, exist_ok=True)
         self.torch.save({"config": asdict(self.cfg), "state_dict": self.model.state_dict()}, out)
         return out
-
-    @classmethod
-    def load_checkpoint(cls, path: str | Path, device: str = "auto") -> SDTTrainer:
-        torch = _require_torch()
-        try:
-            ckpt = torch.load(path, map_location="cpu", weights_only=True)
-        except Exception:
-            ckpt = torch.load(path, map_location="cpu", weights_only=False)
-        cfg = SDTConfig(**ckpt["config"])
-        cfg.device = device
-        trainer = cls(cfg=cfg)
-        trainer.model.load_state_dict(ckpt["state_dict"])
-        return trainer

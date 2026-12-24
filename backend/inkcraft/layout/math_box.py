@@ -126,14 +126,6 @@ def _shift_missing(
     return [(ch, x0 + dx, y0 + dy, x1 + dx, y1 + dy) for (ch, x0, y0, x1, y1) in items]
 
 
-def _scale_missing(
-    items: list[tuple[str, float, float, float, float]], s: float
-) -> list[tuple[str, float, float, float, float]]:
-    if not items or abs(s - 1.0) < 1e-9:
-        return list(items)
-    return [(ch, x0 * s, y0 * s, x1 * s, y1 * s) for (ch, x0, y0, x1, y1) in items]
-
-
 def _is_cjk_char_math(ch: str) -> bool:
     if not ch:
         return False

@@ -15,6 +15,8 @@ from lxml import etree
 import numpy as np
 
 MAX_RAW_POINTS = 400_000
+# Counted each time <use> repeats them: nested references multiply without adding a single point
+MAX_ELEMENTS = 100_000
 _MAX_DEPTH = 60  # of nested groups and <use>
 _CURVE_STEPS = 32
 
@@ -112,6 +114,7 @@ class _Reader:
                     self.css += [(s.strip(), rule) for s in selectors.split(",")]
         self.out = SvgLines()
         self.points = 0
+        self.elements = 0
 
     def read(self) -> SvgLines:
         self._walk(self.root, np.eye(3), {}, 0)
@@ -131,6 +134,9 @@ class _Reader:
         name = _name(el)
         if depth > _MAX_DEPTH:
             raise SvgError("SVG 的分组或引用嵌套太深")
+        self.elements += 1
+        if self.elements > MAX_ELEMENTS:
+            raise SvgError("图形太复杂，请先在绘图软件里简化")
         own = self._style(el)
         if own.get("display") == "none":
             return

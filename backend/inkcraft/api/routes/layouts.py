@@ -522,7 +522,11 @@ def _submit_layout(
             report(stage, min(88.0, norm_pct), msg, None, None)
 
         pages, batch = compose(_cb)
-        report("optimize", 92.0, "正在执行路径优化与矢量打包", None, None)
+        report("optimize", 88.0, "正在优化书写路径", None, None)
+
+        def _on_page(done: int, total: int) -> None:
+            report("optimize", 88.0 + 11.0 * done / total, f"正在优化书写路径，第 {done}/{total} 页", None, None)
+
         meta = ctx.save_layout_pages(
             layout_id=layout_id,
             doc_id=doc.doc_id,
@@ -531,6 +535,7 @@ def _submit_layout(
             config=config,
             pages=pages,
             batch=batch,
+            on_page=_on_page,
         )
         return {
             "layout_id": layout_id,
@@ -614,7 +619,7 @@ async def get_layout_page_paths(
 
     json_path = pdir / f"{page_index}.json"
     if json_path.is_file():
-        return JSONResponse(content=json.loads(json_path.read_text(encoding="utf-8")))
+        return Response(content=json_path.read_bytes(), media_type="application/json")
 
     page = ctx.load_composed_page(layout_id, page_index)
     if page is None:

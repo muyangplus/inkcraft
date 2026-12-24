@@ -234,3 +234,18 @@ def test_backgrounds_presets_and_first_a_rest_b_rules(tmp_path: Path) -> None:
         dl = client.delete(f"/api/v1/backgrounds/{custom_bg_id}")
         assert dl.status_code == 200
         assert dl.json()["deleted"] is True
+
+
+def test_a_failed_stop_is_reported_and_the_connection_stays(tmp_path: Path, monkeypatch) -> None:
+    app = create_app(_make_test_settings(tmp_path))
+    with TestClient(app) as client, client.websocket_connect("/ws/telemetry") as ws:
+
+        def broken() -> None:
+            raise OSError("port gone")
+
+        monkeypatch.setattr(app.state.ctx.machine, "estop", broken)
+        for _ in range(2):
+            ws.send_json({"type": "estop", "data": {}})
+            while (msg := ws.receive_json())["type"] != "alarm":
+                pass
+            assert msg["data"]["code"] == "STOP_FAILED" and "切断写字机电源" in msg["data"]["message"]

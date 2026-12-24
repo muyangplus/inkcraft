@@ -123,12 +123,6 @@ class StrokeTimingModel:
         """Pure rapid pen-up travel time (used for start-to-first and last-to-park moves)."""
         return trapezoidal_time_s(dist_mm, self.feed_travel, self.xy_accel)
 
-    def transition_time_s(self, dist_mm: float) -> float:
-        """Exact time from the end of one stroke to the start of the next."""
-        if dist_mm <= self.join_tol_mm:
-            return trapezoidal_time_s(dist_mm, self.feed_draw, self.xy_accel)
-        return self.pen_cycle_s + trapezoidal_time_s(dist_mm, self.feed_travel, self.xy_accel)
-
 
 def _dedup_points(pts: np.ndarray, eps: float = 1e-5) -> np.ndarray:
     if len(pts) <= 1:

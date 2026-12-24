@@ -21,11 +21,11 @@ import type {
   FontTrainingReport,
   GenerateSheetResponse,
   SheetPreset,
-  TaskProgressData,
 } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { useWriterStore } from '../../stores/useWriterStore';
+import { pollTask } from '../../utils/waitForTask';
 
 type BuilderTab = 'local' | 'colab';
 
@@ -169,15 +169,7 @@ export const FontBuilderModal: React.FC = () => {
     try {
       const started = await restClient.downloadStrokeData();
       if (started.task_id) {
-        for (;;) {
-          const status = await restClient.getTask(started.task_id);
-          if (status.state === 'done') break;
-          if (status.state === 'failed') {
-            throw new Error(status.error || status.message || '下载失败');
-          }
-          setStrokeDataPct(status.pct);
-          await new Promise((r) => setTimeout(r, 500));
-        }
+        await pollTask(started.task_id, { onStatus: (task) => setStrokeDataPct(task.pct) });
       }
       setCaps((c) => (c ? { ...c, stroke_data_ready: true } : c));
       pushToast('标准笔顺数据已就绪', 'success');
@@ -233,52 +225,29 @@ export const FontBuilderModal: React.FC = () => {
       setActiveTaskId(started.task_id);
       setEngineSelected(started.engine_selected);
 
-      // Poll task status alongside WS task.progress until completion
-      // (a full common-hanzi font takes several minutes on a CPU, so there is no time limit)
-      for (;;) {
-        const status = await restClient.getTask(started.task_id);
-        const prog: TaskProgressData = {
-          task_id: status.task_id,
-          kind: status.kind,
-          state: status.state,
-          stage: status.stage,
-          pct: status.pct,
-          page: status.page,
-          page_count: status.page_count,
-          message: status.message,
-        };
-        setFontBuildTask(prog);
-
-        if (status.state === 'done') {
-          const resObj = (status.result ?? {}) as {
-            writer_id?: string;
-            glyph_count?: number;
-            variant_count?: number;
-            engine_used?: string;
-            training?: FontTrainingReport;
-            ocr_checked?: boolean;
-            ocr_rejected_variants?: number;
-            ocr_dropped_chars?: string[];
-            skipped_scans?: string[];
-          };
-          setBuildResult(resObj);
-          await fetchWriters();
-          if (resObj.writer_id) {
-            await selectWriter(resObj.writer_id);
-            void composeNow(resObj.writer_id);
-          }
-          const skipped = resObj.skipped_scans?.length ?? 0;
-          pushToast(
-            `本机笔迹构建完成：${writerName}（已自动导入并激活）${skipped ? `，有 ${skipped} 张扫描件没有用上` : ''}`,
-            skipped ? 'warn' : 'success',
-          );
-          break;
-        }
-        if (status.state === 'failed') {
-          throw new Error(status.error || status.message || '本机笔迹构建失败');
-        }
-        await new Promise((r) => setTimeout(r, 400));
+      const task = await pollTask(started.task_id, { onStatus: setFontBuildTask, intervalMs: 400 });
+      const resObj = (task?.result ?? {}) as {
+        writer_id?: string;
+        glyph_count?: number;
+        variant_count?: number;
+        engine_used?: string;
+        training?: FontTrainingReport;
+        ocr_checked?: boolean;
+        ocr_rejected_variants?: number;
+        ocr_dropped_chars?: string[];
+        skipped_scans?: string[];
+      };
+      setBuildResult(resObj);
+      await fetchWriters();
+      if (resObj.writer_id) {
+        await selectWriter(resObj.writer_id);
+        void composeNow(resObj.writer_id);
       }
+      const skipped = resObj.skipped_scans?.length ?? 0;
+      pushToast(
+        `本机笔迹构建完成：${writerName}（已自动导入并激活）${skipped ? `，有 ${skipped} 张扫描件没有用上` : ''}`,
+        skipped ? 'warn' : 'success',
+      );
     } catch (err) {
       pushToast(`本机构建失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
     } finally {

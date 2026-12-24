@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from concurrent.futures import Future, ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 import json
@@ -20,8 +21,10 @@ from inkcraft.layout.export import export_page_f32, export_page_json
 
 logger = logging.getLogger(__name__)
 
-# Starting the workers takes about a second, which shorter documents would not win back.
-MIN_PAGES = 4
+# Strokes the server is spared by handing pages out, all but the largest page. Optimizing 1000 of them
+# takes about half a second; starting the workers takes about one, so running ones pay off sooner.
+MIN_SPARED_TO_START = 3000
+MIN_SPARED_WHEN_RUNNING = 500
 MAX_WORKERS = 4
 
 
@@ -97,9 +100,15 @@ class PageExporter:
         pages: list[ComposedPage],
         optimize: OptimizeConfig,
         profile: MachineProfile,
+        *,
+        on_page: Callable[[int, int], None] | None = None,
     ) -> list[dict[str, Any]]:
-        """Summaries in page order; the files are the same with and without workers."""
-        if len(pages) >= MIN_PAGES and self._workers > 1:
+        """Summaries in page order; the files are the same with and without workers.
+
+        ``on_page`` hears how many of the pages are ready, and may raise to stop.
+        """
+        ready = on_page or (lambda _done, _total: None)
+        if self._workers > 1 and self._worth_sharing(pages):
             pool: ProcessPoolExecutor | None = None
             futures: list[Future[dict[str, Any]]] = []
             try:
@@ -108,14 +117,28 @@ class PageExporter:
                     pool.submit(export_page, pages_dir, layout_id, page, optimize, profile)
                     for page in pages
                 ]
-                return [f.result() for f in futures]
+                summaries = []
+                for f in futures:
+                    summaries.append(f.result())
+                    ready(len(summaries), len(pages))
+                return summaries
             except (BrokenProcessPool, OSError) as exc:
                 logger.warning("Page workers unavailable, continuing without them: %s", exc)
                 self._discard(pool)
             finally:
                 for f in futures:
                     f.cancel()
-        return [export_page(pages_dir, layout_id, page, optimize, profile) for page in pages]
+        summaries = []
+        for page in pages:
+            summaries.append(export_page(pages_dir, layout_id, page, optimize, profile))
+            ready(len(summaries), len(pages))
+        return summaries
+
+    def _worth_sharing(self, pages: list[ComposedPage]) -> bool:
+        strokes = [len(page.strokes) for page in pages]
+        with self._lock:
+            enough = MIN_SPARED_TO_START if self._pool is None else MIN_SPARED_WHEN_RUNNING
+        return sum(strokes) - max(strokes, default=0) >= enough
 
     def _get_pool(self) -> ProcessPoolExecutor:
         with self._lock:

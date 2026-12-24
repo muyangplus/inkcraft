@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import io
 import logging
 from pathlib import Path
@@ -925,15 +925,6 @@ def _extract_symbol_table(ctx_text: str) -> dict[str, list[_SymbolDef]]:
             _add(_SymbolDef(base=m.group(1), index_char="", cjk_sub=m.group(2), is_paren=False))
 
     return table
-
-
-def _extract_context_subscript_defs(prev_text: str, next_text: str) -> dict[str, list[str]]:
-    """Backward-compatible wrapper returning ordered CJK subscript labels per base letter."""
-    tbl = _extract_symbol_table(f"{prev_text}\n{next_text}")
-    return {
-        k: list(dict.fromkeys(d.cjk_sub for d in defs))
-        for k, defs in tbl.items()
-    }
 
 
 def _extract_row_ocr_subscripts(ocr_boxes: list[_OcrBox], sym_table: dict[str, list[_SymbolDef]]) -> list[_SymbolDef]:

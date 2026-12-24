@@ -3,6 +3,7 @@ import { Download, Loader2, Merge, Upload, X } from 'lucide-react';
 import { restClient } from '../../../api/restClient';
 import type { SupplementOutcome, SupplementSheet } from '../../../api/types';
 import { useViewportStore } from '../../../stores/useViewportStore';
+import { waitForTask } from '../../../utils/waitForTask';
 import { MergeResult } from './MergeResult';
 
 interface ScanMergeCardProps {
@@ -124,16 +125,9 @@ export const ScanMergeCard: React.FC<ScanMergeCardProps> = ({
         pagesTaken,
         ocrCheck,
       );
-      for (;;) {
-        const task = await restClient.getTask(task_id);
-        if (task.state === 'failed') throw new Error(task.error || task.message);
-        if (task.state === 'done') {
-          setOutcome(task.result as unknown as SupplementOutcome);
-          break;
-        }
-        setProgress({ pct: task.pct, message: task.message });
-        await new Promise((r) => setTimeout(r, 300));
-      }
+      setOutcome(
+        await waitForTask<SupplementOutcome>(task_id, (pct, message) => setProgress({ pct, message })),
+      );
       await onMerged();
     } catch (err) {
       pushToast(`并入失败，字库没有改动：${err instanceof Error ? err.message : String(err)}`, 'error');
