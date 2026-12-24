@@ -27,3 +27,7 @@ export type ImportPreviewManifest = Schemas['ImportPreviewManifest'];
 export type CommitImportProjectSpec = Schemas['CommitImportProjectSpec'];
 export type CommitImportRequest = Schemas['CommitImportRequest'];
 export type CommitImportResponse = Schemas['CommitImportResponse'];
+export type DocumentVersion = Schemas['DocumentVersion'];
+export type DocumentVersionDiffPart = Schemas['DiffPart'];
+export type DocumentRestoreResponse = Schemas['DocumentRestoreResponse'];
+export type PhotoTextLine = Schemas['PhotoTextLine'];
