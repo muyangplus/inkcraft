@@ -21,6 +21,7 @@
 | 更新 | `backend/inkcraft/update` | 检查、下载并校验 GitHub 发布版；由启动脚本在服务启动前安装（`python -m inkcraft.update`），失败时还原 |
 | AI 接入 | `backend/inkcraft/mcp_server` | MCP 工具（`/mcp` 与 stdio 转接），通过 REST 接口排版并送到工作台；不能启动书写（见 [mcp.md](mcp.md)） |
 | AI 写作 | `backend/inkcraft/ai_writing` | 用使用者自己的模型服务起草和修改文稿，支持 OpenAI 兼容与 Anthropic 接口；默认关闭（见 [ai_writing.md](ai_writing.md)） |
+| 手机查看 | `backend/inkcraft/phone` | 单独端口上的手机页面：扫码配对、查看进度、暂停、急停；默认关闭，不能启动书写（见 [phone.md](phone.md)） |
 | 前端 | `frontend/src` | React + Zustand + Canvas 2D 工作台：文稿、纸张、笔迹为主线，填表、精调可选；画布预览与预演，写字机面板与书写控制条 |
 | 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、本机笔迹训练、质检与识字检查、导出 |
 | Windows 打包 | `windows/`、`*.bat`、`scripts/package_windows_bundle.py` | 一键安装/启动、MinerU GPU 环境、便携包 |
@@ -55,6 +56,9 @@
 
 书写历史：`GET /jobs` 按时间倒序列出全部作业，`GET /jobs/{id}/rewrite` 返回重写所需的排版、文稿与页码，并在原文稿、
 字库或排版数据缺失时说明原因；两者都只读，不会启动书写。
+
+识别表格空位：`POST /form-fields` 在底稿（`background_id`）或文稿页面（`doc_id` 与 `page_index`）上找出单元格、方框和横线，
+返回建议的书写区域设置与名称；只读，不会改动版面。
 
 按名单批量填写：`POST /roster` 把 .xlsx 或 .csv 读成文字表格（不保存文件），`POST /layouts/batch` 用每一行填写指定的
 书写区域，排成一份连续编号的多页排版。排版详情的 `batch` 给出每份对应的页、名单行号，以及超框、缺字、空单元格等检查结果。

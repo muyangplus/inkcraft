@@ -7,6 +7,7 @@ import { ConnectionCard } from './ConnectionCard';
 import { DroTelemetryCard } from './DroTelemetryCard';
 import { JobRecoveryCard } from './JobRecoveryCard';
 import { JogControlPad } from './JogControlPad';
+import { PhoneAccessCard } from './PhoneAccessCard';
 
 export const MachinePanel: React.FC = () => {
   const open = useViewportStore((s) => s.machinePanelOpen);
@@ -50,6 +51,7 @@ export const MachinePanel: React.FC = () => {
             <AlignmentCard />
           </>
         )}
+        <PhoneAccessCard />
       </div>
     </aside>
   );

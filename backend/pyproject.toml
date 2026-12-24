@@ -41,3 +41,6 @@ ocr = [
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["inkcraft*"]
+
+[tool.setuptools.package-data]
+"inkcraft.phone" = ["static/*"]

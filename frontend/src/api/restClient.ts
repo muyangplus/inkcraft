@@ -506,6 +506,10 @@ export const restClient = {
     });
   },
 
+  findFormFields(body: Schemas['FormFieldsRequest']) {
+    return call('post', '/api/v1/form-fields', { body });
+  },
+
   deleteBackground(backgroundId: string) {
     return call('delete', '/api/v1/backgrounds/{background_id}', {
       path: { background_id: backgroundId },
@@ -558,6 +562,26 @@ export const restClient = {
 
   dismissHandoff(handoffId: string) {
     return call('delete', '/api/v1/handoff/{handoff_id}', { path: { handoff_id: handoffId } });
+  },
+
+  getPhoneStatus() {
+    return call('get', '/api/v1/phone', {});
+  },
+
+  openPhoneAccess() {
+    return call('post', '/api/v1/phone/open', {});
+  },
+
+  closePhoneAccess() {
+    return call('post', '/api/v1/phone/close', {});
+  },
+
+  createPhonePairing() {
+    return call('post', '/api/v1/phone/pairing', {});
+  },
+
+  removePhone(deviceId: string) {
+    return call('delete', '/api/v1/phone/devices/{device_id}', { path: { device_id: deviceId } });
   },
 
   previewMath(req: Schemas['MathPreviewRequest']) {
