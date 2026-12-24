@@ -66,7 +66,9 @@ export type ActiveModal =
   | 'copybook'
   | 'handwriting'
   | 'drawing-pad'
-  | 'document-import';
+  | 'document-import'
+  | 'document-versions'
+  | 'photo-import';
 
 /** One variant of a character to adjust by hand */
 export interface GlyphEditorTarget {

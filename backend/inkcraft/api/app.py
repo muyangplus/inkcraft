@@ -24,6 +24,7 @@ from inkcraft.api.routes import (
     backup,
     copybook,
     calibration,
+    document_versions,
     documents,
     drawings,
     font_autofill,
@@ -37,6 +38,7 @@ from inkcraft.api.routes import (
     jobs,
     layouts,
     machine,
+    photo_text,
     storage,
     tasks,
     updates,
@@ -216,6 +218,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(copybook.router, prefix=api_prefix, tags=["copybook"])
     app.include_router(backgrounds.router, prefix=api_prefix, tags=["backgrounds"])
     app.include_router(documents.router, prefix=api_prefix, tags=["documents"])
+    app.include_router(document_versions.router, prefix=api_prefix, tags=["documents"])
+    app.include_router(photo_text.router, prefix=api_prefix, tags=["documents"])
     app.include_router(layouts.router, prefix=api_prefix, tags=["layouts"])
     app.include_router(machine.router, prefix=api_prefix, tags=["machine"])
     app.include_router(alignment.router, prefix=api_prefix, tags=["machine"])

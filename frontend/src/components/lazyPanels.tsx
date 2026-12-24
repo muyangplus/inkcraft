@@ -101,6 +101,16 @@ export const DocumentImportModal = lazyPanel(
   (s) => s.activeModal === 'document-import',
   closeModal,
 );
+export const DocumentVersionsModal = lazyPanel(
+  () => import('./editor/DocumentVersionsModal').then((m) => m.DocumentVersionsModal),
+  (s) => s.activeModal === 'document-versions',
+  closeModal,
+);
+export const PhotoImportModal = lazyPanel(
+  () => import('./studio/PhotoImportModal').then((m) => m.PhotoImportModal),
+  (s) => s.activeModal === 'photo-import',
+  closeModal,
+);
 export const GlyphInspectorModal = lazyPanel(
   () => import('./studio/GlyphInspectorModal').then((m) => m.GlyphInspectorModal),
   (s) => s.activeModal === 'glyph-inspector',
