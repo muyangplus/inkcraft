@@ -392,6 +392,37 @@ class BackgroundResponse(BaseModel):
     background: BackgroundTemplate
 
 
+class FormFieldRegion(BaseModel):
+    """The settings of a ``WritingRegion`` that suit the blank; all others keep their defaults."""
+
+    x_mm: float
+    y_mm: float
+    width_mm: float
+    height_mm: float
+    single_line: bool
+    align: Literal["left", "center"]
+    valign: Literal["top", "middle", "bottom"]
+    lines_per_page: int | None
+    paragraph_spacing_mm: float | None
+    box_columns: int | None
+    box_rows: int
+
+
+class FormFieldItem(BaseModel):
+    kind: Literal["cell", "grid", "line", "lines"]
+    name: str
+    rows: int
+    columns: int
+    region: FormFieldRegion
+
+
+class FormFieldsResponse(BaseModel):
+    fields: list[FormFieldItem]
+    skew_deg: float
+    truncated: bool
+    has_text: bool
+
+
 class DeletedBackgroundResponse(DeletedResponse):
     background_id: str
 

@@ -226,6 +226,9 @@ class WritingRegion(ContractModel):
     neatness: float | None = Field(default=None, ge=0.0, le=1.0)
     enabled: bool = True
     pen_id: str | None = None  # wins over the per-content rules of InkConfig
+    # Printed boxes for one character each: the text is centred in them one by one, row by row
+    box_columns: int | None = Field(default=None, ge=1, le=200)
+    box_rows: int = Field(default=1, ge=1, le=120)
 
 
 class PageRuleOverride(ContractModel):
@@ -253,6 +256,15 @@ class PageRulesConfig(ContractModel):
     even_pages: PageRuleOverride = Field(default_factory=lambda: PageRuleOverride(label="偶数页方案 B"))
     # 1-based page selectors: "1", "2-4", "2+", "default"
     custom_pages: dict[str, PageRuleOverride] = Field(default_factory=dict)
+
+
+class FormFieldsRequest(ContractModel):
+    """The sheet the canvas shows: a page of a document, or else a background."""
+
+    doc_id: str | None = None
+    page_index: int = Field(default=0, ge=0)
+    background_id: str | None = None
+    page: PageConfig = Field(default_factory=PageConfig)
 
 
 class BackgroundTemplate(ContractModel):

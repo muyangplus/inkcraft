@@ -464,6 +464,10 @@ export const restClient = {
     });
   },
 
+  findFormFields(body: Schemas['FormFieldsRequest']) {
+    return call('post', '/api/v1/form-fields', { body });
+  },
+
   deleteBackground(backgroundId: string) {
     return call('delete', '/api/v1/backgrounds/{background_id}', {
       path: { background_id: backgroundId },

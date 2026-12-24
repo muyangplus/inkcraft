@@ -92,6 +92,8 @@ export interface LayoutConfigSlice {
   clearPageRuleOverrides: (pageIndex: number) => void;
 
   addRegion: (partial?: Partial<WritingRegion>) => WritingRegion;
+  /** Adds several regions in one step. */
+  addRegions: (items: Array<Partial<WritingRegion>>) => void;
   updateRegion: (regionId: string, patch: Partial<WritingRegion>, immediate?: boolean) => void;
   removeRegion: (regionId: string) => void;
   duplicateRegion: (regionId: string) => void;

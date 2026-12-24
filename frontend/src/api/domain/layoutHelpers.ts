@@ -1,5 +1,6 @@
 // Default layout configuration, normalizers, and page rule helpers.
 
+import type { DocumentDetail } from './document';
 import type {
   BatchInfo,
   LayoutConfig,
@@ -225,6 +226,8 @@ export function normalizeWritingRegion(
     neatness: typeof raw?.neatness === 'number' ? raw.neatness : null,
     enabled: raw?.enabled !== undefined ? Boolean(raw.enabled) : true,
     pen_id: raw?.pen_id ?? null,
+    box_columns: typeof raw?.box_columns === 'number' ? Math.max(1, Math.round(raw.box_columns)) : null,
+    box_rows: typeof raw?.box_rows === 'number' ? Math.max(1, Math.round(raw.box_rows)) : 1,
   };
 }
 
@@ -443,6 +446,28 @@ export { resolveDirectedTypography, resolveWritingAreaTypography, type ResolvedA
 /** The template page shown on a page of the layout. They differ once a name list fills it in. */
 export function templatePageIndex(layout: LayoutDetail | null, pageIndex: number): number {
   return layout?.batch?.template_pages[pageIndex] ?? pageIndex;
+}
+
+/** The sheet under a page: a page image of the document, or else the background of the page rule. */
+export function underlaySource(
+  config: LayoutConfig,
+  doc: DocumentDetail | null,
+  layout: LayoutDetail | null,
+  pageIndex: number,
+): { docId: string | null; backgroundId: string | null; pageIndex: number } {
+  const templatePage = templatePageIndex(layout, pageIndex);
+  const fromDoc =
+    config.mode === 'overlay' &&
+    doc !== null &&
+    Boolean(doc.pages?.[templatePage]?.image || doc.source.type === 'pdf');
+  return {
+    docId: fromDoc ? doc.doc_id : null,
+    backgroundId:
+      layout?.pages[pageIndex]?.background_id ??
+      resolvePageRuleForIndex(config.page_rules, templatePage)?.background_id ??
+      null,
+    pageIndex: templatePage,
+  };
 }
 
 /** Position in the name list of the record written on a page, or -1. */

@@ -426,6 +426,20 @@ export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> =
     return region;
   },
 
+  addRegions: (items) => {
+    const stamp = Date.now().toString(36);
+    set((s) => {
+      const count = s.config.regions.length;
+      const added = items.map((item, i) =>
+        normalizeWritingRegion({ region_id: `reg_${stamp}_${i}`, order: count + i, ...item }, count + i),
+      );
+      return {
+        config: { ...s.config, preset_id: null, regions: [...s.config.regions, ...added] },
+      };
+    });
+    useViewportStore.getState().setShowRegions(true);
+  },
+
   updateRegion: (regionId, patch, immediate = false) => {
     get().updateConfig(
       (prev) => ({

@@ -16,6 +16,7 @@ import type {
   AlignmentMarkView,
   DragBlockState,
   DrawDraftState,
+  FormBlankView,
   PlacedImageDragState,
   PulseHighlightState,
   RegionDragState,
@@ -465,11 +466,34 @@ export function renderWritingRegionsLayer(
     const textW = ctx.measureText(label).width;
     const tagH = 14 / s;
     const tagY = rect.y_mm >= tagH + 2 / s ? rect.y_mm - tagH - 1 / s : rect.y_mm + 1 / s;
-    ctx.fillStyle = strokeCol;
-    ctx.fillRect(rect.x_mm, tagY, textW + 8 / s, tagH);
-    ctx.fillStyle = '#FFFFFF';
+    const tagW = textW + 8 / s;
+    // In a table the tag would lie on the cell above and hide what is written there
+    const hidesOther =
+      !isSel &&
+      !isHov &&
+      activeRegions.some(
+        (o) =>
+          o !== reg &&
+          o.x_mm < rect.x_mm + tagW &&
+          o.x_mm + o.width_mm > rect.x_mm &&
+          o.y_mm < tagY + tagH &&
+          o.y_mm + o.height_mm > tagY,
+      );
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, rect.x_mm + 4 / s, tagY + tagH * 0.5);
+    if (!hidesOther) {
+      ctx.fillStyle = strokeCol;
+      ctx.fillRect(rect.x_mm, tagY, tagW, tagH);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(label, rect.x_mm + 4 / s, tagY + tagH * 0.5);
+    } else if (reg.role === 'field' && !reg.text.trim()) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rect.x_mm, rect.y_mm, rect.width_mm, rect.height_mm);
+      ctx.clip();
+      ctx.fillStyle = strokeCol;
+      ctx.fillText(label, rect.x_mm + 4 / s, rect.y_mm + Math.min(rect.height_mm / 2, 9 / s));
+      ctx.restore();
+    }
 
     if (isSel) {
       const hs = 6 / s;
@@ -489,6 +513,36 @@ export function renderWritingRegionsLayer(
     }
     ctx.restore();
   }
+}
+
+export function renderFormBlanksLayer(
+  ctx: CanvasRenderingContext2D,
+  blanks: FormBlankView[],
+  colors: StageColors,
+  s: number,
+): void {
+  const accent = colors.accentOnPaper;
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.font = `600 ${11 / s}px "Plus Jakarta Sans", "Noto Sans SC", sans-serif`;
+  for (const { rect, name, checked } of blanks) {
+    const { x_mm: x, y_mm: y, width_mm: w, height_mm: h } = rect;
+    ctx.fillStyle = checked ? withAlpha(accent, 0.16) : 'rgba(148, 163, 184, 0.08)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = checked ? accent : 'rgba(148, 163, 184, 0.9)';
+    ctx.lineWidth = (checked ? 1.5 : 1) / s;
+    ctx.setLineDash(checked ? [] : [3 / s, 3 / s]);
+    ctx.strokeRect(x, y, w, h);
+    if (!checked) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.fillStyle = accent;
+    ctx.fillText(name, x + 4 / s, y + Math.min(h / 2, 9 / s));
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 export function renderDrawDraftLayer(
