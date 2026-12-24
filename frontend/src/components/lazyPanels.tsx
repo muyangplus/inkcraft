@@ -146,9 +146,24 @@ export const CopybookModal = lazyPanel(
   (s) => s.activeModal === 'copybook',
   closeModal,
 );
+export const HandwritingModal = lazyPanel(
+  () => import('./studio/handwriting/HandwritingModal').then((m) => m.HandwritingModal),
+  (s) => s.activeModal === 'handwriting',
+  closeModal,
+);
+export const DrawingPadModal = lazyPanel(
+  () => import('./studio/drawings/DrawingPadModal').then((m) => m.DrawingPadModal),
+  (s) => s.activeModal === 'drawing-pad',
+  closeModal,
+);
 export const QuickTextModal = lazyPanel(
   () => import('./studio/QuickTextModal').then((m) => m.QuickTextModal),
   (s) => s.activeModal === 'quick-text',
+  closeModal,
+);
+export const PinyinModal = lazyPanel(
+  () => import('./studio/pinyin/PinyinModal').then((m) => m.PinyinModal),
+  (s) => s.activeModal === 'pinyin',
   closeModal,
 );
 export const MachineProfileModal = lazyPanel(
@@ -159,6 +174,11 @@ export const MachineProfileModal = lazyPanel(
 export const CalibrationModal = lazyPanel(
   () => import('./hardware/CalibrationModal').then((m) => m.CalibrationModal),
   (s) => s.activeModal === 'calibration',
+  closeModal,
+);
+export const PhoneAccessModal = lazyPanel(
+  () => import('./hardware/PhoneAccessModal').then((m) => m.PhoneAccessModal),
+  (s) => s.activeModal === 'phone',
   closeModal,
 );
 export const FormulaEditorModal = lazyPanel(

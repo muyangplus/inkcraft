@@ -20,6 +20,8 @@ const FRAMING_LABEL: Record<FramingKind, string> = {
   frame: '试框',
   size_lines: '画标准线段',
   pen_trial: '试写',
+  nib_offsets: '画笔尖偏移刻度',
+  brush_trial: '试写笔锋',
 };
 
 export function machineStateLabel(state: MachineState, framing: FramingKind | null): string {

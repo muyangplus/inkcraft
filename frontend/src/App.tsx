@@ -23,6 +23,7 @@ import {
   CopybookModal,
   DocumentEditorPane,
   DocumentImportModal,
+  DrawingPadModal,
   DocumentVersionsModal,
   FontBuilderModal,
   FontSupplementModal,
@@ -31,9 +32,12 @@ import {
   GlyphEditorModal,
   GlyphInspectorModal,
   BatchFillModal,
+  HandwritingModal,
   HistoryModal,
   PhotoImportModal,
   MachineProfileModal,
+  PhoneAccessModal,
+  PinyinModal,
   QuickTextModal,
   UpdateModal,
   ShortcutsModal,
@@ -46,6 +50,7 @@ import { useGuideStore, watchGuideSteps } from './stores/useGuideStore';
 import { useHandoffStore } from './stores/useHandoffStore';
 import { useUpdateStore } from './stores/useUpdateStore';
 import { useMachineStore } from './stores/useMachineStore';
+import { usePhoneStore } from './stores/usePhoneStore';
 import { useQueueStore } from './stores/useQueueStore';
 import { useReminderStore } from './stores/useReminderStore';
 import { COMPACT_WIDTH, useViewportStore } from './stores/useViewportStore';
@@ -71,6 +76,7 @@ export const App: React.FC = () => {
           void useHandoffStore.getState().syncHandoff();
           void useQueueStore.getState().sync();
           void useUpdateStore.getState().sync();
+          void usePhoneStore.getState().sync();
         }
         if (connected) {
           wasConnectedOnce = true;
@@ -120,6 +126,12 @@ export const App: React.FC = () => {
       onUpdateStatus: (status) => {
         useUpdateStore.getState().applyStatus(status);
       },
+      onPhoneStatus: (status) => {
+        usePhoneStore.getState().applyStatus(status);
+      },
+      onPhoneAction: (action) => {
+        usePhoneStore.getState().announce(action);
+      },
       onAlarm: (alarm) => {
         useMachineStore.getState().handleAlarm(alarm);
       },
@@ -148,6 +160,7 @@ export const App: React.FC = () => {
       void useQueueStore.getState().sync();
       useReminderStore.getState().warnIfSoundLocked();
       await useHandoffStore.getState().syncHandoff();
+      await usePhoneStore.getState().sync();
       await useUpdateStore.getState().sync();
       await useUpdateStore.getState().announceInstalled();
       prefetchLazyPanels();
@@ -218,10 +231,14 @@ export const App: React.FC = () => {
       <GlyphBrowserModal />
       <GlyphEditorModal />
       <CopybookModal />
+      <HandwritingModal />
+      <DrawingPadModal />
       <FormulaEditorModal />
       <QuickTextModal />
+      <PinyinModal />
       <MachineProfileModal />
       <CalibrationModal />
+      <PhoneAccessModal />
       <PaperChangeModal />
       <QueueModal />
       <PenChangePopover />

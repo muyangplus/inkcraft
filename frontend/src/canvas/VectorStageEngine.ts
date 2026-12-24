@@ -16,6 +16,7 @@ import { renderRulers } from './rulerRenderer';
 import {
   renderAlignmentMarksLayer,
   renderDrawDraftLayer,
+  renderFormBlanksLayer,
   renderMatBackgroundLayer,
   renderMissingGlyphsLayer,
   renderOverlayBoxesLayer,
@@ -550,6 +551,14 @@ export class VectorStageEngine {
       return;
     }
 
+    if (this.formBlankAt(w.x, w.y) >= 0) {
+      this.hoveredRegionId = null;
+      this.hoveredHandle = null;
+      this.setCursorStyle('pointer');
+      this.scheduleRender();
+      return;
+    }
+
     if (this.scene?.showRegions && this.activeRegions.length > 0) {
       const s = this.zoom * BASE_PX_PER_MM;
       if (this.scene.selectedRegionId) {
@@ -771,6 +780,13 @@ export class VectorStageEngine {
     return false;
   }
 
+  private formBlankAt(x: number, y: number): number {
+    return (this.scene?.formBlanks ?? []).findIndex(
+      ({ rect: r }) =>
+        x >= r.x_mm && x <= r.x_mm + r.width_mm && y >= r.y_mm && y <= r.y_mm + r.height_mm,
+    );
+  }
+
   handlePointerDown(sx: number, sy: number): 'region' | 'object' | 'block' | 'none' {
     const scene = this.scene;
     if (!scene) return 'none';
@@ -792,6 +808,12 @@ export class VectorStageEngine {
       this.drawDraft = { tool: scene.stageTool, startX: cx, startY: cy, curX: cx, curY: cy };
       this.scheduleRender();
       return 'region';
+    }
+
+    const blank = this.formBlankAt(w.x, w.y);
+    if (blank >= 0) {
+      this.opts.onToggleFormBlank?.(blank);
+      return 'none';
     }
 
     if (scene.showRegions && scene.selectedRegionId) {
@@ -1136,6 +1158,10 @@ export class VectorStageEngine {
         scene.colors,
         s,
       );
+    }
+
+    if (scene.formBlanks.length > 0) {
+      renderFormBlanksLayer(ctx, scene.formBlanks, scene.colors, s);
     }
 
     if (this.drawDraft) {

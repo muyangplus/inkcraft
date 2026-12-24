@@ -1,5 +1,6 @@
 // Default layout configuration, normalizers, and page rule helpers.
 
+import type { DocumentDetail } from './document';
 import type {
   BatchInfo,
   LayoutConfig,
@@ -138,6 +139,8 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
     variant_strategy: 'random_no_repeat',
     variant_no_repeat_window: 3,
   },
+  emphasis: { bold: true, bold_passes: 2, bold_width_mm: 0.3, underline: true, dots: true },
+  pinyin: { mode: 'off', size_ratio: 0.6, grid: false },
   formula: { scale: 0.95, line_spacing_mm: -0.8, inner_row_spacing: -0.04, stroke_style: 'handwrite' },
   chart: {
     image_render_mode: 'outline',
@@ -193,6 +196,21 @@ export function isVerticalText(config: LayoutConfig): boolean {
   return config.mode === 'reflow' && config.text.writing_direction === 'vertical';
 }
 
+/** Pinyin is written in horizontal reflow only. */
+export function supportsPinyin(config: LayoutConfig): boolean {
+  return config.mode === 'reflow' && config.text.writing_direction === 'horizontal';
+}
+
+/**
+ * Automatic character size relative to the line pitch, smaller when every line carries pinyin.
+ * Mirrors compose_reflow() and pinyin_line_ratio() in the backend.
+ */
+export function effectiveAutoFontRatio(config: LayoutConfig): number {
+  const ratio = config.text.auto_font_ratio;
+  if (config.pinyin.mode !== 'all' || !supportsPinyin(config)) return ratio;
+  return Math.min(ratio, 0.98 / (1 + config.pinyin.size_ratio + 0.06 + 0.04));
+}
+
 export function normalizeWritingRegion(
   raw: Partial<WritingRegion> | undefined,
   fallbackIndex: number,
@@ -225,7 +243,15 @@ export function normalizeWritingRegion(
     neatness: typeof raw?.neatness === 'number' ? raw.neatness : null,
     enabled: raw?.enabled !== undefined ? Boolean(raw.enabled) : true,
     pen_id: raw?.pen_id ?? null,
+    drawing_id: raw?.drawing_id ?? null,
+    box_columns: typeof raw?.box_columns === 'number' ? Math.max(1, Math.round(raw.box_columns)) : null,
+    box_rows: typeof raw?.box_rows === 'number' ? Math.max(1, Math.round(raw.box_rows)) : 1,
   };
+}
+
+/** Whether a region puts something on paper besides the flowing body text. */
+export function writesSomething(r: WritingRegion): boolean {
+  return r.enabled && r.role === 'field' && (Boolean(r.drawing_id) || r.text.trim().length > 0);
 }
 
 function normalizeRuleOverride(
@@ -311,6 +337,8 @@ export function normalizeLayoutConfig(raw?: Partial<LayoutConfig> | null): Layou
       ruled: { ...base.text.ruled, ...raw.text?.ruled },
     },
     perturb: { ...base.perturb, ...raw.perturb },
+    emphasis: { ...base.emphasis, ...raw.emphasis },
+    pinyin: { ...base.pinyin, ...raw.pinyin },
     formula: { ...base.formula, ...raw.formula },
     chart: {
       ...base.chart,
@@ -443,6 +471,28 @@ export { resolveDirectedTypography, resolveWritingAreaTypography, type ResolvedA
 /** The template page shown on a page of the layout. They differ once a name list fills it in. */
 export function templatePageIndex(layout: LayoutDetail | null, pageIndex: number): number {
   return layout?.batch?.template_pages[pageIndex] ?? pageIndex;
+}
+
+/** The sheet under a page: a page image of the document, or else the background of the page rule. */
+export function underlaySource(
+  config: LayoutConfig,
+  doc: DocumentDetail | null,
+  layout: LayoutDetail | null,
+  pageIndex: number,
+): { docId: string | null; backgroundId: string | null; pageIndex: number } {
+  const templatePage = templatePageIndex(layout, pageIndex);
+  const fromDoc =
+    config.mode === 'overlay' &&
+    doc !== null &&
+    Boolean(doc.pages?.[templatePage]?.image || doc.source.type === 'pdf');
+  return {
+    docId: fromDoc ? doc.doc_id : null,
+    backgroundId:
+      layout?.pages[pageIndex]?.background_id ??
+      resolvePageRuleForIndex(config.page_rules, templatePage)?.background_id ??
+      null,
+    pageIndex: templatePage,
+  };
 }
 
 /** Position in the name list of the record written on a page, or -1. */

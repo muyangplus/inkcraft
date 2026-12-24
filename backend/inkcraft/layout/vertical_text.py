@@ -13,7 +13,8 @@ import re
 
 import numpy as np
 
-from inkcraft.api.schemas import MissingGlyphBox, PerturbConfig, RuledConfig
+from inkcraft.api.schemas import EmphasisConfig, MissingGlyphBox, PerturbConfig, RuledConfig
+from inkcraft.layout.marks import SpanCollector, dot_stroke, retrace, takes_dot, underline_strokes
 from inkcraft.layout.math_typesetter import translate_math_missing, translate_math_strokes
 from inkcraft.layout.perturb import (
     LineWaveState,
@@ -340,6 +341,7 @@ def emit_column(
     page_index: int,
     missing_out: list[MissingGlyphBox],
     math_boxes_out: list[tuple[int | None, str, list[float]]],
+    emphasis: EmphasisConfig,
 ) -> list[EmittedStroke]:
     """Draw one column centered on `axis_x_mm`; strokes follow reading order and stay within `bounds`."""
     items = column.items
@@ -370,6 +372,8 @@ def emit_column(
     )
     strokes: list[EmittedStroke] = []
     pending: list[list[np.ndarray]] = []
+    underlined = SpanCollector()
+    dotted: list[float] = []
     seq = 0
     drift = 0.0
 
@@ -432,10 +436,12 @@ def emit_column(
         atom = item.atom
         if item.mode == "space":
             flush()
+            underlined.add(u, u + item.length_mm + gap, atom.underline)
             u += item.length_mm + gap
             continue
         if item.mode == "math" and atom.math is not None:
             flush()
+            underlined.add(u, u, False)
             baseline_v = -axis_x_mm + _LATIN_MID_U * em * sx
             placed = translate_math_strokes(atom.math, u, baseline_v, scale=atom.math_scale)
             strokes.extend(
@@ -474,6 +480,8 @@ def emit_column(
                 prev = g.char
                 adv = _advance_mm(g, style)
                 report_missing(g, idx, g_idx, pos, pos + adv)
+                if atom.dots and takes_dot(g.char):
+                    dotted.append(pos + 0.5 * adv)
                 if g.strokes:
                     mid = _LATIN_MID_U
                     if g.char in _CORNER_BRACKETS:
@@ -524,6 +532,12 @@ def emit_column(
             drift += jitter
             length += jitter
 
+        if atom.dots and item.mode != "rotated" and takes_dot(atom.text):
+            dotted.append(u + 0.5 * length)
+        underlined.add(u, u + length, atom.underline)
+        if atom.bold and emphasis.bold:
+            groups = [retrace(g, emphasis) for g in groups]
+
         # Only neighbouring upright characters, or letters of one word, may be joined by ligatures.
         if item.mode != "upright":
             flush()
@@ -533,6 +547,17 @@ def emit_column(
         u += length + gap
 
     flush()
+    # In vertical text the line runs left of the characters and the dots stand right of them.
+    mark_rng = scope_rng(seed, "marks", *scope_key)
+    beside = 0.58 * style.cross_mm
+    line_x = max(axis_x_mm - beside, bounds[0] + 0.3)
+    dot_x = min(axis_x_mm + beside, bounds[2] - 0.4)
+    marks: list[np.ndarray] = []
+    if emphasis.underline:
+        marks += underline_strokes(underlined.spans, -line_x, mark_rng)
+    if emphasis.dots:
+        marks += [dot_stroke(d, -dot_x, style.font_mm, mark_rng) for d in dotted]
+    strokes.extend(EmittedStroke(pts=to_page(p), kind="text", block_id=block_id) for p in marks)
     return clamp_strokes(strokes, bounds)
 
 

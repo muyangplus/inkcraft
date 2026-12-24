@@ -540,6 +540,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/handwriting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Handwriting */
+        get: operations["list_handwriting_api_v1_handwriting_get"];
+        put?: never;
+        /** Start Handwriting */
+        post: operations["start_handwriting_api_v1_handwriting_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Handwriting */
+        get: operations["get_handwriting_api_v1_handwriting__session_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Handwriting */
+        delete: operations["delete_handwriting_api_v1_handwriting__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/{session_id}/chars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Handwriting Chars */
+        post: operations["add_handwriting_chars_api_v1_handwriting__session_id__chars_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/{session_id}/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Handwriting Samples */
+        get: operations["get_handwriting_samples_api_v1_handwriting__session_id__samples_get"];
+        /** Save Handwriting Samples */
+        put: operations["save_handwriting_samples_api_v1_handwriting__session_id__samples_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/{session_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Handwriting
+         * @description Put everything written so far into the font. Characters it has by now are left alone.
+         */
+        post: operations["finish_handwriting_api_v1_handwriting__session_id__finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drawings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Drawings */
+        get: operations["list_drawings_api_v1_drawings_get"];
+        put?: never;
+        /** Create Drawing */
+        post: operations["create_drawing_api_v1_drawings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drawings/svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Svg */
+        post: operations["import_svg_api_v1_drawings_svg_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drawings/{drawing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Drawing */
+        delete: operations["delete_drawing_api_v1_drawings__drawing_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Drawing */
+        patch: operations["rename_drawing_api_v1_drawings__drawing_id__patch"];
+        trace?: never;
+    };
     "/api/v1/copybooks/preview": {
         parameters: {
             query?: never;
@@ -641,6 +785,26 @@ export interface paths {
         post?: never;
         /** Delete Background */
         delete: operations["delete_background_api_v1_backgrounds__background_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/form-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Form Fields
+         * @description Suggest writing regions for the blanks of a form. Nothing is changed.
+         */
+        post: operations["find_form_fields_api_v1_form_fields_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -873,6 +1037,30 @@ export interface paths {
         head?: never;
         /** Patch Document Block */
         patch: operations["patch_document_block_api_v1_documents__doc_id__blocks__block_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/documents/{doc_id}/pinyin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document Pinyin
+         * @description The reading of every character that can carry pinyin, for checking.
+         */
+        get: operations["get_document_pinyin_api_v1_documents__doc_id__pinyin_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Document Pinyin
+         * @description Fix the reading of one character, or let it be chosen automatically again.
+         */
+        patch: operations["set_document_pinyin_api_v1_documents__doc_id__pinyin_patch"];
         trace?: never;
     };
     "/api/v1/documents/{doc_id}/blocks/apply-image-style": {
@@ -1772,6 +1960,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/machine/calibration/nib/scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Nib Scales
+         * @description The first pen draws a millimetre scale for each of the others.
+         */
+        post: operations["draw_nib_scales_api_v1_machine_calibration_nib_scales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/nib/cross": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Nib Cross
+         * @description The pen that has just been put in draws a cross onto its scale.
+         */
+        post: operations["draw_nib_cross_api_v1_machine_calibration_nib_cross_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/nib/offsets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Nib Offsets
+         * @description Store the readings. Pens not mentioned keep theirs, converted to the new reference pen.
+         */
+        put: operations["save_nib_offsets_api_v1_machine_calibration_nib_offsets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/brush/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Brush Trial
+         * @description Draw basic strokes with weaker, the given, and stronger settings.
+         */
+        post: operations["draw_brush_trial_api_v1_machine_calibration_brush_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machine/calibration/brush/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Brush Trial
+         * @description Save the settings of the chosen row and write with them from now on.
+         */
+        post: operations["apply_brush_trial_api_v1_machine_calibration_brush_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -2116,6 +2404,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Phone Status */
+        get: operations["get_phone_status_api_v1_phone_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phone/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Phone Access
+         * @description Start listening in the local network, on a port of its own.
+         */
+        post: operations["open_phone_access_api_v1_phone_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phone/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Phone Access
+         * @description Stop listening and forget every paired phone.
+         */
+        post: operations["close_phone_access_api_v1_phone_close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phone/pairing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Phone Pairing
+         * @description Links for the QR code. They work once and for a few minutes; earlier ones stop working.
+         */
+        post: operations["create_phone_pairing_api_v1_phone_pairing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phone/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Phone */
+        delete: operations["remove_phone_api_v1_phone_devices__device_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storage/layouts": {
         parameters: {
             query?: never;
@@ -2438,6 +2820,11 @@ export interface components {
         ActiveWriterResponse: {
             writer: components["schemas"]["HwFontMeta"] | null;
         };
+        /** AddHandwritingCharsRequest */
+        AddHandwritingCharsRequest: {
+            /** Chars */
+            chars: string;
+        };
         /** AddQueueItemRequest */
         AddQueueItemRequest: {
             /** Layout Id */
@@ -2628,6 +3015,11 @@ export interface components {
         /** ApiErrorEnvelope */
         ApiErrorEnvelope: {
             error: components["schemas"]["ApiErrorBody"];
+        };
+        /** ApplyBrushTrialRequest */
+        ApplyBrushTrialRequest: {
+            /** Level Index */
+            level_index: number;
         };
         /** ApplyImageStyleRequest */
         ApplyImageStyleRequest: {
@@ -3060,6 +3452,14 @@ export interface components {
             /** Files */
             files: string[];
         };
+        /** Body_import_svg_api_v1_drawings_svg_post */
+        Body_import_svg_api_v1_drawings_svg_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post */
         Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post: {
             /** Files */
@@ -3252,6 +3652,78 @@ export interface components {
             config: components["schemas"]["LayoutConfig-Output"];
         };
         /**
+         * BrushConfig
+         * @description Thick and thin strokes for a soft nib (stepper Z only): how the pen height changes in a stroke.
+         */
+        "BrushConfig-Input": {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled?: boolean;
+            /**
+             * Start Lift Mm
+             * @default 0.3
+             */
+            start_lift_mm?: number;
+            /**
+             * End Lift Mm
+             * @default 0.6
+             */
+            end_lift_mm?: number;
+            /**
+             * Turn Press Mm
+             * @default 0.15
+             */
+            turn_press_mm?: number;
+            /**
+             * Ramp Mm
+             * @default 1.5
+             */
+            ramp_mm?: number;
+        };
+        /**
+         * BrushConfig
+         * @description Thick and thin strokes for a soft nib (stepper Z only): how the pen height changes in a stroke.
+         */
+        "BrushConfig-Output": {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Start Lift Mm
+             * @default 0.3
+             */
+            start_lift_mm: number;
+            /**
+             * End Lift Mm
+             * @default 0.6
+             */
+            end_lift_mm: number;
+            /**
+             * Turn Press Mm
+             * @default 0.15
+             */
+            turn_press_mm: number;
+            /**
+             * Ramp Mm
+             * @default 1.5
+             */
+            ramp_mm: number;
+        };
+        /**
+         * BrushRange
+         * @description Deepest changes the travel of this pen allows.
+         */
+        BrushRange: {
+            /** Lift Max Mm */
+            lift_max_mm: number;
+            /** Press Max Mm */
+            press_max_mm: number;
+        };
+        /**
          * CalibrationAxis
          * @description One size line: which firmware setting scales it and how long it may be.
          */
@@ -3281,6 +3753,10 @@ export interface components {
             /** Pen Plan Error */
             pen_plan_error: string | null;
             drawn_pen_trial: components["schemas"]["PenTrialGrid"] | null;
+            drawn_nib_scales: components["schemas"]["NibScales"] | null;
+            brush_range: components["schemas"]["BrushRange"] | null;
+            /** Drawn Brush Trial */
+            drawn_brush_trial: components["schemas"]["BrushConfig-Output"][] | null;
         };
         /** ChangelogResponse */
         ChangelogResponse: {
@@ -3734,6 +4210,16 @@ export interface components {
             /** Records */
             records: components["schemas"]["BatchRecordInput"][];
         };
+        /** CreateDrawingRequest */
+        CreateDrawingRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Strokes
+             * @description 每笔为 [x0, y0, x1, y1, ...]，y 向下；单位不限，保存时按墨迹裁切
+             */
+            strokes: number[][];
+        };
         /** CreateHandoffRequest */
         CreateHandoffRequest: {
             /** Layout Id */
@@ -3743,6 +4229,37 @@ export interface components {
              * @default
              */
             note?: string;
+        };
+        /** CreateHandwritingRequest */
+        CreateHandwritingRequest: {
+            /**
+             * Writer Id
+             * @description 写进这套字库；留空时新建一套
+             */
+            writer_id?: string | null;
+            /**
+             * Name
+             * @description 新字库的名称
+             * @default
+             */
+            name?: string;
+            /**
+             * Chars
+             * @description 要写的字；空白和重复的会去掉
+             * @default
+             */
+            chars?: string;
+            /**
+             * Preset
+             * @description 加上一组常用的字：约 80 字的最小一套、采集表的标准字表、GB2312 一级 3755 字
+             */
+            preset?: ("quick" | "standard" | "common") | null;
+            /**
+             * Repeats
+             * @description 每字写几遍
+             * @default 1
+             */
+            repeats?: number;
         };
         /** CreateJobRequest */
         CreateJobRequest: {
@@ -4072,6 +4589,15 @@ export interface components {
             /** Image */
             image?: string | null;
         };
+        /** DocumentPinyinResponse */
+        DocumentPinyinResponse: {
+            /** Doc Id */
+            doc_id: string;
+            /** Sha256 */
+            sha256: string;
+            /** Blocks */
+            blocks: components["schemas"]["PinyinBlock"][];
+        };
         /** DocumentRestoreResponse */
         DocumentRestoreResponse: {
             /** Doc Id */
@@ -4105,7 +4631,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "original" | "markdown" | "blocks" | "object" | "image_style" | "formula" | "restore" | "unrecorded";
+            action: "original" | "markdown" | "blocks" | "object" | "image_style" | "formula" | "pinyin" | "restore" | "unrecorded";
             /** Chars */
             chars: number;
             /** Restored From */
@@ -4121,7 +4647,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "original" | "markdown" | "blocks" | "object" | "image_style" | "formula" | "restore" | "unrecorded";
+            action: "original" | "markdown" | "blocks" | "object" | "image_style" | "formula" | "pinyin" | "restore" | "unrecorded";
             /** Chars */
             chars: number;
             /** Restored From */
@@ -4158,6 +4684,31 @@ export interface components {
             /** Documents */
             documents: components["schemas"]["DocumentListItem"][];
         };
+        /**
+         * DrawBrushTrialRequest
+         * @description Settings to try; they are not saved.
+         */
+        DrawBrushTrialRequest: {
+            brush: components["schemas"]["BrushConfig-Input"];
+        };
+        /** DrawNibCrossRequest */
+        DrawNibCrossRequest: {
+            /** Pen Id */
+            pen_id: string;
+            /**
+             * Check
+             * @default false
+             */
+            check?: boolean;
+        };
+        /**
+         * DrawNibScalesRequest
+         * @description Pens of the layout in use. The first one draws the scales the others are read off on.
+         */
+        DrawNibScalesRequest: {
+            /** Pen Ids */
+            pen_ids: string[];
+        };
         /** DrawPenTrialRequest */
         DrawPenTrialRequest: {
             /** Level Step */
@@ -4183,12 +4734,111 @@ export interface components {
              */
             paper_height_mm?: number;
         };
+        /** DrawingInfo */
+        DrawingInfo: {
+            /** Drawing Id */
+            drawing_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "drawn" | "svg";
+            /**
+             * Width
+             * @description 长边为 1000，另一边按比例
+             */
+            width: number;
+            /** Height */
+            height: number;
+            /**
+             * Strokes
+             * @description 每笔为 [x0, y0, x1, y1, ...]
+             */
+            strokes: number[][];
+            /** Created At */
+            created_at: string;
+        };
+        /** DrawingListResponse */
+        DrawingListResponse: {
+            /** Drawings */
+            drawings: components["schemas"]["DrawingInfo"][];
+        };
+        /** DrawingResponse */
+        DrawingResponse: {
+            drawing: components["schemas"]["DrawingInfo"];
+        };
         /** EditableCopyResponse */
         EditableCopyResponse: {
             /** Writer Id */
             writer_id: string;
             /** Writer Name */
             writer_name: string;
+        };
+        /**
+         * EmphasisConfig
+         * @description Which emphasis of the document is written. Italics always are.
+         */
+        "EmphasisConfig-Input": {
+            /**
+             * Bold
+             * @default true
+             */
+            bold?: boolean;
+            /**
+             * Bold Passes
+             * @default 2
+             */
+            bold_passes?: number;
+            /**
+             * Bold Width Mm
+             * @description 加粗时各遍笔画错开的总宽度
+             * @default 0.3
+             */
+            bold_width_mm?: number;
+            /**
+             * Underline
+             * @default true
+             */
+            underline?: boolean;
+            /**
+             * Dots
+             * @default true
+             */
+            dots?: boolean;
+        };
+        /**
+         * EmphasisConfig
+         * @description Which emphasis of the document is written. Italics always are.
+         */
+        "EmphasisConfig-Output": {
+            /**
+             * Bold
+             * @default true
+             */
+            bold: boolean;
+            /**
+             * Bold Passes
+             * @default 2
+             */
+            bold_passes: number;
+            /**
+             * Bold Width Mm
+             * @description 加粗时各遍笔画错开的总宽度
+             * @default 0.3
+             */
+            bold_width_mm: number;
+            /**
+             * Underline
+             * @default true
+             */
+            underline: boolean;
+            /**
+             * Dots
+             * @default true
+             */
+            dots: boolean;
         };
         /** FallbackConfig */
         "FallbackConfig-Input": {
@@ -4262,6 +4912,82 @@ export interface components {
             label: string;
             /** Description */
             description: string;
+        };
+        /** FormFieldItem */
+        FormFieldItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cell" | "grid" | "line" | "lines";
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            /** Columns */
+            columns: number;
+            region: components["schemas"]["FormFieldRegion"];
+        };
+        /**
+         * FormFieldRegion
+         * @description The settings of a ``WritingRegion`` that suit the blank; all others keep their defaults.
+         */
+        FormFieldRegion: {
+            /** X Mm */
+            x_mm: number;
+            /** Y Mm */
+            y_mm: number;
+            /** Width Mm */
+            width_mm: number;
+            /** Height Mm */
+            height_mm: number;
+            /** Single Line */
+            single_line: boolean;
+            /**
+             * Align
+             * @enum {string}
+             */
+            align: "left" | "center";
+            /**
+             * Valign
+             * @enum {string}
+             */
+            valign: "top" | "middle" | "bottom";
+            /** Lines Per Page */
+            lines_per_page: number | null;
+            /** Paragraph Spacing Mm */
+            paragraph_spacing_mm: number | null;
+            /** Box Columns */
+            box_columns: number | null;
+            /** Box Rows */
+            box_rows: number;
+        };
+        /**
+         * FormFieldsRequest
+         * @description The sheet the canvas shows: a page of a document, or else a background.
+         */
+        FormFieldsRequest: {
+            /** Doc Id */
+            doc_id?: string | null;
+            /**
+             * Page Index
+             * @default 0
+             */
+            page_index?: number;
+            /** Background Id */
+            background_id?: string | null;
+            page?: components["schemas"]["PageConfig-Input"];
+        };
+        /** FormFieldsResponse */
+        FormFieldsResponse: {
+            /** Fields */
+            fields: components["schemas"]["FormFieldItem"][];
+            /** Skew Deg */
+            skew_deg: number;
+            /** Truncated */
+            truncated: boolean;
+            /** Has Text */
+            has_text: boolean;
         };
         /** FormulaConfig */
         "FormulaConfig-Input": {
@@ -4529,6 +5255,97 @@ export interface components {
         HandoffResponse: {
             handoff: components["schemas"]["LayoutHandoff"] | null;
         };
+        /** HandwritingCheck */
+        HandwritingCheck: {
+            /**
+             * Problem
+             * @description 不能写进字库的原因
+             */
+            problem: string | null;
+            /**
+             * Recognized
+             * @description 识字检查是否认得出；没有安装识字组件或不支持这个字时为 null
+             */
+            recognized: boolean | null;
+        };
+        /** HandwritingListResponse */
+        HandwritingListResponse: {
+            /** Sessions */
+            sessions: components["schemas"]["HandwritingSummary"][];
+        };
+        /** HandwritingSamplesResponse */
+        HandwritingSamplesResponse: {
+            /** Char */
+            char: string;
+            /** Samples */
+            samples: number[][][];
+        };
+        /** HandwritingSession */
+        HandwritingSession: {
+            /** Session Id */
+            session_id: string;
+            /**
+             * Name
+             * @description 开始录字时的字库名称
+             */
+            name: string;
+            /**
+             * Writer Id
+             * @description 写进的字库；还没有建成，或已被删除时为 null
+             */
+            writer_id: string | null;
+            /** Writer Name */
+            writer_name: string | null;
+            /** Chars */
+            chars: string[];
+            /** Repeats */
+            repeats: number;
+            /**
+             * Written
+             * @description 已写的字及遍数
+             */
+            written: {
+                [key: string]: number;
+            };
+            /**
+             * In Font
+             * @description 字库里已有、不会再加入的字
+             */
+            in_font: string[];
+            /** Baseline Y */
+            baseline_y: number;
+            /** Created At */
+            created_at: string;
+        };
+        /** HandwritingSessionResponse */
+        HandwritingSessionResponse: {
+            session: components["schemas"]["HandwritingSession"];
+        };
+        /** HandwritingSummary */
+        HandwritingSummary: {
+            /** Session Id */
+            session_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Writer Id
+             * @description 写进的字库；还没有建成，或已被删除时为 null
+             */
+            writer_id: string | null;
+            /** Writer Name */
+            writer_name: string | null;
+            /** Char Count */
+            char_count: number;
+            /** Written Count */
+            written_count: number;
+            /** Created At */
+            created_at: string;
+        };
+        /** HandwritingTaskResponse */
+        HandwritingTaskResponse: {
+            /** Task Id */
+            task_id: string;
+        };
         /** HealthResponse */
         HealthResponse: {
             /** Status */
@@ -4697,6 +5514,20 @@ export interface components {
             block_start?: number | null;
             /** Block End */
             block_end?: number | null;
+        };
+        /** ImportedDrawingResponse */
+        ImportedDrawingResponse: {
+            drawing: components["schemas"]["DrawingInfo"];
+            /**
+             * Filled Shapes
+             * @description 只有填充、没有描边的图形数；只写出它们的轮廓
+             */
+            filled_shapes: number;
+            /**
+             * Skipped Texts
+             * @description 没有导入的文字数
+             */
+            skipped_texts: number;
         };
         /**
          * InkConfig
@@ -5084,6 +5915,8 @@ export interface components {
             page?: components["schemas"]["PageConfig-Input"];
             text?: components["schemas"]["TextConfig-Input"];
             perturb?: components["schemas"]["PerturbConfig-Input"];
+            emphasis?: components["schemas"]["EmphasisConfig-Input"];
+            pinyin?: components["schemas"]["PinyinConfig-Input"];
             formula?: components["schemas"]["FormulaConfig-Input"];
             chart?: components["schemas"]["ChartConfig-Input"];
             table?: components["schemas"]["TableConfig-Input"];
@@ -5110,6 +5943,8 @@ export interface components {
             page: components["schemas"]["PageConfig-Output"];
             text: components["schemas"]["TextConfig-Output"];
             perturb: components["schemas"]["PerturbConfig-Output"];
+            emphasis: components["schemas"]["EmphasisConfig-Output"];
+            pinyin: components["schemas"]["PinyinConfig-Output"];
             formula: components["schemas"]["FormulaConfig-Output"];
             chart: components["schemas"]["ChartConfig-Output"];
             table: components["schemas"]["TableConfig-Output"];
@@ -5491,6 +6326,10 @@ export interface components {
             previous_steps?: {
                 [key: string]: number;
             };
+            /** Pen Offsets Mm */
+            pen_offsets_mm?: {
+                [key: string]: components["schemas"]["PenOffset-Input"];
+            };
         };
         /**
          * MachineProfile
@@ -5640,6 +6479,10 @@ export interface components {
             previous_steps: {
                 [key: string]: number;
             };
+            /** Pen Offsets Mm */
+            pen_offsets_mm: {
+                [key: string]: components["schemas"]["PenOffset-Output"];
+            };
         };
         /** MachineProfileResponse */
         MachineProfileResponse: {
@@ -5699,7 +6542,7 @@ export interface components {
             /** Alignment Marks */
             alignment_marks: number;
             /** Framing Kind */
-            framing_kind: ("frame" | "size_lines" | "pen_trial") | null;
+            framing_kind: ("frame" | "size_lines" | "pen_trial" | "nib_offsets" | "brush_trial") | null;
         };
         /** MacroRunResponse */
         MacroRunResponse: {
@@ -5939,6 +6782,18 @@ export interface components {
             source: "resume_breakpoint" | "page_first_stroke";
             /** Stroke Index */
             stroke_index: number;
+        };
+        /**
+         * NibScales
+         * @description Scales that are on the paper, and which pens have drawn on them.
+         */
+        NibScales: {
+            /** Pen Ids */
+            pen_ids: string[];
+            /** Crossed */
+            crossed: string[];
+            /** Checked */
+            checked: string[];
         };
         /** OptimizeConfig */
         "OptimizeConfig-Input": {
@@ -6290,6 +7145,17 @@ export interface components {
              */
             est_s: number;
         };
+        /** PairedPhone */
+        PairedPhone: {
+            /** Device Id */
+            device_id: string;
+            /** Name */
+            name: string;
+            /** Paired At */
+            paired_at: string;
+            /** Idle S */
+            idle_s: number;
+        };
         /** PaperReadyRequest */
         PaperReadyRequest: {
             /** Page Index */
@@ -6409,6 +7275,7 @@ export interface components {
              * @default 1000
              */
             laser_power?: number;
+            brush?: components["schemas"]["BrushConfig-Input"];
         };
         /**
          * PenConfig
@@ -6474,6 +7341,39 @@ export interface components {
              * @default 1000
              */
             laser_power: number;
+            brush: components["schemas"]["BrushConfig-Output"];
+        };
+        /**
+         * PenOffset
+         * @description How far right of and below its place a pen writes (mm), seen on the finished paper.
+         */
+        "PenOffset-Input": {
+            /**
+             * X
+             * @default 0
+             */
+            x?: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y?: number;
+        };
+        /**
+         * PenOffset
+         * @description How far right of and below its place a pen writes (mm), seen on the finished paper.
+         */
+        "PenOffset-Output": {
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
         };
         /** PenRequest */
         PenRequest: {
@@ -6630,6 +7530,31 @@ export interface components {
              */
             variant_no_repeat_window: number;
         };
+        /** PhoneLink */
+        PhoneLink: {
+            /** Address */
+            address: string;
+            /** Url */
+            url: string;
+        };
+        /** PhonePairingResponse */
+        PhonePairingResponse: {
+            /** Links */
+            links: components["schemas"]["PhoneLink"][];
+            /** Expires In S */
+            expires_in_s: number;
+        };
+        /** PhoneStatusResponse */
+        PhoneStatusResponse: {
+            /** Open */
+            open: boolean;
+            /** Port */
+            port: number | null;
+            /** Wsl */
+            wsl: boolean;
+            /** Devices */
+            devices: components["schemas"]["PairedPhone"][];
+        };
         /** PhotoTextLine */
         PhotoTextLine: {
             /** Text */
@@ -6664,6 +7589,97 @@ export interface components {
         PhotoTextStatusResponse: {
             /** Available */
             available: boolean;
+        };
+        /** PinyinBlock */
+        PinyinBlock: {
+            /** Block Id */
+            block_id: string;
+            /** Chars */
+            chars: components["schemas"]["PinyinChar"][];
+        };
+        /** PinyinChar */
+        PinyinChar: {
+            /**
+             * Char
+             * @description 一个字；公式为「公式」，换行为换行符
+             */
+            char: string;
+            /** Inline Index */
+            inline_index: number;
+            /** Char Index */
+            char_index: number;
+            /**
+             * Pinyin
+             * @default
+             */
+            pinyin?: string;
+            /**
+             * Options
+             * @description 全部读音，含少见的；只有一个时为空
+             */
+            options?: string[];
+            /**
+             * Polyphonic
+             * @description 有两个以上常见读音，值得核对
+             * @default false
+             */
+            polyphonic?: boolean;
+            /**
+             * Fixed
+             * @description 读音由用户指定
+             * @default false
+             */
+            fixed?: boolean;
+        };
+        /**
+         * PinyinConfig
+         * @description Pinyin above body text in horizontal reflow; tables, form fields and formulas have none.
+         */
+        "PinyinConfig-Input": {
+            /**
+             * Mode
+             * @description marked：只标文稿中指定了读音的字；all：全部汉字
+             * @default off
+             * @enum {string}
+             */
+            mode?: "off" | "marked" | "all";
+            /**
+             * Size Ratio
+             * @description 拼音高度（四线格总高）与字号之比
+             * @default 0.6
+             */
+            size_ratio?: number;
+            /**
+             * Grid
+             * @description 画出四线三格
+             * @default false
+             */
+            grid?: boolean;
+        };
+        /**
+         * PinyinConfig
+         * @description Pinyin above body text in horizontal reflow; tables, form fields and formulas have none.
+         */
+        "PinyinConfig-Output": {
+            /**
+             * Mode
+             * @description marked：只标文稿中指定了读音的字；all：全部汉字
+             * @default off
+             * @enum {string}
+             */
+            mode: "off" | "marked" | "all";
+            /**
+             * Size Ratio
+             * @description 拼音高度（四线格总高）与字号之比
+             * @default 0.6
+             */
+            size_ratio: number;
+            /**
+             * Grid
+             * @description 画出四线三格
+             * @default false
+             */
+            grid: boolean;
         };
         /** PlacedBlockBox */
         PlacedBlockBox: {
@@ -6817,6 +7833,11 @@ export interface components {
             /** Filename */
             filename: string;
         };
+        /** RenameDrawingRequest */
+        RenameDrawingRequest: {
+            /** Name */
+            name: string;
+        };
         /** RenamedDocumentResponse */
         RenamedDocumentResponse: {
             /** Doc Id */
@@ -6910,6 +7931,28 @@ export interface components {
              */
             draw: boolean;
         };
+        /** SaveHandwritingRequest */
+        SaveHandwritingRequest: {
+            /** Char */
+            char: string;
+            /**
+             * Samples
+             * @description 每一遍的笔画，按书写顺序；每笔为 [x0, y0, x1, y1, ...]，坐标 0..1000
+             */
+            samples: number[][][];
+        };
+        /**
+         * SaveNibOffsetsRequest
+         * @description Readings in mm against ``reference_pen_id``, by pen id.
+         */
+        SaveNibOffsetsRequest: {
+            /** Reference Pen Id */
+            reference_pen_id: string;
+            /** Offsets */
+            offsets: {
+                [key: string]: components["schemas"]["PenOffset-Input"];
+            };
+        };
         /** SaveVariantRequest */
         SaveVariantRequest: {
             /**
@@ -6922,6 +7965,16 @@ export interface components {
              * @description 打开编辑时该异形的 revision，用来发现别处的改动
              */
             base_revision: string;
+        };
+        /** SavedHandwritingResponse */
+        SavedHandwritingResponse: {
+            /** Char */
+            char: string;
+            /**
+             * Checks
+             * @description 与提交的各遍一一对应
+             */
+            checks: components["schemas"]["HandwritingCheck"][];
         };
         /** SavedVariantResponse */
         SavedVariantResponse: {
@@ -6962,6 +8015,25 @@ export interface components {
         SetActiveWriterResponse: {
             /** Active Writer Id */
             active_writer_id: string;
+        };
+        /** SetPinyinRequest */
+        SetPinyinRequest: {
+            /** Block Id */
+            block_id: string;
+            /** Inline Index */
+            inline_index: number;
+            /** Char Index */
+            char_index: number;
+            /**
+             * Char
+             * @description 该位置现在的字，与文稿不符时拒绝修改
+             */
+            char: string;
+            /**
+             * Pinyin
+             * @description 读音，如 háng 或 hang2；null 恢复自动注音
+             */
+            pinyin?: string | null;
         };
         /**
          * SettingsBackup
@@ -7122,6 +8194,11 @@ export interface components {
              * @default 0
              */
             pen: number;
+            /**
+             * Flipped
+             * @default false
+             */
+            flipped: boolean;
         };
         /** SupplementMerge */
         SupplementMerge: {
@@ -7541,6 +8618,18 @@ export interface components {
              * @default false
              */
             italic: boolean;
+            /**
+             * Underline
+             * @default false
+             */
+            underline: boolean;
+            /**
+             * Dots
+             * @default false
+             */
+            dots: boolean;
+            /** Pinyin */
+            pinyin: string | null;
         };
         /** UpdateDocumentBlocksRequest */
         UpdateDocumentBlocksRequest: {
@@ -7918,6 +9007,15 @@ export interface components {
             enabled?: boolean;
             /** Pen Id */
             pen_id?: string | null;
+            /** Drawing Id */
+            drawing_id?: string | null;
+            /** Box Columns */
+            box_columns?: number | null;
+            /**
+             * Box Rows
+             * @default 1
+             */
+            box_rows?: number;
         };
         /** WritingRegion */
         "WritingRegion-Output": {
@@ -8023,6 +9121,15 @@ export interface components {
             enabled: boolean;
             /** Pen Id */
             pen_id: string | null;
+            /** Drawing Id */
+            drawing_id: string | null;
+            /** Box Columns */
+            box_columns: number | null;
+            /**
+             * Box Rows
+             * @default 1
+             */
+            box_rows: number;
         };
         /** ZeroRequest */
         ZeroRequest: {
@@ -9075,6 +10182,425 @@ export interface operations {
             };
         };
     };
+    list_handwriting_api_v1_handwriting_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingListResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    start_handwriting_api_v1_handwriting_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHandwritingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingSessionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_handwriting_api_v1_handwriting__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingSessionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_handwriting_api_v1_handwriting__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    add_handwriting_chars_api_v1_handwriting__session_id__chars_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddHandwritingCharsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingSessionResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_handwriting_samples_api_v1_handwriting__session_id__samples_get: {
+        parameters: {
+            query: {
+                char: string;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingSamplesResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    save_handwriting_samples_api_v1_handwriting__session_id__samples_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveHandwritingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedHandwritingResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    finish_handwriting_api_v1_handwriting__session_id__finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingTaskResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_drawings_api_v1_drawings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawingListResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_drawing_api_v1_drawings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDrawingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawingResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    import_svg_api_v1_drawings_svg_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_svg_api_v1_drawings_svg_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedDrawingResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_drawing_api_v1_drawings__drawing_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    rename_drawing_api_v1_drawings__drawing_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameDrawingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawingResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     preview_copybook_api_v1_copybooks_preview_post: {
         parameters: {
             query?: never;
@@ -9287,6 +10813,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedBackgroundResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    find_form_fields_api_v1_form_fields_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormFieldsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormFieldsResponse"];
                 };
             };
             /** @description Request rejected */
@@ -9874,6 +11433,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PatchDocumentBlockRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentBlockEditResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_document_pinyin_api_v1_documents__doc_id__pinyin_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPinyinResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    set_document_pinyin_api_v1_documents__doc_id__pinyin_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPinyinRequest"];
             };
         };
         responses: {
@@ -11584,6 +13209,171 @@ export interface operations {
             };
         };
     };
+    draw_nib_scales_api_v1_machine_calibration_nib_scales_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawNibScalesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_nib_cross_api_v1_machine_calibration_nib_cross_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawNibCrossRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    save_nib_offsets_api_v1_machine_calibration_nib_offsets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveNibOffsetsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineProfileResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draw_brush_trial_api_v1_machine_calibration_brush_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawBrushTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStateResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    apply_brush_trial_api_v1_machine_calibration_brush_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyBrushTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineProfileResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     list_jobs_api_v1_jobs_get: {
         parameters: {
             query?: {
@@ -12219,6 +14009,153 @@ export interface operations {
             header?: never;
             path: {
                 handoff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_phone_status_api_v1_phone_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    open_phone_access_api_v1_phone_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    close_phone_access_api_v1_phone_close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneStatusResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_phone_pairing_api_v1_phone_pairing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhonePairingResponse"];
+                };
+            };
+            /** @description Request rejected */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    remove_phone_api_v1_phone_devices__device_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
             };
             cookie?: never;
         };

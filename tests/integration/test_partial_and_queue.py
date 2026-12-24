@@ -48,16 +48,20 @@ def _wait(cond: Callable[[], Any], timeout_s: float = 40.0) -> Any:
     return value
 
 
-def _layout(client: TestClient, title: str = "t", pages: int = 1, text: str = "永和九年") -> str:
+def _layout(
+    client: TestClient, title: str = "t", pages: int = 1, text: str = "永和九年",
+    ink: dict[str, Any] | None = None, pen_ids: tuple[str | None, ...] = (None,),
+) -> str:
     doc = client.post(f"{API}/documents/text", json={"title": title, "text": "永"}).json()
     regions = [
         {
-            "region_id": f"r{n}", "role": "field", "text": text, "page_scope": str(n),
-            "x_mm": 30, "y_mm": 60, "width_mm": 80, "height_mm": 20,
+            "region_id": f"r{n}_{k}", "role": "field", "text": text, "page_scope": str(n),
+            "x_mm": 30, "y_mm": 60 + 30 * k, "width_mm": 80, "height_mm": 20, "pen_id": pen_id,
         }
         for n in range(1, pages + 1)
+        for k, pen_id in enumerate(pen_ids)
     ]
-    r = client.post(f"{API}/layouts", json={"doc_id": doc["doc_id"], "config": {"regions": regions}}).json()
+    r = client.post(f"{API}/layouts", json={"doc_id": doc["doc_id"], "config": {"regions": regions, "ink": ink or {}}}).json()
     _wait(lambda: client.get(f"{API}/tasks/{r['task_id']}").json()["state"] == "done")
     return r["layout_id"]
 
@@ -85,10 +89,15 @@ def _finish(client: TestClient, job_id: str) -> None:
 
 
 def _auto_zero(client: TestClient) -> None:
+    _change_profile(
+        client, auto_zero_on_start=True, sleep_after_job=True, paper_change_pos_mm={"x": 40, "y": 50}
+    )
+
+
+def _change_profile(client: TestClient, **values: Any) -> None:
     profiles = client.get(f"{API}/machine/profiles").json()["profiles"]
     profile = next(p for p in profiles if p["profile_id"] == "corexy_servo_a4")
-    profile |= {"auto_zero_on_start": True, "sleep_after_job": True}
-    profile["paper_change_pos_mm"] = {"x": 40, "y": 50}
+    profile |= values
     r = client.put(f"{API}/machine/profiles/{profile['profile_id']}", json=profile)
     assert r.status_code == 200, r.text
     client.post(f"{API}/machine/connect", json={"port": "MOCK", "profile_id": "corexy_servo_a4", "mock": True})
@@ -195,6 +204,26 @@ def test_a_selection_does_not_replace_the_files_of_the_page(client: TestClient) 
     _finish(client, r.json()["job_id"])
     stored = client.app.state.ctx.layout_dir(layout_id) / "pages" / "0.gcode"
     assert stored.read_text(encoding="utf-8") == whole
+
+
+def test_a_selection_for_another_pen_meets_what_is_on_the_paper(client: TestClient) -> None:
+    """The nib offsets still count from the pen the page was zeroed with, not from the first one now."""
+    pens = [{"pen_id": "a", "name": "黑", "color": "#000000"}, {"pen_id": "b", "name": "红", "color": "#ff0000"}]
+    _change_profile(client, pen_offsets_mm={"b": {"x": 1.5, "y": -0.5}})
+    layout_id = _layout(client, pages=1, ink={"enabled": True, "pens": pens}, pen_ids=("a", "b"))
+    client.post(f"{API}/jobs", json={"layout_id": layout_id})
+    job = client.app.state.ctx.machine._job
+    whole = job.current_compiled
+    _wait(lambda: _state(client, job.job_id) == "PEN_CHANGE")
+    client.post(f"{API}/jobs/{job.job_id}/resume")
+    _finish(client, job.job_id)
+
+    second = whole.pen_runs[1].first_stroke
+    drawable = [s["pen"] for s in client.get(f"{API}/layouts/{layout_id}/pages/0/paths").json()["strokes"]]
+    chosen = [i for i, pen in enumerate(drawable) if pen == drawable[-1]]
+    client.post(f"{API}/jobs", json={"layout_id": layout_id, "page_indices": [0], "selection": chosen})
+    part = client.app.state.ctx.machine._job.current_compiled
+    assert part.stroke_start_xy[0] == whole.stroke_start_xy[second]
 
 
 # ---------------------------------------------------------------------------

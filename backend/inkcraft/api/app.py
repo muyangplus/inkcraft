@@ -26,16 +26,20 @@ from inkcraft.api.routes import (
     calibration,
     document_versions,
     documents,
+    drawings,
     font_autofill,
     font_builder,
     font_supplement,
+    form_fields,
     glyph_editor,
     glyphs,
     handoff,
+    handwriting,
     health,
     jobs,
     layouts,
     machine,
+    phone,
     queue,
     photo_text,
     storage,
@@ -212,8 +216,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(font_builder.router, prefix=api_prefix, tags=["font-builder"])
     app.include_router(font_supplement.router, prefix=api_prefix, tags=["font-supplement"])
     app.include_router(font_autofill.router, prefix=api_prefix, tags=["font-autofill"])
+    app.include_router(handwriting.router, prefix=api_prefix, tags=["handwriting"])
+    app.include_router(drawings.router, prefix=api_prefix, tags=["drawings"])
     app.include_router(copybook.router, prefix=api_prefix, tags=["copybook"])
     app.include_router(backgrounds.router, prefix=api_prefix, tags=["backgrounds"])
+    app.include_router(form_fields.router, prefix=api_prefix, tags=["backgrounds"])
     app.include_router(documents.router, prefix=api_prefix, tags=["documents"])
     app.include_router(document_versions.router, prefix=api_prefix, tags=["documents"])
     app.include_router(photo_text.router, prefix=api_prefix, tags=["documents"])
@@ -224,6 +231,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(jobs.router, prefix=api_prefix, tags=["jobs"])
     app.include_router(queue.router, prefix=api_prefix, tags=["queue"])
     app.include_router(handoff.router, prefix=api_prefix, tags=["handoff"])
+    app.include_router(phone.router, prefix=api_prefix, tags=["phone"])
     app.include_router(storage.router, prefix=api_prefix, tags=["storage"])
     app.include_router(updates.router, prefix=api_prefix, tags=["updates"])
     app.include_router(backup.router, prefix=api_prefix, tags=["backup"])

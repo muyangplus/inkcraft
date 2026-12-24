@@ -13,16 +13,17 @@
 | API | `backend/inkcraft/api` | FastAPI REST（`/api/v1`）+ WebSocket 遥测，Contract v1 Pydantic 模型 |
 | 持久化 | `backend/inkcraft/core` | SQLite（文档、排版、作业、断点、机台档案）、文稿历史版本、事件总线、后台任务、版式预设文件库、运行日志 |
 | 文档解析 | `backend/inkcraft/docparse` | DOCX（含 OMML 公式、表格、图表）、PDF（MinerU / PyMuPDF）、TXT/MD（UTF-8/GBK 自动识别）、公式 OCR、照片文字识别 |
-| 排版 | `backend/inkcraft/layout` | 重排（横排 / 竖排）、套打、信笺格线、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动、按内容分配多色笔；排版结果导出为 PDF / SVG，多色笔按各自颜色导出，预览用的格线辅助线不导出（`vector_export.py`，接口 `GET /layouts/{id}/export`） |
-| 书写者 | `backend/inkcraft/writers` | 笔迹字库热插拔注册表、异形选择器、多字体混写、Hershey 单线兜底 |
-| G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、多色笔按笔分批、舵机/步进 Z/激光笔控、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
+| 排版 | `backend/inkcraft/layout` | 重排（横排 / 竖排）、套打、信笺格线、下划线 / 着重号 / 加粗、拼音标注、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动、按内容分配多色笔；签名与 SVG 线稿（`svg_import.py`，接口 `/drawings`）；排版结果导出为 PDF / SVG，多色笔按各自颜色导出，预览用的格线辅助线不导出（`vector_export.py`，接口 `GET /layouts/{id}/export`） |
+| 书写者 | `backend/inkcraft/writers` | 笔迹字库热插拔注册表、异形选择器、多字体混写、Hershey 单线兜底、手写板录字的进度（接口 `/handwriting`） |
+| G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、多色笔按笔分批、舵机/步进 Z/激光笔控、按笔补偿笔尖偏移、步进 Z 笔锋（`brush.py`）、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
 | 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见 [machine_control.md](machine_control.md)） |
 | GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、多色笔自动停机换笔、急停、中断后断点续写、MockGrbl 仿真 |
 | 更新 | `backend/inkcraft/update` | 检查、下载并校验 GitHub 发布版；由启动脚本在服务启动前安装（`python -m inkcraft.update`），失败时还原 |
 | AI 接入 | `backend/inkcraft/mcp_server` | MCP 工具（`/mcp` 与 stdio 转接），通过 REST 接口排版并送到工作台；不能启动书写（见 [mcp.md](mcp.md)） |
 | AI 写作 | `backend/inkcraft/ai_writing` | 用使用者自己的模型服务起草和修改文稿，支持 OpenAI 兼容与 Anthropic 接口；默认关闭（见 [ai_writing.md](ai_writing.md)） |
+| 手机查看 | `backend/inkcraft/phone` | 单独端口上的手机页面：扫码配对、查看进度、暂停、急停；默认关闭，不能启动书写（见 [phone.md](phone.md)） |
 | 前端 | `frontend/src` | React + Zustand + Canvas 2D 工作台：文稿、纸张、笔迹为主线，填表、精调可选；画布预览与预演，写字机面板与书写控制条 |
-| 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、本机笔迹训练、质检与识字检查、导出 |
+| 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、本机笔迹训练、手写板录字、质检与识字检查、导出 |
 | Windows 打包 | `windows/`、`*.bat`、`scripts/package_windows_bundle.py` | 一键安装/启动、MinerU GPU 环境、便携包 |
 
 ## 2. 机器相关接口（`/api/v1/machine`）
@@ -37,6 +38,9 @@
 | GET | `/calibration` | 校准信息：线段长度范围、固件步数、试写档位、已画的图案 |
 | POST | `/calibration/size/draw`、`/calibration/size/preview`、`/calibration/size/apply`、`/calibration/size/restore` | 画标准线段、计算新步数、写入、恢复旧步数 |
 | POST | `/calibration/pen/draw`、`/calibration/pen/apply` | 画试写网格、把选中的一格保存到档案 |
+| POST | `/calibration/nib/scales`、`/calibration/nib/cross` | 画测量笔尖偏移的刻度；换笔后画十字，`check` 为真时按已存偏差补偿 |
+| PUT | `/calibration/nib/offsets` | 保存各支笔的偏差 |
+| POST | `/calibration/brush/draw`、`/calibration/brush/apply` | 试写三档笔锋、把选中的一档保存到档案并开启 |
 | GET | `/alignment` | 纸张对位：已记录的点、计算结果、生效中的对位 |
 | DELETE | `/alignment` | 清除对位 |
 | PUT | `/alignment/marks/{index}` | 记录笔尖所在的对位点（0 或 1），随后抬笔 |
@@ -60,6 +64,9 @@
 
 书写队列：`GET/POST /queue` 列出与加入，`PUT /queue/order` 调整顺序，`DELETE /queue/{id}` 与 `/queue/done` 移除，
 `POST /queue/{id}/again` 重新排队，`POST /queue/{id}/start` 开始最前面的一份；规则见[架构说明](architecture.md#书写队列)。
+
+识别表格空位：`POST /form-fields` 在底稿（`background_id`）或文稿页面（`doc_id` 与 `page_index`）上找出单元格、方框和横线，
+返回建议的书写区域设置与名称；只读，不会改动版面。
 
 按名单批量填写：`POST /roster` 把 .xlsx 或 .csv 读成文字表格（不保存文件），`POST /layouts/batch` 用每一行填写指定的
 书写区域，排成一份连续编号的多页排版。排版详情的 `batch` 给出每份对应的页、名单行号，以及超框、缺字、空单元格等检查结果。

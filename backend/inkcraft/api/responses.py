@@ -18,6 +18,7 @@ from inkcraft.api.schemas import (
     BackgroundTemplate,
     BatchInfo,
     BoxMM,
+    BrushConfig,
     ImageRenderMode,
     JobState,
     LayoutConfig,
@@ -305,6 +306,80 @@ class RestoreSupplementResponse(BaseModel):
     removed_writer: bool
 
 
+class HandwritingSummary(BaseModel):
+    session_id: str
+    name: str
+    writer_id: str | None = Field(description="写进的字库；还没有建成，或已被删除时为 null")
+    writer_name: str | None
+    char_count: int
+    written_count: int
+    created_at: str
+
+
+class HandwritingListResponse(BaseModel):
+    sessions: list[HandwritingSummary]
+
+
+class HandwritingSession(BaseModel):
+    session_id: str
+    name: str = Field(description="开始录字时的字库名称")
+    writer_id: str | None = Field(description="写进的字库；还没有建成，或已被删除时为 null")
+    writer_name: str | None
+    chars: list[str]
+    repeats: int
+    written: dict[str, int] = Field(description="已写的字及遍数")
+    in_font: list[str] = Field(description="字库里已有、不会再加入的字")
+    baseline_y: int
+    created_at: str
+
+
+class HandwritingSessionResponse(BaseModel):
+    session: HandwritingSession
+
+
+class HandwritingSamplesResponse(BaseModel):
+    char: str
+    samples: list[list[list[int]]]
+
+
+class HandwritingCheck(BaseModel):
+    problem: str | None = Field(description="不能写进字库的原因")
+    recognized: bool | None = Field(description="识字检查是否认得出；没有安装识字组件或不支持这个字时为 null")
+
+
+class SavedHandwritingResponse(BaseModel):
+    char: str
+    checks: list[HandwritingCheck] = Field(description="与提交的各遍一一对应")
+
+
+class HandwritingTaskResponse(BaseModel):
+    task_id: str
+
+
+class DrawingInfo(BaseModel):
+    drawing_id: str
+    name: str
+    source: Literal["drawn", "svg"]
+    width: float = Field(description="长边为 1000，另一边按比例")
+    height: float
+    strokes: list[list[float]] = Field(description="每笔为 [x0, y0, x1, y1, ...]")
+    created_at: str
+
+
+class DrawingListResponse(BaseModel):
+    drawings: list[DrawingInfo]
+
+
+class DrawingResponse(BaseModel):
+    drawing: DrawingInfo
+
+
+class ImportedDrawingResponse(BaseModel):
+    drawing: DrawingInfo
+    filled_shapes: int = Field(description="只有填充、没有描边的图形数；只写出它们的轮廓")
+    skipped_texts: int = Field(description="没有导入的文字数")
+
+
 class AutofillOptions(BaseModel):
     writer_id: str
     target_writer_id: str | None = Field(description="新字会加入的书写者；演示字库还没有副本时为 null")
@@ -394,6 +469,37 @@ class BackgroundResponse(BaseModel):
     background: BackgroundTemplate
 
 
+class FormFieldRegion(BaseModel):
+    """The settings of a ``WritingRegion`` that suit the blank; all others keep their defaults."""
+
+    x_mm: float
+    y_mm: float
+    width_mm: float
+    height_mm: float
+    single_line: bool
+    align: Literal["left", "center"]
+    valign: Literal["top", "middle", "bottom"]
+    lines_per_page: int | None
+    paragraph_spacing_mm: float | None
+    box_columns: int | None
+    box_rows: int
+
+
+class FormFieldItem(BaseModel):
+    kind: Literal["cell", "grid", "line", "lines"]
+    name: str
+    rows: int
+    columns: int
+    region: FormFieldRegion
+
+
+class FormFieldsResponse(BaseModel):
+    fields: list[FormFieldItem]
+    skew_deg: float
+    truncated: bool
+    has_text: bool
+
+
 class DeletedBackgroundResponse(DeletedResponse):
     background_id: str
 
@@ -455,6 +561,27 @@ class DocumentMarkdownResponse(BaseModel):
 
 class DocumentEditResponse(DocumentMarkdownResponse):
     blocks: list[DocBlock]
+
+
+class PinyinChar(BaseModel):
+    char: str = Field(description="一个字；公式为「公式」，换行为换行符")
+    inline_index: int
+    char_index: int
+    pinyin: str = ""
+    options: list[str] = Field(default_factory=list, description="全部读音，含少见的；只有一个时为空")
+    polyphonic: bool = Field(default=False, description="有两个以上常见读音，值得核对")
+    fixed: bool = Field(default=False, description="读音由用户指定")
+
+
+class PinyinBlock(BaseModel):
+    block_id: str
+    chars: list[PinyinChar]
+
+
+class DocumentPinyinResponse(BaseModel):
+    doc_id: str
+    sha256: str
+    blocks: list[PinyinBlock]
 
 
 class DocumentBlockEditResponse(DocumentMarkdownResponse):
@@ -691,7 +818,7 @@ class MachineStatusResponse(MachineStateResponse):
     # How many marks of a new alignment have been recorded (0-2)
     alignment_marks: int
     # What a FRAMING machine is doing
-    framing_kind: Literal["frame", "size_lines", "pen_trial"] | None
+    framing_kind: Literal["frame", "size_lines", "pen_trial", "nib_offsets", "brush_trial"] | None
 
 
 class JogResponse(BaseModel):
@@ -815,6 +942,21 @@ class PenTrialGrid(BaseModel):
     note: str | None
 
 
+class NibScales(BaseModel):
+    """Scales that are on the paper, and which pens have drawn on them."""
+
+    pen_ids: list[str]
+    crossed: list[str]
+    checked: list[str]
+
+
+class BrushRange(BaseModel):
+    """Deepest changes the travel of this pen allows."""
+
+    lift_max_mm: float
+    press_max_mm: float
+
+
 class CalibrationResponse(BaseModel):
     horizontal: CalibrationAxis
     vertical: CalibrationAxis
@@ -825,6 +967,11 @@ class CalibrationResponse(BaseModel):
     pen_plan_error: str | None
     # Grid that is on the paper
     drawn_pen_trial: PenTrialGrid | None
+    drawn_nib_scales: NibScales | None
+    # None: this pen cannot change its height while writing
+    brush_range: BrushRange | None
+    # Rows that are on the paper, weakest first
+    drawn_brush_trial: list[BrushConfig] | None
 
 
 class StepCorrection(BaseModel):
@@ -1096,6 +1243,37 @@ class LayoutHandoff(BaseModel):
 
 class HandoffResponse(BaseModel):
     handoff: LayoutHandoff | None
+
+
+# ---------------------------------------------------------------------------
+# Phones
+# ---------------------------------------------------------------------------
+
+class PairedPhone(BaseModel):
+    device_id: str
+    name: str
+    paired_at: str
+    # Seconds since it last asked for the progress
+    idle_s: float
+
+
+class PhoneStatusResponse(BaseModel):
+    open: bool
+    port: int | None
+    # The program runs under WSL, where phones usually cannot reach it
+    wsl: bool
+    devices: list[PairedPhone]
+
+
+class PhoneLink(BaseModel):
+    address: str
+    url: str
+
+
+class PhonePairingResponse(BaseModel):
+    # One for each local network this computer is in, the most likely one first
+    links: list[PhoneLink]
+    expires_in_s: float
 
 
 # ---------------------------------------------------------------------------

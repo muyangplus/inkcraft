@@ -32,6 +32,7 @@ from inkcraft.layout.compose.regions import RegionFit, compose_field_region
 from inkcraft.layout.compose.rules import (
     SKIP_IN_REFLOW,
     ComposeProgressCB,
+    DrawingResolver,
     SelectorGetter,
     append_math_missing_boxes,
     build_block_box_label,
@@ -48,6 +49,7 @@ from inkcraft.layout.compose.rules import (
 )
 from inkcraft.layout.math_typesetter import translate_math_strokes, typeset_math
 from inkcraft.layout.perturb import scope_rng
+from inkcraft.layout.pinyin import PinyinSetter, pinyin_line_ratio
 from inkcraft.layout.shaper import (
     EmittedStroke,
     ShapedLine,
@@ -73,6 +75,7 @@ def compose_reflow(
     config: LayoutConfig,
     progress_cb: ComposeProgressCB | None,
     fits_out: list[RegionFit] | None = None,
+    drawing_resolver: DrawingResolver | None = None,
 ) -> list[ComposedPage]:
     """Compose a document in adaptive Smart Reflow mode across frames and pages."""
     page_w, page_h = resolve_page_size(config)
@@ -105,6 +108,9 @@ def compose_reflow(
     base_pitch: float = compute_effective_line_pitch_mm(
         base_font, line_spacing, line_spacing_mm, char_sy, ruled_pitch_mm=ruled_p
     )
+    auto_font_ratio = float(config.text.auto_font_ratio)
+    if config.pinyin.mode == "all":  # leave room for the pinyin within the wanted number of lines
+        auto_font_ratio = min(auto_font_ratio, 0.98 / pinyin_line_ratio(config.pinyin))
     selector, units_per_em, baseline_u, active_wid = get_selector(None)
     cursor_y = y_top
     line_counter = 0
@@ -229,7 +235,7 @@ def compose_reflow(
             lines_per_page=eff_lpp,
             chars_per_line=eff_cpl,
             auto_font_size=eff_auto_font,
-            auto_font_ratio=float(config.text.auto_font_ratio),
+            auto_font_ratio=auto_font_ratio,
             cjk_advance_ratio=cjk_adv,
             lpp_reference_h_mm=lpp_ref_h,
         )
@@ -347,6 +353,19 @@ def compose_reflow(
         else:
             flow_blocks.append(blk)
 
+    def _pinyin_setter(target_blk, sel, font_mm: float) -> PinyinSetter | None:
+        if config.pinyin.mode == "off":
+            return None
+        return PinyinSetter(
+            target_blk.inlines,
+            config.pinyin,
+            sel,
+            font_mm=font_mm,
+            scale_y=char_sy,
+            units_per_em=units_per_em,
+            baseline_u=baseline_u,
+        )
+
     def _resolve_wrap_band(pidx: int, line_x0: float, band_w: float, y0: float, y1: float) -> tuple[float, float, float | None]:
         return resolve_wrap_band_for_obstacles(
             float_images_by_page.get(pidx, []), line_x0, band_w, y0, y1
@@ -402,6 +421,7 @@ def compose_reflow(
             grid_pitch_mm=grid_pitch if target_blk.type == "paragraph" else None,
             inner_row_spacing=config.formula.inner_row_spacing,
             char_scale_x=char_sx,
+            pinyin=_pinyin_setter(target_blk, dry_sel, t_font),
         )
         t_lines = break_atoms_into_lines(
             t_atoms,
@@ -701,6 +721,7 @@ def compose_reflow(
             grid_pitch_mm=grid_pitch if blk.type == "paragraph" else None,
             inner_row_spacing=config.formula.inner_row_spacing,
             char_scale_x=char_sx,
+            pinyin=_pinyin_setter(blk, selector, blk_font),
         )
         _record_fb(fb_shape_before, sel_shape, cur_page)
         lines = break_atoms_into_lines(
@@ -790,6 +811,7 @@ def compose_reflow(
                     grid_pitch_mm=grid_pitch if blk.type == "paragraph" else None,
                     inner_row_spacing=config.formula.inner_row_spacing,
                     char_scale_x=char_sx,
+                    pinyin=_pinyin_setter(blk, selector, blk_font),
                 )
                 _record_fb(fb_reshape_before, sel_reshape, cur_page)
                 lines = break_atoms_into_lines(
@@ -914,6 +936,9 @@ def compose_reflow(
                     baseline_y = cursor_y + max(blk_font * 0.78, ln.ascent_mm + f_gap * 0.35)
                 else:
                     baseline_y = cursor_y + max(ln.ascent_mm, blk_font * 0.82) * char_sy
+                    if ln.pinyin_style is not None:
+                        above = ln.pinyin_style.band_mm + ln.pinyin_style.gap_mm
+                        baseline_y = max(baseline_y, cursor_y + above + blk_font * 0.82 * char_sy)
                 line_top_y = cursor_y
                 next_y = cursor_y + need_h
 
@@ -943,6 +968,7 @@ def compose_reflow(
                 missing_out=cur_page.missing_glyphs,
                 page_index=cur_page.page_index,
                 source_kind="text",
+                emphasis=config.emphasis,
             )
             cur_page.strokes.extend(emitted)
             for m_idx, m_tex, m_box in inline_math_boxes:
@@ -1024,7 +1050,7 @@ def compose_reflow(
             [
                 r
                 for r in config.regions
-                if r.enabled and r.role == "field" and r.text.strip() and matches_page_scope(r.page_scope, pbuf.page_index)
+                if r.writes_something and matches_page_scope(r.page_scope, pbuf.page_index)
             ],
             key=lambda r: (r.order, r.y_mm, r.x_mm),
         )
@@ -1038,6 +1064,7 @@ def compose_reflow(
                 config,
                 missing_out=pbuf.missing_glyphs,
                 fits_out=fits_out,
+                drawing_resolver=drawing_resolver,
             )
             field_strokes.extend(fs)
             merge_counts(pbuf.fallback_counts, f_fb)

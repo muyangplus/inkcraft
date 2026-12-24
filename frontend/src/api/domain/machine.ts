@@ -34,6 +34,8 @@ export type FramingKind = NonNullable<Schemas['MachineStatusResponse']['framing_
 export type WorkZero = Schemas['MachineStatusResponse']['work_zero'];
 export type CalibrationState = Schemas['CalibrationResponse'];
 export type PenTrialGrid = Schemas['PenTrialGrid'];
+export type BrushConfig = Schemas['BrushConfig-Output'];
+export type PenOffset = Schemas['PenOffset-Output'];
 export type AlignmentState = Schemas['AlignmentResponse'];
 export type StepCorrection = Schemas['StepCorrection'];
 /** A pen of a multi-colour layout. */
@@ -72,6 +74,15 @@ export interface MachineStatusData {
 }
 
 export type JobProgressData = Schemas['JobProgressData'];
+
+export type PhoneStatus = Schemas['PhoneStatusResponse'];
+export type PhonePairing = Schemas['PhonePairingResponse'];
+
+/** Somebody used a paired phone. */
+export interface PhoneActionData {
+  action: 'paired' | 'pause' | 'estop';
+  device: string;
+}
 
 export interface JobEventData {
   job_id: string;

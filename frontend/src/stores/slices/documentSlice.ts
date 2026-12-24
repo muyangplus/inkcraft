@@ -16,9 +16,45 @@ import {
   type DocumentSlice,
 } from './storeTypes';
 
+type SliceParams = Parameters<DocLayoutSliceCreator<DocumentSlice>>;
+
+/** Send an edit of one block, then show the stored block and lay the document out again. */
+async function saveBlockEdit(
+  blockId: string,
+  send: (docId: string) => ReturnType<typeof restClient.patchDocumentBlock>,
+  set: SliceParams[0],
+  get: SliceParams[1],
+): Promise<boolean> {
+  const doc = get().currentDoc;
+  if (!doc) return false;
+  set({ savingDoc: true });
+  try {
+    const res = await send(doc.doc_id);
+    set((s) => ({
+      blocks: res.block
+        ? s.blocks.map((b) => (b.block_id === blockId ? res.block! : b))
+        : s.blocks,
+      markdown: res.markdown ?? s.markdown,
+      currentDoc: s.currentDoc
+        ? { ...s.currentDoc, source: { ...s.currentDoc.source, sha256: res.sha256 } }
+        : null,
+      pagePathsCache: {},
+    }));
+    await get().composeNow();
+    return true;
+  } catch (err) {
+    useViewportStore
+      .getState()
+      .pushToast(`更新对象失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+    return false;
+  } finally {
+    set({ savingDoc: false });
+  }
+}
+
 async function pollDocumentParseTask(
   taskId: string,
-  set: Parameters<DocLayoutSliceCreator<DocumentSlice>>[0],
+  set: SliceParams[0],
 ): Promise<void> {
   set((s) => ({
     parseTask: s.parseTask ? { ...s.parseTask, task_id: taskId } : null,
@@ -408,33 +444,16 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
     }
   },
 
-  patchDocumentBlock: async (blockId, patch) => {
-    const doc = get().currentDoc;
-    if (!doc) return false;
-    set({ savingDoc: true });
-    try {
-      const res = await restClient.patchDocumentBlock(doc.doc_id, blockId, patch);
-      set((s) => ({
-        blocks: res.block
-          ? s.blocks.map((b) => (b.block_id === blockId ? res.block! : b))
-          : s.blocks,
-        markdown: res.markdown ?? s.markdown,
-        currentDoc: s.currentDoc
-          ? { ...s.currentDoc, source: { ...s.currentDoc.source, sha256: res.sha256 } }
-          : null,
-        pagePathsCache: {},
-      }));
-      await get().composeNow();
-      return true;
-    } catch (err) {
-      useViewportStore
-        .getState()
-        .pushToast(`更新对象失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
-      return false;
-    } finally {
-      set({ savingDoc: false });
-    }
-  },
+  patchDocumentBlock: (blockId, patch) =>
+    saveBlockEdit(blockId, (docId) => restClient.patchDocumentBlock(docId, blockId, patch), set, get),
+
+  setCharPinyin: ({ blockId, ...at }, pinyin) =>
+    saveBlockEdit(
+      blockId,
+      (docId) => restClient.setDocumentPinyin(docId, { block_id: blockId, ...at, pinyin }),
+      set,
+      get,
+    ),
 
   applyGlobalImageStyle: async (mode) => {
     set((s) => ({

@@ -1,4 +1,4 @@
-import type { JobPen, LayoutDetail, RecoverableJob } from '../api/types';
+import type { JobPen, LayoutDetail, MachineProfile, RecoverableJob } from '../api/types';
 import type { DecodedPagePaths } from '../canvas/f32PathDecoder';
 
 /** Pens a composed layout was made with; empty when it is written with a single pen. */
@@ -16,6 +16,12 @@ export function layoutPens(layout: LayoutDetail | null): JobPen[] {
 
 export function penName(name: string, index: number): string {
   return name.trim() || `笔 ${index + 1}`;
+}
+
+/** Whether the nib offsets of `profile` move any of `pens` against another. */
+export function hasNibOffsets(profile: MachineProfile, pens: Array<{ pen_id: string }>): boolean {
+  const at = (id: string) => profile.pen_offsets_mm?.[id] ?? { x: 0, y: 0 };
+  return pens.some((p) => at(p.pen_id).x !== at(pens[0].pen_id).x || at(p.pen_id).y !== at(pens[0].pen_id).y);
 }
 
 /** Pens of one page, or of the selected part of it, in the order they are used. */

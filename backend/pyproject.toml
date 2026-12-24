@@ -28,6 +28,7 @@ dependencies = [
     "shapely>=2.0",
     "watchdog>=4.0",
     "openpyxl>=3.1",
+    "pypinyin>=0.53",
 ]
 
 [project.optional-dependencies]
@@ -40,3 +41,6 @@ ocr = [
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["inkcraft*"]
+
+[tool.setuptools.package-data]
+"inkcraft.phone" = ["static/*"]

@@ -116,6 +116,7 @@ class _ControllerAlignmentMixin:
             self._require_no_offset_gcode(self._base_profile)
             self._alignment = alignment
             self._apply_alignment()
+            self._zero_pen_id = None  # Placement now goes by the pen the marks were touched with.
             self._marks = {}
             self._marks_page = None
         self._publish_status()
@@ -127,6 +128,7 @@ class _ControllerAlignmentMixin:
             self._forbid_with_aligned_job("清除对位")
             with self._state_lock:
                 self._drop_alignment()
+                self._zero_pen_id = None
         self._publish_status()
         return self.alignment_snapshot()
 

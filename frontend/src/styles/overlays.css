@@ -802,6 +802,83 @@
   font-weight: 600;
 }
 
+/* Watching on a phone */
+.phone-box {
+  width: 560px;
+}
+
+.phone-note,
+.phone-foot,
+.phone-steps p,
+.phone-steps label {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.phone-foot {
+  justify-content: space-between;
+}
+
+.phone-pairing {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.qr-code,
+.phone-expired {
+  width: 220px;
+  height: 220px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-m);
+}
+
+.phone-expired {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.phone-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.phone-steps label {
+  display: grid;
+  gap: 4px;
+}
+
+.phone-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.phone-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+}
+
+.phone-list small {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 /* Writing queue */
 .queue-list {
   list-style: none;

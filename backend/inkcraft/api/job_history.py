@@ -219,6 +219,10 @@ def can_make_again(ctx: AppContext, row: dict[str, Any]) -> bool:
     if row["writer_id"] == BUILTIN_WRITER_ID and ctx.writers.active_writer_id is not None:
         return False  # built-in glyphs are used only while no writer is installed
     source = {**row, "layout_config_json": row["config_json"], "document_name": None, "writer_name": None}
+    config = _config_of(source)
+    drawings = [r.drawing_id for r in config.regions if r.writes_something and r.drawing_id] if config else []
+    if any(ctx.drawings.get(drawing_id) is None for drawing_id in drawings):
+        return False
     return _blocker(ctx, source, list(range(row["page_count"]))) is None
 
 

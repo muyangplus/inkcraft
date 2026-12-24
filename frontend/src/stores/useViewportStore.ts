@@ -58,13 +58,17 @@ export type ActiveModal =
   | 'machine-profile'
   | 'calibration'
   | 'paper-change'
+  | 'phone'
   | 'quick-text'
+  | 'pinyin'
   | 'font-builder'
   | 'font-supplement'
   | 'font-autofill'
   | 'glyph-browser'
   | 'glyph-editor'
   | 'copybook'
+  | 'handwriting'
+  | 'drawing-pad'
   | 'document-import'
   | 'document-versions'
   | 'photo-import';
@@ -270,6 +274,8 @@ export interface ViewportState extends PaletteChoice {
   serialDrawerOpen: boolean;
   activeModal: ActiveModal;
   settingsTab: SettingsTab;
+  /** Font offered first when starting to write by hand */
+  handwritingWriterId: string | null;
   glyphInspectorChar: string;
   glyphEditorTarget: GlyphEditorTarget | null;
   /** Characters the supplement dialog was opened with, on top of those the layout lacks. */
@@ -346,6 +352,8 @@ export interface ViewportState extends PaletteChoice {
   /** Without `tab`, shows the one used last. */
   openSettings: (tab?: SettingsTab) => void;
   openSupplement: (chars?: string) => void;
+  /** `writerId`: the font to write for; null for a new one. */
+  openHandwriting: (writerId: string | null) => void;
   openGlyphInspector: (char?: string) => void;
   openGlyphEditor: (target: GlyphEditorTarget) => void;
   setGlyphInspectorChar: (char: string) => void;
@@ -416,6 +424,7 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
   activeModal: null,
   settingsTab: 'general',
   supplementChars: '',
+  handwritingWriterId: null,
   glyphInspectorChar: '永',
   glyphEditorTarget: null,
   penChangeOpen: false,
@@ -576,6 +585,8 @@ export const useViewportStore = create<ViewportState>((set, get) => ({
     set((s) =>
       s.activeModal === 'paper-change' ? s : { activeModal: 'font-supplement', supplementChars: chars },
     ),
+  openHandwriting: (handwritingWriterId) =>
+    set((s) => (s.activeModal === 'paper-change' ? s : { activeModal: 'handwriting', handwritingWriterId })),
   openGlyphInspector: (char) =>
     set((s) =>
       s.activeModal === 'paper-change'

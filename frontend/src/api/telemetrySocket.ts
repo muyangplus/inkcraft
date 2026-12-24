@@ -5,6 +5,8 @@ import type {
   LayoutHandoff,
   UpdateStatus,
   MachineStatusData,
+  PhoneActionData,
+  PhoneStatus,
   SerialLogData,
   TaskProgressData,
   WsEnvelope,
@@ -21,6 +23,8 @@ export interface TelemetryHandlers {
   onUpdateStatus?: (status: UpdateStatus) => void;
   onHandoff?: (handoff: LayoutHandoff | null) => void;
   onQueueChanged?: () => void;
+  onPhoneStatus?: (status: PhoneStatus) => void;
+  onPhoneAction?: (action: PhoneActionData) => void;
   onAlarm?: (alarm: AlarmEventData) => void;
 }
 
@@ -213,6 +217,14 @@ class TelemetrySocket {
       }
       case 'queue.changed': {
         this.handlers.onQueueChanged?.();
+        break;
+      }
+      case 'phone.status': {
+        this.handlers.onPhoneStatus?.(env.data as PhoneStatus);
+        break;
+      }
+      case 'phone.action': {
+        this.handlers.onPhoneAction?.(env.data as PhoneActionData);
         break;
       }
       case 'alarm': {

@@ -5,6 +5,7 @@ import type {
   MathPreviewResponse,
   TableCell,
 } from '../../api/types';
+import { formatInlines, parseInlineFormatting } from './inlineFormat';
 
 export type UnifiedSegment =
   | {
@@ -20,13 +21,10 @@ export type UnifiedSegment =
 
 const TEXTUAL_TYPES = new Set(['heading', 'paragraph', 'list_item', 'caption']);
 const LIST_START_RE = /^(?:[（(]\s*\d{1,3}\s*[)）]|\d{1,3}[.、)）．]\s*|[-*•+·]\s+|[a-zA-Z][)）]\s+)/;
+const LEADING_MARKUP_RE = /^(?:\*{1,3}(?=\S)|<(?:u|em|b|strong|i|ruby)>)+/;
 const HEADING_LINE_RE = /^(#{1,3})\s+(.+)$/;
 const QUOTE_LINE_RE = /^>\s*(.+)$/;
 const CAPTION_START_RE = /^(?:图|表|Table|Fig\.?)\s*\d+/i;
-
-export function textInline(text: string): DocInline {
-  return { t: 'text', text, bold: false, italic: false };
-}
 
 export function createCell(r: number, c: number, inlines: DocInline[] = []): TableCell {
   return { r, c, rs: 1, cs: 1, bbox_mm: null, inlines };
@@ -61,45 +59,22 @@ export function createBlock(
 }
 
 export function inlinesToEditableText(inlines?: DocInline[]): string {
-  if (!inlines || inlines.length === 0) return '';
-  return inlines
-    .map((inl) => {
-      if (inl.t === 'text') return inl.text || '';
-      if (inl.t === 'math') return `$${inl.latex}$`;
-      return '\n';
-    })
-    .join('');
-}
-
-function parseSingleLineInlines(line: string): DocInline[] {
-  const res: DocInline[] = [];
-  const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
-  let pos = 0;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(line)) !== null) {
-    if (match.index > pos) {
-      const chunk = line.slice(pos, match.index);
-      if (chunk) res.push(textInline(chunk));
-    }
-    const tex = (match[1] ?? match[2] ?? '').trim();
-    if (tex) res.push({ t: 'math', latex: tex });
-    pos = match.index + match[0].length;
+  const rows: DocInline[][] = [[]];
+  for (const inl of inlines ?? []) {
+    if (inl.t === 'break') rows.push([]);
+    else rows[rows.length - 1].push(inl);
   }
-  if (pos < line.length) {
-    const tail = line.slice(pos);
-    if (tail) res.push(textInline(tail));
-  }
-  return res;
+  return rows.map(formatInlines).join('\n');
 }
 
 export function editableTextToInlines(text: string): DocInline[] {
-  const parts = text.replace(/\r\n/g, '\n').split('\n');
-  const out: DocInline[] = [];
-  for (let i = 0; i < parts.length; i++) {
-    if (i > 0) out.push({ t: 'break' });
-    out.push(...parseSingleLineInlines(parts[i]));
-  }
-  return out;
+  return text
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .flatMap((line, i): DocInline[] => [
+      ...(i > 0 ? [{ t: 'break' as const }] : []),
+      ...parseInlineFormatting(line),
+    ]);
 }
 
 export function buildDocumentSegments(visibleBlocks: DocBlock[]): UnifiedSegment[] {
@@ -216,7 +191,7 @@ export function parseTextRunToBlocks(
       });
     }
 
-    const firstLine = chunk.split('\n')[0].trim();
+    const firstLine = chunk.split('\n')[0].trim().replace(LEADING_MARKUP_RE, '');
     if (LIST_START_RE.test(firstLine)) {
       return createBlock({
         block_id: baseId,

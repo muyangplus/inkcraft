@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Callable
 
 from inkcraft.api.schemas import LayoutConfig, MissingGlyphBox, PageRuleOverride, WritingRegion
+from inkcraft.core.drawings import Drawing
 from inkcraft.layout.compose.area_typography import (
     ResolvedAreaTypography,
     compute_effective_line_pitch_mm,
@@ -17,6 +18,7 @@ from inkcraft.writers.selector import MixedVariantSelector, VariantSelector
 from hwfont_sdk.reader import HwFontReader
 
 ComposeProgressCB = Callable[[str, float, str], None]
+DrawingResolver = Callable[[str], Drawing | None]
 WriterResolver = Callable[[str | None], HwFontReader | None]
 SelectorEntry = tuple[VariantSelector, float, float, str | None]
 SelectorGetter = Callable[[str | None], SelectorEntry]
@@ -88,7 +90,7 @@ def max_explicit_region_page(regions: list[WritingRegion]) -> int:
     """Highest explicit 0-based page index referenced by enabled non-empty field regions."""
     max_p0 = 0
     for r in regions:
-        if not r.enabled or r.role != "field" or not r.text.strip():
+        if not r.writes_something:
             continue
         for tok in (r.page_scope or "1").lower().split(","):
             t = tok.strip()

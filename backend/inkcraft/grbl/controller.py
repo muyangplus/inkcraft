@@ -14,7 +14,9 @@ from inkcraft.core.events import EventBus
 from inkcraft.gcode.compiler import pen_up_commands
 from inkcraft.grbl.controller_alignment import _ControllerAlignmentMixin
 from inkcraft.grbl.controller_calibration import (
+    BrushDrawing,
     FramingKind,
+    NibDrawing,
     PenDrawing,
     SizeDrawing,
     WorkZero,
@@ -78,6 +80,9 @@ class MachineController(
         self._work_zero: WorkZero = "unknown"
         self._size_drawing: SizeDrawing | None = None
         self._pen_drawing: PenDrawing | None = None
+        self._nib_drawing: NibDrawing | None = None
+        self._brush_drawing: BrushDrawing | None = None
+        self._zero_pen_id: str | None = None  # see zero_pen_id()
         self._job_state: JobState | None = None
         self._grbl_state: str = "Idle"
         self._base_profile: MachineProfile = MachineProfile()
@@ -352,6 +357,8 @@ class MachineController(
                 )
             if self._transport is not None and hasattr(self._transport, "profile"):
                 self._transport.profile = profile  # type: ignore[union-attr]
+            if moved:
+                self._nib_drawing = None
         if moved:
             self._invalidate_alignment("机台档案的坐标设置已修改")
         self._publish_status()
@@ -404,6 +411,8 @@ class MachineController(
                 self._lost_z_offset = self._wco.z
             has_z_offset = self._lost_z_offset is not None
             pen_was_down = self._pen_state == "down"
+            z_before = self._wpos.z
+            brush_trial = self._framing_kind == "brush_trial"
             if self._machine_state == MachineState.DISCONNECTED or transport is None:
                 return {"machine_state": self._machine_state.value}
             # Lock out new motion right away, not only once GRBL has answered.
@@ -440,6 +449,11 @@ class MachineController(
                     # Lift *towards* z_up: on machines where +Z lowers the pen
                     # (e.g. Z0 = up, Z4.5 = down) a blind "+Z" would drive into the paper.
                     delta = float(prof.pen.z_up_mm - prof.pen.z_down_mm)
+                    if prof.pen.brush.enabled or brush_trial:
+                        # The pen may be part of the way up already: do not run into the upper stop.
+                        # The last reported height can be out of date, hence the lower limit.
+                        share = (float(prof.pen.z_up_mm) - z_before) / delta if delta else 1.0
+                        delta *= min(1.0, max(0.6, share))
                     safe_lift = delta if abs(delta) > 1e-6 else 4.0
                     transport.send_line("G91")
                     transport.send_line(f"G0 Z{safe_lift:.3f}")

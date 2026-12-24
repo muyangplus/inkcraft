@@ -6,6 +6,7 @@ export const VERSION_ACTION_LABEL: Record<DocumentVersion['action'], string> = {
   blocks: '编辑文稿',
   object: '修改一处内容',
   image_style: '更改插图样式',
+  pinyin: '修改拼音',
   formula: '重新识别公式',
   restore: '恢复旧版本',
   unrecorded: '未记录的修改',

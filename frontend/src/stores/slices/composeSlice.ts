@@ -1,5 +1,5 @@
 import { restClient } from '../../api/restClient';
-import { normalizeLayoutConfig, templatePageIndex, type PlacedBlockBox } from '../../api/types';
+import { normalizeLayoutConfig, templatePageIndex, writesSomething, type PlacedBlockBox } from '../../api/types';
 import { decodeF32Paths, type DecodedPagePaths } from '../../canvas/f32PathDecoder';
 import { remakeCleanedLayout } from '../cleanedLayout';
 import { isJobRunning } from '../loadStoredLayout';
@@ -63,9 +63,7 @@ export const createComposeSlice: DocLayoutSliceCreator<ComposeSlice> = (set, get
     if (waits) return;
     const doc = get().currentDoc;
     const cfg = get().config;
-    const hasActiveFields = cfg.regions.some(
-      (r) => r.enabled && r.role === 'field' && r.text.trim().length > 0,
-    );
+    const hasActiveFields = cfg.regions.some(writesSomething);
     if (!doc && !hasActiveFields) {
       set({ layout: null, activePagePaths: null, pagePathsCache: {}, composing: false });
       return;

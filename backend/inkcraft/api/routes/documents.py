@@ -25,9 +25,11 @@ from inkcraft.api.responses import (
     DocumentDetail,
     DocumentEditResponse,
     DocumentMarkdownResponse,
+    DocumentPinyinResponse,
     DocumentTaskResponse,
     DocumentsResponse,
     ImportPreviewManifest,
+    PinyinChar,
     RenamedDocumentResponse,
 )
 from inkcraft.api.schemas import (
@@ -36,11 +38,12 @@ from inkcraft.api.schemas import (
     CreateTextDocumentRequest,
     PatchDocumentBlockRequest,
     RenameDocumentRequest,
+    SetPinyinRequest,
     UpdateDocumentBlocksRequest,
     UpdateDocumentMarkdownRequest,
 )
 from inkcraft.api.state import ApiError, AppContext
-from inkcraft.docparse.docir import DocBlock, DocLine, DocPageInfo, DocIR, TableData
+from inkcraft.docparse.docir import DocBlock, DocLine, DocPageInfo, DocIR, MathInline, TableData, TextInline
 
 router = APIRouter()
 
@@ -737,6 +740,82 @@ def patch_document_block(
 
     doc.source.sha256 = compute_docir_sha256(doc)
     ctx.save_edit(doc, "object")
+    return {
+        "doc_id": doc.doc_id,
+        "sha256": doc.source.sha256,
+        "block": target.model_dump(),
+        "markdown": docir_to_markdown(doc),
+    }
+
+
+_PINYIN_BLOCKS = {"heading", "paragraph", "list_item", "caption"}
+
+
+@router.get("/documents/{doc_id}/pinyin", responses={200: {"model": DocumentPinyinResponse}})
+@on_document_thread()
+def get_document_pinyin(doc_id: str, request: Request) -> dict[str, Any]:
+    """The reading of every character that can carry pinyin, for checking."""
+    from inkcraft.layout.pinyin import annotate, candidates, is_polyphonic
+
+    ctx: AppContext = request.app.state.ctx
+    doc = ctx.load_docir(doc_id)
+    if doc is None:
+        raise ApiError(404, "DOCUMENT_NOT_FOUND", f"文档不存在或尚未解析完成: {doc_id}")
+    blocks: list[dict[str, Any]] = []
+    for blk in sorted(doc.blocks, key=lambda b: b.reading_order):
+        if blk.type not in _PINYIN_BLOCKS or not blk.inlines:
+            continue
+        readings = annotate(blk.inlines)
+        chars: list[dict[str, Any]] = []
+        for i, inl in enumerate(blk.inlines):
+            if not isinstance(inl, TextInline):
+                text = "公式" if isinstance(inl, MathInline) else "\n"
+                chars.append(PinyinChar(char=text, inline_index=i, char_index=0).model_dump())
+                continue
+            for j, ch in enumerate(inl.text):
+                pinyin = readings.get((i, j), "")
+                options = candidates(ch) if pinyin else ()
+                chars.append(
+                    PinyinChar(
+                        char=ch,
+                        inline_index=i,
+                        char_index=j,
+                        pinyin=pinyin,
+                        options=list(options) if len(options) > 1 else [],
+                        polyphonic=bool(pinyin) and is_polyphonic(ch),
+                        fixed=inl.pinyin is not None,
+                    ).model_dump()
+                )
+        blocks.append({"block_id": blk.block_id, "chars": chars})
+    return {"doc_id": doc.doc_id, "sha256": doc.source.sha256, "blocks": blocks}
+
+
+@router.patch("/documents/{doc_id}/pinyin", responses={200: {"model": DocumentBlockEditResponse}})
+@on_document_thread()
+def set_document_pinyin(doc_id: str, body: SetPinyinRequest, request: Request) -> dict[str, Any]:
+    """Fix the reading of one character, or let it be chosen automatically again."""
+    from inkcraft.docparse.markdown_codec import compute_docir_sha256, docir_to_markdown
+    from inkcraft.layout.pinyin import normalize_reading, with_reading
+
+    ctx: AppContext = request.app.state.ctx
+    doc = ctx.load_docir(doc_id)
+    if doc is None:
+        raise ApiError(404, "DOCUMENT_NOT_FOUND", f"文档不存在或尚未解析完成: {doc_id}")
+    target = next((b for b in doc.blocks if b.block_id == body.block_id), None)
+    if target is None or target.type not in _PINYIN_BLOCKS:
+        raise ApiError(404, "BLOCK_NOT_FOUND", f"未找到可注音的文档块: {body.block_id}")
+    inline = target.inlines[body.inline_index] if body.inline_index < len(target.inlines) else None
+    if not isinstance(inline, TextInline) or inline.text[body.char_index : body.char_index + 1] != body.char:
+        raise ApiError(409, "DOCUMENT_CHANGED", "文稿已改动，请刷新拼音后再修改")
+    reading = None
+    if body.pinyin:
+        reading = normalize_reading(body.pinyin)
+        if reading is None:
+            raise ApiError(400, "INVALID_PINYIN", "读音格式不对，请按 háng 或 hang2 的形式填写")
+    # The original line positions, used by overlay mode, do not depend on the pinyin.
+    target.inlines = with_reading(target.inlines, (body.inline_index, body.char_index), reading)
+    doc.source.sha256 = compute_docir_sha256(doc)
+    ctx.save_edit(doc, "pinyin")
     return {
         "doc_id": doc.doc_id,
         "sha256": doc.source.sha256,

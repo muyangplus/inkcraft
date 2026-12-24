@@ -3,6 +3,7 @@ import {
   DEFAULT_LAYOUT_CONFIG,
   normalizeLayoutConfig,
   normalizeWritingRegion,
+  writesSomething,
   templatePageIndex,
   type CustomUserPreset,
   type LayoutConfig,
@@ -409,7 +410,7 @@ export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> =
       },
       existing.length,
     );
-    const shouldCompose = region.role === 'body' || region.text.trim().length > 0;
+    const shouldCompose = region.role === 'body' || writesSomething(region);
     set((s) => ({
       config: {
         ...s.config,
@@ -424,6 +425,20 @@ export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> =
       void get().composeNow();
     }
     return region;
+  },
+
+  addRegions: (items) => {
+    const stamp = Date.now().toString(36);
+    set((s) => {
+      const count = s.config.regions.length;
+      const added = items.map((item, i) =>
+        normalizeWritingRegion({ region_id: `reg_${stamp}_${i}`, order: count + i, ...item }, count + i),
+      );
+      return {
+        config: { ...s.config, preset_id: null, regions: [...s.config.regions, ...added] },
+      };
+    });
+    useViewportStore.getState().setShowRegions(true);
   },
 
   updateRegion: (regionId, patch, immediate = false) => {

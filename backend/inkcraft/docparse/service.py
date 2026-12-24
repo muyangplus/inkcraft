@@ -22,7 +22,9 @@ from inkcraft.docparse.docir import (
     TextInline,
 )
 from inkcraft.docparse.docx_parser import parse_docx
-from inkcraft.docparse.pdf_parser import parse_pdf, split_inline_math
+from inkcraft.docparse.inline_format import parse_inline_formatting
+from inkcraft.docparse.inline_math import split_inline_math
+from inkcraft.docparse.pdf_parser import parse_pdf
 
 ProgressHook = Callable[[str, float, int, int, str], None]
 
@@ -57,7 +59,7 @@ def decode_text_bytes(raw: bytes) -> str:
 
 
 def parse_plain_text(title: str, text: str, doc_id: str) -> DocIR:
-    """Parse plain text / Markdown with `#` headings, `$$...$$`, `$...$`, and pipe tables into DocIR."""
+    """Parse plain text / Markdown with headings, formulas, emphasis, and pipe tables into DocIR."""
     raw = text or ""
     sha256 = hashlib.sha256(f"{title}\n{raw}".encode("utf-8")).hexdigest()
     lines = raw.replace("\r\n", "\n").replace("\r", "\n").split("\n")
@@ -114,7 +116,7 @@ def parse_plain_text(title: str, text: str, doc_id: str) -> DocIR:
         para_buf = []
         if not joined:
             return
-        inlines = split_inline_math(joined)
+        inlines = parse_inline_formatting(joined)
         est_lines = max(1, (len(joined) // 26) + 1)
         _add_block("paragraph", inlines=inlines, est_h=est_lines * 8.5)
 
@@ -158,7 +160,7 @@ def parse_plain_text(title: str, text: str, doc_id: str) -> DocIR:
             lvl = len(hm.group(1))
             htext = hm.group(2).strip()
             if htext:
-                _add_block("heading", inlines=split_inline_math(htext), level=lvl, est_h=10.5)
+                _add_block("heading", inlines=parse_inline_formatting(htext), level=lvl, est_h=10.5)
             i += 1
             continue
 
@@ -183,7 +185,7 @@ def parse_plain_text(title: str, text: str, doc_id: str) -> DocIR:
                                 c=c_i,
                                 rs=1,
                                 cs=1,
-                                inlines=split_inline_math(val) if val else [],
+                                inlines=parse_inline_formatting(val) if val else [],
                             )
                         )
                 col_w = round(170.0 / ncols, 2)
@@ -200,7 +202,7 @@ def parse_plain_text(title: str, text: str, doc_id: str) -> DocIR:
         lm = _LIST_RE.match(stripped)
         if lm:
             _flush_para()
-            _add_block("list_item", inlines=split_inline_math(stripped), est_h=9.0)
+            _add_block("list_item", inlines=parse_inline_formatting(stripped), est_h=9.0)
             i += 1
             continue
 

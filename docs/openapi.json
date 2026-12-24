@@ -1553,6 +1553,598 @@
         }
       }
     },
+    "/api/v1/handwriting": {
+      "get": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "List Handwriting",
+        "operationId": "list_handwriting_api_v1_handwriting_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandwritingListResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Handwriting Api V1 Handwriting Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Start Handwriting",
+        "operationId": "start_handwriting_api_v1_handwriting_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHandwritingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandwritingSessionResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Start Handwriting Api V1 Handwriting Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/handwriting/{session_id}": {
+      "get": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Get Handwriting",
+        "operationId": "get_handwriting_api_v1_handwriting__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Handwriting Api V1 Handwriting  Session Id  Get",
+                  "$ref": "#/components/schemas/HandwritingSessionResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Delete Handwriting",
+        "operationId": "delete_handwriting_api_v1_handwriting__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Handwriting Api V1 Handwriting  Session Id  Delete",
+                  "$ref": "#/components/schemas/DeletedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/handwriting/{session_id}/chars": {
+      "post": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Add Handwriting Chars",
+        "operationId": "add_handwriting_chars_api_v1_handwriting__session_id__chars_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddHandwritingCharsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Add Handwriting Chars Api V1 Handwriting  Session Id  Chars Post",
+                  "$ref": "#/components/schemas/HandwritingSessionResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/handwriting/{session_id}/samples": {
+      "get": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Get Handwriting Samples",
+        "operationId": "get_handwriting_samples_api_v1_handwriting__session_id__samples_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "char",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1,
+              "title": "Char"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Handwriting Samples Api V1 Handwriting  Session Id  Samples Get",
+                  "$ref": "#/components/schemas/HandwritingSamplesResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Save Handwriting Samples",
+        "operationId": "save_handwriting_samples_api_v1_handwriting__session_id__samples_put",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveHandwritingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Save Handwriting Samples Api V1 Handwriting  Session Id  Samples Put",
+                  "$ref": "#/components/schemas/SavedHandwritingResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/handwriting/{session_id}/finish": {
+      "post": {
+        "tags": [
+          "handwriting"
+        ],
+        "summary": "Finish Handwriting",
+        "description": "Put everything written so far into the font. Characters it has by now are left alone.",
+        "operationId": "finish_handwriting_api_v1_handwriting__session_id__finish_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Finish Handwriting Api V1 Handwriting  Session Id  Finish Post",
+                  "$ref": "#/components/schemas/HandwritingTaskResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drawings": {
+      "get": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "List Drawings",
+        "operationId": "list_drawings_api_v1_drawings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawingListResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Drawings Api V1 Drawings Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "Create Drawing",
+        "operationId": "create_drawing_api_v1_drawings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDrawingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawingResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Drawing Api V1 Drawings Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drawings/svg": {
+      "post": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "Import Svg",
+        "operationId": "import_svg_api_v1_drawings_svg_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_svg_api_v1_drawings_svg_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedDrawingResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Import Svg Api V1 Drawings Svg Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/drawings/{drawing_id}": {
+      "patch": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "Rename Drawing",
+        "operationId": "rename_drawing_api_v1_drawings__drawing_id__patch",
+        "parameters": [
+          {
+            "name": "drawing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Drawing Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameDrawingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Rename Drawing Api V1 Drawings  Drawing Id  Patch",
+                  "$ref": "#/components/schemas/DrawingResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "drawings"
+        ],
+        "summary": "Delete Drawing",
+        "operationId": "delete_drawing_api_v1_drawings__drawing_id__delete",
+        "parameters": [
+          {
+            "name": "drawing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Drawing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Drawing Api V1 Drawings  Drawing Id  Delete",
+                  "$ref": "#/components/schemas/DeletedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/copybooks/preview": {
       "post": {
         "tags": [
@@ -1835,6 +2427,51 @@
                   "additionalProperties": true,
                   "title": "Response Delete Background Api V1 Backgrounds  Background Id  Delete",
                   "$ref": "#/components/schemas/DeletedBackgroundResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/form-fields": {
+      "post": {
+        "tags": [
+          "backgrounds"
+        ],
+        "summary": "Find Form Fields",
+        "description": "Suggest writing regions for the blanks of a form. Nothing is changed.",
+        "operationId": "find_form_fields_api_v1_form_fields_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormFieldsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormFieldsResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Find Form Fields Api V1 Form Fields Post"
                 }
               }
             }
@@ -2736,6 +3373,106 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Patch Document Block Api V1 Documents  Doc Id  Blocks  Block Id  Patch",
+                  "$ref": "#/components/schemas/DocumentBlockEditResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/pinyin": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get Document Pinyin",
+        "description": "The reading of every character that can carry pinyin, for checking.",
+        "operationId": "get_document_pinyin_api_v1_documents__doc_id__pinyin_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Document Pinyin Api V1 Documents  Doc Id  Pinyin Get",
+                  "$ref": "#/components/schemas/DocumentPinyinResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Set Document Pinyin",
+        "description": "Fix the reading of one character, or let it be chosen automatically again.",
+        "operationId": "set_document_pinyin_api_v1_documents__doc_id__pinyin_patch",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPinyinRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Set Document Pinyin Api V1 Documents  Doc Id  Pinyin Patch",
                   "$ref": "#/components/schemas/DocumentBlockEditResponse"
                 }
               }
@@ -5167,6 +5904,231 @@
         }
       }
     },
+    "/api/v1/machine/calibration/nib/scales": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Draw Nib Scales",
+        "description": "The first pen draws a millimetre scale for each of the others.",
+        "operationId": "draw_nib_scales_api_v1_machine_calibration_nib_scales_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawNibScalesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStateResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Draw Nib Scales Api V1 Machine Calibration Nib Scales Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/nib/cross": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Draw Nib Cross",
+        "description": "The pen that has just been put in draws a cross onto its scale.",
+        "operationId": "draw_nib_cross_api_v1_machine_calibration_nib_cross_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawNibCrossRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStateResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Draw Nib Cross Api V1 Machine Calibration Nib Cross Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/nib/offsets": {
+      "put": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Save Nib Offsets",
+        "description": "Store the readings. Pens not mentioned keep theirs, converted to the new reference pen.",
+        "operationId": "save_nib_offsets_api_v1_machine_calibration_nib_offsets_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveNibOffsetsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineProfileResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Save Nib Offsets Api V1 Machine Calibration Nib Offsets Put"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/brush/draw": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Draw Brush Trial",
+        "description": "Draw basic strokes with weaker, the given, and stronger settings.",
+        "operationId": "draw_brush_trial_api_v1_machine_calibration_brush_draw_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawBrushTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStateResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Draw Brush Trial Api V1 Machine Calibration Brush Draw Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machine/calibration/brush/apply": {
+      "post": {
+        "tags": [
+          "machine"
+        ],
+        "summary": "Apply Brush Trial",
+        "description": "Save the settings of the chosen row and write with them from now on.",
+        "operationId": "apply_brush_trial_api_v1_machine_calibration_brush_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyBrushTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineProfileResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Apply Brush Trial Api V1 Machine Calibration Brush Apply Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/jobs": {
       "post": {
         "tags": [
@@ -6103,6 +7065,190 @@
         }
       }
     },
+    "/api/v1/phone": {
+      "get": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Get Phone Status",
+        "operationId": "get_phone_status_api_v1_phone_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Phone Status Api V1 Phone Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/phone/open": {
+      "post": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Open Phone Access",
+        "description": "Start listening in the local network, on a port of its own.",
+        "operationId": "open_phone_access_api_v1_phone_open_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Open Phone Access Api V1 Phone Open Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/phone/close": {
+      "post": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Close Phone Access",
+        "description": "Stop listening and forget every paired phone.",
+        "operationId": "close_phone_access_api_v1_phone_close_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneStatusResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Close Phone Access Api V1 Phone Close Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/phone/pairing": {
+      "post": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Create Phone Pairing",
+        "description": "Links for the QR code. They work once and for a few minutes; earlier ones stop working.",
+        "operationId": "create_phone_pairing_api_v1_phone_pairing_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhonePairingResponse",
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Phone Pairing Api V1 Phone Pairing Post"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/phone/devices/{device_id}": {
+      "delete": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Remove Phone",
+        "operationId": "remove_phone_api_v1_phone_devices__device_id__delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Remove Phone Api V1 Phone Devices  Device Id  Delete",
+                  "$ref": "#/components/schemas/DeletedResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/storage/layouts": {
       "get": {
         "tags": [
@@ -6822,6 +7968,19 @@
         ],
         "title": "ActiveWriterResponse"
       },
+      "AddHandwritingCharsRequest": {
+        "properties": {
+          "chars": {
+            "type": "string",
+            "title": "Chars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chars"
+        ],
+        "title": "AddHandwritingCharsRequest"
+      },
       "AddQueueItemRequest": {
         "properties": {
           "layout_id": {
@@ -7382,6 +8541,20 @@
           "error"
         ],
         "title": "ApiErrorEnvelope"
+      },
+      "ApplyBrushTrialRequest": {
+        "properties": {
+          "level_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Level Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level_index"
+        ],
+        "title": "ApplyBrushTrialRequest"
       },
       "ApplyImageStyleRequest": {
         "properties": {
@@ -8423,6 +9596,21 @@
         ],
         "title": "Body_identify_supplement_scan_pages_api_v1_font_supplements_sheets__sheet_id__scan_pages_post"
       },
+      "Body_import_svg_api_v1_drawings_svg_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_svg_api_v1_drawings_svg_post"
+      },
       "Body_merge_supplement_scans_api_v1_font_supplements_sheets__sheet_id__scans_post": {
         "properties": {
           "files": {
@@ -8774,6 +9962,112 @@
         "title": "BrowserPreset",
         "description": "A template saved with 「保存当前」; the browser keeps these, not the server."
       },
+      "BrushConfig-Input": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "start_lift_mm": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Start Lift Mm",
+            "default": 0.3
+          },
+          "end_lift_mm": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "End Lift Mm",
+            "default": 0.6
+          },
+          "turn_press_mm": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Turn Press Mm",
+            "default": 0.15
+          },
+          "ramp_mm": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.3,
+            "title": "Ramp Mm",
+            "default": 1.5
+          }
+        },
+        "type": "object",
+        "title": "BrushConfig",
+        "description": "Thick and thin strokes for a soft nib (stepper Z only): how the pen height changes in a stroke."
+      },
+      "BrushConfig-Output": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "start_lift_mm": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Start Lift Mm",
+            "default": 0.3
+          },
+          "end_lift_mm": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "End Lift Mm",
+            "default": 0.6
+          },
+          "turn_press_mm": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Turn Press Mm",
+            "default": 0.15
+          },
+          "ramp_mm": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.3,
+            "title": "Ramp Mm",
+            "default": 1.5
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "start_lift_mm",
+          "end_lift_mm",
+          "turn_press_mm",
+          "ramp_mm"
+        ],
+        "title": "BrushConfig",
+        "description": "Thick and thin strokes for a soft nib (stepper Z only): how the pen height changes in a stroke."
+      },
+      "BrushRange": {
+        "properties": {
+          "lift_max_mm": {
+            "type": "number",
+            "title": "Lift Max Mm"
+          },
+          "press_max_mm": {
+            "type": "number",
+            "title": "Press Max Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lift_max_mm",
+          "press_max_mm"
+        ],
+        "title": "BrushRange",
+        "description": "Deepest changes the travel of this pen allows."
+      },
       "CalibrationAxis": {
         "properties": {
           "key": {
@@ -8869,6 +10163,40 @@
                 "type": "null"
               }
             ]
+          },
+          "drawn_nib_scales": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NibScales"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brush_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrushRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "drawn_brush_trial": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BrushConfig-Output"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawn Brush Trial"
           }
         },
         "type": "object",
@@ -8879,7 +10207,10 @@
           "previous_steps",
           "pen_plan",
           "pen_plan_error",
-          "drawn_pen_trial"
+          "drawn_pen_trial",
+          "drawn_nib_scales",
+          "brush_range",
+          "drawn_brush_trial"
         ],
         "title": "CalibrationResponse"
       },
@@ -9760,6 +11091,36 @@
         ],
         "title": "CreateBatchLayoutRequest"
       },
+      "CreateDrawingRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array",
+              "maxItems": 20000,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 3000,
+            "title": "Strokes",
+            "description": "每笔为 [x0, y0, x1, y1, ...]，y 向下；单位不限，保存时按墨迹裁切"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "strokes"
+        ],
+        "title": "CreateDrawingRequest"
+      },
       "CreateHandoffRequest": {
         "properties": {
           "layout_id": {
@@ -9778,6 +11139,62 @@
           "layout_id"
         ],
         "title": "CreateHandoffRequest"
+      },
+      "CreateHandwritingRequest": {
+        "properties": {
+          "writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Id",
+            "description": "写进这套字库；留空时新建一套"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Name",
+            "description": "新字库的名称",
+            "default": ""
+          },
+          "chars": {
+            "type": "string",
+            "title": "Chars",
+            "description": "要写的字；空白和重复的会去掉",
+            "default": ""
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "quick",
+                  "standard",
+                  "common"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset",
+            "description": "加上一组常用的字：约 80 字的最小一套、采集表的标准字表、GB2312 一级 3755 字"
+          },
+          "repeats": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "description": "每字写几遍",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "title": "CreateHandwritingRequest"
       },
       "CreateJobRequest": {
         "properties": {
@@ -10704,6 +12121,32 @@
         ],
         "title": "DocumentPageInfo"
       },
+      "DocumentPinyinResponse": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/PinyinBlock"
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "sha256",
+          "blocks"
+        ],
+        "title": "DocumentPinyinResponse"
+      },
       "DocumentRestoreResponse": {
         "properties": {
           "doc_id": {
@@ -10778,6 +12221,7 @@
               "object",
               "image_style",
               "formula",
+              "pinyin",
               "restore",
               "unrecorded"
             ],
@@ -10827,6 +12271,7 @@
               "object",
               "image_style",
               "formula",
+              "pinyin",
               "restore",
               "unrecorded"
             ],
@@ -10928,6 +12373,56 @@
         ],
         "title": "DocumentsResponse"
       },
+      "DrawBrushTrialRequest": {
+        "properties": {
+          "brush": {
+            "$ref": "#/components/schemas/BrushConfig-Input"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brush"
+        ],
+        "title": "DrawBrushTrialRequest",
+        "description": "Settings to try; they are not saved."
+      },
+      "DrawNibCrossRequest": {
+        "properties": {
+          "pen_id": {
+            "type": "string",
+            "title": "Pen Id"
+          },
+          "check": {
+            "type": "boolean",
+            "title": "Check",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_id"
+        ],
+        "title": "DrawNibCrossRequest"
+      },
+      "DrawNibScalesRequest": {
+        "properties": {
+          "pen_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Pen Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_ids"
+        ],
+        "title": "DrawNibScalesRequest",
+        "description": "Pens of the layout in use. The first one draws the scales the others are read off on."
+      },
       "DrawPenTrialRequest": {
         "properties": {
           "level_step": {
@@ -10993,6 +12488,89 @@
         "title": "DrawSizeLinesRequest",
         "description": "Lengths default to the longest round value that fits; the paper starts at the work zero."
       },
+      "DrawingInfo": {
+        "properties": {
+          "drawing_id": {
+            "type": "string",
+            "title": "Drawing Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "drawn",
+              "svg"
+            ],
+            "title": "Source"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width",
+            "description": "长边为 1000，另一边按比例"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          },
+          "strokes": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Strokes",
+            "description": "每笔为 [x0, y0, x1, y1, ...]"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawing_id",
+          "name",
+          "source",
+          "width",
+          "height",
+          "strokes",
+          "created_at"
+        ],
+        "title": "DrawingInfo"
+      },
+      "DrawingListResponse": {
+        "properties": {
+          "drawings": {
+            "items": {
+              "$ref": "#/components/schemas/DrawingInfo"
+            },
+            "type": "array",
+            "title": "Drawings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawings"
+        ],
+        "title": "DrawingListResponse"
+      },
+      "DrawingResponse": {
+        "properties": {
+          "drawing": {
+            "$ref": "#/components/schemas/DrawingInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawing"
+        ],
+        "title": "DrawingResponse"
+      },
       "EditableCopyResponse": {
         "properties": {
           "writer_id": {
@@ -11010,6 +12588,87 @@
           "writer_name"
         ],
         "title": "EditableCopyResponse"
+      },
+      "EmphasisConfig-Input": {
+        "properties": {
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": true
+          },
+          "bold_passes": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 2.0,
+            "title": "Bold Passes",
+            "default": 2
+          },
+          "bold_width_mm": {
+            "type": "number",
+            "maximum": 1.5,
+            "minimum": 0.05,
+            "title": "Bold Width Mm",
+            "description": "加粗时各遍笔画错开的总宽度",
+            "default": 0.3
+          },
+          "underline": {
+            "type": "boolean",
+            "title": "Underline",
+            "default": true
+          },
+          "dots": {
+            "type": "boolean",
+            "title": "Dots",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "EmphasisConfig",
+        "description": "Which emphasis of the document is written. Italics always are."
+      },
+      "EmphasisConfig-Output": {
+        "properties": {
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": true
+          },
+          "bold_passes": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 2.0,
+            "title": "Bold Passes",
+            "default": 2
+          },
+          "bold_width_mm": {
+            "type": "number",
+            "maximum": 1.5,
+            "minimum": 0.05,
+            "title": "Bold Width Mm",
+            "description": "加粗时各遍笔画错开的总宽度",
+            "default": 0.3
+          },
+          "underline": {
+            "type": "boolean",
+            "title": "Underline",
+            "default": true
+          },
+          "dots": {
+            "type": "boolean",
+            "title": "Dots",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "bold",
+          "bold_passes",
+          "bold_width_mm",
+          "underline",
+          "dots"
+        ],
+        "title": "EmphasisConfig",
+        "description": "Which emphasis of the document is written. Italics always are."
       },
       "FallbackConfig-Input": {
         "properties": {
@@ -11195,6 +12854,207 @@
           "description"
         ],
         "title": "FontBuilderModeInfo"
+      },
+      "FormFieldItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cell",
+              "grid",
+              "line",
+              "lines"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "columns": {
+            "type": "integer",
+            "title": "Columns"
+          },
+          "region": {
+            "$ref": "#/components/schemas/FormFieldRegion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "rows",
+          "columns",
+          "region"
+        ],
+        "title": "FormFieldItem"
+      },
+      "FormFieldRegion": {
+        "properties": {
+          "x_mm": {
+            "type": "number",
+            "title": "X Mm"
+          },
+          "y_mm": {
+            "type": "number",
+            "title": "Y Mm"
+          },
+          "width_mm": {
+            "type": "number",
+            "title": "Width Mm"
+          },
+          "height_mm": {
+            "type": "number",
+            "title": "Height Mm"
+          },
+          "single_line": {
+            "type": "boolean",
+            "title": "Single Line"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center"
+            ],
+            "title": "Align"
+          },
+          "valign": {
+            "type": "string",
+            "enum": [
+              "top",
+              "middle",
+              "bottom"
+            ],
+            "title": "Valign"
+          },
+          "lines_per_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines Per Page"
+          },
+          "paragraph_spacing_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paragraph Spacing Mm"
+          },
+          "box_columns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box Columns"
+          },
+          "box_rows": {
+            "type": "integer",
+            "title": "Box Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x_mm",
+          "y_mm",
+          "width_mm",
+          "height_mm",
+          "single_line",
+          "align",
+          "valign",
+          "lines_per_page",
+          "paragraph_spacing_mm",
+          "box_columns",
+          "box_rows"
+        ],
+        "title": "FormFieldRegion",
+        "description": "The settings of a ``WritingRegion`` that suit the blank; all others keep their defaults."
+      },
+      "FormFieldsRequest": {
+        "properties": {
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "page_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Page Index",
+            "default": 0
+          },
+          "background_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Id"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageConfig-Input"
+          }
+        },
+        "type": "object",
+        "title": "FormFieldsRequest",
+        "description": "The sheet the canvas shows: a page of a document, or else a background."
+      },
+      "FormFieldsResponse": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FormFieldItem"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "skew_deg": {
+            "type": "number",
+            "title": "Skew Deg"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "has_text": {
+            "type": "boolean",
+            "title": "Has Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields",
+          "skew_deg",
+          "truncated",
+          "has_text"
+        ],
+        "title": "FormFieldsResponse"
       },
       "FormulaConfig-Input": {
         "properties": {
@@ -11814,6 +13674,251 @@
         ],
         "title": "HandoffResponse"
       },
+      "HandwritingCheck": {
+        "properties": {
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "不能写进字库的原因"
+          },
+          "recognized": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recognized",
+            "description": "识字检查是否认得出；没有安装识字组件或不支持这个字时为 null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem",
+          "recognized"
+        ],
+        "title": "HandwritingCheck"
+      },
+      "HandwritingListResponse": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/HandwritingSummary"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessions"
+        ],
+        "title": "HandwritingListResponse"
+      },
+      "HandwritingSamplesResponse": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "samples": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "samples"
+        ],
+        "title": "HandwritingSamplesResponse"
+      },
+      "HandwritingSession": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "开始录字时的字库名称"
+          },
+          "writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Id",
+            "description": "写进的字库；还没有建成，或已被删除时为 null"
+          },
+          "writer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Name"
+          },
+          "chars": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Chars"
+          },
+          "repeats": {
+            "type": "integer",
+            "title": "Repeats"
+          },
+          "written": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Written",
+            "description": "已写的字及遍数"
+          },
+          "in_font": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "In Font",
+            "description": "字库里已有、不会再加入的字"
+          },
+          "baseline_y": {
+            "type": "integer",
+            "title": "Baseline Y"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "name",
+          "writer_id",
+          "writer_name",
+          "chars",
+          "repeats",
+          "written",
+          "in_font",
+          "baseline_y",
+          "created_at"
+        ],
+        "title": "HandwritingSession"
+      },
+      "HandwritingSessionResponse": {
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/HandwritingSession"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session"
+        ],
+        "title": "HandwritingSessionResponse"
+      },
+      "HandwritingSummary": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "writer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Id",
+            "description": "写进的字库；还没有建成，或已被删除时为 null"
+          },
+          "writer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Name"
+          },
+          "char_count": {
+            "type": "integer",
+            "title": "Char Count"
+          },
+          "written_count": {
+            "type": "integer",
+            "title": "Written Count"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "name",
+          "writer_id",
+          "writer_name",
+          "char_count",
+          "written_count",
+          "created_at"
+        ],
+        "title": "HandwritingSummary"
+      },
+      "HandwritingTaskResponse": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id"
+        ],
+        "title": "HandwritingTaskResponse"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -12154,6 +14259,30 @@
           "thumb_url"
         ],
         "title": "ImportPreviewPage"
+      },
+      "ImportedDrawingResponse": {
+        "properties": {
+          "drawing": {
+            "$ref": "#/components/schemas/DrawingInfo"
+          },
+          "filled_shapes": {
+            "type": "integer",
+            "title": "Filled Shapes",
+            "description": "只有填充、没有描边的图形数；只写出它们的轮廓"
+          },
+          "skipped_texts": {
+            "type": "integer",
+            "title": "Skipped Texts",
+            "description": "没有导入的文字数"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drawing",
+          "filled_shapes",
+          "skipped_texts"
+        ],
+        "title": "ImportedDrawingResponse"
       },
       "InkConfig-Input": {
         "properties": {
@@ -13087,6 +15216,12 @@
           "perturb": {
             "$ref": "#/components/schemas/PerturbConfig-Input"
           },
+          "emphasis": {
+            "$ref": "#/components/schemas/EmphasisConfig-Input"
+          },
+          "pinyin": {
+            "$ref": "#/components/schemas/PinyinConfig-Input"
+          },
           "formula": {
             "$ref": "#/components/schemas/FormulaConfig-Input"
           },
@@ -13160,6 +15295,12 @@
           "perturb": {
             "$ref": "#/components/schemas/PerturbConfig-Output"
           },
+          "emphasis": {
+            "$ref": "#/components/schemas/EmphasisConfig-Output"
+          },
+          "pinyin": {
+            "$ref": "#/components/schemas/PinyinConfig-Output"
+          },
           "formula": {
             "$ref": "#/components/schemas/FormulaConfig-Output"
           },
@@ -13206,6 +15347,8 @@
           "page",
           "text",
           "perturb",
+          "emphasis",
+          "pinyin",
           "formula",
           "chart",
           "table",
@@ -13928,6 +16071,13 @@
             },
             "type": "object",
             "title": "Previous Steps"
+          },
+          "pen_offsets_mm": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PenOffset-Input"
+            },
+            "type": "object",
+            "title": "Pen Offsets Mm"
           }
         },
         "type": "object",
@@ -14111,6 +16261,13 @@
             },
             "type": "object",
             "title": "Previous Steps"
+          },
+          "pen_offsets_mm": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PenOffset-Output"
+            },
+            "type": "object",
+            "title": "Pen Offsets Mm"
           }
         },
         "type": "object",
@@ -14145,7 +16302,8 @@
           "end_gcode",
           "macros",
           "grbl_expected",
-          "previous_steps"
+          "previous_steps",
+          "pen_offsets_mm"
         ],
         "title": "MachineProfile",
         "description": "Physical machine description.\n\nCoordinate model (see ``inkcraft.machine.geometry``): layouts are produced in\n*page space* (mm, origin at the paper's top-left corner, +y towards the bottom\nof the paper).  ``origin`` names the paper corner that coincides with the GRBL\nwork zero; ``x_axis`` / ``y_axis`` give the paper direction in which the\nmachine's +X / +Y move.  ``\"auto\"`` keeps the legacy behaviour where all work\ncoordinates stay positive.  Example: 奎享雕刻-style \"左上\" machines use\n``origin=\"top_left\", y_axis=\"up\"`` (writing down the page = negative Y).\n``rotation_deg`` rotates the drawing about the page centre (paper skew)."
@@ -14318,7 +16476,9 @@
                 "enum": [
                   "frame",
                   "size_lines",
-                  "pen_trial"
+                  "pen_trial",
+                  "nib_offsets",
+                  "brush_trial"
                 ]
               },
               {
@@ -14869,6 +17029,39 @@
           "stroke_index"
         ],
         "title": "MoveToStartResponse"
+      },
+      "NibScales": {
+        "properties": {
+          "pen_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pen Ids"
+          },
+          "crossed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Crossed"
+          },
+          "checked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pen_ids",
+          "crossed",
+          "checked"
+        ],
+        "title": "NibScales",
+        "description": "Scales that are on the paper, and which pens have drawn on them."
       },
       "OptimizeConfig-Input": {
         "properties": {
@@ -15760,6 +17953,34 @@
         ],
         "title": "PageStats"
       },
+      "PairedPhone": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "paired_at": {
+            "type": "string",
+            "title": "Paired At"
+          },
+          "idle_s": {
+            "type": "number",
+            "title": "Idle S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id",
+          "name",
+          "paired_at",
+          "idle_s"
+        ],
+        "title": "PairedPhone"
+      },
       "PaperReadyRequest": {
         "properties": {
           "page_index": {
@@ -16099,6 +18320,9 @@
             "minimum": 0.0,
             "title": "Laser Power",
             "default": 1000
+          },
+          "brush": {
+            "$ref": "#/components/schemas/BrushConfig-Input"
           }
         },
         "type": "object",
@@ -16169,6 +18393,9 @@
             "minimum": 0.0,
             "title": "Laser Power",
             "default": 1000
+          },
+          "brush": {
+            "$ref": "#/components/schemas/BrushConfig-Output"
           }
         },
         "type": "object",
@@ -16182,10 +18409,57 @@
           "z_up_mm",
           "z_down_mm",
           "z_feed",
-          "laser_power"
+          "laser_power",
+          "brush"
         ],
         "title": "PenConfig",
         "description": "Pen actuator.\n\n* ``servo``  – custom spindle commands (default ``M5`` up / ``M3 S90`` down)\n* ``z``      – stepper Z axis (``G0 Z<up>`` / ``G1 Z<down> F<z_feed>``)\n* ``laser``  – laser/PWM tool (``M5`` off / ``M3 S<laser_power>`` on)\n\nTiming follows the usual writing-machine convention: ``dwell_ms`` lets the\nactuator settle after every up/down move, ``down_delay_ms`` pauses after the\npen touches the paper (ink start) and ``up_delay_ms`` pauses before lifting."
+      },
+      "PenOffset-Input": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "X",
+            "default": 0.0
+          },
+          "y": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Y",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "title": "PenOffset",
+        "description": "How far right of and below its place a pen writes (mm), seen on the finished paper."
+      },
+      "PenOffset-Output": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "X",
+            "default": 0.0
+          },
+          "y": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Y",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "PenOffset",
+        "description": "How far right of and below its place a pen writes (mm), seen on the finished paper."
       },
       "PenRequest": {
         "properties": {
@@ -16496,6 +18770,83 @@
         ],
         "title": "PerturbConfig"
       },
+      "PhoneLink": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "url"
+        ],
+        "title": "PhoneLink"
+      },
+      "PhonePairingResponse": {
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "expires_in_s": {
+            "type": "number",
+            "title": "Expires In S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "links",
+          "expires_in_s"
+        ],
+        "title": "PhonePairingResponse"
+      },
+      "PhoneStatusResponse": {
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "wsl": {
+            "type": "boolean",
+            "title": "Wsl"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/PairedPhone"
+            },
+            "type": "array",
+            "title": "Devices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "port",
+          "wsl",
+          "devices"
+        ],
+        "title": "PhoneStatusResponse"
+      },
       "PhotoTextLine": {
         "properties": {
           "text": {
@@ -16564,6 +18915,145 @@
           "available"
         ],
         "title": "PhotoTextStatusResponse"
+      },
+      "PinyinBlock": {
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "title": "Block Id"
+          },
+          "chars": {
+            "items": {
+              "$ref": "#/components/schemas/PinyinChar"
+            },
+            "type": "array",
+            "title": "Chars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "block_id",
+          "chars"
+        ],
+        "title": "PinyinBlock"
+      },
+      "PinyinChar": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char",
+            "description": "一个字；公式为「公式」，换行为换行符"
+          },
+          "inline_index": {
+            "type": "integer",
+            "title": "Inline Index"
+          },
+          "char_index": {
+            "type": "integer",
+            "title": "Char Index"
+          },
+          "pinyin": {
+            "type": "string",
+            "title": "Pinyin",
+            "default": ""
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "全部读音，含少见的；只有一个时为空"
+          },
+          "polyphonic": {
+            "type": "boolean",
+            "title": "Polyphonic",
+            "description": "有两个以上常见读音，值得核对",
+            "default": false
+          },
+          "fixed": {
+            "type": "boolean",
+            "title": "Fixed",
+            "description": "读音由用户指定",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "inline_index",
+          "char_index"
+        ],
+        "title": "PinyinChar"
+      },
+      "PinyinConfig-Input": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "marked",
+              "all"
+            ],
+            "title": "Mode",
+            "description": "marked：只标文稿中指定了读音的字；all：全部汉字",
+            "default": "off"
+          },
+          "size_ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.4,
+            "title": "Size Ratio",
+            "description": "拼音高度（四线格总高）与字号之比",
+            "default": 0.6
+          },
+          "grid": {
+            "type": "boolean",
+            "title": "Grid",
+            "description": "画出四线三格",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PinyinConfig",
+        "description": "Pinyin above body text in horizontal reflow; tables, form fields and formulas have none."
+      },
+      "PinyinConfig-Output": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "marked",
+              "all"
+            ],
+            "title": "Mode",
+            "description": "marked：只标文稿中指定了读音的字；all：全部汉字",
+            "default": "off"
+          },
+          "size_ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.4,
+            "title": "Size Ratio",
+            "description": "拼音高度（四线格总高）与字号之比",
+            "default": 0.6
+          },
+          "grid": {
+            "type": "boolean",
+            "title": "Grid",
+            "description": "画出四线三格",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "size_ratio",
+          "grid"
+        ],
+        "title": "PinyinConfig",
+        "description": "Pinyin above body text in horizontal reflow; tables, form fields and formulas have none."
       },
       "PlacedBlockBox": {
         "properties": {
@@ -17076,6 +19566,21 @@
         ],
         "title": "RenameDocumentRequest"
       },
+      "RenameDrawingRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "RenameDrawingRequest"
+      },
       "RenamedDocumentResponse": {
         "properties": {
           "doc_id": {
@@ -17283,6 +19788,69 @@
         ],
         "title": "RuledConfig"
       },
+      "SaveHandwritingRequest": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "maxLength": 1,
+            "minLength": 1,
+            "title": "Char"
+          },
+          "samples": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "integer",
+                  "maximum": 1000.0,
+                  "minimum": 0.0
+                },
+                "type": "array",
+                "maxItems": 2000,
+                "minItems": 4
+              },
+              "type": "array",
+              "maxItems": 64,
+              "minItems": 1
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Samples",
+            "description": "每一遍的笔画，按书写顺序；每笔为 [x0, y0, x1, y1, ...]，坐标 0..1000"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "samples"
+        ],
+        "title": "SaveHandwritingRequest"
+      },
+      "SaveNibOffsetsRequest": {
+        "properties": {
+          "reference_pen_id": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Reference Pen Id"
+          },
+          "offsets": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PenOffset-Input"
+            },
+            "type": "object",
+            "maxProperties": 6,
+            "minProperties": 1,
+            "title": "Offsets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference_pen_id",
+          "offsets"
+        ],
+        "title": "SaveNibOffsetsRequest",
+        "description": "Readings in mm against ``reference_pen_id``, by pen id."
+      },
       "SaveVariantRequest": {
         "properties": {
           "strokes": {
@@ -17308,6 +19876,28 @@
           "base_revision"
         ],
         "title": "SaveVariantRequest"
+      },
+      "SavedHandwritingResponse": {
+        "properties": {
+          "char": {
+            "type": "string",
+            "title": "Char"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/HandwritingCheck"
+            },
+            "type": "array",
+            "title": "Checks",
+            "description": "与提交的各遍一一对应"
+          }
+        },
+        "type": "object",
+        "required": [
+          "char",
+          "checks"
+        ],
+        "title": "SavedHandwritingResponse"
       },
       "SavedVariantResponse": {
         "properties": {
@@ -17429,6 +20019,52 @@
           "active_writer_id"
         ],
         "title": "SetActiveWriterResponse"
+      },
+      "SetPinyinRequest": {
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "title": "Block Id"
+          },
+          "inline_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Inline Index"
+          },
+          "char_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Char Index"
+          },
+          "char": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 1,
+            "title": "Char",
+            "description": "该位置现在的字，与文稿不符时拒绝修改"
+          },
+          "pinyin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinyin",
+            "description": "读音，如 háng 或 hang2；null 恢复自动注音"
+          }
+        },
+        "type": "object",
+        "required": [
+          "block_id",
+          "inline_index",
+          "char_index",
+          "char"
+        ],
+        "title": "SetPinyinRequest"
       },
       "SettingsBackup": {
         "properties": {
@@ -17809,6 +20445,11 @@
             "type": "integer",
             "title": "Pen",
             "default": 0
+          },
+          "flipped": {
+            "type": "boolean",
+            "title": "Flipped",
+            "default": false
           }
         },
         "type": "object",
@@ -17818,7 +20459,8 @@
           "kind",
           "reversible",
           "pts",
-          "pen"
+          "pen",
+          "flipped"
         ],
         "title": "StrokeItem"
       },
@@ -18747,6 +21389,27 @@
             "type": "boolean",
             "title": "Italic",
             "default": false
+          },
+          "underline": {
+            "type": "boolean",
+            "title": "Underline",
+            "default": false
+          },
+          "dots": {
+            "type": "boolean",
+            "title": "Dots",
+            "default": false
+          },
+          "pinyin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinyin"
           }
         },
         "type": "object",
@@ -18754,7 +21417,10 @@
           "t",
           "text",
           "bold",
-          "italic"
+          "italic",
+          "underline",
+          "dots",
+          "pinyin"
         ],
         "title": "TextInline"
       },
@@ -19566,6 +22232,37 @@
               }
             ],
             "title": "Pen Id"
+          },
+          "drawing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawing Id"
+          },
+          "box_columns": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box Columns"
+          },
+          "box_rows": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Box Rows",
+            "default": 1
           }
         },
         "type": "object",
@@ -19814,6 +22511,37 @@
               }
             ],
             "title": "Pen Id"
+          },
+          "drawing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawing Id"
+          },
+          "box_columns": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box Columns"
+          },
+          "box_rows": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Box Rows",
+            "default": 1
           }
         },
         "type": "object",
@@ -19844,7 +22572,10 @@
           "writer_id",
           "neatness",
           "enabled",
-          "pen_id"
+          "pen_id",
+          "drawing_id",
+          "box_columns",
+          "box_rows"
         ],
         "title": "WritingRegion"
       },

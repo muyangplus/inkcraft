@@ -28,7 +28,8 @@ import { AiWritingPanel } from './AiWritingPanel';
 import { InlineFigureBlock } from './InlineFigureBlock';
 import { InlineFormulaBlock } from './InlineFormulaBlock';
 import { InlineTableBlock } from './InlineTableBlock';
-import { buildDocumentSegments, createBlock, createCell, textInline } from './unifiedDocUtils';
+import { textInline } from './inlineFormat';
+import { buildDocumentSegments, createBlock, createCell } from './unifiedDocUtils';
 import { UndoButtons } from './UndoButtons';
 import { UnifiedTextSegment } from './UnifiedTextSegment';
 

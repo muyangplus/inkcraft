@@ -1,4 +1,4 @@
-"""G-code of the calibration drawings: two measured lines and the pen trial grid.
+"""G-code of the calibration drawings: measured lines, pen trials, nib scales and brush samples.
 
 Both are placed next to the paper corner that is work zero, so the paper size need not be known.
 """
@@ -6,9 +6,11 @@ Both are placed next to the paper corner that is work zero, so the paper size ne
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
-from inkcraft.api.schemas import MachineProfile
-from inkcraft.gcode.compiler import _fmt_coord, pen_down_commands, pen_up_commands
+from inkcraft.api.schemas import BrushConfig, MachineProfile
+from inkcraft.gcode.brush import brush_path
+from inkcraft.gcode.compiler import _fmt_coord, draw_feed, pen_down_commands, pen_up_commands
 from inkcraft.machine.calibration import PenTrialPlan
 from inkcraft.machine.geometry import machine_bounds, paper_offset_to_machine
 
@@ -26,11 +28,20 @@ _CELL_W_MM = 15.0
 _CELL_H_MM = 10.0
 _LABEL_MM = 7.0
 
+# Nib offsets: one column per pen, a row to measure and a row to check.
+_NIB_CELL_MM = 16.0
+_NIB_SCALE_MM = 5  # the scale reaches this far each way, with a tick every millimetre
+_NIB_CROSS_MM = 6.5  # sticks out beyond the scale
+
+_BRUSH_CELL_W_MM = 11.0
+_BRUSH_CELL_H_MM = 12.0
+
 
 @dataclass(frozen=True)
 class PatternStroke:
     points: list[Point]  # mm inside the drawing, y towards the paper bottom
     profile: MachineProfile  # pen pressure and speed of this stroke
+    brush: BrushConfig | None = None
 
 
 def line_limits(profile: MachineProfile, paper_w: float, paper_h: float) -> tuple[float, float]:
@@ -74,6 +85,7 @@ _GLYPHS: dict[str, list[list[Point]]] = {
     "3": [[(0, 0), (0.8, 0), (0.4, 0.4), (0.8, 0.65), (0.6, 1), (0, 0.95)]],
     "4": [[(0.6, 1), (0.6, 0), (0, 0.7), (0.9, 0.7)]],
     "5": [[(0.8, 0), (0.1, 0), (0.1, 0.45), (0.7, 0.45), (0.8, 0.75), (0.5, 1), (0, 0.95)]],
+    "6": [[(0.7, 0), (0.1, 0.55), (0.15, 0.95), (0.7, 0.95), (0.75, 0.6), (0.1, 0.6)]],
     "A": [[(0, 1), (0.45, 0), (0.9, 1)], [(0.2, 0.6), (0.7, 0.6)]],
     "B": [[(0, 0), (0, 1), (0.7, 0.95), (0.8, 0.7), (0.6, 0.5), (0, 0.5)], [(0, 0), (0.6, 0.05), (0.7, 0.3), (0.6, 0.5)]],
     "C": [[(0.85, 0.15), (0.5, 0), (0.1, 0.25), (0.1, 0.75), (0.5, 1), (0.85, 0.85)]],
@@ -135,35 +147,125 @@ def compile_pen_trial(profile: MachineProfile, plan: PenTrialPlan) -> list[str]:
     return _compile(strokes, profile, width, height, mirror=True)
 
 
-def _compile(
-    strokes: list[PatternStroke], profile: MachineProfile, width: float, height: float, *, mirror: bool
+def _nib_centre(column: int, row: int) -> Point:
+    return ((column + 0.5) * _NIB_CELL_MM, (row + 0.5) * _NIB_CELL_MM)
+
+
+def _cross(centre: Point, reach: float) -> list[list[Point]]:
+    x, y = centre
+    return [[(x - reach, y), (x + reach, y)], [(x, y - reach), (x, y + reach)]]
+
+
+def compile_nib_scales(profile: MachineProfile, pen_count: int) -> list[str]:
+    """Millimetre scales for every pen but the first, which draws them. Columns are numbered from 2."""
+    paths: list[list[Point]] = []
+    for column in range(pen_count - 1):
+        for row in range(2):
+            x, y = centre = _nib_centre(column, row)
+            paths += _cross(centre, _NIB_SCALE_MM)
+            for mm in range(1, _NIB_SCALE_MM + 1):
+                half = 1.0 if mm == _NIB_SCALE_MM else 0.5
+                for d in (-mm, mm):
+                    paths.append([(x + d, y - half), (x + d, y + half)])
+                    paths.append([(x - half, y + d), (x + half, y + d)])
+            paths += _label(str(column + 2), x + 2.6, y - 6.2)
+    return _compile_nib([PatternStroke(p, profile) for p in paths], profile, pen_count, (0.0, 0.0))
+
+
+def compile_nib_cross(
+    profile: MachineProfile, pen_count: int, column: int, shift: Point | None
 ) -> list[str]:
-    """``mirror`` applies the profile's mirrors, so that labels come out the way normal text does."""
+    """The cross of the pen in ``column`` (0 = second pen). ``shift``: its compensation, to check it."""
+    strokes = [
+        PatternStroke(p, profile)
+        for p in _cross(_nib_centre(column, 0 if shift is None else 1), _NIB_CROSS_MM)
+    ]
+    return _compile_nib(strokes, profile, pen_count, shift or (0.0, 0.0))
+
+
+def _compile_nib(
+    strokes: list[PatternStroke], profile: MachineProfile, pen_count: int, shift: Point
+) -> list[str]:
+    width, height = (pen_count - 1) * _NIB_CELL_MM, 2 * _NIB_CELL_MM
+    return _compile(strokes, profile, width, height, mirror=True, shift=shift)
+
+
+def _brush_samples(x: float, y: float) -> list[list[Point]]:
+    """Horizontal, vertical, a turn, a falling stroke to the left and one to the right."""
+
+    def cell(i: int) -> float:
+        return x + i * _BRUSH_CELL_W_MM
+
+    return [
+        [(cell(0), y + 4.0), (cell(0) + 8.0, y + 3.6)],
+        [(cell(1) + 4.0, y), (cell(1) + 4.0, y + 8.0)],
+        [(cell(2), y + 1.0), (cell(2) + 7.0, y + 0.6), (cell(2) + 6.0, y + 8.0)],
+        [(cell(3) + 7.0, y), (cell(3) + 5.8, y + 3.2), (cell(3) + 3.6, y + 6.0), (cell(3), y + 8.0)],
+        [(cell(4), y), (cell(4) + 1.8, y + 3.4), (cell(4) + 4.4, y + 6.2), (cell(4) + 8.0, y + 8.0)],
+    ]
+
+
+def compile_brush_trial(profile: MachineProfile, levels: list[BrushConfig]) -> list[str]:
+    """One numbered row of basic strokes per level."""
+    strokes: list[PatternStroke] = []
+    for row, brush in enumerate(levels):
+        y = row * _BRUSH_CELL_H_MM
+        strokes += [PatternStroke(p, profile) for p in _label(str(row + 1), 0.0, y + 2.0)]
+        strokes += [PatternStroke(p, profile, brush) for p in _brush_samples(_LABEL_MM, y)]
+    width = _LABEL_MM + 5 * _BRUSH_CELL_W_MM
+    return _compile(strokes, profile, width, len(levels) * _BRUSH_CELL_H_MM, mirror=True)
+
+
+def _compile(
+    strokes: list[PatternStroke],
+    profile: MachineProfile,
+    width: float,
+    height: float,
+    *,
+    mirror: bool,
+    shift: Point = (0.0, 0.0),
+) -> list[str]:
+    """``mirror`` applies the profile's mirrors, so that labels come out the way normal text does.
+
+    ``shift`` is added to the machine coordinates.
+    """
     left = -(MARGIN_MM + width) if profile.origin.endswith("_right") else MARGIN_MM
     top = -(MARGIN_MM + height) if profile.origin.startswith("bottom") else MARGIN_MM
     x0, y0, x1, y1 = machine_bounds(profile)
 
-    def place(point: Point) -> str:
+    def place(point: Point) -> Point:
         x, y = point
         if mirror and profile.invert_x:
             x = width - x
         if mirror and profile.invert_y:
             y = height - y
         mx, my = paper_offset_to_machine(profile, left + x, top + y)
+        mx, my = mx + shift[0], my + shift[1]
         if not (x0 - 0.01 <= mx <= x1 + 0.01 and y0 - 0.01 <= my <= y1 + 0.01):
             raise ValueError(
                 f"校准图案（{width:g}×{height:g} mm，距纸边 {MARGIN_MM:g} mm）放不进写字机幅面 "
                 f"{profile.workspace_mm.x:g}×{profile.workspace_mm.y:g} mm"
             )
-        return f"X{_fmt_coord(mx)} Y{_fmt_coord(my)}"
+        return mx, my
+
+    def words(point: Point) -> str:
+        return f"X{_fmt_coord(point[0])} Y{_fmt_coord(point[1])}"
 
     travel = f"F{int(round(max(100.0, profile.feed_travel)))}"
     lines = ["G21", "G90", "G17", "G94", *pen_up_commands(profile)]
     for stroke in strokes:
         feed = f"F{int(round(max(100.0, stroke.profile.feed_draw)))}"
-        lines.append(f"G0 {place(stroke.points[0])} {travel}")
-        lines += pen_down_commands(stroke.profile)
-        lines += [f"G1 {place(p)} {feed}" for p in stroke.points[1:]]
+        points = [place(p) for p in stroke.points]
+        lines.append(f"G0 {words(points[0])} {travel}")
+        if stroke.brush is None:
+            lines += pen_down_commands(stroke.profile)
+            lines += [f"G1 {words(p)} {feed}" for p in points[1:]]
+        else:
+            path = brush_path(points, stroke.profile, stroke.brush)
+            lines += pen_down_commands(stroke.profile, z_mm=path[0][2])
+            for (ax, ay, az), (bx, by, bz) in zip(path, path[1:]):
+                speed = draw_feed(stroke.profile, math.dist((ax, ay), (bx, by)), bz - az)
+                lines.append(f"G1 {words((bx, by))} Z{_fmt_coord(bz)} F{speed}")
         lines += pen_up_commands(stroke.profile)
     lines.append(f"G0 X0 Y0 {travel}")
     return lines

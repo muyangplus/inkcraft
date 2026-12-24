@@ -7,7 +7,9 @@ import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import { machineStateLabel } from '../../utils/machineLabels';
 import { ConfirmButton } from '../common/ConfirmButton';
+import { BrushSteps } from './BrushSteps';
 import { JogArrows, JogStepChips } from './JogArrows';
+import { NibOffsetSteps } from './NibOffsetSteps';
 
 const ORIGIN_LABEL = {
   top_left: '左上角',
@@ -24,11 +26,18 @@ const SETTING_LABEL = {
 
 const COLUMNS = 'ABCD';
 
+const TABS = [
+  ['size', '尺寸校准'],
+  ['pen', '落笔试写'],
+  ['nib', '笔尖偏移'],
+  ['brush', '笔锋'],
+] as const;
+
 function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-function numberOrNull(text: string): number | null {
+export function numberOrNull(text: string): number | null {
   const value = Number(text);
   return text.trim() !== '' && Number.isFinite(value) ? value : null;
 }
@@ -40,7 +49,7 @@ function penValueOf(profile: MachineProfile, setting: PenTrialGrid['setting']): 
   return numberOrNull(/S\s*(\d+(?:\.\d+)?)/i.exec(profile.pen.servo_down)?.[1] ?? '');
 }
 
-/** Guides for the steps per millimetre and for pen pressure and speed. Each works on its own. */
+/** Guides for size, pen pressure and speed, nib offsets, and thick and thin strokes. Each works on its own. */
 export const CalibrationModal: React.FC = () => {
   const isOpen = useViewportStore((s) => s.activeModal === 'calibration');
   const openModal = useViewportStore((s) => s.openModal);
@@ -55,7 +64,7 @@ export const CalibrationModal: React.FC = () => {
   const setPen = useMachineStore((s) => s.setPen);
   const adoptProfile = useMachineStore((s) => s.adoptProfile);
 
-  const [tab, setTab] = useState<'size' | 'pen'>('size');
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>('size');
   const [state, setState] = useState<CalibrationState | null>(null);
   const [levelStep, setLevelStep] = useState('');
   const [busy, setBusy] = useState(false);
@@ -113,22 +122,17 @@ export const CalibrationModal: React.FC = () => {
 
         <div className="modal-body">
           <div className="seg-group seg-fill" role="group" aria-label="校准项目">
-            <button
-              type="button"
-              className={`seg-btn ${tab === 'size' ? 'active' : ''}`}
-              aria-pressed={tab === 'size'}
-              onClick={() => setTab('size')}
-            >
-              尺寸校准
-            </button>
-            <button
-              type="button"
-              className={`seg-btn ${tab === 'pen' ? 'active' : ''}`}
-              aria-pressed={tab === 'pen'}
-              onClick={() => setTab('pen')}
-            >
-              落笔试写
-            </button>
+            {TABS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={`seg-btn ${tab === id ? 'active' : ''}`}
+                aria-pressed={tab === id}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {!idle && (
@@ -200,6 +204,22 @@ export const CalibrationModal: React.FC = () => {
                     pushToast('已恢复校准前的步数，请重新设 0 点', 'success');
                   })
                 }
+              />
+            ) : tab === 'nib' ? (
+              <NibOffsetSteps
+                state={state}
+                profile={profile}
+                canDraw={canDraw}
+                canSave={!busy && machineState !== 'FRAMING'}
+                run={run}
+              />
+            ) : tab === 'brush' ? (
+              <BrushSteps
+                state={state}
+                profile={profile}
+                canDraw={canDraw}
+                canSave={!busy && machineState !== 'FRAMING'}
+                run={run}
               />
             ) : (
               <PenSteps

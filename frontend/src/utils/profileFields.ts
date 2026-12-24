@@ -12,6 +12,11 @@ const FIELD_LABEL: Record<string, string> = {
   'pen.z_down_mm': '落笔 Z (mm)',
   'pen.z_feed': 'Z 进给 (mm/min)',
   'pen.laser_power': '激光功率 S',
+  'pen.brush.enabled': '笔锋',
+  'pen.brush.start_lift_mm': '笔锋：起笔提起 (mm)',
+  'pen.brush.end_lift_mm': '笔锋：收笔提起 (mm)',
+  'pen.brush.turn_press_mm': '笔锋：转折加深 (mm)',
+  'pen.brush.ramp_mm': '笔锋：过渡长度 (mm)',
   'workspace_mm.x': '幅面宽 (mm)',
   'workspace_mm.y': '幅面高 (mm)',
   'pen_change_pos_mm.x': '换笔位 X (mm)',
@@ -45,6 +50,9 @@ const FIELD_LABEL: Record<string, string> = {
 export function profileFieldLabel(field: string): string {
   if (field.startsWith('grbl_expected')) {
     return `固件参数校验 ${field.slice('grbl_expected.'.length)}`.trim();
+  }
+  if (field.startsWith('pen_offsets_mm')) {
+    return `笔尖偏移 ${field.slice('pen_offsets_mm.'.length)}`.trim();
   }
   return FIELD_LABEL[field] ?? field;
 }

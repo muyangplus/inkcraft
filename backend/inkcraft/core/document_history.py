@@ -31,6 +31,7 @@ DocumentAction = Literal[
     "object",
     "image_style",
     "formula",
+    "pinyin",
     "restore",
     "unrecorded",  # found changed, e.g. by a version of the program without a history
 ]
