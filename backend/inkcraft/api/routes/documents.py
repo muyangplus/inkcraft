@@ -48,7 +48,7 @@ ALLOWED_EXTENSIONS = {".docx", ".pdf", ".txt", ".md"}
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
 
-def _on_document_thread(*, status_code: int = 200) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+def on_document_thread(*, status_code: int = 200) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Run a route, including the JSON encoding of its result, away from the event loop.
 
     A long document takes seconds to parse and encode, and the E-Stop must not wait for that. There
@@ -194,7 +194,7 @@ async def upload_document(
 
 
 @router.post("/documents/text", status_code=201, responses={201: {"model": DocumentDetail}})
-@_on_document_thread(status_code=201)
+@on_document_thread(status_code=201)
 def create_text_document(
     body: CreateTextDocumentRequest,
     request: Request,
@@ -206,7 +206,9 @@ def create_text_document(
     from inkcraft.docparse.service import parse_plain_text
 
     doc_id = f"doc_{uuid.uuid4().hex[:10]}"
-    doc = parse_plain_text(body.title or "手写文稿", body.text, doc_id)
+    title = body.title or "手写文稿"
+    doc = parse_plain_text(title if body.title_as_heading else "", body.text, doc_id)
+    doc.source.filename = f"{title}.txt"
     ctx.save_docir(doc, status="ready")
     return {
         "doc_id": doc.doc_id,
@@ -331,7 +333,7 @@ async def cancel_preview(preview_id: str, request: Request) -> dict[str, Any]:
 
 
 @router.patch("/documents/{doc_id}", responses={200: {"model": RenamedDocumentResponse}})
-@_on_document_thread()
+@on_document_thread()
 def rename_document(
     doc_id: str,
     body: RenameDocumentRequest,
@@ -352,7 +354,7 @@ def rename_document(
 
 
 @router.delete("/documents/{doc_id}", responses={200: {"model": DeletedDocumentResponse}})
-@_on_document_thread()
+@on_document_thread()
 def delete_document(doc_id: str, request: Request) -> dict[str, Any]:
     if doc_id == "doc_demo":
         raise ApiError(400, "BUILTIN_PROTECTED", "内置示例文稿不可删除")
@@ -367,7 +369,7 @@ def delete_document(doc_id: str, request: Request) -> dict[str, Any]:
 
 
 @router.get("/documents/{doc_id}", responses={200: {"model": DocumentDetail}})
-@_on_document_thread()
+@on_document_thread()
 def get_document(doc_id: str, request: Request) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
     row = ctx.db.get_document(doc_id)
@@ -416,7 +418,7 @@ def get_document(doc_id: str, request: Request) -> dict[str, Any]:
 
 
 @router.get("/documents/{doc_id}/blocks", responses={200: {"model": DocumentBlocksResponse}})
-@_on_document_thread()
+@on_document_thread()
 def get_document_blocks(
     doc_id: str,
     request: Request,
@@ -535,7 +537,7 @@ async def upload_document_asset(
     "/documents/{doc_id}/markdown",
     responses={200: {"model": DocumentMarkdownResponse, "content": {"text/markdown": {}}}},
 )
-@_on_document_thread()
+@on_document_thread()
 def get_document_markdown(
     doc_id: str,
     request: Request,
@@ -563,7 +565,7 @@ def get_document_markdown(
 
 
 @router.put("/documents/{doc_id}/markdown", responses={200: {"model": DocumentEditResponse}})
-@_on_document_thread()
+@on_document_thread()
 def update_document_markdown(
     doc_id: str,
     body: UpdateDocumentMarkdownRequest,
@@ -578,7 +580,7 @@ def update_document_markdown(
 
     assets_dir = ctx.doc_dir(doc_id) / "assets"
     updated = markdown_to_docir(body.markdown, doc, assets_dir=assets_dir)
-    ctx.save_docir(updated, status="ready")
+    ctx.save_edit(updated, "markdown")
     return {
         "doc_id": updated.doc_id,
         "sha256": updated.source.sha256,
@@ -588,7 +590,7 @@ def update_document_markdown(
 
 
 @router.put("/documents/{doc_id}/blocks", responses={200: {"model": DocumentEditResponse}})
-@_on_document_thread()
+@on_document_thread()
 def replace_document_blocks(
     doc_id: str,
     body: UpdateDocumentBlocksRequest,
@@ -646,7 +648,7 @@ def replace_document_blocks(
         blocks=new_blocks,
     )
     updated.source.sha256 = compute_docir_sha256(updated)
-    ctx.save_docir(updated, status="ready")
+    ctx.save_edit(updated, "blocks")
     return {
         "doc_id": updated.doc_id,
         "sha256": updated.source.sha256,
@@ -656,7 +658,7 @@ def replace_document_blocks(
 
 
 @router.patch("/documents/{doc_id}/blocks/{block_id}", responses={200: {"model": DocumentBlockEditResponse}})
-@_on_document_thread()
+@on_document_thread()
 def patch_document_block(
     doc_id: str,
     block_id: str,
@@ -734,7 +736,7 @@ def patch_document_block(
         target.image_height_mm = round(fy1 - fy0, 2)
 
     doc.source.sha256 = compute_docir_sha256(doc)
-    ctx.save_docir(doc, status="ready")
+    ctx.save_edit(doc, "object")
     return {
         "doc_id": doc.doc_id,
         "sha256": doc.source.sha256,
@@ -747,7 +749,7 @@ def patch_document_block(
     "/documents/{doc_id}/blocks/apply-image-style",
     responses={200: {"model": ApplyImageStyleResponse}},
 )
-@_on_document_thread()
+@on_document_thread()
 def apply_global_image_style(
     doc_id: str,
     body: ApplyImageStyleRequest,
@@ -767,7 +769,7 @@ def apply_global_image_style(
             count += 1
 
     doc.source.sha256 = compute_docir_sha256(doc)
-    ctx.save_docir(doc, status="ready")
+    ctx.save_edit(doc, "image_style")
     return {
         "doc_id": doc.doc_id,
         "sha256": doc.source.sha256,
@@ -811,7 +813,7 @@ async def re_recognize_formula_block(
 
     latex, src = await ctx.run_slow(recognize_formula_image, img_path)
 
-    @_on_document_thread()
+    @on_document_thread()
     def store(request: Request) -> dict[str, Any]:
         # The document may have been edited in the meantime; keep those edits.
         doc = ctx.load_docir(doc_id)
@@ -822,7 +824,7 @@ async def re_recognize_formula_block(
         target.latex = latex
         target.ocr_source = src
         doc.source.sha256 = compute_docir_sha256(doc)
-        ctx.save_docir(doc, status="ready")
+        ctx.save_edit(doc, "formula")
         return {
             "doc_id": doc.doc_id,
             "sha256": doc.source.sha256,
