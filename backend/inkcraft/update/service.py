@@ -58,6 +58,14 @@ class DownloadPostponed(UpdateError):
     """A writing job started; the download is repeated later."""
 
 
+class LineTooSlow(UpdateError):
+    """Another line is tried; this one is still good enough when no other works."""
+
+    def __init__(self, bytes_per_second: float) -> None:
+        super().__init__("下载太慢，已换用其他线路")
+        self.bytes_per_second = bytes_per_second
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -435,10 +443,11 @@ class UpdateService:
         part = self._folder / "download.part"
         part.unlink(missing_ok=True)
         try:
-            for index, way in enumerate(found):
-                is_last = index == len(found) - 1
+            waiting, slow = list(found), []
+            while waiting:
+                way = waiting.pop(0)
                 try:
-                    self._fetch_package(way["url"], package, part, None if is_last else probe)
+                    self._fetch_package(way["url"], package, part, probe if waiting else None)
                     break
                 except DownloadPostponed:
                     raise
@@ -446,7 +455,13 @@ class UpdateService:
                     logger.warning("Update download from %s failed: %s", way["id"], exc)
                     self._ranking = None  # measure again next time
                     self._resting[way["id"]] = time.monotonic() + probe["rest_minutes"] * 60
-                    if not is_last:
+                    if isinstance(exc, LineTooSlow):
+                        slow.append((exc.bytes_per_second, way))
+                    if waiting:
+                        continue
+                    if slow:  # a slow line is better than none
+                        waiting = [max(slow, key=lambda s: s[0])[1]]
+                        slow.clear()
                         continue
                     if chosen:
                         raise UpdateError(f"从选定的线路（{way['name']}）下载失败，请把「下载来源」改回自动再试") from exc
@@ -509,12 +524,13 @@ class UpdateService:
         ranked = lines.fastest(found, size, probe, self._speed)
         logger.info("Download lines, fastest first: %s", ", ".join(w["id"] for w in ranked))
         self._ranking = (now + probe["ttl_hours"] * 3600, key, [w["id"] for w in ranked])
-        return ranked or found
+        return ranked
 
-    def _speed(self, url: str, size: int, probe: dict[str, int]) -> float:
+    def _speed(self, url: str, size: int, probe: dict[str, int], _many: int = 1) -> float:
         """Bytes per second for the first part of the package, 0 when it cannot be had there.
 
-        Like lines.speed, but with the proxy of the settings, and it stops when writing starts.
+        Like lines.speed, but with the proxy of the settings, and it stops when writing starts. A line
+        that does not finish in time counts with what it delivered. Downloads use a single connection.
         """
         wanted, start, received = min(probe["bytes"], size), time.monotonic(), 0
         limit = probe["timeout_ms"] / 1000
@@ -525,13 +541,14 @@ class UpdateService:
                 if _total_size(response) != size:  # most likely an error page
                     return 0.0
                 # A line may ignore the range and send everything, so stop reading by count
-                for chunk in response.iter_bytes(16 * 1024):
+                for chunk in response.iter_bytes(4 * 1024):
                     received += len(chunk)
-                    elapsed = time.monotonic() - start
-                    if elapsed > limit or self._stop.is_set() or self._is_writing():
+                    if self._stop.is_set() or self._is_writing():
                         return 0.0
-                    if received >= wanted:
-                        return received / max(elapsed, 0.001)
+                    if received >= wanted or time.monotonic() - start >= limit:
+                        return received / max(time.monotonic() - start, 0.001)
+        except httpx2.ReadTimeout:
+            return received / max(time.monotonic() - start, 0.001)
         except httpx2.HTTPError as exc:
             logger.info("Download line %s is not available: %s", urlsplit(url).hostname, exc)
         return 0.0
@@ -571,8 +588,9 @@ class UpdateService:
                     fh.write(chunk)
                     elapsed = time.monotonic() - since
                     if probe and elapsed >= probe["slow_seconds"]:
-                        if (done - done_then) / elapsed < probe["min_bytes_per_second"] and done < size:
-                            raise UpdateError("下载太慢，已换用其他线路")
+                        speed = (done - done_then) / elapsed
+                        if speed < probe["min_bytes_per_second"] and done < size:
+                            raise LineTooSlow(speed)
                         since, done_then = time.monotonic(), done
                     if done / size - shown >= 0.05:
                         shown = done / size
