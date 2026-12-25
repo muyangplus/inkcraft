@@ -53,7 +53,7 @@ This document lists what to do by symptom. If the machine behaves abnormally, pr
 - **The phone cannot open the page**: see [Phone view](phone.md#3-the-phone-cannot-open-the-page).
 - **AI writing reports an error**: see [AI writing](ai_writing.md#6-troubleshooting).
 - **The AI assistant cannot connect**: make sure that InkCraft is running, and use the address shown in 「设置 → AI」 (Settings → AI); see [Connecting an AI assistant](mcp.md#1-connecting).
-- **An update fails**: InkCraft keeps or restores the previous version and shows the reason in 「设置 → 更新与帮助」 (Settings → Updates and help). If the download fails, try another download source.
+- **An update fails**: InkCraft keeps or restores the previous version and shows the reason in 「设置 → 更新与帮助」 (Settings → Updates and help). If the download fails, set 「下载来源」 (Download source) back to automatic, or enter an HTTP proxy.
 
 ## 6. Reporting a problem
 

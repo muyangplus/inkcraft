@@ -21498,6 +21498,24 @@
         ],
         "title": "UpdateDocumentMarkdownRequest"
       },
+      "UpdateMirror": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "UpdateMirror"
+      },
       "UpdateRelease": {
         "properties": {
           "version": {
@@ -21609,22 +21627,28 @@
             "title": "Include Prerelease",
             "default": false
           },
-          "proxy_mode": {
+          "download_source": {
             "type": "string",
             "enum": [
               "auto",
-              "direct",
-              "mirror",
-              "proxy"
+              "site",
+              "github"
             ],
-            "title": "Proxy Mode",
+            "title": "Download Source",
+            "default": "auto"
+          },
+          "download_mirror": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9][a-z0-9.-]*$",
+            "title": "Download Mirror",
             "default": "auto"
           },
           "mirror_url": {
             "type": "string",
             "maxLength": 200,
             "title": "Mirror Url",
-            "default": "https://gh-proxy.com/"
+            "default": ""
           },
           "proxy_url": {
             "type": "string",
@@ -21666,22 +21690,28 @@
             "title": "Include Prerelease",
             "default": false
           },
-          "proxy_mode": {
+          "download_source": {
             "type": "string",
             "enum": [
               "auto",
-              "direct",
-              "mirror",
-              "proxy"
+              "site",
+              "github"
             ],
-            "title": "Proxy Mode",
+            "title": "Download Source",
+            "default": "auto"
+          },
+          "download_mirror": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9][a-z0-9.-]*$",
+            "title": "Download Mirror",
             "default": "auto"
           },
           "mirror_url": {
             "type": "string",
             "maxLength": 200,
             "title": "Mirror Url",
-            "default": "https://gh-proxy.com/"
+            "default": ""
           },
           "proxy_url": {
             "type": "string",
@@ -21701,7 +21731,8 @@
           "auto_install",
           "repo",
           "include_prerelease",
-          "proxy_mode",
+          "download_source",
+          "download_mirror",
           "mirror_url",
           "proxy_url",
           "show_notes"
@@ -21717,6 +21748,13 @@
           },
           "settings": {
             "$ref": "#/components/schemas/UpdateSettings-Output"
+          },
+          "mirrors": {
+            "items": {
+              "$ref": "#/components/schemas/UpdateMirror"
+            },
+            "type": "array",
+            "title": "Mirrors"
           },
           "phase": {
             "type": "string",
@@ -21831,6 +21869,7 @@
         "required": [
           "current_version",
           "settings",
+          "mirrors",
           "phase",
           "progress",
           "error",

@@ -99,10 +99,14 @@ When a change is visible to users, update the relevant document and the 「未�
 
 ## Releasing
 
-1. Update the version number (`backend/inkcraft/__init__.py`, `backend/pyproject.toml`, `frontend/package.json`) and `CHANGELOG.md`, export OpenAPI again, and merge to `main`.
+1. Replace the built-in list of download lines with the latest one from the website using the command below (if it cannot be fetched, the old one is kept), update the version number (`backend/inkcraft/__init__.py`, `backend/pyproject.toml`, `frontend/package.json`) and `CHANGELOG.md`, export OpenAPI again, and merge to `main`.
 2. Publish a Release on GitHub with the tag `v<version>` and put the release notes in its body. Users see this text before updating; after updating they see the section for that version in `CHANGELOG.md`. Use 「### 新增」 (Added), 「### 变更」 (Changed), 「### 修复」 (Fixed) and 「### 安全」 (Security) as subheadings; the update window uses them to group and count the changes.
 3. The 「发布安装包」 (Publish package) workflow then builds `inkcraft-windows-portable.zip` and uploads it to the Release. Without this file, installed copies can only announce the new version and cannot update automatically.
 4. Stable versions are then pushed to the project website as `inkcraft-<version>-windows-portable.zip`. If this step fails, the release is not affected: run the 「补推官网」 (Push to website again) workflow by hand in Actions and enter the tag. Do the same after turning a pre-release into a stable version.
+
+```bash
+uv run python backend/inkcraft/update/lines.py --from https://www.muyangplus.top/dl/lines.json backend/inkcraft/update/lines.json
+```
 
 Pushing to the website needs three repository secrets: `DOWNLOADS_URL` (address of the admin API, without a trailing `/`), `DOWNLOADS_TOKEN` (push token) and `DOWNLOADS_SIGNING_KEY` (private signing key). Do not write the API address in code, workflows or pull requests.
 Once a version is on the website, do not replace the package in its Release: the website never replaces a file under the same version number, and if the two differ, InkCraft discards the package from the website and downloads it from GitHub.

@@ -1308,11 +1308,19 @@ class UpdateResult(BaseModel):
     finished_at: str
 
 
+class UpdateMirror(BaseModel):
+    # Value of the setting download_mirror
+    id: str
+    name: str
+
+
 class UpdateStatusResponse(BaseModel):
     """Also the payload of the WebSocket ``update.status`` message."""
 
     current_version: str
     settings: UpdateSettings
+    # GitHub mirrors to choose from
+    mirrors: list[UpdateMirror]
     phase: Literal["idle", "checking", "downloading"]
     progress: float
     error: str | None

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 import hashlib
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 import zipfile
@@ -25,15 +26,36 @@ from inkcraft.update.bundle import (
     read_json,
     staging_dir,
 )
+from inkcraft.update.line_list import LIST_URL, LineList
 
 DOWNLOAD = f"https://github.com/muyangplus/inkcraft/releases/download/v9.1.0/{ASSET_NAME}"
 MIRROR = "https://mirror.example/"
+LISTED = ("https://a.example.cn/", "https://b.example.cn/")  # mirrors in the served list
+SITE = "https://www.muyangplus.top/dl/inkcraft/release/inkcraft-9.1.0-windows-portable.zip"
+
+
+LINES = {
+    "schema": 1,
+    "version": 7,
+    "sources": [
+        {"id": "site", "name": "官网", "bases": {"file": "https://www.muyangplus.top/dl/"}},
+        {
+            "id": "github",
+            "name": "GitHub",
+            "bases": {"release": "https://github.com/"},
+            "mirrors": [
+                {"id": m.split("/")[2], "name": m.split("/")[2], "urls": {"release": m + "{url}"}} for m in LISTED
+            ],
+        },
+    ],
+}
 
 
 def _package(path: Path) -> bytes:
     manifest = {"version": "9.1.0", "files": {"a.txt": hashlib.sha256(b"a").hexdigest()}}
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr(BUNDLE_PREFIX + "a.txt", "a")
+        zf.writestr(BUNDLE_PREFIX + "large.bin", os.urandom(400_000))  # more than is measured
         zf.writestr(BUNDLE_PREFIX + MANIFEST_NAME, json.dumps(manifest))
     return path.read_bytes()
 
@@ -42,7 +64,13 @@ class FakeGitHub:
     def __init__(self, package: bytes) -> None:
         self.package = package
         self.served: dict[str, bytes] = {DOWNLOAD: package}
-        self.requests: list[str] = []
+        self.requests: list[str] = []  # without those that only measure the speed
+        self.ranges: list[str | None] = []  # of the requests
+        self.probes: list[str] = []
+        self.list: httpx2.Response | None = httpx2.Response(200, json=LINES)
+        self.list_requests: list[httpx2.Request] = []
+        self.cut: dict[str, int] = {}  # address -> bytes after which it breaks off
+        self.status = 502  # for whatever is not served
         self.offline = False
         asset = {
             "name": ASSET_NAME,
@@ -61,14 +89,42 @@ class FakeGitHub:
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         url = str(request.url)
-        self.requests.append(url)
+        wanted = request.headers.get("range")
+        if url == LIST_URL:
+            self.list_requests.append(request)
+            if self.offline or self.list is None:
+                raise httpx2.ConnectError("offline")
+            return self.list
+        if wanted and wanted.startswith("bytes=0-"):
+            self.probes.append(url)
+        else:
+            self.requests.append(url)
+            self.ranges.append(wanted)
         if self.offline:
             raise httpx2.ConnectError("offline")
         if url.startswith("https://api.github.com/repos/"):
             return httpx2.Response(200, json=self.releases)
         if url in self.served:
-            return httpx2.Response(200, content=self.served[url])
-        return httpx2.Response(502)
+            return self._serve(self.served[url], wanted, self.cut.get(url))
+        return httpx2.Response(self.status)
+
+    @staticmethod
+    def _serve(body: bytes, wanted: str | None, cut: int | None) -> httpx2.Response:
+        size, start = len(body), 0
+        headers = {}
+        if wanted:
+            first, _, last = wanted.removeprefix("bytes=").partition("-")
+            start, end = int(first), min(int(last or size - 1), size - 1)
+            body = body[start : end + 1]
+            headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+        headers["Content-Length"] = str(len(body))
+
+        def send() -> Iterator[bytes]:
+            yield body[:cut]
+            if cut is not None:
+                raise httpx2.ReadError("connection lost")
+
+        return httpx2.Response(206 if wanted else 200, headers=headers, content=send())
 
 
 @pytest.fixture
@@ -156,7 +212,7 @@ def test_switching_off_automatic_updates_holds_a_finished_download(client: TestC
 
 
 def test_mirror_delivers_only_what_github_vouches_for(client: TestClient, github: FakeGitHub) -> None:
-    _put(client, proxy_mode="mirror", mirror_url=MIRROR)
+    _put(client, mirror_url=MIRROR)
     github.served[MIRROR + DOWNLOAD] = b"x" * len(github.package)
     del github.served[DOWNLOAD]
     client.post("/api/v1/updates/check")
@@ -168,37 +224,259 @@ def test_mirror_delivers_only_what_github_vouches_for(client: TestClient, github
     assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
 
 
-def test_automatic_route_tries_github_first_then_the_mirrors(client: TestClient, github: FakeGitHub) -> None:
-    del github.served[DOWNLOAD]
-    github.served["https://ghfast.top/" + DOWNLOAD] = github.package
-    client.post("/api/v1/updates/check")
-    assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
-    assert github.requests[1:] == [
-        prefix + DOWNLOAD
-        for prefix in ("", *service.MIRRORS)
-    ]
+def _speeds(monkeypatch: pytest.MonkeyPatch, **speeds: float) -> list[str]:
+    """Have the lines at these hosts measure so many bytes per second, others none; returns what was measured."""
+    measured: list[str] = []
+
+    def speed(_self: object, url: str, _size: int, _probe: object) -> float:
+        measured.append(url)
+        return speeds.get(url.split("/")[2].replace(".", "_"), 0.0)
+
+    monkeypatch.setattr(service.UpdateService, "_speed", speed)
+    return measured
 
 
-@pytest.mark.parametrize(("mode", "prefix"), [("direct", ""), ("mirror", MIRROR)])
-def test_other_routes_use_a_single_source(
-    client: TestClient, github: FakeGitHub, mode: str, prefix: str
-) -> None:
-    _put(client, proxy_mode=mode, mirror_url=MIRROR)
+def _download_all_failing(client: TestClient, github: FakeGitHub) -> tuple[list[str], str]:
+    """Addresses tried in turn while nothing is served, and the message at the end."""
     github.served.clear()
     client.post("/api/v1/updates/check")
-    assert client.post("/api/v1/updates/download").status_code == 409
-    assert github.requests[1:] == [prefix + DOWNLOAD]
+    github.requests.clear()
+    response = client.post("/api/v1/updates/download")
+    assert response.status_code == 409
+    return github.requests, response.json()["error"]["message"]
 
 
-def test_slow_source_is_given_up_for_the_next(
+def test_automatic_download_starts_with_the_fastest(
     client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(service, "SOURCE_TIMEOUT_S", -1.0)
+    measured = _speeds(monkeypatch, b_example_cn=9e6, github_com=1e6)
+    tried, message = _download_all_failing(client, github)
+    # Of those that did not answer, only the direct ones are tried
+    assert tried == [LISTED[1] + DOWNLOAD, DOWNLOAD, SITE]
+    assert sorted(measured) == sorted([SITE, DOWNLOAD, *(m + DOWNLOAD for m in LISTED)])
+    assert "各条线路都下载失败" in message
+
+
+def test_speeds_are_remembered_until_a_line_fails(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    updates = client.app.state.ctx.updates  # type: ignore[attr-defined]
+    measured = _speeds(monkeypatch, www_muyangplus_top=9e6, github_com=1e6)
+    github.served[SITE] = github.package
+
+    def download() -> None:
+        assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
+        updates._discard_pending()
+
     client.post("/api/v1/updates/check")
-    assert client.post("/api/v1/updates/download").status_code == 409  # only the last has no limit
-    assert len(github.requests) == 6
-    github.served["https://ghfast.top/" + DOWNLOAD] = github.package
+    download()
+    download()
+    assert len(measured) == 4
+    del github.served[SITE]
+    download()  # from GitHub
+    download()
+    assert len(measured) == 7
+    assert SITE not in measured[4:]  # left alone for a while
+
+
+def test_another_network_is_measured_again(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    measured = _speeds(monkeypatch, github_com=1e6)
+    client.post("/api/v1/updates/check")
+    for address in ("10.0.0.2", "192.168.1.2"):
+        monkeypatch.setattr(service, "_local_address", lambda address=address: address)
+        client.post("/api/v1/updates/download").raise_for_status()
+        client.app.state.ctx.updates._discard_pending()  # type: ignore[attr-defined]
+    assert len(measured) == 8
+
+
+@pytest.mark.parametrize("status", [404, 429])
+def test_automatic_download_moves_on_when_the_website_cannot_serve(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    _speeds(monkeypatch, www_muyangplus_top=9e6, github_com=1e6)
+    github.status = status
+    client.post("/api/v1/updates/check")
     assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
+    assert github.requests[1:] == [SITE, DOWNLOAD]
+
+
+@pytest.mark.parametrize("bad_part", [False, True])
+def test_next_line_continues_where_the_last_broke_off(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch, bad_part: bool
+) -> None:
+    _speeds(monkeypatch, www_muyangplus_top=9e6, github_com=1e6)
+    github.served[SITE] = b"x" * len(github.package) if bad_part else github.package
+    github.cut[SITE] = 200_000
+    client.post("/api/v1/updates/check")
+    assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
+    # A bad part is only noticed at the end, and then everything is fetched again
+    assert github.requests[1:] == [SITE, DOWNLOAD] + [DOWNLOAD] * bad_part
+    done = github.ranges[2]
+    assert done is not None and 0 < int(done.removeprefix("bytes=").rstrip("-")) <= 200_000
+    assert github.ranges[3:] == [None] * bad_part
+
+
+@pytest.mark.parametrize(
+    ("changes", "url"),
+    [
+        ({"download_source": "site"}, SITE),
+        ({"download_source": "site", "download_mirror": "a.example.cn"}, SITE),
+        ({"download_source": "github", "download_mirror": "direct"}, DOWNLOAD),
+        ({"download_source": "github", "download_mirror": "a.example.cn"}, LISTED[0] + DOWNLOAD),
+        ({"mirror_url": MIRROR}, MIRROR + DOWNLOAD),
+    ],
+)
+def test_chosen_line_is_the_only_one(
+    client: TestClient, github: FakeGitHub, changes: dict[str, str], url: str
+) -> None:
+    _put(client, **changes)
+    tried, message = _download_all_failing(client, github)
+    assert tried == [url]
+    assert "改回自动" in message
+    assert not github.probes  # nothing to compare
+
+
+def test_chosen_mirror_that_left_the_list_is_reported(client: TestClient, github: FakeGitHub) -> None:
+    _put(client, download_source="github", download_mirror="gone.example.cn")
+    tried, message = _download_all_failing(client, github)
+    assert not tried and "不在线路清单中" in message
+
+
+@pytest.mark.parametrize("change", ["prerelease", "other repository"])
+def test_website_is_only_asked_for_official_stable_releases(
+    client: TestClient, github: FakeGitHub, change: str
+) -> None:
+    if change == "prerelease":
+        github.releases = [{**github.releases[2], "prerelease": True}]
+        _put(client, include_prerelease=True)
+    else:
+        _put(client, repo="someone/fork")
+    tried, _ = _download_all_failing(client, github)
+    assert tried and SITE not in tried and SITE not in github.probes
+    _put(client, download_source="site")
+    tried, message = _download_all_failing(client, github)
+    assert not tried and "官网只有" in message
+
+
+def test_speed_counts_only_the_real_package(client: TestClient, github: FakeGitHub) -> None:
+    updates = client.app.state.ctx.updates  # type: ignore[attr-defined]
+    size, probe = len(github.package), updates._lines.current()["probe"]
+    assert updates._speed(DOWNLOAD, size, probe) > 0
+    github.served[MIRROR] = b"<html>" + b" " * size
+    assert updates._speed(MIRROR, size, probe) == 0  # an error page sent as if it was the file
+    assert updates._speed(SITE, size, probe) == 0
+    github.offline = True
+    assert updates._speed(DOWNLOAD, size, probe) == 0
+
+
+def test_slow_line_is_given_up_for_the_next(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ticks = iter(range(0, 10**9, 20))  # every look at the clock is 20 seconds later
+    _speeds(monkeypatch, www_muyangplus_top=9e6, github_com=1e6)
+    github.served[SITE] = github.package
+    client.post("/api/v1/updates/check")
+    monkeypatch.setattr(service, "time", SimpleNamespace(monotonic=lambda: float(next(ticks))))
+    assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"  # the last has no limit
+    assert github.requests[1:] == [SITE, DOWNLOAD]
+
+
+def test_redirects_must_stay_on_https(client: TestClient, github: FakeGitHub) -> None:
+    updates = client.app.state.ctx.updates  # type: ignore[attr-defined]
+    updates._transport = httpx2.MockTransport(
+        lambda _: httpx2.Response(302, headers={"Location": "http://plain.example/x"})
+    )
+    with pytest.raises(httpx2.UnsupportedProtocol), updates._client() as c:
+        c.get(DOWNLOAD)
+
+
+def test_list_is_fetched_kept_and_not_fetched_again_soon(
+    client: TestClient, root: Path, github: FakeGitHub
+) -> None:
+    updates = client.app.state.ctx.updates  # type: ignore[attr-defined]
+    assert "a.example.cn" not in [m["id"] for m in client.get("/api/v1/updates").json()["mirrors"]]
+    github.list = httpx2.Response(200, json=LINES, headers={"ETag": '"7"'})
+    status = client.post("/api/v1/updates/check").json()
+    assert [m["id"] for m in status["mirrors"]] == ["a.example.cn", "b.example.cn"]
+    client.post("/api/v1/updates/check")
+    assert len(github.list_requests) == 1
+
+    kept = LineList(updates._lines._store)  # as after a restart
+    assert kept.current()["version"] == 7
+    github.list = httpx2.Response(304)
+    kept.refresh(updates._client)
+    assert github.list_requests[-1].headers["if-none-match"] == '"7"'
+    assert kept.current()["version"] == 7
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        None,
+        httpx2.Response(404),
+        httpx2.Response(200, text="<html>"),
+        httpx2.Response(200, content=b"\xff\xfe"),
+        httpx2.Response(200, text=" " * 70_000 + json.dumps(LINES)),
+        httpx2.Response(200, json={**LINES, "schema": 2}),
+    ],
+    ids=["offline", "404", "page", "not text", "too large", "newer format"],
+)
+def test_unusable_list_leaves_the_built_in_one(
+    client: TestClient, github: FakeGitHub, answer: httpx2.Response | None
+) -> None:
+    before = client.get("/api/v1/updates").json()["mirrors"]
+    github.list = answer
+    status = client.post("/api/v1/updates/check").json()
+    assert status["mirrors"] == before and status["latest_version"] == "9.1.0"
+
+
+@pytest.mark.parametrize(
+    "changes", [{"download_source": "github", "download_mirror": "direct"}, {"mirror_url": MIRROR}]
+)
+def test_website_is_not_contacted_when_it_is_not_needed(
+    client: TestClient, github: FakeGitHub, changes: dict[str, str]
+) -> None:
+    _put(client, **changes)
+    github.served[MIRROR + DOWNLOAD] = github.package
+    client.post("/api/v1/updates/check")
+    assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
+    assert not github.list_requests and SITE not in github.requests
+
+
+GITHUB = {"download_source": "github"}
+OLD_DEFAULT = "https://gh-proxy.com/"
+
+
+@pytest.mark.parametrize(
+    ("saved", "expected"),
+    [
+        ({"proxy_mode": "auto", "mirror_url": OLD_DEFAULT}, {"download_source": "auto"}),
+        ({"proxy_mode": "direct", "mirror_url": OLD_DEFAULT}, {**GITHUB, "download_mirror": "direct"}),
+        ({"proxy_mode": "mirror", "mirror_url": OLD_DEFAULT}, {**GITHUB, "download_mirror": "gh-proxy.com"}),
+        ({"proxy_mode": "mirror"}, {**GITHUB, "download_mirror": "gh-proxy.com"}),
+        ({"proxy_mode": "mirror", "mirror_url": MIRROR}, {**GITHUB, "mirror_url": MIRROR}),
+        (
+            {"proxy_mode": "proxy", "mirror_url": OLD_DEFAULT, "proxy_url": "http://127.0.0.1:7890"},
+            {**GITHUB, "download_mirror": "direct", "proxy_url": "http://127.0.0.1:7890"},
+        ),
+        ({"proxy_mode": "auto", "proxy_url": "http://127.0.0.1:7890"}, {"download_source": "auto"}),
+    ],
+)
+def test_settings_of_earlier_versions_keep_their_meaning(
+    tmp_path: Path, saved: dict[str, str], expected: dict[str, str]
+) -> None:
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/update_settings.json").write_text(
+        json.dumps({"show_notes": False, "repo": "someone/fork", **saved})
+    )
+    app = create_app(Settings(data_dir=tmp_path / "data", fonts_dir=tmp_path / "fonts"))
+    with TestClient(app, client=("127.0.0.1", 5000)) as c:
+        settings = c.get("/api/v1/updates").json()["settings"]
+    defaults = {"download_source": "auto", "download_mirror": "auto", "mirror_url": "", "proxy_url": ""}
+    kept = {"show_notes": False, "repo": "someone/fork"}
+    assert settings.items() >= {**defaults, **kept, **expected}.items()
 
 
 @pytest.mark.parametrize("change", ["removed", "replaced", "without package", "replaced, newer exists"])
@@ -271,9 +549,10 @@ def test_offline_check_reports_a_readable_error(client: TestClient, github: Fake
     [
         {"repo": "https://github.com/a/b"},
         {"repo": "a/.."},
-        {"proxy_mode": "mirror", "mirror_url": "http://mirror.example/"},
-        {"proxy_mode": "proxy", "proxy_url": "127.0.0.1:7890"},
-        {"proxy_mode": "proxy", "proxy_url": "http://user:secret@127.0.0.1:7890"},
+        {"mirror_url": "http://mirror.example/"},
+        {"download_mirror": "https://mirror.example/"},
+        {"proxy_url": "127.0.0.1:7890"},
+        {"proxy_url": "http://user:secret@127.0.0.1:7890"},
     ],
 )
 def test_bad_settings_are_refused(client: TestClient, changes: dict[str, object]) -> None:

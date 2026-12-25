@@ -8647,6 +8647,13 @@ export interface components {
             /** Markdown */
             markdown: string;
         };
+        /** UpdateMirror */
+        UpdateMirror: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** UpdateRelease */
         UpdateRelease: {
             /** Version */
@@ -8707,14 +8714,19 @@ export interface components {
              */
             include_prerelease?: boolean;
             /**
-             * Proxy Mode
+             * Download Source
              * @default auto
              * @enum {string}
              */
-            proxy_mode?: "auto" | "direct" | "mirror" | "proxy";
+            download_source?: "auto" | "site" | "github";
+            /**
+             * Download Mirror
+             * @default auto
+             */
+            download_mirror?: string;
             /**
              * Mirror Url
-             * @default https://gh-proxy.com/
+             * @default
              */
             mirror_url?: string;
             /**
@@ -8754,14 +8766,19 @@ export interface components {
              */
             include_prerelease: boolean;
             /**
-             * Proxy Mode
+             * Download Source
              * @default auto
              * @enum {string}
              */
-            proxy_mode: "auto" | "direct" | "mirror" | "proxy";
+            download_source: "auto" | "site" | "github";
+            /**
+             * Download Mirror
+             * @default auto
+             */
+            download_mirror: string;
             /**
              * Mirror Url
-             * @default https://gh-proxy.com/
+             * @default
              */
             mirror_url: string;
             /**
@@ -8783,6 +8800,8 @@ export interface components {
             /** Current Version */
             current_version: string;
             settings: components["schemas"]["UpdateSettings-Output"];
+            /** Mirrors */
+            mirrors: components["schemas"]["UpdateMirror"][];
             /**
              * Phase
              * @enum {string}
