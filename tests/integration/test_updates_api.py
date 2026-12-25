@@ -228,7 +228,7 @@ def _speeds(monkeypatch: pytest.MonkeyPatch, **speeds: float) -> list[str]:
     """Have the lines at these hosts measure so many bytes per second, others none; returns what was measured."""
     measured: list[str] = []
 
-    def speed(_self: object, url: str, _size: int, _probe: object) -> float:
+    def speed(_self: object, url: str, _size: int, _probe: object, _many: int) -> float:
         measured.append(url)
         return speeds.get(url.split("/")[2].replace(".", "_"), 0.0)
 
@@ -251,8 +251,7 @@ def test_automatic_download_starts_with_the_fastest(
 ) -> None:
     measured = _speeds(monkeypatch, b_example_cn=9e6, github_com=1e6)
     tried, message = _download_all_failing(client, github)
-    # Of those that did not answer, only the direct ones are tried
-    assert tried == [LISTED[1] + DOWNLOAD, DOWNLOAD, SITE]
+    assert tried == [LISTED[1] + DOWNLOAD, DOWNLOAD, SITE, LISTED[0] + DOWNLOAD]
     assert sorted(measured) == sorted([SITE, DOWNLOAD, *(m + DOWNLOAD for m in LISTED)])
     assert "各条线路都下载失败" in message
 
@@ -376,11 +375,33 @@ def test_slow_line_is_given_up_for_the_next(
 ) -> None:
     ticks = iter(range(0, 10**9, 20))  # every look at the clock is 20 seconds later
     _speeds(monkeypatch, www_muyangplus_top=9e6, github_com=1e6)
-    github.served[SITE] = github.package
+    github.served = {SITE: github.package, LISTED[1] + DOWNLOAD: github.package}
     client.post("/api/v1/updates/check")
     monkeypatch.setattr(service, "time", SimpleNamespace(monotonic=lambda: float(next(ticks))))
     assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"  # the last has no limit
-    assert github.requests[1:] == [SITE, DOWNLOAD]
+    assert github.requests[1:] == [SITE, DOWNLOAD, *(m + DOWNLOAD for m in LISTED)]
+
+
+def test_slow_line_is_used_again_when_no_other_works(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ticks = iter(range(0, 10**9, 20))
+    _speeds(monkeypatch, www_muyangplus_top=9e6, github_com=1e6)
+    github.served = {SITE: github.package}
+    client.post("/api/v1/updates/check")
+    monkeypatch.setattr(service, "time", SimpleNamespace(monotonic=lambda: float(next(ticks))))
+    assert client.post("/api/v1/updates/download").json()["ready_version"] == "9.1.0"
+    assert github.requests[1:] == [SITE, DOWNLOAD, *(m + DOWNLOAD for m in LISTED), SITE]
+
+
+def test_line_too_slow_to_finish_the_measurement_still_counts(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    updates = client.app.state.ctx.updates  # type: ignore[attr-defined]
+    size, probe = len(github.package), updates._lines.current()["probe"]
+    ticks = iter(range(0, 10**9, 3))
+    monkeypatch.setattr(service, "time", SimpleNamespace(monotonic=lambda: float(next(ticks))))
+    assert 0 < updates._speed(DOWNLOAD, size, probe) < probe["bytes"] / 5
 
 
 def test_redirects_must_stay_on_https(client: TestClient, github: FakeGitHub) -> None:
@@ -456,6 +477,11 @@ OLD_DEFAULT = "https://gh-proxy.com/"
         ({"proxy_mode": "direct", "mirror_url": OLD_DEFAULT}, {**GITHUB, "download_mirror": "direct"}),
         ({"proxy_mode": "mirror", "mirror_url": OLD_DEFAULT}, {**GITHUB, "download_mirror": "gh-proxy.com"}),
         ({"proxy_mode": "mirror"}, {**GITHUB, "download_mirror": "gh-proxy.com"}),
+        # Offered by 2.3.0 but no longer in the list: kept as an address of one's own
+        (
+            {"proxy_mode": "mirror", "mirror_url": "https://github.ednovas.xyz/"},
+            {**GITHUB, "download_mirror": "auto", "mirror_url": "https://github.ednovas.xyz/"},
+        ),
         ({"proxy_mode": "mirror", "mirror_url": MIRROR}, {**GITHUB, "mirror_url": MIRROR}),
         (
             {"proxy_mode": "proxy", "mirror_url": OLD_DEFAULT, "proxy_url": "http://127.0.0.1:7890"},
