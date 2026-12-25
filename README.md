@@ -1,6 +1,6 @@
 # 墨迹工坊 InkCraft
 
-[English](README.en.md) | 简体中文
+[English](README.en.md) | 简体中文 | [项目主页](https://www.muyangplus.top/projects/inkcraft/)
 
 [![最新版本](https://img.shields.io/github/v/release/muyangplus/inkcraft)](https://github.com/muyangplus/inkcraft/releases)
 [![CI](https://github.com/muyangplus/inkcraft/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muyangplus/inkcraft/actions/workflows/ci.yml)
