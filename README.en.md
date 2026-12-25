@@ -86,6 +86,7 @@ For the other documents, such as AI access, phone view and parsing with MinerU, 
 - Report a problem: follow the steps in [Reporting a problem](docs/en/troubleshooting.md#6-reporting-a-problem).
 - Help with testing, documentation or code: see [Contributing](CONTRIBUTING.en.md).
 - Report a security vulnerability: do not post it in public; report it privately as described in the [Security policy](SECURITY.en.md).
+- If InkCraft helps you, a star is welcome.
 
 ## License
 

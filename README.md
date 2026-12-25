@@ -82,6 +82,7 @@ AI 接入、手机查看、MinerU 解析等其他文档见[文档索引](docs/RE
 - 反馈问题：按[反馈问题](docs/troubleshooting.md#6-反馈问题)中的步骤提交。
 - 参与实测、文档或代码：见[参与贡献](CONTRIBUTING.md)。
 - 报告安全漏洞：不要公开提交，按[安全策略](SECURITY.md)私下报告。
+- 用着顺手的话，欢迎点个 Star。
 
 ## 许可证
 
