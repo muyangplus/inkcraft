@@ -1,0 +1,47 @@
+name: 补推官网
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 要推送的正式版标签，例如 v2.3.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    name: 把已发布的安装包推送到官网
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 只推正式版
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.draft or .prerelease')" = false
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # 用 Release 上的原文件，不重新构建：程序按 GitHub 公布的校验值核对，内容必须一致
+      - name: 下载 Release 上的安装包
+        run: |
+          mkdir site
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern inkcraft-windows-portable.zip \
+            --output "site/inkcraft-${TAG#v}-windows-portable.zip"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: 推送到官网
+        run: |
+          python3 scripts/site_sign.py --channel release --version "${TAG#v}" site/
+          python3 scripts/site_push.py --to "$DOWNLOADS_URL" --channel release site/
+        env:
+          DOWNLOADS_URL: ${{ secrets.DOWNLOADS_URL }}
+          DOWNLOADS_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+          SIGNING_KEY: ${{ secrets.DOWNLOADS_SIGNING_KEY }}

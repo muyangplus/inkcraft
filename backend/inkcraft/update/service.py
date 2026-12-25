@@ -1,7 +1,7 @@
 """Find, download and verify new releases while the server runs. Installing happens on restart.
 
-What to install, and its SHA-256, is always read from api.github.com over TLS. A mirror only ever
-delivers the bytes of the package, so it cannot slip in a different one.
+What to install, and its SHA-256, is always read from api.github.com over TLS. The project's website
+and the mirrors only ever deliver the bytes of the package, so they cannot slip in a different one.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import logging
 from pathlib import Path
+import socket
 import threading
 import time
 from typing import Any
@@ -22,6 +23,7 @@ import httpx2
 from inkcraft import __version__
 from inkcraft.api.schemas import UpdateSettings
 from inkcraft.core.events import EventBus
+from inkcraft.update import lines
 from inkcraft.update.apply import has_breakpoint
 from inkcraft.update.bundle import (
     ASSET_NAME,
@@ -36,6 +38,7 @@ from inkcraft.update.bundle import (
     write_json,
 )
 from inkcraft.update.changelog import read_changelog
+from inkcraft.update.line_list import LineList
 
 logger = logging.getLogger(__name__)
 
@@ -44,15 +47,9 @@ FIRST_CHECK_DELAY_S = 60.0
 WAKE_INTERVAL_S = 600.0
 CHECK_INTERVAL_S = 24 * 3600.0
 RETRY_INTERVAL_S = 6 * 3600.0
-# Tried in this order after GitHub in "auto" mode
-MIRRORS = (
-    "https://gh-proxy.com/",
-    "https://gh-proxy.org/",
-    "https://github.ednovas.xyz/",
-    "https://ghfast.top/",
-)
-# A source this slow is given up for the next one
-SOURCE_TIMEOUT_S = 300.0
+# The project's website only has the stable releases of this repository
+SITE_REPO = "muyangplus/inkcraft"
+SITE_URL = "https://www.muyangplus.top/dl/inkcraft/release/inkcraft-{version}-windows-portable.zip"
 MAX_PACKAGE_BYTES = 512 * 1024**2
 MAX_RELEASES_SHOWN = 10
 
@@ -66,10 +63,10 @@ def _now() -> datetime:
 
 
 def check_urls(settings: UpdateSettings) -> None:
-    """Raise when the address that the chosen proxy mode needs is unusable."""
-    if settings.proxy_mode == "mirror":
-        _require_plain_url(settings.mirror_url, ("https",), "镜像源地址")
-    elif settings.proxy_mode == "proxy":
+    """Raise when an address entered by hand is unusable."""
+    if settings.mirror_url:
+        _require_plain_url(settings.mirror_url, ("https",), "镜像地址")
+    if settings.proxy_url:
         _require_plain_url(settings.proxy_url, ("http", "https"), "HTTP 代理地址")
 
 
@@ -118,6 +115,7 @@ class UpdateService:
             self._blocked: str | None = "source"
         else:
             self._blocked = None if has_launcher else "launcher"
+        self._lines = LineList(data_dir / "update_lines.json")
         self._settings = self._load_settings()
         self._phase = "idle"
         self._progress = 0.0
@@ -125,6 +123,10 @@ class UpdateService:
         self._checked_at: datetime | None = None
         self._releases: list[dict[str, Any]] = []
         self._package: dict[str, Any] | None = None
+        # Only used under _work: the lines from fast to slow, for which lines and network that was
+        # measured and until when it holds; and until when a line that failed is left alone
+        self._ranking: tuple[float, tuple[str, frozenset[str]], list[str]] | None = None
+        self._resting: dict[str, float] = {}
 
     # ------------------------------------------------------------------
     # State
@@ -133,11 +135,36 @@ class UpdateService:
     def _load_settings(self) -> UpdateSettings:
         raw = read_json(self._settings_path)
         if raw is not None:
+            if "proxy_mode" in raw:
+                raw = self._convert_settings(raw)
             try:
                 return UpdateSettings.model_validate(raw)
             except ValueError:
                 logger.warning("Ignoring invalid update settings in %s", self._settings_path)
         return UpdateSettings()
+
+    def _convert_settings(self, raw: dict[str, Any]) -> dict[str, Any]:
+        """Settings of 2.3.0 and earlier. Whoever had chosen how to reach GitHub keeps only that way."""
+        raw = dict(raw)
+        mode, mirror = raw.pop("proxy_mode"), str(raw.pop("mirror_url", "") or "https://gh-proxy.com/")
+        proxy = raw.pop("proxy_url", "")
+        if mode in ("direct", "proxy"):
+            raw |= {"download_source": "github", "download_mirror": "direct"}
+        if mode == "proxy":
+            raw["proxy_url"] = proxy
+        if mode == "mirror":
+            code = (urlsplit(mirror).hostname or "") if urlsplit(mirror).path in ("", "/") else ""
+            listed = code in {m["id"] for m in self._mirrors()}
+            raw |= {"download_source": "github"}
+            raw |= {"download_mirror": code} if listed else {"mirror_url": mirror}
+        return raw
+
+    def _mirrors(self) -> list[dict[str, str]]:
+        """GitHub mirrors that can deliver a package."""
+        github = [s for s in self._lines.current()["sources"] if s["id"] == "github"]
+        return [
+            {"id": m["id"], "name": m["name"]} for s in github for m in s["mirrors"] if "release" in m["urls"]
+        ]
 
     @property
     def settings(self) -> UpdateSettings:
@@ -153,6 +180,7 @@ class UpdateService:
             return {
                 "current_version": self.current_version,
                 "settings": self._settings.model_dump(),
+                "mirrors": self._mirrors(),
                 "phase": self._phase,
                 "progress": self._progress,
                 "error": self._error,
@@ -294,6 +322,7 @@ class UpdateService:
         with self._exclusive():
             self._set(phase="checking", error=None)
             try:
+                self._refresh_lines()
                 releases, package, offered = self._fetch_releases()
             except UpdateError as exc:
                 self._set(phase="idle", error=str(exc))
@@ -340,13 +369,14 @@ class UpdateService:
     # GitHub
     # ------------------------------------------------------------------
 
-    def _client(self) -> httpx2.Client:
+    def _client(self, timeout: float = 30.0) -> httpx2.Client:
         settings = self.settings
         return httpx2.Client(
             transport=self._transport,
-            proxy=settings.proxy_url if settings.proxy_mode == "proxy" and self._transport is None else None,
+            proxy=settings.proxy_url or None if self._transport is None else None,
             follow_redirects=True,
-            timeout=httpx2.Timeout(30.0, connect=10.0),
+            event_hooks={"request": [_require_https]},
+            timeout=httpx2.Timeout(timeout, connect=10.0),
             headers={"User-Agent": "InkCraft-Updater"},
         )
 
@@ -368,7 +398,7 @@ class UpdateService:
                 raw = response.json()
         except (httpx2.HTTPError, ValueError) as exc:
             logger.info("Could not read releases: %s", exc)
-            raise UpdateError("无法连接 GitHub 检查更新，请检查网络，或在下载源中选择并填写 HTTP 代理") from exc
+            raise UpdateError("无法连接 GitHub 检查更新，请检查网络，或在设置中填写 HTTP 代理") from exc
 
         found = []
         for release in raw if isinstance(raw, list) else []:
@@ -391,27 +421,38 @@ class UpdateService:
             }
             for _, version, is_pre, release in found[:MAX_RELEASES_SHOWN]
         ]
-        packages = {version: _package_of(version, release) for _, version, _, release in found}
+        packages = {version: _package_of(version, is_pre, release) for _, version, is_pre, release in found}
         package = packages[found[0][1]] if found else None
         return releases, package, {v: p["sha256"] if p else None for v, p in packages.items()}
 
     def _download(self, package: dict[str, Any]) -> None:
-        urls = _download_urls(self.settings, package["url"])
+        self._refresh_lines()
+        found, probe = self._ways(package), self._lines.current()["probe"]
+        chosen = len(found) == 1
+        if not chosen:
+            found = self._fastest_first(found, package["size"], probe)
         self._folder.mkdir(parents=True, exist_ok=True)
         part = self._folder / "download.part"
+        part.unlink(missing_ok=True)
         try:
-            for index, url in enumerate(urls):
+            for index, way in enumerate(found):
+                is_last = index == len(found) - 1
                 try:
-                    self._fetch_package(url, package, part, is_last=index == len(urls) - 1)
+                    self._fetch_package(way["url"], package, part, None if is_last else probe)
                     break
                 except DownloadPostponed:
                     raise
                 except (UpdateError, httpx2.HTTPError) as exc:
-                    logger.warning("Update download from %s failed: %s", url, exc)
-                    if index == len(urls) - 1:
-                        if isinstance(exc, UpdateError):
-                            raise
-                        raise UpdateError("下载更新失败，请检查网络，或更换下载源") from exc
+                    logger.warning("Update download from %s failed: %s", way["id"], exc)
+                    self._ranking = None  # measure again next time
+                    self._resting[way["id"]] = time.monotonic() + probe["rest_minutes"] * 60
+                    if not is_last:
+                        continue
+                    if chosen:
+                        raise UpdateError(f"从选定的线路（{way['name']}）下载失败，请把「下载来源」改回自动再试") from exc
+                    if isinstance(exc, UpdateError):
+                        raise
+                    raise UpdateError("各条线路都下载失败，请检查网络后再试") from exc
             try:
                 with zipfile.ZipFile(part) as zf:
                     manifest = read_package(zf)
@@ -433,38 +474,143 @@ class UpdateService:
         finally:
             part.unlink(missing_ok=True)
 
-    def _fetch_package(self, url: str, package: dict[str, Any], target: Path, *, is_last: bool) -> None:
-        size, done, shown = package["size"], 0, 0.0
-        deadline = time.monotonic() + SOURCE_TIMEOUT_S
-        self._set(progress=0.0)
-        with self._client() as client, client.stream("GET", url) as response, target.open("wb") as fh:
+    def _refresh_lines(self) -> None:
+        """The website is not contacted for those who only download from GitHub or a mirror of their own."""
+        settings = self.settings
+        if settings.mirror_url or (settings.download_source, settings.download_mirror) == ("github", "direct"):
+            return
+        self._lines.refresh(self._client)
+
+    def _ways(self, package: dict[str, Any]) -> list[dict[str, str]]:
+        """The lines that the settings allow, in the order of the list."""
+        settings, url = self.settings, package["url"]
+        if settings.mirror_url:
+            return [{"id": "custom", "name": "自己填写的镜像", "url": f"{settings.mirror_url.rstrip('/')}/{url}"}]
+        urls = {"github": url}
+        if settings.repo.lower() == SITE_REPO and not package["prerelease"]:
+            urls["site"] = SITE_URL.format(version=package["version"])
+        elif settings.download_source == "site":
+            raise UpdateError("官网只有官方仓库的正式版，请把「下载来源」改回自动再试")
+        found = lines.ways(self._lines.current(), urls)
+        try:
+            return lines.choose(found, settings.download_source, settings.download_mirror)
+        except LookupError as exc:
+            raise UpdateError("选定的镜像已不在线路清单中，请把「下载来源」或「镜像」改回自动再试") from exc
+
+    def _fastest_first(
+        self, found: list[dict[str, str]], size: int, probe: dict[str, int]
+    ) -> list[dict[str, str]]:
+        now = time.monotonic()
+        found = [w for w in found if self._resting.get(w["id"], 0.0) <= now] or found
+        by_id = {w["id"]: w for w in found}
+        key = (_local_address(), frozenset(by_id))
+        if self._ranking and now < self._ranking[0] and self._ranking[1] == key:
+            return [by_id[i] for i in self._ranking[2]]
+        ranked = lines.fastest(found, size, probe, self._speed)
+        logger.info("Download lines, fastest first: %s", ", ".join(w["id"] for w in ranked))
+        self._ranking = (now + probe["ttl_hours"] * 3600, key, [w["id"] for w in ranked])
+        return ranked or found
+
+    def _speed(self, url: str, size: int, probe: dict[str, int]) -> float:
+        """Bytes per second for the first part of the package, 0 when it cannot be had there.
+
+        Like lines.speed, but with the proxy of the settings, and it stops when writing starts.
+        """
+        wanted, start, received = min(probe["bytes"], size), time.monotonic(), 0
+        limit = probe["timeout_ms"] / 1000
+        headers = {"Range": f"bytes=0-{wanted - 1}", "Accept-Encoding": "identity"}
+        try:
+            with self._client(limit) as client, client.stream("GET", url, headers=headers) as response:
+                response.raise_for_status()
+                if _total_size(response) != size:  # most likely an error page
+                    return 0.0
+                # A line may ignore the range and send everything, so stop reading by count
+                for chunk in response.iter_bytes(16 * 1024):
+                    received += len(chunk)
+                    elapsed = time.monotonic() - start
+                    if elapsed > limit or self._stop.is_set() or self._is_writing():
+                        return 0.0
+                    if received >= wanted:
+                        return received / max(elapsed, 0.001)
+        except httpx2.HTTPError as exc:
+            logger.info("Download line %s is not available: %s", urlsplit(url).hostname, exc)
+        return 0.0
+
+    def _fetch_package(
+        self, url: str, package: dict[str, Any], target: Path, probe: dict[str, int] | None
+    ) -> None:
+        """Download into ``target``, continuing what another line left there.
+
+        With ``probe``, a line slower than it allows is given up; without, there is no other to turn to.
+        """
+        size = package["size"]
+        done = target.stat().st_size if target.exists() else 0
+        continued = 0 < done < size
+        headers = {"Accept-Encoding": "identity"} | ({"Range": f"bytes={done}-"} if continued else {})
+        with (
+            self._client(float(probe["slow_seconds"]) if probe else 30.0) as client,
+            client.stream("GET", url, headers=headers) as response,
+        ):
             response.raise_for_status()
-            for chunk in response.iter_bytes(256 * 1024):
-                if self._stop.is_set() or self._is_writing():
-                    raise DownloadPostponed("正在书写，更新稍后再下载")
-                if not is_last and time.monotonic() > deadline:
-                    raise UpdateError("下载太慢，已换用其他线路")
-                done += len(chunk)
-                if done > size:
-                    break
-                fh.write(chunk)
-                if done / size - shown >= 0.05:
-                    shown = done / size
-                    self._set(progress=round(shown, 2))
-        if done != size or file_sha256(target) != package["sha256"]:
-            raise UpdateError("下载的更新包与 GitHub 公布的校验值不一致，已丢弃")
+            if _total_size(response) not in (size, None):
+                raise UpdateError("下载到的文件大小与 GitHub 公布的不一致")
+            if response.status_code != 206:
+                done, continued = 0, False
+            elif not response.headers.get("content-range", "").startswith(f"bytes {done}-"):
+                raise UpdateError("下载线路没有从断开的地方接着发送")
+            shown = done / size
+            self._set(progress=round(shown, 2))
+            since, done_then = time.monotonic(), done
+            with target.open("ab" if continued else "wb") as fh:
+                for chunk in response.iter_bytes(32 * 1024):
+                    if self._stop.is_set() or self._is_writing():
+                        raise DownloadPostponed("正在书写，更新稍后再下载")
+                    done += len(chunk)
+                    if done > size:
+                        break
+                    fh.write(chunk)
+                    elapsed = time.monotonic() - since
+                    if probe and elapsed >= probe["slow_seconds"]:
+                        if (done - done_then) / elapsed < probe["min_bytes_per_second"] and done < size:
+                            raise UpdateError("下载太慢，已换用其他线路")
+                        since, done_then = time.monotonic(), done
+                    if done / size - shown >= 0.05:
+                        shown = done / size
+                        self._set(progress=round(shown, 2))
+        if done == size and file_sha256(target) == package["sha256"]:
+            return
+        target.unlink()
+        if continued:  # the part from the other line may be the bad one
+            self._fetch_package(url, package, target, probe)
+            return
+        raise UpdateError("下载的更新包与 GitHub 公布的校验值不一致，已丢弃")
 
 
-def _download_urls(settings: UpdateSettings, url: str) -> list[str]:
-    """Addresses to try in turn. A mirror takes the GitHub address appended to its own."""
-    if settings.proxy_mode in ("direct", "proxy"):
-        return [url]
-    if settings.proxy_mode == "mirror":
-        return [f"{settings.mirror_url.rstrip('/')}/{url}"]
-    return [url, *(mirror + url for mirror in MIRRORS)]
+def _require_https(request: httpx2.Request) -> None:
+    if request.url.scheme != "https":
+        raise httpx2.UnsupportedProtocol("redirected to an address without https", request=request)
 
 
-def _package_of(version: str, release: dict[str, Any]) -> dict[str, Any] | None:
+def _total_size(response: httpx2.Response) -> int | None:
+    """Size of the whole file, as far as the server tells."""
+    if response.status_code == 206:
+        told = response.headers.get("content-range", "").rpartition("/")[2]
+    else:
+        told = response.headers.get("content-length", "")
+    return int(told) if told.isascii() and told.isdigit() else None
+
+
+def _local_address() -> str:
+    """Changes with the network. Nothing is sent: connecting a UDP socket only picks the route."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("192.0.2.1", 9))
+            return str(sock.getsockname()[0])
+    except OSError:
+        return ""
+
+
+def _package_of(version: str, prerelease: bool, release: dict[str, Any]) -> dict[str, Any] | None:
     """The bundle of a release, when it can be verified."""
     for asset in release.get("assets") or []:
         digest = str(asset.get("digest") or "")
@@ -477,6 +623,7 @@ def _package_of(version: str, release: dict[str, Any]) -> dict[str, Any] | None:
         ):
             return {
                 "version": version,
+                "prerelease": prerelease,
                 "url": str(asset["browser_download_url"]),
                 "size": size,
                 "sha256": digest.removeprefix("sha256:"),

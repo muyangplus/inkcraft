@@ -715,15 +715,19 @@ class UpdateSettings(ContractModel):
 
     check_enabled: bool = True
     auto_install: bool = True
-    # GitHub repository whose releases are offered
+    # GitHub repository whose releases are offered; the website only has those of the official one
     repo: str = Field(
         default="muyangplus/inkcraft", max_length=140, pattern=r"^[A-Za-z0-9-]+/[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
     )
     include_prerelease: bool = False
-    # How the package is downloaded. auto: GitHub, then the mirrors; direct: GitHub only;
-    # mirror: the chosen mirror only; proxy: GitHub through an HTTP proxy
-    proxy_mode: Literal["auto", "direct", "mirror", "proxy"] = "auto"
-    mirror_url: str = Field(default="https://gh-proxy.com/", max_length=200)
+    # Where the package is downloaded. auto: whichever line is fastest, of the website, GitHub and its
+    # mirrors; site: the project's website only; github: as download_mirror says
+    download_source: Literal["auto", "site", "github"] = "auto"
+    # auto: directly or through a mirror, whichever is fastest; direct: no mirror; or the code of a mirror
+    download_mirror: str = Field(default="auto", max_length=80, pattern=r"^[a-z0-9][a-z0-9.-]*$")
+    # A mirror entered by hand, used instead of the two above; empty: none
+    mirror_url: str = Field(default="", max_length=200)
+    # HTTP proxy for checking and downloading; empty: the proxy of the system, if any
     proxy_url: str = Field(default="", max_length=200)
     # Open the release notes once after an update
     show_notes: bool = True

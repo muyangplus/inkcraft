@@ -162,7 +162,7 @@ A phone on the same local network can scan a code to follow progress, pause and 
 | 「仿真与演示」 (Simulation and demo) | GRBL simulation mode, demo mode |
 | 「AI」 | [AI writing](ai_writing.md), [address for AI assistants](mcp.md) |
 | 「备份」 (Backup) | [Settings backup](getting_started.md#settings-backup), automatic cleanup of old layouts |
-| 「更新与帮助」 (Updates and help) | Check for updates, download source, copy diagnostic information, first-use guide |
+| 「更新与帮助」 (Updates and help) | Check for updates, download source and mirror, copy diagnostic information, first-use guide |
 
 Automatic cleanup deletes only layout files that have not been used for a long time. The latest 50 layouts, and any used by the writing history or an unfinished job, are kept. Documents and fonts are not affected. If a layout that was cleaned up is needed again, it is laid out again.
 

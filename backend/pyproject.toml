@@ -44,3 +44,4 @@ include = ["inkcraft*"]
 
 [tool.setuptools.package-data]
 "inkcraft.phone" = ["static/*"]
+"inkcraft.update" = ["lines.json"]

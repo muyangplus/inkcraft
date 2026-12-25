@@ -36,3 +36,17 @@ jobs:
         run: gh release upload "$TAG" dist/inkcraft-windows-portable.zip --clobber --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
+      # 官网只放正式版。没推成不影响发版，可用「补推官网」工作流再推。
+      - name: 推送到官网
+        if: ${{ !github.event.release.prerelease }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          mkdir site
+          cp dist/inkcraft-windows-portable.zip "site/inkcraft-${TAG#v}-windows-portable.zip"
+          python3 scripts/site_sign.py --channel release --version "${TAG#v}" site/
+          python3 scripts/site_push.py --to "$DOWNLOADS_URL" --channel release site/
+        env:
+          DOWNLOADS_URL: ${{ secrets.DOWNLOADS_URL }}
+          DOWNLOADS_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+          SIGNING_KEY: ${{ secrets.DOWNLOADS_SIGNING_KEY }}

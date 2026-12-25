@@ -4,14 +4,6 @@ import type { UpdateSettings, UpdateStatus } from '../../api/types';
 import { useUpdateStore } from '../../stores/useUpdateStore';
 
 const OFFICIAL_REPO = 'muyangplus/inkcraft';
-// Mirrors in common use in mainland China, as in backend/inkcraft/update/service.py
-const MIRRORS = [
-  'https://gh-proxy.com/',
-  'https://gh-proxy.org/',
-  'https://github.ednovas.xyz/',
-  'https://ghfast.top/',
-];
-
 function summaryOf(status: UpdateStatus): string {
   if (status.phase === 'checking') return '正在检查更新…';
   if (status.phase === 'downloading') return `正在下载更新… ${Math.round(status.progress * 100)}%`;
@@ -89,14 +81,14 @@ export const UpdateCard: React.FC = () => {
   const { sync, saveSettings, check, openOffer, openInstalledNotes } = useUpdateStore.getState();
   // Fields that only exist once chosen: nothing is saved until there is an address
   const [customRepo, setCustomRepo] = useState(false);
-  const [entering, setEntering] = useState<'custom' | 'proxy' | null>(null);
+  const [customMirror, setCustomMirror] = useState(false);
 
   useEffect(() => {
     void sync();
   }, [sync]);
 
   if (!status) return null;
-  const { settings } = status;
+  const { settings, mirrors } = status;
   const busy = status.phase !== 'idle' || installing;
   const offer = status.latest_version ?? status.ready_version;
   const save = (changes: Partial<UpdateSettings>) => saveSettings(changes);
@@ -107,25 +99,22 @@ export const UpdateCard: React.FC = () => {
   };
 
   const otherRepo = customRepo || settings.repo !== OFFICIAL_REPO;
-  // One list for every way to download: a mode, or the address of a mirror
-  const presetMirror = MIRRORS.includes(settings.mirror_url);
-  const route =
-    entering ?? (settings.proxy_mode === 'mirror' ? (presetMirror ? settings.mirror_url : 'custom') : settings.proxy_mode);
-  const chooseRoute = (next: string) => {
-    if (MIRRORS.includes(next)) {
-      setEntering(null);
-      void save({ proxy_mode: 'mirror', mirror_url: next });
-    } else if (next === 'custom' ? presetMirror : next === 'proxy' && !settings.proxy_url) {
-      setEntering(next as 'custom' | 'proxy');
-    } else {
-      setEntering(null);
-      void save({ proxy_mode: next === 'custom' ? 'mirror' : (next as UpdateSettings['proxy_mode']) });
-    }
+  // An address entered by hand comes before the choices, and is one of GitHub's mirrors
+  const source = settings.mirror_url ? 'github' : settings.download_source;
+  const ownMirror = customMirror || !!settings.mirror_url;
+  const viaGitHub = otherRepo || source === 'github';
+  const mirror = otherRepo && source !== 'github' ? 'auto' : settings.download_mirror;
+  const chooseSource = (next: string) => {
+    setCustomRepo(next === 'custom');
+    setCustomMirror(false);
+    if (next === 'custom') return;
+    const changes = { download_source: next as UpdateSettings['download_source'], mirror_url: '' };
+    if (settings.repo === OFFICIAL_REPO) void save(changes);
+    else void saveSource({ ...changes, repo: OFFICIAL_REPO });
   };
-  const saveAddress = async (changes: Partial<UpdateSettings>) => {
-    const saved = await save(changes);
-    if (saved) setEntering(null);
-    return saved;
+  const chooseMirror = (next: string) => {
+    setCustomMirror(next === 'custom');
+    if (next !== 'custom') void save({ download_source: 'github', download_mirror: next, mirror_url: '' });
   };
 
   return (
@@ -192,19 +181,17 @@ export const UpdateCard: React.FC = () => {
       </div>
 
       <div className="update-row">
-        <div className="update-label">更新来源</div>
+        <div className="update-label">下载来源</div>
         <div className="update-fields">
           <select
-            aria-label="更新来源"
+            aria-label="下载来源"
             disabled={busy}
-            value={otherRepo ? 'custom' : 'official'}
-            onChange={(e) => {
-              const custom = e.target.value === 'custom';
-              setCustomRepo(custom);
-              if (!custom && settings.repo !== OFFICIAL_REPO) void saveSource({ repo: OFFICIAL_REPO });
-            }}
+            value={otherRepo ? 'custom' : source}
+            onChange={(e) => chooseSource(e.target.value)}
           >
-            <option value="official">官方仓库（GitHub）</option>
+            <option value="auto">自动（选最快的）</option>
+            <option value="site">官网</option>
+            <option value="github">GitHub</option>
             <option value="custom">其他 GitHub 仓库</option>
           </select>
           <select
@@ -225,54 +212,70 @@ export const UpdateCard: React.FC = () => {
             placeholder="用户名/仓库名"
             value={settings.repo}
             disabled={busy}
-            onSave={(repo) => saveSource({ repo })}
+            onSave={(repo) => saveSource({ repo, download_source: 'github', download_mirror: mirror })}
           />
           <div className="update-hint">更新会替换本机程序，请只填写你信任的仓库。</div>
         </>
       )}
 
-      <div className="update-row">
-        <div className="update-label">下载源</div>
-        <div className="update-fields">
-          <select aria-label="下载源" disabled={busy} value={route} onChange={(e) => chooseRoute(e.target.value)}>
-            <option value="auto">自动（GitHub 优先，失败时换镜像源）</option>
-            <option value="direct">GitHub 直连</option>
-            <optgroup label="国内常用镜像源">
-              {MIRRORS.map((url) => (
-                <option key={url} value={url}>
-                  {new URL(url).host}
+      {viaGitHub && (
+        <div className="update-row">
+          <div className="update-label">镜像</div>
+          <div className="update-fields">
+            <select
+              aria-label="镜像"
+              disabled={busy}
+              value={ownMirror ? 'custom' : mirror}
+              onChange={(e) => chooseMirror(e.target.value)}
+            >
+              <option value="auto">自动（选最快的）</option>
+              <option value="direct">直连（不用镜像）</option>
+              {mirrors.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
-              <option value="custom">其他镜像源…</option>
-            </optgroup>
-            <option value="proxy">HTTP 代理…</option>
-          </select>
+              {mirror !== 'auto' && mirror !== 'direct' && !mirrors.some((m) => m.id === mirror) && (
+                <option value={mirror}>{mirror}（已不在清单中）</option>
+              )}
+              <option value="custom">其他镜像…</option>
+            </select>
+          </div>
         </div>
-      </div>
-      {route === 'custom' && (
+      )}
+      {viaGitHub && ownMirror && (
         <SettingText
-          label="镜像源地址"
-          placeholder="https://镜像源地址/"
-          value={presetMirror ? '' : settings.mirror_url}
+          label="镜像地址"
+          placeholder="https://镜像地址/"
+          value={settings.mirror_url}
           disabled={busy}
-          onSave={(mirror_url) => saveAddress({ proxy_mode: 'mirror', mirror_url })}
+          onSave={(mirror_url) => save({ download_source: 'github', mirror_url })}
         />
       )}
-      {route === 'proxy' && (
+      <div className="update-row">
+        <div>
+          <div className="update-label">HTTP 代理</div>
+          <div className="update-hint">检查和下载更新时使用；留空时跟随系统代理。</div>
+        </div>
         <SettingText
           label="HTTP 代理地址"
           placeholder="http://127.0.0.1:7890"
           value={settings.proxy_url}
           disabled={busy}
-          onSave={(proxy_url) => saveAddress({ proxy_mode: 'proxy', proxy_url })}
+          onSave={(proxy_url) => save({ proxy_url })}
         />
-      )}
-      {route !== 'direct' && route !== 'proxy' && (
-        <div className="update-hint">
-          镜像源由第三方提供，可能失效，也会知道你的 IP 地址和下载的文件；下载失败时请换一个。版本信息和校验值始终直接取自
-          GitHub，校验不符的安装包会被丢弃。
-        </div>
-      )}
+      </div>
+      <div className="update-hint">
+        {!viaGitHub && '官网只有正式版，日志会记录你的 IP 地址和下载的文件。'}
+        {(!viaGitHub || mirror !== 'direct' || ownMirror) &&
+          source !== 'site' &&
+          '镜像由第三方提供，可能失效，也会知道你的 IP 地址和下载的文件。'}
+        {(viaGitHub ? !ownMirror && mirror === 'auto' : source === 'auto')
+          ? '自动时，下载前向每条线路各取一小段比较快慢，失败或太慢时换下一条。'
+          : '只从选定的线路下载，失败时可改回自动。'}
+        {!ownMirror && !(viaGitHub && mirror === 'direct') && '镜像清单在官网维护，检查更新时会从官网获取。'}
+        版本信息和校验值始终取自 GitHub，校验不符的安装包会被丢弃。
+      </div>
     </section>
   );
 };

@@ -36,7 +36,7 @@ The basic installation handles ordinary Word documents and vector PDFs. For scan
 
 - By default, InkCraft checks for new versions and downloads them automatically, then installs them the next time you start it with `启动墨迹工坊.bat`. In 「设置 → 更新与帮助」 (Settings → Updates and help) you can see what is new, update immediately or turn off automatic updates. The first time you open the page after an update, it shows what changed.
 - Nothing is downloaded or installed while writing. If a job is unfinished, automatic updates wait until it is done. `data\`, `.env`, your own handwriting fonts and any files you changed in `config\` are kept.
-- If the download is slow or cannot connect, a mirror is used automatically by default. If that does not work either, choose another mirror in 「设置 → 更新与帮助 → 下载源」 (Settings → Updates and help → Download source), or enter an HTTP proxy (such as `http://127.0.0.1:7890`).
+- By default, the package is downloaded from the fastest of the project website, GitHub and the GitHub mirrors, moving on to the next if one fails or is too slow. The website's log records the IP address of whoever downloads, and the mirrors are run by third parties. In 「设置 → 更新与帮助」 (Settings → Updates and help), 「下载来源」 (Download source) and 「镜像」 (Mirror) let you always use one place, in which case a failed download does not move on to another. You can also enter an HTTP proxy (such as `http://127.0.0.1:7890`).
 - If an update fails, the previous version is restored automatically and the reason is shown in 「设置 → 更新与帮助」 (Settings → Updates and help).
 - Versions 2.1.0 and earlier have no update feature, so you need to download a new version by hand once: extract it to a new directory, then copy `data\`, `.env` and your own fonts from the old directory.
 

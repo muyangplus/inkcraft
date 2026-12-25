@@ -52,7 +52,7 @@ npm --prefix frontend run dev
 | `colab_builder/` | 笔迹字库构建：`hwbuilder/` 为流程与命令行，`notebooks/` 为 Colab Notebook |
 | `config/` | 内置机台档案与 MinerU 配置模板 |
 | `fonts/` | 内置演示字库 |
-| `scripts/` | OpenAPI 导出、演示字库生成、MinerU 显存压测、Windows 打包 |
+| `scripts/` | OpenAPI 导出、演示字库生成、MinerU 显存压测、Windows 打包、官网推送 |
 | `windows/` | Windows 安装与启动脚本 |
 | `docs/` | 文档，英文版在 `docs/en/` |
 | `tests/` | 单元测试、快照回归与仿真机集成测试 |
@@ -99,9 +99,17 @@ npm run gen:api:check && npm run typecheck && npm test && npm run test:node && n
 
 ## 发版
 
-1. 更新版本号（`backend/inkcraft/__init__.py`、`backend/pyproject.toml`、`frontend/package.json`）与 `CHANGELOG.md`，重新导出 OpenAPI，合并到 `main`。
+1. 用下方的命令把内置的线路清单换成官网上最新的（取不到时沿用原来的），更新版本号（`backend/inkcraft/__init__.py`、`backend/pyproject.toml`、`frontend/package.json`）与 `CHANGELOG.md`，重新导出 OpenAPI，合并到 `main`。
 2. 在 GitHub 上发布标签为 `v版本号` 的 Release，说明写在正文中：用户更新前会看到这段内容，更新后则看到 `CHANGELOG.md` 中对应版本的一节。用「### 新增」「### 变更」「### 修复」「### 安全」作小标题，更新窗口会据此分类和计数。
 3. 「发布安装包」工作流随后构建 `inkcraft-windows-portable.zip` 并上传到该 Release。没有这个附件，已安装的程序只能提示新版本，不能自动更新。
+4. 正式版随后以 `inkcraft-版本号-windows-portable.zip` 为名推送到官网。这一步失败不影响发版，在 Actions 中手动运行「补推官网」工作流并填写标签，即可再推一次；预发布版改为正式版后，也这样补推。
+
+```bash
+uv run python backend/inkcraft/update/lines.py --from https://www.muyangplus.top/dl/lines.json backend/inkcraft/update/lines.json
+```
+
+推送官网需要三个仓库 Secret：`DOWNLOADS_URL`（后台接口地址，末尾不带 `/`）、`DOWNLOADS_TOKEN`（推送凭据）和 `DOWNLOADS_SIGNING_KEY`（签名私钥）。接口地址不要写进代码、工作流或 Pull Request。
+同一版本推送到官网后，不要再更换 Release 上的安装包：官网不会用同一版本号替换文件，两边不一致时，程序会丢弃从官网下载的安装包，改从 GitHub 下载。
 
 勾选为预发布（pre-release）的版本，只提供给在设置中选择了「包括预发布版」的用户。
 `启动墨迹工坊.bat` 在更新过程中正在运行，因此不会被更新；启动逻辑请写在 `windows/start_windows.ps1` 中。
