@@ -1,6 +1,6 @@
 # InkCraft
 
-English | [简体中文](README.md)
+English | [简体中文](README.md) | [Project page (Chinese)](https://www.muyangplus.top/projects/inkcraft/)
 
 [![Latest release](https://img.shields.io/github/v/release/muyangplus/inkcraft)](https://github.com/muyangplus/inkcraft/releases)
 [![CI](https://github.com/muyangplus/inkcraft/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muyangplus/inkcraft/actions/workflows/ci.yml)
