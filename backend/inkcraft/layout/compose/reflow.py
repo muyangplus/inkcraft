@@ -27,6 +27,7 @@ from inkcraft.layout.compose.reflow_helpers import (
     is_table_caption_for_next,
     resolve_table_geometry,
     resolve_wrap_band_for_obstacles,
+    ruled_formula_slot,
     skip_float_vertical_for_obstacles,
 )
 from inkcraft.layout.compose.regions import RegionFit, compose_field_region
@@ -48,7 +49,7 @@ from inkcraft.layout.compose.rules import (
     resolve_page_size,
     resolve_writing_area_typography,
 )
-from inkcraft.layout.math_typesetter import translate_math_strokes, typeset_math
+from inkcraft.layout.math_typesetter import MathLayout, translate_math_strokes, typeset_math
 from inkcraft.layout.perturb import scope_rng
 from inkcraft.layout.pinyin import PinyinSetter, pinyin_line_ratio
 from inkcraft.layout.shaper import (
@@ -441,6 +442,57 @@ def compose_reflow(
             include_after_gap=include_after_gap,
         )
 
+    def _measure_formula(target_blk, next_blk) -> tuple[MathLayout, float, float, float, float]:
+        """Typeset a display formula: `(layout, scale, height_mm, needed_height_mm, top_offset_mm)`."""
+        ml = typeset_math(
+            target_blk.latex,
+            selector,
+            font_size_mm=base_font * 1.05,
+            formula_scale=config.formula.scale,
+            inner_row_spacing=config.formula.inner_row_spacing,
+            display=True,
+            perturb_cfg=config.perturb,
+            rng=scope_rng(config.perturb.seed, "formula_block", target_blk.block_id),
+            units_per_em=units_per_em,
+            baseline_u=baseline_u,
+        )
+        scale = 1.0
+        if ml.width_mm > content_w * 0.96 and ml.width_mm > 1e-3:
+            scale = max(0.55, (content_w * 0.96) / ml.width_mm)
+        height = ml.total_height_mm * scale
+        f_gap = float(config.formula.line_spacing_mm)
+        if ruled_active and ruled_pitch > 0:
+            band, offset = ruled_formula_slot(
+                height, ruled_pitch, f_gap, 0.1 * base_font, _free_above_text(next_blk)
+            )
+            return ml, scale, height, band, offset
+        return ml, scale, height, max(base_font * 0.72, height + f_gap), 0.5 * f_gap
+
+    def _free_above_text(next_blk) -> float:
+        """Empty space between the rule and the characters of the next block's first line, if it is plain text."""
+        if next_blk is None or not next_blk.inlines or config.pinyin.mode != "off":
+            return 0.0
+        if any(inline.t != "text" for inline in next_blk.inlines):
+            return 0.0
+        font = _block_font_and_layout(next_blk)[0]
+        _, step_h = compute_ruled_line_slot(
+            y_top, y_top, _compute_pitch(font), ruled_pitch, has_inline_math=False, f_gap=0.0
+        )
+        return max(0.0, step_h - 0.15 * ruled_pitch - 0.82 * font * char_sy)
+
+    def _formula_top(start_y: float, req_h: float) -> float:
+        """First free position for a display formula; on ruled paper it starts at a rule."""
+        y = _skip_float_vertical(cur_page.page_index, start_y, req_h)
+        if not (ruled_active and ruled_pitch > 0):
+            return y
+        for _ in range(12):
+            y, _step = compute_ruled_line_slot(y, y_top, req_h, ruled_pitch, has_inline_math=False, f_gap=0.0)
+            free_y = _skip_float_vertical(cur_page.page_index, y, req_h)
+            if free_y <= y + 1e-6:
+                break
+            y = free_y
+        return y
+
     total_blocks = max(1, len(flow_blocks))
 
     for b_idx, blk in enumerate(flow_blocks):
@@ -455,55 +507,23 @@ def compose_reflow(
         if blk.type == "formula_block" and blk.latex:
             sel_before = selector
             fb_before = dict(sel_before.fallback_counts)
-            f_rng = scope_rng(config.perturb.seed, "formula_block", blk.block_id)
-            ml = typeset_math(
-                blk.latex,
-                selector,
-                font_size_mm=base_font * 1.05,
-                formula_scale=config.formula.scale,
-                inner_row_spacing=config.formula.inner_row_spacing,
-                display=True,
-                perturb_cfg=config.perturb,
-                rng=f_rng,
-                units_per_em=units_per_em,
-                baseline_u=baseline_u,
-            )
-            f_scale = 1.0
-            if ml.width_mm > content_w * 0.96 and ml.width_mm > 1e-3:
-                f_scale = max(0.55, (content_w * 0.96) / ml.width_mm)
-
-            f_gap = float(config.formula.line_spacing_mm)
-            pad_top = f_gap * 0.5
-            pad_bot = f_gap * 0.5
-            req_h = max(base_font * 0.72, ml.total_height_mm * f_scale + pad_top + pad_bot)
-            cursor_y = _skip_float_vertical(cur_page.page_index, cursor_y, req_h)
-            if cursor_y + req_h > y_bottom and cursor_y > y_top + 1.0:
+            f_next = flow_blocks[b_idx + 1] if b_idx + 1 < len(flow_blocks) else None
+            ml, f_scale, f_h, req_h, f_offset = _measure_formula(blk, f_next)
+            cursor_y = _formula_top(cursor_y, req_h)
+            if cursor_y + req_h > y_bottom + 0.05 and cursor_y > y_top + 1.0:
                 _record_fb(fb_before, sel_before, cur_page)
                 _new_page()
                 # Re-typeset on new page in case writer/font/width changed
                 sel_before = selector
                 fb_before = dict(sel_before.fallback_counts)
-                f_rng = scope_rng(config.perturb.seed, "formula_block", blk.block_id)
-                ml = typeset_math(
-                    blk.latex,
-                    selector,
-                    font_size_mm=base_font * 1.05,
-                    formula_scale=config.formula.scale,
-                    inner_row_spacing=config.formula.inner_row_spacing,
-                    display=True,
-                    perturb_cfg=config.perturb,
-                    rng=f_rng,
-                    units_per_em=units_per_em,
-                    baseline_u=baseline_u,
-                )
-                f_scale = 1.0
-                if ml.width_mm > content_w * 0.96 and ml.width_mm > 1e-3:
-                    f_scale = max(0.55, (content_w * 0.96) / ml.width_mm)
-                req_h = max(base_font * 0.72, ml.total_height_mm * f_scale + pad_top + pad_bot)
-                cursor_y = _skip_float_vertical(cur_page.page_index, cursor_y, req_h)
+                ml, f_scale, f_h, req_h, f_offset = _measure_formula(blk, f_next)
+                cursor_y = _formula_top(cursor_y, req_h)
 
+            f_y0 = cursor_y + f_offset
+            if f_offset > 0.0 and f_y0 + f_h > y_bottom:
+                f_y0 = max(cursor_y, y_bottom - f_h)
             fx = x0 + max(0.0, 0.5 * (content_w - ml.width_mm * f_scale))
-            f_base_y = cursor_y + pad_top + ml.height_mm * f_scale
+            f_base_y = f_y0 + ml.height_mm * f_scale
             for st in translate_math_strokes(ml, fx, f_base_y, scale=f_scale):
                 cur_page.strokes.append(
                     EmittedStroke(pts=st, kind="formula", block_id=blk.block_id, reversible=False)
@@ -519,7 +539,6 @@ def compose_reflow(
                 latex=blk.latex,
                 policy=selector.fallback_policy,
             )
-            f_box_y0 = cursor_y + max(0.0, pad_top)
             cur_page.placed_blocks.append(
                 PlacedBlockBox(
                     block_id=blk.block_id,
@@ -527,15 +546,20 @@ def compose_reflow(
                     page_index=cur_page.page_index,
                     bbox_mm=[
                         round(fx, 2),
-                        round(f_box_y0, 2),
+                        round(f_y0, 2),
                         round(fx + ml.width_mm * f_scale, 2),
-                        round(f_box_y0 + ml.total_height_mm * f_scale, 2),
+                        round(f_y0 + f_h, 2),
                     ],
                     label=build_block_box_label(blk),
                     latex=blk.latex,
                 )
             )
-            cursor_y = max(y_top, cursor_y + req_h)
+            if ruled_active and ruled_pitch > 0:
+                cursor_y += req_h
+            else:  # the same space as below a paragraph, even if the next formula is pulled up
+                leading = max(0.0, _compute_pitch(base_font) - base_font * char_sy)
+                lowest = f_y0 + f_h + 0.1 * base_font - min(0.0, f_offset)
+                cursor_y = max(cursor_y + req_h + leading + para_gap, lowest)
             _record_fb(fb_before, sel_before, cur_page)
             continue
 

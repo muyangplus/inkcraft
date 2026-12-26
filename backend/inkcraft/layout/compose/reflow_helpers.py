@@ -227,6 +227,21 @@ def compute_ruled_line_slot(
     return slot_top, step_h
 
 
+def ruled_formula_slot(
+    height_mm: float, ruled_pitch: float, f_gap: float, clear_mm: float, free_below_mm: float
+) -> tuple[float, float]:
+    """Return `(band_mm, offset_mm)`: the whole rules a display formula takes up and its top within them.
+
+    Text stands low between its rules, which leaves `free_below_mm` above the next line. The formula is
+    centered in the space up to that line. Without such space it keeps `clear_mm` within its own band.
+    """
+    if free_below_mm < 2.0 * clear_mm:
+        free_below_mm = 0.0
+    margins = max(0.0, f_gap) + (0.0 if free_below_mm else 2.0 * clear_mm)
+    band = ruled_pitch * max(1, math.ceil((height_mm + margins - 1e-4) / ruled_pitch))
+    return band, 0.5 * (band - height_mm + free_below_mm)
+
+
 def estimate_text_lines_end_y(
     lines_list: list[ShapedLine],
     blk_font: float,
