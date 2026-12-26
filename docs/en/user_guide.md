@@ -110,6 +110,11 @@ For a PDF, regions are named after the text in the form. For an image, they are 
 
 After each sheet, the machine stops for you to change the paper and shows which roster row comes next. If interrupted, writing continues from that copy. The roster file is read only on your computer and is not saved, so you need to choose it again after refreshing the page.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/form-batch-dark.png">
+  <img alt="Filling in forms from a roster: the 5 copies are listed on the left, and the canvas previews the first reading card" src="../images/form-batch-light.png">
+</picture>
+
 ### Signatures and drawings
 
 Draw a signature by hand, or import SVG line art (up to 5 MB). It is saved so that you can place it on any document as often as you like, and drag and scale it.
@@ -139,6 +144,11 @@ When writing several pages, the machine stops after each page and waits for you 
 - double-sided writing;
 - writing only a selected part;
 - sounds and desktop notifications for changing paper, finishing and alarms.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/writing-dark.png">
+  <img alt="Writing in progress: finished strokes are dark on the canvas, progress and time left are at the bottom, and the emergency stop button is at the top right" src="../images/writing-light.png">
+</picture>
 
 ### Writing queue
 

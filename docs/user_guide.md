@@ -110,6 +110,11 @@ PDF 会按表格上的文字给区域命名，图片按顺序编号。表格图�
 
 写完一张会停下换纸，并显示接下来是名单的哪一行；中断后从那一份继续。名单文件只在本机读取，不保存；刷新页面后需要重新选择。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/form-batch-dark.png">
+  <img alt="按名单批量填写：左侧列出名单中的 5 份，画布上预览第一份读书记录卡" src="images/form-batch-light.png">
+</picture>
+
 ### 签名与图形
 
 手绘签名，或导入 SVG 线稿（不超过 5 MB），存成素材后可反复放到任何文稿上，并拖动、缩放。
@@ -139,6 +144,11 @@ SVG 只写线条：填充图形写轮廓，文字须先转成路径。
 - 双面书写；
 - 只写选中的部分；
 - 换纸、写完和报警时的提示音与桌面通知。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/writing-dark.png">
+  <img alt="书写中：画布上深色的是已写的笔画，底部是进度和剩余时间，急停按钮在右上角" src="images/writing-light.png">
+</picture>
 
 ### 书写队列
 

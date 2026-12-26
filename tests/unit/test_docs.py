@@ -58,7 +58,7 @@ def test_relative_links_resolve(doc: str) -> None:
     path = ROOT / doc
     text = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
     broken = []
-    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+    for target in re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'\bsrc(?:set)?="([^"]+)"', text):
         if re.match(r"[a-z]+:", target):
             continue
         rel, _, anchor = unquote(target).partition("#")
@@ -77,6 +77,7 @@ def _structure(doc: str) -> dict[str, object]:
         "headings": [len(marks) for marks in re.findall(r"^(#+) ", body, flags=re.M)],
         "table rows": [row.count(" | ") for row in re.findall(r"^\s*\|.*\|$", body, flags=re.M)],
         "list items": re.findall(r"^( *(?:-|\d+\.)) ", body, flags=re.M),
+        "images": [Path(src).name for src in re.findall(r'\bsrc(?:set)?="([^"]+)"', body)],
         "code blocks": [(lang, None if lang == "mermaid" else code) for lang, code in fences],
     }
 

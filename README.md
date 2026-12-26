@@ -11,6 +11,11 @@
 墨迹工坊是在本机运行的写字机上位机。它把 Word、PDF 和文本排版成手写风格的单线笔画，再控制 GRBL 写字机写到纸上。
 笔迹来自 `.hwfont` 字库，可以用自己的手写扫描件或手写板制作。没有写字机时，可用内置的仿真机走完全部流程。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/desk-dark.png">
+  <img alt="工作台：一篇读书笔记排成手写风格的一页，左侧是纸张与版面设置，右侧是写字机面板" src="docs/images/desk-light.png">
+</picture>
+
 > 写字机控制、Windows 脚本和扫描件识别目前只在仿真机和合成样例上测试过，尚未在真实设备上验证。
 > 首次使用真实写字机时，请守在旁边，先做外框试跑，并随时准备断电。详见[尚未验证与已知限制](docs/architecture.md#11-尚未验证与已知限制)。
 

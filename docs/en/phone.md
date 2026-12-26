@@ -22,6 +22,11 @@ A phone that has not opened the page for 12 hours also has to be paired again.
 - **Pause**: the machine stops and raises the pen. To continue, click 「续写」 (Resume) on the computer.
 - **Emergency stop**: the same as the emergency stop on the computer. Afterwards, unlock the machine and set the zero point again on the computer.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/phone-progress-dark.png">
+  <img alt="The phone page: document name, progress on this page and time left, with the pause and emergency stop buttons below" src="../images/phone-progress-light.png" width="300">
+</picture>
+
 After a pause or an emergency stop, the computer shows which phone it came from.
 
 > The emergency stop on the phone depends on Wi-Fi. It does not work when the network is down, and the page then shows 「没有送达」 (Not delivered). It does not replace the emergency stop on the computer or the machine's power switch, and someone still needs to be next to the machine while it is working.

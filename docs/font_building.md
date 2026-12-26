@@ -91,6 +91,11 @@ uv run python -m hwbuilder build \
 2. 在画板上逐字书写，按 `Enter` 写下一个。每个字自动保存，可随时关闭，下次从「接着写」继续。
 3. 点击「用 N 字生成字库」。可以先写几十个字就生成，以后接着写，再加进去。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/handwriting-pad-dark.png">
+  <img alt="手写板录字：左侧画板上写了一个「书」，右侧列出要写的字和已写的数量" src="images/handwriting-pad-light.png">
+</picture>
+
 录下的笔顺只在「精调 → 书写路径与速度」选择「保留文字笔顺」时用于书写。
 
 要在另一台平板上写，须用 `--host 0.0.0.0` 启动，让同一局域网内的设备能打开页面。接口没有登录验证，同一网络中的任何人都能控制写字机和读取文稿，
