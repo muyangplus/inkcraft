@@ -169,40 +169,38 @@ export const DocumentSourceCard: React.FC = () => {
       )}
 
       {currentDoc && (
-        <div className="row-between" style={{ gap: 6 }}>
-          <div className="row-gap" style={{ gap: 5 }}>
-            <button
-              type="button"
-              className="btn btn-xs btn-soft"
-              onClick={() => setWorkspaceView('split')}
-              title="打开自由编辑 / Markdown 分屏编辑器"
-            >
-              <Edit3 size={11} /> 分屏编辑
-            </button>
-            <a
-              className="btn btn-xs"
-              href={restClient.getDocumentMarkdownDownloadUrl(currentDoc.doc_id)}
-              download={`${currentDoc.source.filename}.md`}
-              title="导出文档为 Markdown (.md)"
-            >
-              <Download size={11} /> 导出 .md
-            </a>
-            <button
-              type="button"
-              className="btn btn-xs"
-              title="查看和恢复之前的版本"
-              onClick={() => openModal('document-versions')}
-            >
-              <History size={11} /> 历史版本
-            </button>
-          </div>
+        <div className="grid-2" style={{ gap: 6 }}>
+          <button
+            type="button"
+            className="btn btn-xs btn-soft"
+            onClick={() => setWorkspaceView('split')}
+            title="打开自由编辑 / Markdown 分屏编辑器"
+          >
+            <Edit3 size={11} /> 分屏编辑
+          </button>
+          <a
+            className="btn btn-xs"
+            href={restClient.getDocumentMarkdownDownloadUrl(currentDoc.doc_id)}
+            download={`${currentDoc.source.filename}.md`}
+            title="导出文档为 Markdown (.md)"
+          >
+            <Download size={11} /> 导出 .md
+          </a>
+          <button
+            type="button"
+            className="btn btn-xs"
+            title="查看和恢复之前的版本"
+            onClick={() => openModal('document-versions')}
+          >
+            <History size={11} /> 历史版本
+          </button>
           <button
             type="button"
             className="btn btn-xs"
             onClick={() => useDocumentLayoutStore.getState().clearDocument()}
             title="关闭当前文稿预览"
           >
-            关闭文稿
+            <X size={11} /> 关闭文稿
           </button>
         </div>
       )}
