@@ -91,6 +91,11 @@ uv run python -m hwbuilder build \
 2. Write the characters one by one on the drawing pad, pressing `Enter` for the next. Each character is saved automatically. You can close the window at any time and continue later from 「接着写」 (Continue writing).
 3. Click 「用 N 字生成字库」 (Create a font from N characters). You can create the font after a few dozen characters, then write more later and add them.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/handwriting-pad-dark.png">
+  <img alt="Pen tablet entry: a character written on the pad on the left, with the characters to write and the number finished on the right" src="../images/handwriting-pad-light.png">
+</picture>
+
 The recorded stroke order is used for writing only if you choose 「保留文字笔顺」 (Keep the stroke order of text) in 「精调 → 书写路径与速度」 (Fine-tuning → Writing path and speed).
 
 To write on a separate tablet, start InkCraft with `--host 0.0.0.0` so that devices on the same local network can open the page. The API has no login, so anyone on that network can control the machine and read your documents.

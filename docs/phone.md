@@ -22,6 +22,11 @@
 - **暂停**：写字机停下并抬笔，之后在电脑上点击「续写」。
 - **急停**：与电脑上的急停相同，之后须在电脑上解锁并重新设 0 点。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/phone-progress-dark.png">
+  <img alt="手机页面：文稿名、本页进度和剩余时间，下方是暂停和急停按钮" src="images/phone-progress-light.png" width="300">
+</picture>
+
 暂停和急停后，电脑上会显示是哪台手机操作的。
 
 > 手机急停依赖 Wi-Fi，网络断开时不会生效，页面会提示「没有送达」。它不能代替电脑上的急停和写字机的电源开关，写字机工作时仍需有人在旁边。

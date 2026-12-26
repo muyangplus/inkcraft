@@ -37,6 +37,8 @@ EXCLUDE_ANYWHERE_DIRS = {
 }
 # Local settings and credentials
 EXCLUDE_FILES = {"config/mineru.env", MANIFEST_NAME}
+# Screenshots for readers on GitHub, larger than the rest of the bundle together
+DOC_IMAGES = "docs/images"
 # Any other font is modelled on somebody's personal handwriting (see .gitignore)
 BUNDLED_FONTS = {"lin_kaishu.hwfont", "chen_xingshu.hwfont", "su_engineering.hwfont"}
 EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".db", ".db-wal", ".db-shm", ".log"}
@@ -51,7 +53,7 @@ def should_include(path: Path) -> bool:
             return False
     if path.suffix.lower() in EXCLUDE_SUFFIXES:
         return False
-    if rel.as_posix() in EXCLUDE_FILES:
+    if rel.as_posix() in EXCLUDE_FILES or rel.is_relative_to(DOC_IMAGES):
         return False
     if path.name.startswith(".env") and path.name != ".env.example":
         return False

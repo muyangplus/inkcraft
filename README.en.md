@@ -13,6 +13,11 @@ as single-line strokes that look handwritten, then drives a GRBL writing machine
 The handwriting comes from `.hwfont` handwriting fonts, which you can make from scans of your own writing or on a pen tablet.
 Without a machine, you can go through the whole workflow on the built-in simulator.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/desk-dark.png">
+  <img alt="The workbench: reading notes laid out as a handwritten page, with paper settings on the left and the machine panel on the right" src="docs/images/desk-light.png">
+</picture>
+
 > Machine control, the Windows scripts and scan recognition have so far been tested only on the simulator and with synthetic samples, not on real devices.
 > When you first use a real machine, stay next to it, run a frame check first, and be ready to cut the power. See [Not yet verified, and known limitations](docs/en/architecture.md#11-not-yet-verified-and-known-limitations).
 

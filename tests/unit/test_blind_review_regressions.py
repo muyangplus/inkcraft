@@ -268,3 +268,5 @@ def test_package_windows_bundle_should_include_rules() -> None:
     assert mod.should_include(ROOT / "source" / "scans" / "raw.jpg") is False
     assert mod.should_include(ROOT / "cuda_font_kit" / "train_font_cuda.py") is False
     assert mod.should_include(ROOT / "data" / "app.db") is False
+    assert mod.should_include(ROOT / "docs" / "user_guide.md") is True
+    assert mod.should_include(ROOT / "docs" / "images" / "desk-light.png") is False
