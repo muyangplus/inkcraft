@@ -132,11 +132,21 @@ Punctuation, letters and digits cannot be generated automatically.
 2. Use 「移动」 (Move) to move, scale and rotate a stroke or the whole character, 「调点」 (Edit points) to drag, add and delete points, and 「加笔」 (Add stroke) to draw a new stroke. On the right you can change the stroke order and the starting direction, and see how it will actually be written.
 3. Saving changes only this variant. You can go back to how it was before the first change at any time.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/glyph-edit-dark.png">
+  <img alt="Adjusting glyphs: one stroke of a character is selected, with the stroke order and the written result on the right" src="../images/glyph-edit-light.png">
+</picture>
+
 ### Generating a copybook
 
 Click 「生成字帖」 (Generate copybook) to make an A4 PDF with the current writer's characters as models, on 田字格 (cross grid), 米字格 (cross and diagonal grid) or plain square grids. The text comes from the current document by default. The page style is either 「逐字练习」 (Character by character) or 「通篇临摹」 (Copy the full text).
 
 The machine can also write the model characters. Either let it draw the box borders as well, or tick 「只印格子」 (Print grid only), print at actual size, then place the sheet on the machine to write the models.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/copybook-dark.png">
+  <img alt="Copybook: page style and grid settings on the left, with a preview of the practice sheet on the right" src="../images/copybook-light.png">
+</picture>
 
 ## 5. Building with Google Colab
 

@@ -132,11 +132,21 @@ uv run python -m hwbuilder build \
 2. 「移动」用来移动、缩放、旋转一笔或整字，「调点」用来拖动和增删点，「加笔」用来画新的一笔。右侧可调整笔顺和起笔方向，并查看实际书写效果。
 3. 保存只改这一个异形，可随时恢复到第一次修改前。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/glyph-edit-dark.png">
+  <img alt="微调字形：选中「书」的一笔，右侧是笔顺和实际书写效果" src="images/glyph-edit-light.png">
+</picture>
+
 ### 生成字帖
 
 点击「生成字帖」，用当前书写者的字作范字，生成田字格、米字格或方格的 A4 PDF。文字默认取自当前文稿，版式有「逐字练习」和「通篇临摹」。
 
 范字也可由写字机书写：连方格边线一起写；或先勾选「只印格子」并按实际大小打印，再放上写字机写范字。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/copybook-dark.png">
+  <img alt="字帖生成：左侧设置版式和格子，右侧预览田字格字帖" src="images/copybook-light.png">
+</picture>
 
 ## 5. 用 Google Colab 构建
 
