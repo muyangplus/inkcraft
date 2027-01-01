@@ -38,7 +38,7 @@ flowchart LR
   | MinerU | 独立子进程，同一时间只有一个 |
   | GRBL 收发 | 专用线程 |
 
-  是否使用工作进程，按除最大一页外其余各页的笔画总数判断：达到 3000 笔时启动，进程已在运行时达到 500 笔即使用（`core/page_export.py`）。
+  是否使用工作进程，按除最大一页外其余各页的笔画总数判断：达到 6000 笔时启动，进程已在运行时达到 500 笔即使用（`core/page_export.py`）。
   过时的排版通过 `DELETE /api/v1/tasks/{task_id}` 取消，只有排版任务可以取消。
 
 - 依赖方向为 `api → core / layout / gcode / grbl / machine → hwfont_sdk`，下层不导入 `inkcraft.api.app`。

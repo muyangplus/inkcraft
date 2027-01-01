@@ -38,7 +38,7 @@ flowchart LR
   | MinerU | A separate subprocess, only one at a time |
   | Sending to and receiving from GRBL | Dedicated threads |
 
-  Whether to use worker processes depends on the total number of strokes on all pages except the largest: they are started at 3000 strokes, and used from 500 strokes if they are already running (`core/page_export.py`).
+  Whether to use worker processes depends on the total number of strokes on all pages except the largest: they are started at 6000 strokes, and used from 500 strokes if they are already running (`core/page_export.py`).
   Outdated layouts are canceled with `DELETE /api/v1/tasks/{task_id}`. Only layout tasks can be canceled.
 
 - Dependencies run `api → core / layout / gcode / grbl / machine → hwfont_sdk`. Lower layers do not import `inkcraft.api.app`.

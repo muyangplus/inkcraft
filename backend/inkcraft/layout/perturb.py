@@ -263,7 +263,7 @@ def transform_glyph_strokes(
     # 1. Per-glyph scale jitter anchored at (advance/2, baseline_u)
     j = min(0.35, float(cfg.scale_jitter) * scale_mult * neat_mult)
     if j > 1e-6:
-        s = 1.0 + float(np.clip(rng.normal(0.0, j * 0.5), -j, j))
+        s = 1.0 + max(-j, min(j, float(rng.normal(0.0, j * 0.5))))
     else:
         s = 1.0
     # Hurried cursive stretches slightly horizontally and compresses slightly vertically
@@ -281,7 +281,9 @@ def transform_glyph_strokes(
 
     # 3. Micro-rotation around glyph center
     rot_sigma = float(cfg.rotation_jitter_deg) * rot_mult * neat_mult
-    rot_deg = float(np.clip(rng.normal(0.0, rot_sigma), -2.5 * rot_sigma, 2.5 * rot_sigma)) if rot_sigma > 1e-6 else 0.0
+    rot_deg = 0.0
+    if rot_sigma > 1e-6:
+        rot_deg = max(-2.5 * rot_sigma, min(2.5 * rot_sigma, float(rng.normal(0.0, rot_sigma))))
     rot_rad = math.radians(rot_deg)
     cos_r = math.cos(rot_rad)
     sin_r = math.sin(rot_rad)
