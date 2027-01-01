@@ -13,19 +13,19 @@
 | 后端入口 | `backend/inkcraft/__main__.py` | `python -m inkcraft`，读取 `.env` 与 `config/mineru.env`；可选自动选端口（`--auto-port`）与打开浏览器（`--open-browser`） |
 | 配置 | `backend/inkcraft/config.py` | 目录与环境变量（`INKCRAFT_*`，兼容旧 `HANDWRITE_*`） |
 | API | `backend/inkcraft/api` | FastAPI REST（`/api/v1`）+ WebSocket 遥测，Contract v1 Pydantic 模型 |
-| 持久化 | `backend/inkcraft/core` | SQLite（文档、排版、作业、断点、机台档案）、文稿历史版本、事件总线、后台任务、版式预设文件库、运行日志 |
-| 文档解析 | `backend/inkcraft/docparse` | DOCX（含 OMML 公式、表格、图表）、PDF（MinerU / PyMuPDF）、TXT/MD（UTF-8/GBK 自动识别）、公式 OCR、照片文字识别 |
-| 排版 | `backend/inkcraft/layout` | 重排（横排 / 竖排）、套打、信笺格线、下划线 / 着重号 / 加粗、拼音标注、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动、按内容分配多色笔；签名与 SVG 线稿（`svg_import.py`，接口 `/drawings`）；排版结果导出为 PDF / SVG，多色笔按各自颜色导出，预览用的格线辅助线不导出（`vector_export.py`，接口 `GET /layouts/{id}/export`） |
-| 书写者 | `backend/inkcraft/writers` | 笔迹字库热插拔注册表、异形选择器、多字体混写、Hershey 单线兜底、手写板录字的进度（接口 `/handwriting`） |
+| 持久化 | `backend/inkcraft/core` | SQLite（文档、排版、作业、断点、机台档案）、文稿历史版本、书写队列、签名与图形素材、事件总线、后台任务、版式预设文件库、设置备份、旧排版清理、运行日志 |
+| 文档解析 | `backend/inkcraft/docparse` | DOCX（含 OMML 公式、表格、图表）、PDF（MinerU / PyMuPDF）、TXT/MD（UTF-8/GBK 自动识别）、公式 OCR、照片文字识别、表格空位识别、名单读取 |
+| 排版 | `backend/inkcraft/layout` | 重排（横排 / 竖排）、套打、信笺格线、下划线 / 着重号 / 加粗、拼音标注、书写区域、分页规则、LaTeX 单线公式、表格与图表手绘、拟人化扰动、按内容分配多色笔、按名单批量填写、字帖；签名与 SVG 线稿（`svg_import.py`，接口 `/drawings`）；排版结果导出为 PDF / SVG，多色笔按各自颜色导出，预览用的格线辅助线不导出（`vector_export.py`，接口 `GET /layouts/{id}/export`） |
+| 书写者 | `backend/inkcraft/writers` | 笔迹字库热插拔注册表、异形选择器、多字体混写、Hershey 单线兜底、缺字补写与自动补字的写入和恢复、手写板录字的进度（接口 `/handwriting`） |
 | G-code | `backend/inkcraft/gcode` | RDP 简化、最短书写时间路径优化（可选保留笔顺）、多色笔按笔分批、舵机/步进 Z/激光笔控、按笔补偿笔尖偏移、步进 Z 笔锋（`brush.py`）、落笔后与抬笔前暂停、自定义起止代码、外框试跑 |
 | 机器适配 | `backend/inkcraft/machine` | 纸面↔机器坐标换算（含旋转）、串口自动识别、固件参数（`$$`）读写与校验；兼容奎享雕刻式控制方案（见[写字机连接与控制](machine_control.md)） |
 | GRBL 控制 | `backend/inkcraft/grbl` | 128B 字符计数流控、状态解析（含英寸上报换算）、暂停/换笔/续写、多色笔自动停机换笔、急停、中断后断点续写、MockGrbl 仿真 |
-| 更新 | `backend/inkcraft/update` | 检查、下载并校验 GitHub 发布版；由启动脚本在服务启动前安装（`python -m inkcraft.update`），失败时还原 |
+| 更新 | `backend/inkcraft/update` | 检查 GitHub 上的新版本，从官网、GitHub 或镜像中选最快的线路下载，并按 GitHub 公布的校验值核对；由启动脚本在服务启动前安装（`python -m inkcraft.update`），失败时还原 |
 | AI 接入 | `backend/inkcraft/mcp_server` | MCP 工具（`/mcp` 与 stdio 转接），通过 REST 接口排版并送到工作台；不能启动书写（见[接入 AI 助手](mcp.md)） |
 | AI 写作 | `backend/inkcraft/ai_writing` | 用使用者自己的模型服务起草和修改文稿，支持 OpenAI 兼容与 Anthropic 接口；默认关闭（见 [AI 写作](ai_writing.md)） |
 | 手机查看 | `backend/inkcraft/phone` | 单独端口上的手机页面：扫码配对、查看进度、暂停、急停；默认关闭，不能启动书写（见[手机查看](phone.md)） |
 | 前端 | `frontend/src` | React + Zustand + Canvas 2D 工作台：文稿、纸张、笔迹为主线，填表、精调可选；画布预览与预演，写字机面板与书写控制条 |
-| 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、本机笔迹训练、手写板录字、质检与识字检查、导出 |
+| 笔迹字库构建 | `colab_builder/hwbuilder` | 采集表生成、扫描切字、笔顺恢复、本机笔迹训练、手写板录字、缺字补写、自动补字、质检与识字检查、导出 |
 | Windows 打包 | `windows/`、`*.bat`、`scripts/package_windows_bundle.py` | 一键安装/启动、MinerU GPU 环境、便携包 |
 
 ## 2. 机器相关接口（`/api/v1/machine`）
@@ -54,7 +54,30 @@
 
 ### 其他接口
 
-以下路径都以 `/api/v1` 开头。
+以下路径都以 `/api/v1` 开头，方法和字段见 [openapi.json](openapi.json)。
+
+| 路径 | 用途 |
+| --- | --- |
+| `/health`、`/usage` | 运行状态与版本；是否已有用户数据（供首次使用引导判断，自带的演示内容不算） |
+| `/tasks` | 查询后台任务；取消过时的排版 |
+| `/documents` | 文稿的导入预览与拆分、解析、编辑、插图、公式识别、读音、撤销与历史版本 |
+| `/photo-text` | 识别照片中的文字；识别组件是否可用 |
+| `/layout`、`/layouts` | 版式预设与默认设置；排版、批量排版、页面笔画、G-code、导出 PDF / SVG |
+| `/math` | 预览 LaTeX 公式 |
+| `/backgrounds`、`/form-fields`、`/roster` | 底稿；识别表格空位；读取名单 |
+| `/drawings` | 签名与图形素材，导入 SVG |
+| `/writers`、`/glyph-template` | 书写者、字形列表与覆盖情况、单字微调；标准笔顺模板 |
+| `/font-builder` | 采集表、本机构建、下载笔顺数据、Colab 任务包 |
+| `/font-supplements`、`/font-autofill`、`/handwriting` | 缺字补写与恢复、自动补字、手写板录字 |
+| `/copybooks` | 字帖的预览、PDF 和写字机版面 |
+| `/jobs`、`/queue` | 作业的开始、暂停、续写、换笔、换纸、中止、历史与重写；书写队列 |
+| `/handoff` | AI 助手送到工作台、等待打开的排版 |
+| `/ai` | AI 写作的设置、密钥与生成 |
+| `/phone` | 手机查看的开关、配对与移除 |
+| `/storage`、`/settings` | 旧排版的占用与清理；设置备份 |
+| `/updates` | 检查、下载、安装更新，更新设置与更新日志 |
+
+其中需要留意的有：
 
 - **版式预设**：`GET /layout/presets` 列出代码内置、`config/presets/*.json`（可选）和用户 `data/presets/*.json` 中的预设；
   `PUT /layout/presets/{id}` 与 `DELETE /layout/presets/{id}` 维护用户预设。

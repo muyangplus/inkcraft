@@ -87,12 +87,17 @@ Photos are recognized by `docparse/photo_text.py`. The result is plain text, not
 MinerU parses in chunks of 10 pages by default, one after another. If a chunk fails, it is split in half and retried with a lower video memory budget, then on the CPU. If MinerU fails altogether, PyMuPDF is used.
 vLLM-type backends are not used, because they reserve a proportion of video memory in advance.
 
+Always read pictures with `upright_rgb` in `docparse/images.py`, which turns them as they were taken and puts transparent areas on white; use `upright_size` if only the size is needed. If a PDF page is rotated, `remove_rotation` is called before parsing, so that coordinates match the page as it is seen.
+
 Emphasis is stored in `bold`, `italic`, `underline` and `dots` (emphasis dots) of `TextInline`, and specified readings in `pinyin`.
 
 - **Source**: for DOCX, the formatting of the text itself and of character styles (including parent styles) is read; the underline of hyperlinks does not count. TXT / MD and the editor use the notation below. Bold in PDFs is not kept.
 - **Notation**: `**bold**`, `*italic*`, `<u>underline</u>`, `<em>emphasis dots</em>`, `<ruby>行<rt>háng</rt></ruby>`; `\*` and `\<` stand for the symbols themselves.
   A `*` directly next to a letter or digit is treated as a multiplication sign, so `5*3*2` is not affected. Use `<b>` for bold in such places.
 - **Two implementations**: `docparse/inline_format.py` and `components/editor/inlineFormat.ts` in the frontend must follow the same rules, and share the test cases in `tests/golden/inline_format.json`. This notation is not parsed in the text of writing regions.
+
+Tables are written in Markdown as pipe tables: a pipe inside a cell is written as `\|` and a line break as `<br>`. Merged cells and column widths cannot be shown this way, so the `hw:table` comment before the table records the block identifier `id`,
+and they are taken back from the original table when saving. This no longer happens once the number of rows or columns has changed.
 
 ## 4. Layout
 
@@ -102,6 +107,7 @@ Emphasis is stored in `bold`, `italic`, `underline` and `dots` (emphasis dots) o
 - **Vertical writing (`text.writing_direction = "vertical"`, `horizontal` by default)**: reflow only; see “Vertical writing and letter paper” below.
 - **Overlay (`overlay`, 「原稿套打」 on screen)**: strokes are placed where they are in the original document. The whole page can be shifted, rotated and scaled, and each block adjusted separately.
 - **Formulas**: a subset of LaTeX → syntax tree → box model → single-line strokes. Characters use the current writer's glyphs where possible. Unsupported commands are written out as they are, without a warning.
+  In horizontal writing, a display formula is followed by the same space as a paragraph. On ruled and squared paper it takes up whole lines (`ruled_formula_slot`), and is centered between the text above and below when the next paragraph is plain text and pinyin is off.
 - **Tables and charts**: lines are made to look hand-drawn; bars and sectors are filled with hatching. These strokes are marked `reversible` and may be written backwards.
 - **Neatness (`neatness`)**: controls both the amount of jitter and how much strokes are joined. Lower values are messier.
 - **Detecting blanks in a form (`docparse/form_fields.py`, route `POST /form-fields`)**: horizontal and vertical lines are found in the background image by comparing them with the paper color on both sides, so colored backgrounds and uneven light do not matter. Rectangles enclosed by lines become cells, and a cell is blank if nothing is printed in it.
@@ -206,6 +212,7 @@ for the rules, see [Feature map: Coordinate conventions](FEATURES.md#3-coordinat
 
 - Character-counting flow control is used by default: characters in flight are counted against a 128-byte receive buffer with 8 bytes reserved. With `stream_mode = line`, each line waits for `ok`.
 - Real-time commands (pause, emergency stop, cancel jogging, status query) use a separate priority queue and do not wait behind ordinary commands.
+- Console commands, macros and custom start and end code may leave relative coordinates or inches on. Always send `G21` and `G90` before any coordinates. To raise the pen outside a page being written, use `manual_pen_up_commands`, which includes both.
 - All values of the job state and machine state are in `JobState` and `MachineState` in `backend/inkcraft/api/schemas.py`.
 
 ### Pause, emergency stop and checkpoints
@@ -290,16 +297,23 @@ Everything is in `data/` (which can be changed with `--data-dir`) and is not und
 | `app.db` | Machine profiles, documents, layouts, jobs, checkpoints, background tasks |
 | `documents/`, `layouts/` | Imported files, parsing results and document history; layouts |
 | `presets/` | The user's page style presets |
+| `backgrounds/` | Uploaded background images, and the text positions taken from PDF backgrounds |
 | `font_builder/priors/` | Downloaded standard stroke-order data |
+| `font_builder/builds/` | Scans and intermediate results of fonts built in the workbench |
 | `font_builder/sheets/` | Collection sheets; supplement sheets also store `supplement.json` and the scans uploaded last |
 | `font_builder/supplements/` | Records of written-in and generated characters, and backups of the font before them; the latest 5 backups are kept per writer |
 | `font_builder/autofill/` | Previews of generated characters; the latest 3 are kept |
 | `font_builder/handwriting/` | Progress of pen tablet entry, with one directory per session and one file per character; kept after the font has been created, so that you can continue |
 | `drawings/` | Signatures and drawings, one file each; not included in settings backups |
 | `storage_settings.json` | Whether old layouts are cleaned up automatically |
+| `update_settings.json`, `update_lines.json` | Update settings, and the list of mirrors fetched from the website |
+| `updates/` | The downloaded update waiting to be installed and the result of the last installation; always in `data/` in the program directory, regardless of `--data-dir` |
 | `ai_settings.json`, `ai_key.json` | Provider settings and key for AI writing; the key is tied to the protocol and API address, and deleted as soon as the address changes |
 | `cache/mineru/` | MinerU parsing cache |
 | `logs/` | Logs, one file per day; the latest 14 are kept |
+
+**Writing files**: files that are rewritten are written with `write_atomic` in `core/files.py`, which first writes a temporary file and then replaces the old one, so the old content stays complete if the power fails. After parsing in the background, save with `ctx.finish_import`,
+so that a document deleted in the meantime does not come back.
 
 **Document history** is in `versions/` in the directory of each document, and `core/document_history.py` reads and writes it:
 
@@ -332,6 +346,8 @@ The navigation on the left has two groups. Document, paper and handwriting are t
 - Collapsing the machine panel turns off keyboard movement. The panel opens automatically if there is a job to resume.
 - The first-use guide is a line below the top bar, not a dialog. It handles no keys and is hidden while a real machine is writing. Steps are completed only by the real state (see `stores/useGuideStore`). The guide does not connect, disconnect or move the machine, and does not switch away from a connected real machine.
   Whether the user is new is determined first thing at startup: the browser has nothing stored by this program, and `GET /usage` shows that the server has no user data.
+- Changes in Markdown mode that have not been applied are kept per document in `stores/useMarkdownDraftStore.ts`, in memory only. `base` records the content when the changes were begun, to tell whether the document was changed elsewhere.
+- All changes to a document go through `saveEdit` in `stores/slices/documentSlice.ts`. They are saved one at a time, each based on what the previous one saved. If another document has been opened by the time a save finishes, the interface is not updated.
 - The smallest text size is 12px.
 - While waiting for a pen change, 「等待换笔」 (Waiting for pen change) is shown in place of 「暂停」 (Pause) and cannot be clicked. The change can be confirmed only in the pen-change dialog, so that an accidental click does not write with the wrong pen.
 - Transitions and animations are all in `frontend/src/styles/motion.css`. They use only movement and opacity, and must not delay clicks, let alone affect the emergency stop. Canvas animations first check with `utils/motion.ts` whether the system asks for reduced motion.

@@ -20,6 +20,7 @@ This document lists what to do by symptom. If the machine behaves abnormally, pr
 | --- | --- |
 | Photo import says that the recognition component is missing | Install the optional `ocr` component and restart; see [Installation and startup](getting_started.md#2-installation) |
 | A scanned PDF is recognized only partly, or formulas or tables are garbled | Install [MinerU](mineru.md), or use 「拍照导入」 (Import from photos) to get only the text |
+| MinerU is installed but has no effect | Make sure that it is MinerU 2.x, because 4.x is not supported; see [Parsing with MinerU](mineru.md#1-installation). Restart after changing its configuration |
 | There are red dashed boxes on the canvas | The font does not have these characters, and they will be left blank. You can [write them in or generate them](font_building.md#4-adding-to-and-changing-an-existing-font), or choose another writer |
 | A formula shows its commands as plain text | That LaTeX command is not supported; write the formula differently |
 | Writing takes longer after adding bold | Bold writes strokes several times. In 「纸张 → 重点标记」 (Paper → Emphasis) you can reduce the number of passes or turn it off |

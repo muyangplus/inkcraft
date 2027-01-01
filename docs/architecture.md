@@ -87,12 +87,17 @@ flowchart LR
 MinerU 默认每 10 页一块、逐块解析。某一块失败时，拆半并降低显存预算重试，仍失败则改用 CPU；整体失败时回到 PyMuPDF。
 不使用 vLLM 类后端，因为它们会按比例预占显存。
 
+读取图片一律用 `docparse/images.py` 的 `upright_rgb`：按拍摄方向摆正，透明处按白底处理；只需要尺寸时用 `upright_size`。PDF 页面设有旋转时，解析前先用 `remove_rotation` 去掉，坐标才与看到的页面一致。
+
 重点标记存在 `TextInline` 的 `bold`、`italic`、`underline`、`dots`（着重号）中，指定的读音存在 `pinyin` 中。
 
 - **来源**：DOCX 读取文字自身和字符样式（含上级样式）的格式，超链接的下划线不算；TXT / MD 与编辑区使用下面的写法。PDF 中的加粗不保留。
 - **写法**：`**加粗**`、`*斜体*`、`<u>下划线</u>`、`<em>着重号</em>`、`<ruby>行<rt>háng</rt></ruby>`，`\*` 与 `\<` 表示符号本身。
   紧挨英文字母或数字的 `*` 按乘号处理，`5*3*2` 不受影响；这种位置要加粗时用 `<b>`。
 - **两份实现**：`docparse/inline_format.py` 与前端 `components/editor/inlineFormat.ts` 规则须一致，共用 `tests/golden/inline_format.json` 中的用例。书写区域的文字不解析这些写法。
+
+表格在 Markdown 中写成竖线表格：单元格里的竖线写作 `\|`，换行写作 `<br>`。合并单元格和列宽无法这样表示，因此在表格前的 `hw:table` 注释中记下块标识 `id`，
+保存时从原表格取回；行数或列数改变后不再取回。
 
 ## 4. 排版
 
@@ -102,6 +107,7 @@ MinerU 默认每 10 页一块、逐块解析。某一块失败时，拆半并降
 - **竖排（`text.writing_direction = "vertical"`，默认 `horizontal`）**：只用于重排，见下文「竖排与信笺」。
 - **套打（`overlay`，界面为「原稿套打」）**：笔画落在原文档的位置，可整页平移、旋转、缩放，也可逐块微调。
 - **公式**：LaTeX 子集 → 语法树 → 盒模型 → 单线笔画，字符优先使用当前书写者的字形。不支持的命令会按原文写出，不会报警。
+  横排时，独立公式下方留出与段落后相同的间距；横格和方格纸上占整数行（`ruled_formula_slot`），下一段是普通文字且没有开启拼音时，居于上下两行字之间。
 - **表格与图表**：线条手绘化；柱形、扇形用剖面线填充。这类笔画标记为 `reversible`，允许反向书写。
 - **工整度（`neatness`）**：同时控制抖动幅度和连笔程度，值越低越潦草。
 - **识别表格空位（`docparse/form_fields.py`，接口 `POST /form-fields`）**：在底稿图片上找横线和竖线（与两侧纸色比较，因此不受底色和光照影响），由线条围成的矩形得到单元格，再按格内有无印刷内容判断是否为空；
@@ -206,6 +212,7 @@ G-code 使用毫米、绝对坐标、XY 平面（`G21 G90 G17 G94`），每页�
 
 - 默认使用字符计数流控：按 128 字节接收缓冲、预留 8 字节计算在途字符；`stream_mode = line` 时逐行等待 `ok`。
 - 实时指令（暂停、急停、取消点动、状态查询）走独立的优先队列，不排在普通指令后面。
+- 控制台指令、宏和自定义起止代码可能留下相对坐标或英寸模式。发出任何坐标前须先发 `G21`、`G90`；整页书写之外的抬笔用 `manual_pen_up_commands`，它已包含这两条。
 - 作业状态与机台状态的全部取值见 `backend/inkcraft/api/schemas.py` 中的 `JobState` 与 `MachineState`。
 
 ### 暂停、急停与断点
@@ -290,16 +297,23 @@ G-code 使用毫米、绝对坐标、XY 平面（`G21 G90 G17 G94`），每页�
 | `app.db` | 机台档案、文档、排版、作业、断点、后台任务 |
 | `documents/`、`layouts/` | 导入的文件、解析结果与文稿历史版本，排版结果 |
 | `presets/` | 用户的版式预设 |
+| `backgrounds/` | 上传的底稿图片，以及从 PDF 底稿取出的文字位置 |
 | `font_builder/priors/` | 下载的标准笔顺数据 |
+| `font_builder/builds/` | 在工作台中构建字库时的扫描件与中间结果 |
 | `font_builder/sheets/` | 采集表；补写表另存 `supplement.json` 和最近一次上传的扫描件 |
 | `font_builder/supplements/` | 补写、自动补字的记录与此前的字库备份，每位书写者保留最近 5 份备份 |
 | `font_builder/autofill/` | 自动补字的预览，保留最近 3 份 |
 | `font_builder/handwriting/` | 手写板录字的进度，每次录字一个目录、每个字一个文件；生成字库后仍保留，可接着写 |
 | `drawings/` | 签名与图形素材，每个一个文件；不包含在设置备份中 |
 | `storage_settings.json` | 是否自动清理旧排版 |
+| `update_settings.json`、`update_lines.json` | 更新设置，从官网取得的镜像清单 |
+| `updates/` | 已下载、等待安装的更新与上次安装的结果；始终在程序目录的 `data/` 中，不随 `--data-dir` 改变 |
 | `ai_settings.json`、`ai_key.json` | AI 写作的服务商设置与密钥；密钥绑定协议和接口地址，地址一变即删除 |
 | `cache/mineru/` | MinerU 解析缓存 |
 | `logs/` | 运行日志，每天一个文件，保留最近 14 个 |
+
+**写入文件**：需要改写的文件用 `core/files.py` 的 `write_atomic` 写入，先写好临时文件再替换，中途断电时旧内容仍然完整。后台解析完成后用 `ctx.finish_import` 保存，
+解析期间已被删除的文稿不会重新出现。
 
 **文稿历史**在每份文稿目录下的 `versions/`，由 `core/document_history.py` 读写：
 
@@ -332,6 +346,8 @@ G-code 使用毫米、绝对坐标、XY 平面（`G21 G90 G17 G94`），每页�
 - 收起「写字机」面板时关闭键盘移动；有可续写的作业时自动打开该面板。
 - 首次使用引导是顶栏下方的一行内容，不是弹窗，不处理任何按键；真机书写时隐藏。步骤只按真实状态完成（见 `stores/useGuideStore`），引导不连接、不断开、不移动写字机，也不切换正连着的真机。
   是否为新用户在启动时最先判断：浏览器里没有本程序存过的内容，且 `GET /usage` 表明服务端没有用户数据。
+- Markdown 模式中未应用的修改按文稿存在 `stores/useMarkdownDraftStore.ts` 中，只在内存里；`base` 记录开始修改时的内容，用来判断文稿是否在别处改过。
+- 修改文稿都经过 `stores/slices/documentSlice.ts` 的 `saveEdit`，依次保存，每次以上一次保存后的内容为基础；保存完成时若已打开另一份文稿，不更新界面。
 - 最小字号 12px。
 - 等待换笔时，控制条的「暂停」位置显示不可点的「等待换笔」；只能在换笔弹窗中确认，避免误触后用错笔书写。
 - 过渡与动画集中在 `frontend/src/styles/motion.css`，只用位移和透明度，不得延迟点击，更不得影响急停；画布动画先用 `utils/motion.ts` 检查系统是否要求减少动态效果。
