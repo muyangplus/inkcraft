@@ -4,7 +4,7 @@ import type { JobEventData, QueueItem, WriteQueue } from '../api/types';
 import { duplexOrder } from '../utils/duplex';
 import { isJobRunning } from './loadStoredLayout';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
-import { useMachineStore } from './useMachineStore';
+import { useMachineStore, watchJobStart } from './useMachineStore';
 import { useSelectionStore } from './useSelectionStore';
 import { useViewportStore } from './useViewportStore';
 
@@ -127,7 +127,9 @@ export const useQueueStore = create<QueueStoreState>((set, get) => {
         own ??= { layoutId: doc.layout?.layout_id ?? null, pageIndex: doc.currentPageIndex };
         await doc.showLayout(item.layout_id, page);
         useSelectionStore.getState().clear();
+        const hasEnded = watchJobStart();
         const res = await restClient.startQueueItem(itemId);
+        if (hasEnded(res.job_id)) return;
         useMachineStore.setState({
           activeJobId: res.job_id,
           jobState: res.job_state,

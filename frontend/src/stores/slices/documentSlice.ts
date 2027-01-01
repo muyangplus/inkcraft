@@ -5,7 +5,7 @@ import {
   type DocumentDetail,
   type ImageRenderMode,
 } from '../../api/types';
-import { pollTask } from '../../utils/waitForTask';
+import { errorText, pollTask } from '../../utils/waitForTask';
 import { isJobRunning } from '../loadStoredLayout';
 import { useViewportStore } from '../useViewportStore';
 import { useWriterStore } from '../useWriterStore';
@@ -19,39 +19,72 @@ import {
 
 type SliceParams = Parameters<DocLayoutSliceCreator<DocumentSlice>>;
 
-/** Send an edit of one block, then show the stored block and lay the document out again. */
-async function saveBlockEdit(
-  blockId: string,
-  send: (docId: string) => ReturnType<typeof restClient.patchDocumentBlock>,
+interface EditResult {
+  sha256: string;
+  markdown?: string | null;
+  blocks?: DocBlock[] | null;
+  block?: DocBlock | null;
+}
+
+/** Edits are sent one at a time, each made from what the one before it left. */
+let lastEdit: Promise<unknown> = Promise.resolve();
+let editsUnderWay = 0;
+/** What the last edit left, for the next one of the same manuscript if another one is shown by then. */
+let lastSaved: { docId: string; blocks: DocBlock[] } | null = null;
+
+const withResult = (blocks: DocBlock[], res: EditResult): DocBlock[] =>
+  res.blocks ?? (res.block ? blocks.map((b) => (b.block_id === res.block!.block_id ? res.block! : b)) : blocks);
+
+/** Shows what was stored, unless another manuscript has been opened meanwhile. */
+function showEdit(docId: string, res: EditResult, set: SliceParams[0]): void {
+  set((s) =>
+    s.currentDoc?.doc_id !== docId
+      ? s
+      : {
+          blocks: withResult(s.blocks, res),
+          markdown: res.markdown ?? s.markdown,
+          currentDoc: { ...s.currentDoc, source: { ...s.currentDoc.source, sha256: res.sha256 } },
+          pagePathsCache: {},
+        },
+  );
+}
+
+/** Store an edit, then show it and lay the document out again. Null if it failed. */
+async function saveEdit<R extends EditResult>(
+  send: (docId: string, blocks: DocBlock[]) => Promise<R>,
+  failure: string,
   set: SliceParams[0],
   get: SliceParams[1],
-): Promise<boolean> {
-  const doc = get().currentDoc;
-  if (!doc) return false;
+): Promise<R | null> {
+  const docId = get().currentDoc?.doc_id;
+  if (!docId) return null;
+  const isShown = () => get().currentDoc?.doc_id === docId;
+  const { blocks: shown } = get();
+  editsUnderWay += 1;
   set({ savingDoc: true });
+  const turn = lastEdit.then(async () => {
+    const blocks = isShown() ? get().blocks : lastSaved?.docId === docId ? lastSaved.blocks : shown;
+    const res = await send(docId, blocks);
+    lastSaved = { docId, blocks: withResult(blocks, res) };
+    showEdit(docId, res, set);
+    return res;
+  });
+  lastEdit = turn.catch(() => undefined);
   try {
-    const res = await send(doc.doc_id);
-    set((s) => ({
-      blocks: res.block
-        ? s.blocks.map((b) => (b.block_id === blockId ? res.block! : b))
-        : s.blocks,
-      markdown: res.markdown ?? s.markdown,
-      currentDoc: s.currentDoc
-        ? { ...s.currentDoc, source: { ...s.currentDoc.source, sha256: res.sha256 } }
-        : null,
-      pagePathsCache: {},
-    }));
-    await get().composeNow();
-    return true;
+    const res = await turn;
+    if (isShown()) await get().composeNow();
+    return res;
   } catch (err) {
-    useViewportStore
-      .getState()
-      .pushToast(`更新对象失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
-    return false;
+    useViewportStore.getState().pushToast(`${failure}: ${errorText(err)}`, 'error');
+    return null;
   } finally {
-    set({ savingDoc: false });
+    editsUnderWay -= 1;
+    if (editsUnderWay === 0) set({ savingDoc: false });
   }
 }
+
+/** The manuscript asked for last is the one to open, however long an earlier one takes to load. */
+let openSeq = 0;
 
 async function pollDocumentParseTask(
   taskId: string,
@@ -125,6 +158,7 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
   },
 
   clearDocument: () => {
+    openSeq += 1;
     cancelPendingCompose();
     const vp = useViewportStore.getState();
     vp.setSelectedBlockId(null);
@@ -149,6 +183,7 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
   },
 
   selectDocument: async (docId, restore) => {
+    const mySeq = ++openSeq;
     try {
       const [doc, blocksRes, mdRes] = await Promise.all([
         restClient.getDocument(docId),
@@ -157,6 +192,7 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
           .getDocumentMarkdown(docId)
           .catch(() => ({ doc_id: docId, sha256: '', markdown: '' })),
       ]);
+      if (mySeq !== openSeq) return;
       set((s) => ({
         currentDoc: doc,
         blocks: blocksRes.blocks ?? [],
@@ -177,6 +213,7 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
       await get().composeNow();
       void useWriterStore.getState().fetchCoverage(undefined, docId);
     } catch (err) {
+      if (mySeq !== openSeq) return;
       useViewportStore
         .getState()
         .pushToast(`加载文档失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
@@ -371,68 +408,43 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
     }
   },
 
-  saveDocumentMarkdown: async (markdown) => {
-    const doc = get().currentDoc;
-    if (!doc) return false;
-    set({ savingDoc: true });
-    try {
-      const res = await restClient.updateDocumentMarkdown(doc.doc_id, markdown);
-      set((s) => ({
-        blocks: res.blocks ?? s.blocks,
-        markdown: res.markdown ?? markdown,
-        currentDoc: s.currentDoc
-          ? { ...s.currentDoc, source: { ...s.currentDoc.source, sha256: res.sha256 } }
-          : null,
-        pagePathsCache: {},
-      }));
-      await get().composeNow();
-      return true;
-    } catch (err) {
-      useViewportStore
-        .getState()
-        .pushToast(`保存 Markdown 失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
-      return false;
-    } finally {
-      set({ savingDoc: false });
-    }
-  },
-
-  saveDocumentBlocks: async (blocks) => {
-    const doc = get().currentDoc;
-    if (!doc) return false;
-    set({ savingDoc: true });
-    try {
-      const res = await restClient.replaceDocumentBlocks(doc.doc_id, blocks);
-      set((s) => ({
-        blocks: res.blocks ?? blocks,
-        markdown: res.markdown ?? s.markdown,
-        currentDoc: s.currentDoc
-          ? { ...s.currentDoc, source: { ...s.currentDoc.source, sha256: res.sha256 } }
-          : null,
-        pagePathsCache: {},
-      }));
-      await get().composeNow();
-      return true;
-    } catch (err) {
-      useViewportStore
-        .getState()
-        .pushToast(`保存文档结构失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
-      return false;
-    } finally {
-      set({ savingDoc: false });
-    }
-  },
-
-  patchDocumentBlock: (blockId, patch) =>
-    saveBlockEdit(blockId, (docId) => restClient.patchDocumentBlock(docId, blockId, patch), set, get),
-
-  setCharPinyin: ({ blockId, ...at }, pinyin) =>
-    saveBlockEdit(
-      blockId,
-      (docId) => restClient.setDocumentPinyin(docId, { block_id: blockId, ...at, pinyin }),
+  saveDocumentMarkdown: async (markdown) =>
+    (await saveEdit(
+      (docId) => restClient.updateDocumentMarkdown(docId, markdown),
+      '保存 Markdown 失败',
       set,
       get,
-    ),
+    )) !== null,
+
+  saveDocumentBlocks: async (next) =>
+    (await saveEdit(
+      (docId, blocks) =>
+        restClient.replaceDocumentBlocks(docId, typeof next === 'function' ? next(blocks) : next),
+      '保存文档结构失败',
+      set,
+      get,
+    )) !== null,
+
+  patchDocumentBlock: async (blockId, patch) =>
+    (await saveEdit(
+      async (docId, blocks) => {
+        if (typeof patch !== 'function') return restClient.patchDocumentBlock(docId, blockId, patch);
+        const block = blocks.find((b) => b.block_id === blockId);
+        if (!block) throw new Error('这个对象已被删除');
+        return restClient.patchDocumentBlock(docId, blockId, patch(block));
+      },
+      '更新对象失败',
+      set,
+      get,
+    )) !== null,
+
+  setCharPinyin: async ({ blockId, ...at }, pinyin) =>
+    (await saveEdit(
+      (docId) => restClient.setDocumentPinyin(docId, { block_id: blockId, ...at, pinyin }),
+      '更新对象失败',
+      set,
+      get,
+    )) !== null,
 
   applyGlobalImageStyle: async (mode) => {
     set((s) => ({
@@ -442,24 +454,15 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
       },
       pagePathsCache: {},
     }));
-    const doc = get().currentDoc;
-    if (doc) {
-      try {
-        const res = await restClient.applyGlobalImageStyle(doc.doc_id, mode);
-        set((s) => ({
-          blocks: res.blocks ?? s.blocks,
-          markdown: res.markdown ?? s.markdown,
-          currentDoc: s.currentDoc
-            ? { ...s.currentDoc, source: { ...s.currentDoc.source, sha256: res.sha256 } }
-            : null,
-        }));
-      } catch (err) {
-        useViewportStore
-          .getState()
-          .pushToast(`应用图片风格失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+    if (get().currentDoc) {
+      const send = (docId: string) => restClient.applyGlobalImageStyle(docId, mode);
+      if (!(await saveEdit(send, '应用图片风格失败', set, get))) {
+        await get().composeNow(); // pictures that follow the settings change all the same
+        return;
       }
+    } else {
+      await get().composeNow();
     }
-    await get().composeNow();
     const labelMap: Record<ImageRenderMode, string> = {
       major_outline: '仅主要外轮廓',
       outline: '仅画轮廓',
@@ -476,16 +479,8 @@ export const createDocumentSlice: DocLayoutSliceCreator<DocumentSlice> = (set, g
     if (!doc) return null;
     try {
       const res = await restClient.recognizeFormulaBlock(doc.doc_id, blockId);
-      set((s) => ({
-        blocks: res.block
-          ? s.blocks.map((b) => (b.block_id === blockId ? res.block! : b))
-          : s.blocks,
-        markdown: res.markdown ?? s.markdown,
-        currentDoc: s.currentDoc
-          ? { ...s.currentDoc, source: { ...s.currentDoc.source, sha256: res.sha256 } }
-          : null,
-        pagePathsCache: {},
-      }));
+      if (get().currentDoc?.doc_id !== doc.doc_id) return null; // it takes a while
+      showEdit(doc.doc_id, res, set);
       await get().composeNow();
       return res.block ?? null;
     } catch (err) {

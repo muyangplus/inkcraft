@@ -29,7 +29,13 @@ import { InlineFigureBlock } from './InlineFigureBlock';
 import { InlineFormulaBlock } from './InlineFormulaBlock';
 import { InlineTableBlock } from './InlineTableBlock';
 import { textInline } from './inlineFormat';
-import { buildDocumentSegments, createBlock, createCell } from './unifiedDocUtils';
+import {
+  buildDocumentSegments,
+  createBlock,
+  createCell,
+  insertBlockAfter,
+  replaceTextRun,
+} from './unifiedDocUtils';
 import { UndoButtons } from './UndoButtons';
 import { UnifiedTextSegment } from './UnifiedTextSegment';
 
@@ -60,6 +66,9 @@ function createStarterTableBlock(readingOrder: number): DocBlock {
     },
   });
 }
+
+const PAGE_META_TYPES: ReadonlySet<string> = new Set(['header', 'footer', 'page_number', 'discarded']);
+const isPageMeta = (b: DocBlock) => PAGE_META_TYPES.has(b.type);
 
 export const DocumentEditorPane: React.FC = () => {
   const imgInputRef = useRef<HTMLInputElement>(null);
@@ -97,7 +106,14 @@ export const DocumentEditorPane: React.FC = () => {
   const [showHiddenMeta, setShowHiddenMeta] = useState(false);
   const [flashLocateId, setFlashLocateId] = useState<string | null>(null);
 
+  const draftRef = useRef(mdDraft);
+  draftRef.current = mdDraft;
+  /** The text being saved. What is typed until the answer arrives must survive it. */
+  const sentRef = useRef<{ docId: string; text: string } | null>(null);
   useEffect(() => {
+    const sent = sentRef.current;
+    sentRef.current = null;
+    if (sent && sent.docId === currentDoc?.doc_id && draftRef.current !== sent.text) return;
     setMdDraft(markdown);
   }, [markdown, currentDoc?.doc_id]);
 
@@ -160,27 +176,10 @@ export const DocumentEditorPane: React.FC = () => {
 
   const visibleBlocks = useMemo(
     () =>
-      blocks.filter(
-        (b) =>
-          showHiddenMeta ||
-          (b.type !== 'header' &&
-            b.type !== 'footer' &&
-            b.type !== 'page_number' &&
-            b.type !== 'discarded'),
-      ),
+      blocks.filter((b) => showHiddenMeta || !isPageMeta(b)),
     [blocks, showHiddenMeta],
   );
-  const hiddenBlocks = useMemo(
-    () =>
-      blocks.filter(
-        (b) =>
-          b.type === 'header' ||
-          b.type === 'footer' ||
-          b.type === 'page_number' ||
-          b.type === 'discarded',
-      ),
-    [blocks],
-  );
+  const hiddenBlocks = useMemo(() => blocks.filter(isPageMeta), [blocks]);
 
   const segments = useMemo(() => buildDocumentSegments(visibleBlocks), [visibleBlocks]);
 
@@ -235,30 +234,28 @@ export const DocumentEditorPane: React.FC = () => {
     );
   }
 
-  const commitVisualBlocks = async (nextVisible: DocBlock[]) => {
-    const combined = [...nextVisible, ...(showHiddenMeta ? [] : hiddenBlocks)].map((b, idx) => ({
-      ...b,
-      reading_order: idx,
-    }));
-    await saveDocumentBlocks(combined);
-  };
+  // Leaving a text field saves it, so the click that left it may start the next change before the
+  // text is stored: a change is made to the blocks as they are once its turn comes.
+  const commitVisualBlocks = (change: (visible: DocBlock[]) => DocBlock[]) =>
+    saveDocumentBlocks((latest) =>
+      [
+        ...change(latest.filter((b) => showHiddenMeta || !isPageMeta(b))),
+        ...(showHiddenMeta ? [] : latest.filter(isPageMeta)),
+      ].map((b, idx) => ({ ...b, reading_order: idx })),
+    );
 
   const handleCommitTextRun = async (
     startVisIdx: number,
     endVisIdx: number,
     nextBlocks: DocBlock[],
   ) => {
-    const nextVisible = [
-      ...visibleBlocks.slice(0, startVisIdx),
-      ...nextBlocks,
-      ...visibleBlocks.slice(endVisIdx + 1),
-    ];
-    await commitVisualBlocks(nextVisible);
+    await commitVisualBlocks((latest) =>
+      replaceTextRun(latest, visibleBlocks, startVisIdx, endVisIdx, nextBlocks),
+    );
   };
 
-  const handleDeleteBlock = (visIdx: number) => {
-    const copy = visibleBlocks.filter((_, i) => i !== visIdx);
-    void commitVisualBlocks(copy);
+  const handleDeleteBlock = (blockId: string) => {
+    void commitVisualBlocks((latest) => latest.filter((b) => b.block_id !== blockId));
   };
 
   const handleInsertObject = (
@@ -270,8 +267,7 @@ export const DocumentEditorPane: React.FC = () => {
       imgInputRef.current?.click();
       return;
     }
-    const copy = [...visibleBlocks];
-    const insertIdx = afterVisIdx >= 0 ? Math.min(copy.length, afterVisIdx + 1) : copy.length;
+    const insertIdx = afterVisIdx + 1;
     const newBlk: DocBlock =
       kind === 'table'
         ? createStarterTableBlock(insertIdx)
@@ -284,8 +280,7 @@ export const DocumentEditorPane: React.FC = () => {
             bbox_mm: [20, 40, 180, 56],
             latex: '\\frac{a}{b}',
           });
-    copy.splice(insertIdx, 0, newBlk);
-    void commitVisualBlocks(copy);
+    void commitVisualBlocks((latest) => insertBlockAfter(latest, visibleBlocks, afterVisIdx, newBlk));
   };
 
   const handleUploadInlineImage = async (file: File | undefined) => {
@@ -294,15 +289,13 @@ export const DocumentEditorPane: React.FC = () => {
     pendingImgAfterRef.current = null;
     const uploaded = await uploadDocumentAsset(file);
     if (!uploaded) return;
-    const insertIdx =
-      afterIdx !== null && afterIdx >= 0
-        ? Math.min(visibleBlocks.length, afterIdx + 1)
-        : visibleBlocks.length;
+    if (useDocumentLayoutStore.getState().currentDoc?.doc_id !== currentDoc.doc_id) return;
+    const insertAfter = afterIdx ?? visibleBlocks.length - 1;
     const newImgBlock = createBlock({
       block_id: `img-${Date.now().toString(36)}`,
       page_index: 0,
       type: 'figure',
-      reading_order: insertIdx,
+      reading_order: insertAfter + 1,
       level: 1,
       bbox_mm: [25, 40, 25 + uploaded.width_mm, 40 + uploaded.height_mm],
       asset_name: uploaded.asset_name,
@@ -324,14 +317,21 @@ export const DocumentEditorPane: React.FC = () => {
         extra: {},
       },
     });
-    const copy = [...visibleBlocks];
-    copy.splice(insertIdx, 0, newImgBlock);
-    await commitVisualBlocks(copy);
+    const saved = await commitVisualBlocks((latest) =>
+      insertBlockAfter(latest, visibleBlocks, insertAfter, newImgBlock),
+    );
+    if (!saved) return;
     pushToast(`已插入插图 ${uploaded.asset_name}（默认仅画轮廓）`, 'success');
   };
 
   const handleSaveMarkdown = async () => {
+    const sent = { docId: currentDoc.doc_id, text: mdDraft };
+    sentRef.current = sent;
     const ok = await saveDocumentMarkdown(mdDraft);
+    window.setTimeout(() => {
+      // Only after the stored text has been shown
+      if (sentRef.current === sent) sentRef.current = null;
+    });
     if (ok) {
       pushToast('Markdown 修改已同步并重新排版', 'success');
     }
@@ -564,7 +564,7 @@ export const DocumentEditorPane: React.FC = () => {
                       block={seg.block}
                       selected={selectedObjectId === seg.block.block_id}
                       flashLocated={flashLocateId === seg.block.block_id}
-                      onDelete={() => handleDeleteBlock(seg.visIdx)}
+                      onDelete={() => handleDeleteBlock(seg.block.block_id)}
                     />
                   );
                 }
@@ -578,7 +578,7 @@ export const DocumentEditorPane: React.FC = () => {
                       flashLocated={flashLocateId === seg.block.block_id}
                       defaultImageMode={config.chart.image_render_mode}
                       onPatch={patchDocumentBlock}
-                      onDelete={() => handleDeleteBlock(seg.visIdx)}
+                      onDelete={() => handleDeleteBlock(seg.block.block_id)}
                     />
                   );
                 }
@@ -592,7 +592,7 @@ export const DocumentEditorPane: React.FC = () => {
                     globalTableWidthRatio={config.table.width_ratio}
                     globalTableAlign={config.table.align}
                     onPatch={patchDocumentBlock}
-                    onDelete={() => handleDeleteBlock(seg.visIdx)}
+                    onDelete={() => handleDeleteBlock(seg.block.block_id)}
                   />
                 );
               })

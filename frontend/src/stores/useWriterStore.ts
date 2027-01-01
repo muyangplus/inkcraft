@@ -31,6 +31,8 @@ export interface WriterStoreState {
   fetchGlyph: (writerId: string, char: string) => Promise<GlyphVariantsResponse | null>;
 }
 
+let coverageSeq = 0;
+
 export const useWriterStore = create<WriterStoreState>((set, get) => ({
   writers: [],
   activeWriterId: null,
@@ -140,9 +142,10 @@ export const useWriterStore = create<WriterStoreState>((set, get) => ({
   fetchCoverage: async (writerId, docId) => {
     const id = writerId ?? get().activeWriterId;
     if (!id) return;
+    const mySeq = ++coverageSeq;
     try {
       const cov = await restClient.getWriterCoverage(id, docId);
-      set({ coverage: cov });
+      if (mySeq === coverageSeq) set({ coverage: cov });
     } catch {
       // ignore if doc not ready
     }

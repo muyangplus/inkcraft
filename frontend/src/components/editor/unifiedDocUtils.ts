@@ -114,6 +114,47 @@ export function buildDocumentSegments(visibleBlocks: DocBlock[]): UnifiedSegment
   return segments;
 }
 
+/**
+ * Where to put something that belongs before `nextId`, or else after `prevId`. Blocks may have been
+ * added or removed since the position was chosen, so it is named by its neighbours.
+ */
+function positionBetween(blocks: DocBlock[], prevId?: string, nextId?: string): number {
+  const next = blocks.findIndex((b) => b.block_id === nextId);
+  if (next >= 0) return next;
+  const prev = blocks.findIndex((b) => b.block_id === prevId);
+  return nextId !== undefined && prev >= 0 ? prev + 1 : blocks.length;
+}
+
+/** `shown`: the blocks as they were when the place after `index` was chosen. */
+export function insertBlockAfter(
+  blocks: DocBlock[],
+  shown: DocBlock[],
+  index: number,
+  added: DocBlock,
+): DocBlock[] {
+  const at = positionBetween(blocks, shown[index]?.block_id, shown[index + 1]?.block_id);
+  return [...blocks.slice(0, at), added, ...blocks.slice(at)];
+}
+
+/** Put the edited text in place of `shown[start..end]`. */
+export function replaceTextRun(
+  blocks: DocBlock[],
+  shown: DocBlock[],
+  start: number,
+  end: number,
+  edited: DocBlock[],
+): DocBlock[] {
+  const old = new Set(shown.slice(start, end + 1).map((b) => b.block_id));
+  const first = blocks.findIndex((b) => old.has(b.block_id));
+  const at =
+    first >= 0 ? first : positionBetween(blocks, shown[start - 1]?.block_id, shown[end + 1]?.block_id);
+  return [
+    ...blocks.slice(0, at),
+    ...edited,
+    ...blocks.slice(at).filter((b) => !old.has(b.block_id)),
+  ];
+}
+
 export function serializeTextRun(blocks: DocBlock[]): string {
   return blocks
     .map((b) => {
