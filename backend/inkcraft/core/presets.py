@@ -10,12 +10,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 import json
 import logging
-import os
 from pathlib import Path
 import re
 import threading
 
 from inkcraft.api.schemas import LayoutPreset
+from inkcraft.core.files import write_atomic
 
 logger = logging.getLogger(__name__)
 
@@ -24,15 +24,6 @@ _SAFE = re.compile(r"^[A-Za-z0-9_\-]{1,80}$")
 
 def is_safe_preset_id(preset_id: str) -> bool:
     return _SAFE.fullmatch(preset_id) is not None
-
-
-def _write_atomic(path: Path, content: bytes) -> None:
-    tmp = path.with_name(f".{path.name}.tmp")
-    try:
-        tmp.write_bytes(content)
-        os.replace(tmp, path)
-    finally:
-        tmp.unlink(missing_ok=True)
 
 
 class PresetStore:
@@ -77,7 +68,7 @@ class PresetStore:
                         raise ValueError(f"非法 preset_id: {preset.preset_id!r}")
                     path = self.user_dir / f"{preset.preset_id}.json"
                     before[path] = path.read_bytes() if path.is_file() else None
-                    _write_atomic(path, preset.model_dump_json(indent=2).encode("utf-8"))
+                    write_atomic(path, preset.model_dump_json(indent=2).encode("utf-8"))
                 stored = {p.preset_id: p for p in self._load_dir(self.user_dir)}
                 for preset in presets:
                     if stored.get(preset.preset_id) != preset:  # a file with several presets has it too
@@ -88,7 +79,7 @@ class PresetStore:
                     if content is None:
                         path.unlink(missing_ok=True)
                     else:
-                        _write_atomic(path, content)
+                        write_atomic(path, content)
                 raise
 
     def save(self, preset: LayoutPreset) -> LayoutPreset:
@@ -97,7 +88,7 @@ class PresetStore:
         with self._lock:
             self.user_dir.mkdir(parents=True, exist_ok=True)
             path = self.user_dir / f"{preset.preset_id}.json"
-            path.write_text(preset.model_dump_json(indent=2), encoding="utf-8")
+            write_atomic(path, preset.model_dump_json(indent=2).encode("utf-8"))
         return preset
 
     def delete(self, preset_id: str) -> bool:

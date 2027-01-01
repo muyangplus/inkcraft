@@ -17,8 +17,10 @@ MinerU 装在单独的虚拟环境中，与墨迹工坊的依赖互不影响。�
 
 ```bash
 uv venv runtime/mineru-venv --python 3.11
-uv pip install --python runtime/mineru-venv/bin/python "mineru[pipeline]"
+uv pip install --python runtime/mineru-venv/bin/python "mineru[pipeline]>=2.5,<3"
 ```
+
+请保留版本限制：墨迹工坊按 MinerU 2.x 的输出编写，4.x 已没有 `pipeline` 组件，输出格式也不同。
 
 下载离线模型：
 

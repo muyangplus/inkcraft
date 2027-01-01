@@ -249,6 +249,8 @@ export const FontBuilderModal: React.FC = () => {
         skipped ? 'warn' : 'success',
       );
     } catch (err) {
+      // Refused before it began: there is no task whose end would take this notice away
+      if (useWriterStore.getState().fontBuildTask?.task_id === 'starting') setFontBuildTask(null);
       pushToast(`本机构建失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
     } finally {
       setBuilding(false);

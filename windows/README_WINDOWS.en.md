@@ -34,15 +34,17 @@ The basic installation handles ordinary Word documents and vector PDFs. For scan
 
 ## 4. Updating
 
-- By default, InkCraft checks for new versions and downloads them automatically, then installs them the next time you start it with `启动墨迹工坊.bat`. In 「设置 → 更新与帮助」 (Settings → Updates and help) you can see what is new, update immediately or turn off automatic updates. The first time you open the page after an update, it shows what changed.
+- By default, InkCraft checks for new versions and downloads them automatically (about 1 minute after starting, then once a day), then installs them the next time you start it with `启动墨迹工坊.bat`. In 「设置 → 更新与帮助」 (Settings → Updates and help) you can see what is new, update immediately or turn off automatic updates. The first time you open the page after an update, it shows what changed.
 - Nothing is downloaded or installed while writing. If a job is unfinished, automatic updates wait until it is done. `data\`, `.env`, your own handwriting fonts and any files you changed in `config\` are kept.
-- By default, the package is downloaded from the fastest of the project website, GitHub and the GitHub mirrors, moving on to the next if one fails or is too slow. The website's log records the IP address of whoever downloads, and the mirrors are run by third parties. In 「设置 → 更新与帮助」 (Settings → Updates and help), 「下载来源」 (Download source) and 「镜像」 (Mirror) let you always use one place, in which case a failed download does not move on to another. You can also enter an HTTP proxy (such as `http://127.0.0.1:7890`).
+- By default, the package is downloaded from the fastest of the project website, GitHub and the GitHub mirrors, moving on to the next if one fails or is too slow. The website's log records the IP address of whoever downloads, and the mirrors are run by third parties. In 「设置 → 更新与帮助」 (Settings → Updates and help), 「下载来源」 (Download source) and 「镜像」 (Mirror) let you always use one place, in which case a failed download does not move on to another. The website only has stable versions; pre-releases can only be downloaded from GitHub or a mirror. You can also enter an HTTP proxy (such as `http://127.0.0.1:7890`).
 - If an update fails, the previous version is restored automatically and the reason is shown in 「设置 → 更新与帮助」 (Settings → Updates and help).
 - Versions 2.1.0 and earlier have no update feature, so you need to download a new version by hand once: extract it to a new directory, then copy `data\`, `.env` and your own fonts from the old directory.
 
 ## 5. Common problems
 
 - **PowerShell says that a script cannot be loaded**: double-click the `.bat` file instead. It already uses `-ExecutionPolicy Bypass`, so you do not need to change the system policy.
+- **Installation stops and says that a step failed**: check your network as the window suggests, then double-click the same install file again. It rebuilds the environment; `data\` and your fonts are not affected.
+- **MinerU 4.x is already installed**: only 2.x is supported, so run `安装MinerU_GPU解析.bat` (install MinerU GPU parsing) again.
 - **The Tsinghua mirror cannot be reached**: run `.\windows\install_windows.ps1` in PowerShell (without a mirror parameter it uses the official source).
 - **The phone cannot open the progress page**: check the Windows firewall; see [Phone view](../docs/en/phone.md#3-the-phone-cannot-open-the-page).
 - **How to make your own font**: you need no GPU and nothing extra to install; see [Building a handwriting font](../docs/en/font_building.md).

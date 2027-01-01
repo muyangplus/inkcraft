@@ -536,7 +536,7 @@ def test_failure_halfway_restores_everything(
     else:
         from inkcraft.core import presets as module
 
-        write_file = module._write_atomic
+        write_file = module.write_atomic
         calls = []
 
         def failing_file(path: Path, content: bytes) -> None:
@@ -545,7 +545,7 @@ def test_failure_halfway_restores_everything(
                 raise OSError("disk full")
             write_file(path, content)
 
-        monkeypatch.setattr(module, "_write_atomic", failing_file)
+        monkeypatch.setattr(module, "write_atomic", failing_file)
 
     choices = {f"profile:{SERVO}": "overwrite", "preset:b": "overwrite"}
     response = _import(new, backup, choices=choices, use_auto_clean_layouts=True)

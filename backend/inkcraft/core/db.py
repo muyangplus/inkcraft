@@ -638,6 +638,7 @@ class Database:
                 "updated_at": row["updated_at"],
                 "aligned": bool(row["aligned"]),
                 "selection": json.loads(row["selection_json"]) if row["selection_json"] else None,
+                "recovered_from": row["recovered_from"],
             }
 
     # Joined by hand: layouts and documents may be gone, and their large JSON columns are not needed.
@@ -891,6 +892,7 @@ class Database:
                 (reason, reason, _utc_now()),
             )
             self._conn.execute("DELETE FROM tasks WHERE updated_at < ?", (oldest,))
+            self._conn.execute("UPDATE documents SET status = 'failed' WHERE status = 'parsing'")
             self._conn.commit()
 
     def get_task(self, task_id: str) -> dict[str, Any] | None:

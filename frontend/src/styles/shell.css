@@ -30,22 +30,27 @@
   scrollbar-width: none;
 }
 
-/* Paper square with a written character, like a cell of practice paper */
+/* The app icon, drawn in the accent color (components/common/BrandMark) */
 .brand-mark {
   width: 36px;
   height: 36px;
   flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-s);
-  background:
-    linear-gradient(to right, transparent calc(50% - 0.5px), color-mix(in srgb, currentColor 22%, transparent) 0 calc(50% + 0.5px), transparent 0),
-    linear-gradient(to bottom, transparent calc(50% - 0.5px), color-mix(in srgb, currentColor 22%, transparent) 0 calc(50% + 0.5px), transparent 0),
-    var(--primary-bg);
-  color: var(--on-primary);
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", serif;
-  font-size: 22px;
-  line-height: 1;
+  border-radius: 22.6%;
+  background: var(--primary-bg);
+  fill: none;
+  stroke: var(--on-primary);
+  stroke-width: 46;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand-mark-rail {
+  stroke-opacity: 0.6;
+}
+
+.brand-mark-pen {
+  fill: var(--on-primary);
+  stroke: none;
 }
 
 .rail-group {

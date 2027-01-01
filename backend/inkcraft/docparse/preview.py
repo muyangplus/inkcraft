@@ -493,7 +493,8 @@ def commit_preview_projects(
                             exclude_header_footer=spec["exclude_header_footer"],
                         )
                         doc_ir.source.filename = spec["filename"]
-                        ctx.save_docir(doc_ir, status="ready")
+                        if not ctx.finish_import(doc_ir):
+                            continue
                         results.append(
                             {
                                 "doc_id": doc_ir.doc_id,
@@ -559,7 +560,8 @@ def commit_preview_projects(
                         blocks=sub_blocks,
                     )
                     sub_doc.source.sha256 = compute_docir_sha256(sub_doc)
-                    ctx.save_docir(sub_doc, status="ready")
+                    if not ctx.finish_import(sub_doc):
+                        continue
                     results.append(
                         {
                             "doc_id": sub_doc.doc_id,
@@ -570,22 +572,17 @@ def commit_preview_projects(
                     )
                 report("done", 100.0, f"已完成 {total_proj} 个项目导入", total_proj, total_proj)
 
+            if not results:
+                raise RuntimeError("文稿在解析时已被删除")
             return {
-                "doc_id": results[0]["doc_id"] if results else None,
+                "doc_id": results[0]["doc_id"],
                 "documents": results,
                 "status": "ready",
             }
         except Exception:
             for spec in created_specs:
                 if not any(r["doc_id"] == spec["doc_id"] for r in results):
-                    ctx.db.upsert_document(
-                        doc_id=spec["doc_id"],
-                        filename=spec["filename"],
-                        file_type=file_type,
-                        sha256="failed",
-                        page_count=0,
-                        status="failed",
-                    )
+                    ctx.fail_import(spec["doc_id"])
             raise
         finally:
             shutil.rmtree(pdir, ignore_errors=True)

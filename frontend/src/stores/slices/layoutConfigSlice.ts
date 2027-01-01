@@ -239,12 +239,19 @@ export const createLayoutConfigSlice: DocLayoutSliceCreator<LayoutConfigSlice> =
       config: snapshot,
     };
     const next = [entry, ...get().customPresets];
-    saveCustomPresetsToStorage(next);
+    const stored = saveCustomPresetsToStorage(next);
     set({
       customPresets: next,
       config: { ...get().config, preset_id: presetId },
     });
-    useViewportStore.getState().pushToast(`已保存自定义预设：${trimmed}`, 'success');
+    useViewportStore
+      .getState()
+      .pushToast(
+        stored
+          ? `已保存自定义预设：${trimmed}`
+          : `浏览器的存储空间不足或已被禁用，「${trimmed}」在刷新页面后会丢失`,
+        stored ? 'success' : 'error',
+      );
   },
 
   deleteCustomPreset: (presetId) => {

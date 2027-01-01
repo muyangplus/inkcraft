@@ -99,7 +99,7 @@ npm run gen:api:check && npm run typecheck && npm test && npm run test:node && n
 
 ## 发版
 
-1. 用下方的命令把内置的线路清单换成官网上最新的（取不到时沿用原来的），更新版本号（`backend/inkcraft/__init__.py`、`backend/pyproject.toml`、`frontend/package.json`）与 `CHANGELOG.md`，重新导出 OpenAPI，合并到 `main`。
+1. 用下方的命令把内置的线路清单换成官网上最新的（取不到时沿用原来的），更新版本号（`backend/inkcraft/__init__.py`、`backend/pyproject.toml`、`frontend/package.json`）与 `CHANGELOG.md`，运行 `uv lock` 和 `npm --prefix frontend install --package-lock-only` 更新两个锁文件，重新导出 OpenAPI，合并到 `main`。
 2. 在 GitHub 上发布标签为 `v版本号` 的 Release，说明写在正文中：用户更新前会看到这段内容，更新后则看到 `CHANGELOG.md` 中对应版本的一节。用「### 新增」「### 变更」「### 修复」「### 安全」作小标题，更新窗口会据此分类和计数。
 3. 「发布安装包」工作流随后构建 `inkcraft-windows-portable.zip` 并上传到该 Release。没有这个附件，已安装的程序只能提示新版本，不能自动更新。
 4. 正式版随后以 `inkcraft-版本号-windows-portable.zip` 为名推送到官网。这一步失败不影响发版，在 Actions 中手动运行「补推官网」工作流并填写标签，即可再推一次；预发布版改为正式版后，也这样补推。
@@ -130,7 +130,6 @@ uv run python backend/inkcraft/update/lines.py --from https://www.muyangplus.top
 5. 自动检查未通过时，查看日志并在同一分支上继续提交。按审查意见修改时也是如此，不必新开 Pull Request。
 
 提交时请遵守以下约定：
-
 
 - 每个提交聚焦一件事，提交信息用中文简述「做了什么、为什么」，例如 `修复：步进Z轴抬笔方向判断`。
 - 建议使用 SSH/GPG 签名提交（`git commit -S`）。

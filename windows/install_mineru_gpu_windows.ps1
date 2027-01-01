@@ -12,6 +12,15 @@ param(
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
+# 外部程序失败时 PowerShell 不会自己停下，须逐个核对退出码，否则装坏了也会显示「安装完成」
+function Assert-LastExit([string]$What) {
+    if ($LASTEXITCODE -ne 0) {
+        throw "$What 失败（退出码 $LASTEXITCODE）。请检查上面的提示和网络，然后重新运行安装程序。"
+    }
+}
+# 重新安装时替换原有虚拟环境；较新的 uv 否则会报错退出
+$env:UV_VENV_CLEAR = "1"
+
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $Root
 
@@ -34,15 +43,19 @@ $mineruExe = Join-Path $mineruVenv "Scripts\mineru.exe"
 
 Write-Host "`n[1/3] 创建隔离 MinerU 虚拟环境: $mineruVenv" -ForegroundColor Cyan
 uv venv $mineruVenv --python 3.12
+Assert-LastExit "创建虚拟环境"
 
 Write-Host "`n[2/3] 安装 PyTorch CUDA 12.4 与 MinerU Pipeline（不含 vLLM）..." -ForegroundColor Cyan
 uv pip install --python $mineruPy torch torchvision --index-url https://download.pytorch.org/whl/cu124
+Assert-LastExit "安装 PyTorch"
 
-$mineruArgs = @("pip", "install", "--python", $mineruPy, "mineru[pipeline]")
+# 程序按 2.x 的输出编写；4.x 已没有 pipeline 组件，输出格式也不同，装上也用不了
+$mineruArgs = @("pip", "install", "--python", $mineruPy, "mineru[pipeline]>=2.5,<3")
 if ($UseChinaMirror) {
     $mineruArgs += @("--index-url", "https://pypi.tuna.tsinghua.edu.cn/simple")
 }
 & uv @mineruArgs
+Assert-LastExit "安装 MinerU"
 
 Write-Host "`n[3/3] 写入根目录 .env 显存保护配置 (MINERU_VIRTUAL_VRAM_SIZE=8)..." -ForegroundColor Cyan
 $envFile = Join-Path $Root ".env"
@@ -65,4 +78,5 @@ foreach ($key in $settings.Keys) { $envLines += "$key=$($settings[$key])" }
 Set-Content -LiteralPath $envFile -Value $envLines -Encoding UTF8
 
 & $mineruPy -c "import torch; print('[OK] CUDA available:', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
+Assert-LastExit "MinerU 环境自检"
 Write-Host "`n[完成] MinerU Pipeline GPU 环境已就绪！重启「启动墨迹工坊.bat」即可自动启用。" -ForegroundColor Green

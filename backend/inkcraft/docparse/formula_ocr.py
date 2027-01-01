@@ -15,6 +15,7 @@ from PIL import Image, ImageFilter, ImageOps
 import pymupdf as fitz
 
 from inkcraft.docparse.docir import DocBlock
+from inkcraft.docparse.images import upright_rgb
 
 logger = logging.getLogger(__name__)
 
@@ -125,10 +126,10 @@ def normalize_math_unicode(text: str, *, escape_percent: bool = True) -> str:
     for ch in text or "":
         cp = ord(ch)
         mapped = _SPECIAL_MATH_MAP.get(cp) or _map_math_alpha_cp(cp)
-        if mapped is not None:
-            out.append(mapped)
-        elif ch == "%" and escape_percent:
+        if escape_percent and (mapped or ch) == "%":
             out.append(r"\%")
+        elif mapped is not None:
+            out.append(mapped)
         else:
             out.append(ch)
     res = "".join(out)
@@ -277,6 +278,28 @@ def _format_token_with_inline_subs(raw: str, *, is_math_font: bool) -> str:
     return out
 
 
+@dataclass
+class _PdfFraction:
+    bar: list[float]
+    ymid: float
+    spans: list[_PdfSpan]
+    latex: str
+
+
+def _rows_of_fractions(fractions: list[_PdfFraction]) -> list[list[_PdfFraction]]:
+    """Fractions at one height with no more than operators between them belong to one equation."""
+    rows: list[list[_PdfFraction]] = []
+    for f in sorted(fractions, key=lambda f: f.bar[0]):
+        for row in rows:
+            last = row[-1]
+            if abs(f.ymid - last.ymid) <= 1.2 and -0.5 <= f.bar[0] - last.bar[2] <= 25.0:
+                row.append(f)
+                break
+        else:
+            rows.append([f])
+    return sorted(rows, key=lambda row: (row[0].ymid, row[0].bar[0]))
+
+
 def extract_pdf_native_math_blocks(
     page: fitz.Page,
     exclude_bboxes_mm: list[list[float]] | None = None,
@@ -338,9 +361,7 @@ def extract_pdf_native_math_blocks(
     if not spans:
         return [], []
 
-    formula_blocks: list[DocBlock] = []
-    consumed_bboxes: list[list[float]] = []
-
+    fractions: list[_PdfFraction] = []
     for bar in sorted(bars, key=lambda b: (b[1], b[0])):
         bx0, by0, bx1, by1 = bar
         ymid = 0.5 * (by0 + by1)
@@ -367,15 +388,22 @@ def extract_pdf_native_math_blocks(
         den_txt = _format_pdf_span_group(den_spans)
         if not num_txt or not den_txt or len(num_txt) > 55 or len(den_txt) > 55:
             continue
+        fractions.append(_PdfFraction(bar, ymid, num_spans + den_spans, f"\\frac{{{num_txt}}}{{{den_txt}}}"))
 
-        frac_y0 = min(s.bbox[1] for s in num_spans + den_spans)
-        frac_y1 = max(s.bbox[3] for s in num_spans + den_spans)
-        row_h = max(6.0, frac_y1 - frac_y0)
+    formula_blocks: list[DocBlock] = []
+    consumed_bboxes: list[list[float]] = []
+    frac_span_ids = {id(s) for f in fractions for s in f.spans}
 
-        # Look for LHS and RHS inline spans aligned vertically with the fraction bar
+    for row in _rows_of_fractions(fractions):
+        frac_spans = [s for f in row for s in f.spans]
+        ymid = row[0].ymid
+        bx0, bx1 = row[0].bar[0], row[-1].bar[2]
+        row_h = max(6.0, max(s.bbox[3] for s in frac_spans) - min(s.bbox[1] for s in frac_spans))
+
+        # Look for LHS, operators between the fractions, and RHS aligned vertically with the fraction bars
         left_spans: list[_PdfSpan] = []
         right_spans: list[_PdfSpan] = []
-        frac_span_ids = {id(s) for s in num_spans + den_spans}
+        between: list[list[_PdfSpan]] = [[] for _ in row[1:]]
         for sp in spans:
             if id(sp) in frac_span_ids:
                 continue
@@ -386,28 +414,35 @@ def extract_pdf_native_math_blocks(
                 left_spans.append(sp)
             elif sp.bbox[0] >= bx1 - 1.5 and (sp.bbox[2] - bx1) <= 55.0 and len(sp.text) <= 24:
                 right_spans.append(sp)
+            else:
+                for i, gap in enumerate(between):
+                    if sp.bbox[0] >= row[i].bar[2] - 1.5 and sp.bbox[2] <= row[i + 1].bar[0] + 1.5:
+                        gap.append(sp)
+                        break
 
         lhs = _format_pdf_span_group(left_spans)
         rhs = _format_pdf_span_group(right_spans)
+        operators = [_format_pdf_span_group(gap) for gap in between]
 
         # Reject false positives that don't look like formulas
-        has_math_signal = (
-            "=" in lhs
-            or "=" in rhs
-            or any("math" in s.font.lower() or has_math_alnum_chars(s.text) for s in (num_spans + den_spans + left_spans))
+        has_math_signal = any("=" in part for part in (lhs, rhs, *operators)) or any(
+            "math" in s.font.lower() or has_math_alnum_chars(s.text) for s in frac_spans + left_spans
         )
         if not has_math_signal:
             continue
 
-        latex_parts = [p for p in (lhs, f"\\frac{{{num_txt}}}{{{den_txt}}}", rhs) if p]
-        latex = " ".join(latex_parts).strip()
+        latex_parts = [lhs, row[0].latex]
+        for operator, fraction in zip(operators, row[1:], strict=True):
+            latex_parts += [operator, fraction.latex]
+        latex = " ".join(p for p in (*latex_parts, rhs) if p).strip()
 
-        used_spans = num_spans + den_spans + left_spans + right_spans
+        used = [s.bbox for s in frac_spans + left_spans + right_spans + [s for gap in between for s in gap]]
+        used += [f.bar for f in row]
         eq_box = [
-            round(min([bx0] + [s.bbox[0] for s in used_spans]), 2),
-            round(min([by0] + [s.bbox[1] for s in used_spans]), 2),
-            round(max([bx1] + [s.bbox[2] for s in used_spans]), 2),
-            round(max([by1] + [s.bbox[3] for s in used_spans]), 2),
+            round(min(b[0] for b in used), 2),
+            round(min(b[1] for b in used), 2),
+            round(max(b[2] for b in used), 2),
+            round(max(b[3] for b in used), 2),
         ]
         consumed_bboxes.append([eq_box[0] - 0.5, eq_box[1] - 0.5, eq_box[2] + 0.5, eq_box[3] + 0.5])
         formula_blocks.append(
@@ -776,7 +811,7 @@ def classify_raster_image(
 
     try:
         with Image.open(path) as im:
-            rgb = im.convert("RGB")
+            rgb = upright_rgb(im)
             w_px, h_px = rgb.size
             rgb_arr = np.asarray(rgb, dtype=np.float32)
             gray_arr = np.asarray(rgb.convert("L"), dtype=np.float32)
@@ -848,7 +883,7 @@ def recognize_text_caption_image(
         return ""
     try:
         with Image.open(path) as im:
-            boxes = _run_rapid_ocr_boxes(im.convert("RGB"), preprocess=True)
+            boxes = _run_rapid_ocr_boxes(upright_rgb(im), preprocess=True)
     except Exception:
         return ""
     if not boxes:
@@ -1224,7 +1259,7 @@ def recognize_formula_image(
 
     try:
         with Image.open(path) as im:
-            gray = im.convert("L")
+            gray = upright_rgb(im).convert("L")
     except Exception:
         return r"\text{公式待校对}", "formula_pending"
 

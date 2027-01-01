@@ -225,6 +225,12 @@ export interface MachineStoreState {
  */
 let jobEvents = 0;
 
+/** Notes the events so far; afterwards tells whether the job just started has ended again already. */
+export function watchJobStart(): (jobId: string) => boolean {
+  const seen = jobEvents;
+  return (jobId) => jobEvents !== seen && useMachineStore.getState().activeJobId !== jobId;
+}
+
 export const useMachineStore = create<MachineStoreState>((set, get) => ({
   wsConnected: false,
   wsReconnectAttempt: 0,
@@ -775,6 +781,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
   startJob: async (layoutId, pageIndices, startPageIndex = 0, duplex = false, selection = null) => {
     set({ busyAction: 'startJob' });
     try {
+      const hasEnded = watchJobStart();
       const res = await restClient.createJob({
         layout_id: layoutId,
         page_indices: pageIndices,
@@ -783,6 +790,7 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
         selection,
       });
       if (!selection) useSelectionStore.getState().clear(); // the canvas shows what is written
+      if (hasEnded(res.job_id)) return;
       set({
         activeJobId: res.job_id,
         jobState: res.job_state,
@@ -871,7 +879,9 @@ export const useMachineStore = create<MachineStoreState>((set, get) => ({
     try {
       await useDocumentLayoutStore.getState().showLayout(job.layout_id, job.page_index, true);
       useSelectionStore.getState().setSelection(job.layout_id, job.page_index, job.selection);
+      const hasEnded = watchJobStart();
       const res = await restClient.recoverJob(job.job_id, job.page_index, strokeIndex);
+      if (hasEnded(res.job_id)) return;
       set({
         activeJobId: res.job_id,
         jobState: res.job_state,

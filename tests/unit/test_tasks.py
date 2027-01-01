@@ -75,7 +75,11 @@ def test_tasks_cut_off_by_an_exit_are_reported_as_failed(db: Database) -> None:
     tasks.shutdown()
     db._conn.execute("UPDATE tasks SET updated_at = '2020-01-01T00:00:00Z' WHERE task_id = ?", (old,))
 
+    db.upsert_document(doc_id="cut_off", filename="a.pdf", file_type="pdf", sha256="")
+    db.upsert_document(doc_id="finished", filename="b.pdf", file_type="pdf", sha256="", status="ready")
+
     db.close_old_tasks()
+    assert {d["doc_id"]: d["status"] for d in db.list_documents()} == {"cut_off": "failed", "finished": "ready"}
     restarted = TaskManager(db, EventBus())
     assert restarted.get_task(cut_off)["state"] == "failed"
     assert restarted.get_task(old) is None

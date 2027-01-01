@@ -233,3 +233,23 @@ def test_power_loss_resumes_from_a_stroke_the_pen_had_reached(client: TestClient
         r = reopened.post(f"{API}/jobs/{job_id}/recover", json={})
         assert r.status_code == 201, r.text
         _finish(reopened, r.json()["job_id"])
+
+
+def test_interrupted_again_before_the_first_stroke_of_a_page(client: TestClient) -> None:
+    layout_id = _layout(client)
+    _connect(client)
+    job_id = client.post(f"{API}/jobs", json={"layout_id": layout_id, "page_indices": [0, 1, 0]}).json()["job_id"]
+    client.app.state.ctx.machine.transport.speed_multiplier = 500.0
+    _wait(lambda: client.get(f"{API}/jobs/{job_id}").json()["job_state"] == "WAIT_PAPER")
+    client.post(f"{API}/machine/estop")
+    point = _current(client)["recoverable"]
+    assert (point["page_index"], point["stroke_index"], point["remaining_pages"]) == (1, 0, [1])
+
+    client.post(f"{API}/machine/unlock")
+    client.post(f"{API}/machine/zero", json={"axes": ["X", "Y"]})
+    client.app.state.ctx.machine.transport.speed_multiplier = 0.01
+    again = client.post(f"{API}/jobs/{job_id}/recover", json={}).json()["job_id"]
+    client.post(f"{API}/machine/estop")
+    point = _current(client)["recoverable"]
+    assert point is not None, "the page that was never written is still to be written"
+    assert (point["job_id"], point["page_index"], point["stroke_index"]) == (again, 1, 0)

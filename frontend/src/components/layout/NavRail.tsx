@@ -15,6 +15,7 @@ import {
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useUpdateStore } from '../../stores/useUpdateStore';
 import { useViewportStore, type LeftStudioTab } from '../../stores/useViewportStore';
+import { BrandMark } from '../common/BrandMark';
 
 /** The first three lead to a finished page; the others are only needed for some of them. */
 const STEPS: Array<{ id: LeftStudioTab; label: string; icon: LucideIcon; optional?: boolean }> = [
@@ -46,9 +47,7 @@ export const NavRail: React.FC = () => {
 
   return (
     <nav className="nav-rail" aria-label="主导航">
-      <div className="brand-mark" title="墨迹工坊 InkCraft" aria-hidden="true">
-        墨
-      </div>
+      <BrandMark />
 
       <div
         className={`rail-group rail-steps ${inspectorOpen ? 'is-open' : ''} ${currentStep?.optional ? 'in-optional' : ''}`}

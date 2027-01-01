@@ -4,6 +4,7 @@ import { restClient } from '../../api/restClient';
 import type { HealthResponse } from '../../api/types';
 import { useMachineStore } from '../../stores/useMachineStore';
 import { useViewportStore, type SettingsTab } from '../../stores/useViewportStore';
+import { BrandMark } from '../common/BrandMark';
 import { UpdateCard } from './UpdateCard';
 import { setDemoMode } from '../../utils/demoMode';
 import { AppearanceCard } from './AppearanceCard';
@@ -235,9 +236,7 @@ export const AboutSettingsModal: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div className="brand-mark" style={{ width: 38, height: 38, borderRadius: 11 }}>
-                    墨
-                  </div>
+                  <BrandMark size={38} />
                   <div>
                     <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text-primary)' }}>
                       墨迹工坊 · InkCraft

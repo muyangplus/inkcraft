@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from typing import Callable
+from typing import Any, Callable
 
 import pymupdf as fitz
 
@@ -122,6 +122,18 @@ def _split_pdf_chunk(src_doc: fitz.Document, start_page: int, end_page: int, dst
         chunk_doc.close()
 
 
+def _read_output(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise MinerUExecutionError(f"MinerU left an unreadable {path.name}: {exc}") from exc
+
+
+def _shift_pages(entries: list[dict], offset: int) -> list[dict]:
+    """Page numbers of a part counted from the start of the whole."""
+    return [{**e, "page_idx": offset + int(e.get("page_idx", i))} for i, e in enumerate(entries)]
+
+
 def _invoke_mineru_chunk(
     mineru_bin: Path,
     chunk_pdf: Path,
@@ -158,15 +170,19 @@ def _invoke_mineru_chunk(
         device_mode,
         virtual_vram_gb,
     )
-    proc = subprocess.run(
-        cmd,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        timeout=timeout_s,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            cmd,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            encoding="utf-8",  # not the code page of a Chinese Windows, which fails on MinerU's output
+            errors="replace",
+            timeout=timeout_s,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise MinerUExecutionError(f"MinerU did not finish (device={device_mode}): {exc}") from exc
     if proc.returncode != 0:
         err_tail = (proc.stderr or proc.stdout or "")[-800:]
         raise MinerUExecutionError(
@@ -180,7 +196,7 @@ def _invoke_mineru_chunk(
         chunk_out_dir.rglob("middle.json")
     )
     if middle_files:
-        data = json.loads(middle_files[0].read_text(encoding="utf-8"))
+        data = _read_output(middle_files[0])
         if isinstance(data, dict) and isinstance(data.get("pdf_info"), list):
             pdf_info = data["pdf_info"]
         elif isinstance(data, list):
@@ -190,7 +206,7 @@ def _invoke_mineru_chunk(
         chunk_out_dir.rglob("content_list.json")
     )
     if cl_files:
-        cl_data = json.loads(cl_files[0].read_text(encoding="utf-8"))
+        cl_data = _read_output(cl_files[0])
         if isinstance(cl_data, list):
             content_list = cl_data
 
@@ -231,7 +247,7 @@ def _run_range_with_fallback(
                 timeout_s=timeout_s,
             )
             return pdf_info, cl, False
-        except (MinerUExecutionError, subprocess.TimeoutExpired) as exc:
+        except MinerUExecutionError as exc:
             logger.warning("MinerU tier-1 failed for %s: %s", tag, exc)
 
         # Tier 2: Half-chunk split + halved virtual VRAM on GPU
@@ -263,7 +279,10 @@ def _run_range_with_fallback(
                     virtual_vram_gb=half_vram,
                     timeout_s=timeout_s,
                 )
-                return pi1 + pi2, cl1 + cl2, (cpu1 or cpu2)
+                offset = mid - start_page
+                # Entries of the content list without a page number stay on the first page of their part
+                cl2 = [{**e, "page_idx": offset + int(e.get("page_idx", 0))} for e in cl2]
+                return pi1 + _shift_pages(pi2, offset), cl1 + cl2, (cpu1 or cpu2)
             except MinerUExecutionError as exc:
                 logger.warning("MinerU tier-2 half-chunk GPU retry failed for %s: %s", tag, exc)
 
@@ -371,10 +390,7 @@ def run_mineru_pipeline(
                     if used_cpu:
                         result.used_cpu_fallback = True
 
-                    for idx, pinfo in enumerate(pi_chunk):
-                        entry = dict(pinfo)
-                        entry["page_idx"] = start + int(entry.get("page_idx", idx))
-                        result.pdf_info.append(entry)
+                    result.pdf_info.extend(_shift_pages(pi_chunk, start))
 
                     for item in cl_chunk:
                         entry = dict(item)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 import uuid
 
-from inkcraft.gcode.compiler import pen_up_commands, split_custom_gcode
+from inkcraft.gcode.compiler import manual_pen_up_commands, split_custom_gcode
 from inkcraft.grbl.controller_calibration import changes_coordinates
 from inkcraft.grbl.controller_types import (
     LIVE_JOB_STATES,
@@ -79,7 +79,7 @@ class _ControllerAlignmentMixin:
                 mark = AlignmentMark(page=page, machine=(self._wpos.x, self._wpos.y))
                 self._marks = {index: mark} if other is None else {index: mark, 1 - index: other}
                 self._marks_page = (page_w, page_h)
-            self._send_sync_lines(pen_up_commands(self.base_profile), timeout=2.0)
+            self._send_sync_lines(manual_pen_up_commands(self.base_profile), timeout=2.0)
             self._wait_grbl_idle(timeout=2.0)
         self._publish_status()
         return self.alignment_snapshot()

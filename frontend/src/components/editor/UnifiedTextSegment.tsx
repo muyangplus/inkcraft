@@ -105,8 +105,14 @@ export const UnifiedTextSegment: React.FC<UnifiedTextSegmentProps> = ({
   const [draft, setDraft] = useState(serialized);
   const [editing, setEditing] = useState(blocks.length === 0);
 
+  /** The text being saved. What is typed until the answer arrives must survive it. */
+  const sentRef = useRef<{ docId: string; text: string } | null>(null);
   useEffect(() => {
-    setDraft(serialized);
+    const sent = sentRef.current;
+    sentRef.current = null;
+    setDraft((cur) =>
+      editing && sent && sent.docId === docId && cur !== sent.text ? cur : serialized,
+    );
     if (blocks.length === 0) setEditing(true);
   }, [serialized, docId, blocks.length]);
 
@@ -140,7 +146,14 @@ export const UnifiedTextSegment: React.FC<UnifiedTextSegmentProps> = ({
     setEditing(false);
     if (draft === serialized) return;
     const nextBlocks = parseTextRunToBlocks(draft, blocks);
-    void onCommitTextRun(startVisIdx, endVisIdx, nextBlocks);
+    const sent = { docId, text: draft };
+    sentRef.current = sent;
+    void onCommitTextRun(startVisIdx, endVisIdx, nextBlocks).finally(() =>
+      // Only after the stored text has been shown
+      window.setTimeout(() => {
+        if (sentRef.current === sent) sentRef.current = null;
+      }),
+    );
   };
 
   const renderInlineSlice = (block: DocBlock, inls: DocInline[], baseOffset: number) =>
@@ -306,6 +319,7 @@ export const UnifiedTextSegment: React.FC<UnifiedTextSegmentProps> = ({
               applyEmphasis(e.key.toLowerCase() === 'b' ? 'bold' : 'underline');
             } else if (e.key === 'Escape') {
               e.preventDefault();
+              sentRef.current = null;
               setDraft(serialized);
               setEditing(false);
             }
