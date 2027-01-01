@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import threading
 from typing import Any, TypeVar
 
 from hwfont_sdk.reader import HwFontReader
@@ -29,6 +30,7 @@ from inkcraft.core.db import Database
 from inkcraft.core.drawings import DrawingStore
 from inkcraft.core.document_history import DocumentAction, DocumentHistory
 from inkcraft.core.events import EventBus
+from inkcraft.core.files import write_atomic
 from inkcraft.core.layout_cleanup import LayoutCleanup
 from inkcraft.core.logfile import RunLog
 from inkcraft.core.page_export import PageExporter
@@ -62,7 +64,7 @@ _SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 
 def validate_safe_id(raw: str, label: str = "id") -> str:
     """Validate path-segment identifiers against traversal and malformed characters."""
-    if not raw or ".." in raw or not _SAFE_ID_RE.fullmatch(raw):
+    if not raw.strip(".") or ".." in raw or not _SAFE_ID_RE.fullmatch(raw):
         raise ApiError(400, "INVALID_ID", f"非法的 {label}: {raw}")
     return raw
 
@@ -122,6 +124,8 @@ class AppContext:
         # Reading and changing documents. Apart from the slow requests, so that editing goes on while
         # a formula is recognized; a single thread, so that two edits never overwrite each other.
         self._document_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="document")
+        # Parsing runs in the background: a document deleted meanwhile must not come back.
+        self.import_lock = threading.Lock()
         self.page_exporter = PageExporter()
         self.updates = UpdateService(
             root_dir=settings.ROOT_DIR,
@@ -227,7 +231,7 @@ class AppContext:
     def save_docir(self, doc: DocIR, *, status: str = "ready") -> None:
         ddir = self.doc_dir(doc.doc_id)
         ddir.mkdir(parents=True, exist_ok=True)
-        (ddir / "docir.json").write_text(doc.model_dump_json(indent=2), encoding="utf-8")
+        write_atomic(ddir / "docir.json", doc.model_dump_json(indent=2).encode("utf-8"))
         pages_meta: list[dict[str, Any]] = []
         for p in doc.pages:
             entry: dict[str, Any] = {
@@ -250,6 +254,33 @@ class AppContext:
                 "pages": pages_meta,
             },
         )
+
+    def finish_import(self, doc: DocIR) -> bool:
+        """Store a manuscript parsed in the background; False if it was deleted in the meantime."""
+        with self.import_lock:
+            row = self.db.get_document(doc.doc_id)
+            if row is None:
+                # The parser may have written files after the folder was deleted
+                shutil.rmtree(self.doc_dir(doc.doc_id), ignore_errors=True)
+                return False
+            doc.source.filename = row["filename"]  # it may have been renamed, too
+            self.save_docir(doc)
+            return True
+
+    def fail_import(self, doc_id: str) -> None:
+        with self.import_lock:
+            row = self.db.get_document(doc_id)
+            if row is None:
+                shutil.rmtree(self.doc_dir(doc_id), ignore_errors=True)
+                return
+            self.db.upsert_document(
+                doc_id=doc_id,
+                filename=row["filename"],
+                file_type=row["file_type"],
+                sha256=row["sha256"],
+                page_count=0,
+                status="failed",
+            )
 
     def document_history(self, doc_id: str) -> DocumentHistory:
         return DocumentHistory(self.doc_dir(doc_id))

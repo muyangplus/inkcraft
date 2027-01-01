@@ -15,6 +15,15 @@ param(
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
+# 外部程序失败时 PowerShell 不会自己停下，须逐个核对退出码，否则装坏了也会显示「安装完成」
+function Assert-LastExit([string]$What) {
+    if ($LASTEXITCODE -ne 0) {
+        throw "$What 失败（退出码 $LASTEXITCODE）。请检查上面的提示和网络，然后重新运行安装程序。"
+    }
+}
+# 重新安装时替换原有虚拟环境；较新的 uv 否则会报错退出
+$env:UV_VENV_CLEAR = "1"
+
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $Root
 
@@ -69,6 +78,7 @@ if ((Test-Path $venvDir) -and (-not (Test-Path $venvPy))) {
 
 uv python install 3.12
 uv venv $venvDir --python 3.12
+Assert-LastExit "创建虚拟环境"
 
 # 3. Install Python dependencies
 Write-Host "`n[3/5] 正在安装后端、文档解析、单线排版与 GRBL 串口依赖..." -ForegroundColor Cyan
@@ -79,17 +89,20 @@ if ($UseChinaMirror) {
     $pipArgs += @("--index-url", "https://pypi.tuna.tsinghua.edu.cn/simple")
 }
 & uv @pipArgs
+Assert-LastExit "安装 Python 依赖"
 
 # 4. Write workspace .pth so `python -m inkcraft` & `python -m hwbuilder` work everywhere
 Write-Host "`n[4/5] 正在注册本地工作区包 (hwfont_sdk / backend / colab_builder)..." -ForegroundColor Cyan
 $sitePackages = Join-Path $venvDir "Lib\site-packages"
 $pthFile = Join-Path $sitePackages "inkcraft_workspace.pth"
+# 相对 site-packages 的路径只含英文字符。Python 3.12 按系统编码读取此文件：
+# 写成带 BOM 的 UTF-8 会让第一行失效，安装目录含中文时每一行都会失效
 $pthContent = @(
-    (Join-Path $Root "packages\hwfont_sdk"),
-    (Join-Path $Root "backend"),
-    (Join-Path $Root "colab_builder")
+    "..\..\..\packages\hwfont_sdk",
+    "..\..\..\backend",
+    "..\..\..\colab_builder"
 ) -join "`r`n"
-Set-Content -Path $pthFile -Value $pthContent -Encoding UTF8
+Set-Content -Path $pthFile -Value $pthContent -Encoding ASCII
 
 # Generate demo .hwfont files if fonts/ is empty
 $fontsDir = Join-Path $Root "fonts"
@@ -107,6 +120,7 @@ if ($RebuildFrontend -or (-not (Test-Path $distIndex))) {
         Write-Host "[前端] 正在构建前端工作台 (frontend/dist)..." -ForegroundColor Cyan
         & npm --prefix (Join-Path $Root "frontend") install
         & npm --prefix (Join-Path $Root "frontend") run build
+        Assert-LastExit "构建前端"
     } elseif (-not (Test-Path $distIndex)) {
         Write-Host "[警告] 未找到预编译 frontend/dist 且本机未安装 Node.js，请安装 Node.js 20+ 后重试。" -ForegroundColor Yellow
     }
@@ -125,6 +139,7 @@ print('[OK] Python:', sys.version.split()[0])
 print('[OK] Core modules loaded: hwfont_sdk, inkcraft, hwbuilder, pyserial, pymupdf, shapely')
 print('[OK] GPU Probe:', caps.get('gpu_name') or 'CPU mode', 'VRAM(MB):', caps.get('vram_mb'))
 "@
+Assert-LastExit "环境自检"
 
 Write-Host "`n============================================================" -ForegroundColor Green
 Write-Host "  安装完成！双击根目录「启动墨迹工坊.bat」即可打开工作台。" -ForegroundColor Green

@@ -12,13 +12,13 @@ import difflib
 import gzip
 import hashlib
 import logging
-import os
 from pathlib import Path
 from typing import Literal
 import uuid
 
 from pydantic import BaseModel, Field, ValidationError
 
+from inkcraft.core.files import write_atomic
 from inkcraft.docparse.docir import DocIR
 from inkcraft.docparse.markdown_codec import docir_to_markdown
 
@@ -71,15 +71,6 @@ class DocumentVersions(BaseModel):
 
 class VersionNotFound(LookupError):
     pass
-
-
-def _write_atomic(path: Path, content: bytes) -> None:
-    tmp = path.with_name(f".{path.name}.tmp")
-    try:
-        tmp.write_bytes(content)
-        os.replace(tmp, path)
-    finally:
-        tmp.unlink(missing_ok=True)
 
 
 def _now() -> str:
@@ -173,7 +164,7 @@ class DocumentHistory:
     def commit(self, index: _Index) -> None:
         # Not in the middle of undoing, which would take away the next steps
         dropped = [] if index.redo else _thin_out(index)
-        _write_atomic(self._index_path, index.model_dump_json().encode("utf-8"))
+        write_atomic(self._index_path, index.model_dump_json().encode("utf-8"))
         for version_id in dropped:
             self._snapshot_path(version_id).unlink(missing_ok=True)
 
@@ -223,7 +214,7 @@ class DocumentHistory:
     ) -> _Entry:
         version_id = uuid.uuid4().hex[:12]
         self._dir.mkdir(parents=True, exist_ok=True)
-        _write_atomic(self._snapshot_path(version_id), gzip.compress(doc.model_dump_json().encode("utf-8"), 6))
+        write_atomic(self._snapshot_path(version_id), gzip.compress(doc.model_dump_json().encode("utf-8"), 6))
         return _Entry(
             version_id=version_id,
             saved_at=_now(),

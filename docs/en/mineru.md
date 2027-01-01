@@ -17,8 +17,10 @@ MinerU goes into its own virtual environment, so its dependencies and InkCraft's
 
 ```bash
 uv venv runtime/mineru-venv --python 3.11
-uv pip install --python runtime/mineru-venv/bin/python "mineru[pipeline]"
+uv pip install --python runtime/mineru-venv/bin/python "mineru[pipeline]>=2.5,<3"
 ```
+
+Keep the version limit: InkCraft is written for the output of MinerU 2.x. Version 4.x no longer has the `pipeline` extra and its output format is different.
 
 Download the offline models:
 

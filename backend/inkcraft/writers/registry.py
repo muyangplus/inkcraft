@@ -204,11 +204,15 @@ class WriterRegistry:
         with self._lock:
             dest = self._free_path(safe_name, wid)
             replaced = self._files_of(wid)
-            if wid in self._readers:  # Release the file; a layout may still be using it
-                old = self._readers.pop(wid)
-                old.detach()
-
-            shutil.copy2(temp_path, dest)
+            # Not *.hwfont: the folder watcher must not load the unfinished copy
+            staged = dest.with_name(f"{dest.name}.new")
+            try:
+                shutil.copy2(temp_path, staged)  # a full disk shows here, with the old font still in place
+                if wid in self._readers:  # Release the file; a layout may still be using it
+                    self._readers.pop(wid).detach()
+                os.replace(staged, dest)
+            finally:
+                staged.unlink(missing_ok=True)
             reader = self._open(dest)
             self._readers[reader.meta.writer_id] = reader
             # The new version is in place: drop older files of the same writer

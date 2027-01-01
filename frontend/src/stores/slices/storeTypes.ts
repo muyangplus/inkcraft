@@ -58,8 +58,12 @@ export interface DocumentSlice {
   handleTaskProgress: (task: TaskProgressData) => void;
 
   saveDocumentMarkdown: (markdown: string) => Promise<boolean>;
-  saveDocumentBlocks: (blocks: DocBlock[]) => Promise<boolean>;
-  patchDocumentBlock: (blockId: string, patch: DocBlockPatch) => Promise<boolean>;
+  /** As a function, the change is made to what earlier edits still being saved will have left. */
+  saveDocumentBlocks: (next: DocBlock[] | ((blocks: DocBlock[]) => DocBlock[])) => Promise<boolean>;
+  patchDocumentBlock: (
+    blockId: string,
+    patch: DocBlockPatch | ((block: DocBlock) => DocBlockPatch),
+  ) => Promise<boolean>;
   /** Fix the reading of one character; null goes back to the automatic one. */
   setCharPinyin: (char: PinyinTarget, pinyin: string | null) => Promise<boolean>;
   applyGlobalImageStyle: (mode: ImageRenderMode) => Promise<void>;

@@ -60,7 +60,7 @@ async def launch_job(
         raise ApiError(422, "EMPTY_LAYOUT", "排版结果为空，无可书写页面")
 
     page_indices = (
-        list(body.page_indices)
+        list(dict.fromkeys(body.page_indices))
         if body.page_indices is not None and len(body.page_indices) > 0
         else list(range(page_count))
     )
@@ -201,7 +201,7 @@ def _breakpoint_of(ctx: AppContext, row: dict[str, Any]) -> dict[str, Any] | Non
         stroke_pens = pens_of(page_index)
         if stroke_pens is None:
             return None
-    elif stroke_index == 0 and page_index == page_indices[0]:
+    elif stroke_index == 0 and page_index == page_indices[0] and row["recovered_from"] is None:
         return None
 
     layout = ctx.db.get_layout(row["layout_id"])

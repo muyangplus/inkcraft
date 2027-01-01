@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from inkcraft.core.db import Database
 from inkcraft.core.events import EventBus
-from inkcraft.gcode.compiler import pen_up_commands
+from inkcraft.gcode.compiler import manual_pen_up_commands
 from inkcraft.grbl.controller_alignment import _ControllerAlignmentMixin
 from inkcraft.grbl.controller_calibration import (
     BrushDrawing,
@@ -529,7 +529,7 @@ class MachineController(
                 need_scale_probe = self._report_scale_pending and self._grbl_state == "Idle"
             if need_scale_probe:
                 self._read_grbl_settings(prof)
-            self._send_sync_lines(pen_up_commands(prof), timeout=2.0)
+            self._send_sync_lines(manual_pen_up_commands(prof), timeout=2.0)
             self._query_status_sync(timeout=0.5)
 
             with self._state_lock:

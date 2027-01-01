@@ -143,16 +143,16 @@ def resolve_wrap_band_for_obstacles(
     """Return `(eff_x0, eff_w, blocked_jump_y)` after checking floating image obstacles."""
     if not obs_list:
         return line_x0, band_w, None
-    x_end = line_x0 + band_w
     eff_x0 = line_x0
-    eff_x1 = x_end
+    eff_x1 = line_x0 + band_w
     max_jump_y: float | None = None
     for ob in obs_list:
         fx0, fy0, fx1, fy1 = [float(v) for v in ob.float_box_mm]
         if y1 <= fy0 - 1.2 or y0 >= fy1 + 1.2:
             continue
-        pad_x0 = max(line_x0, fx0 - 2.5)
-        pad_x1 = min(x_end, fx1 + 2.5)
+        # Within what the obstacles before have left, which must not become free again
+        pad_x0 = max(eff_x0, fx0 - 2.5)
+        pad_x1 = min(eff_x1, fx1 + 2.5)
         if pad_x1 <= pad_x0:
             continue
         left_span = pad_x0 - eff_x0

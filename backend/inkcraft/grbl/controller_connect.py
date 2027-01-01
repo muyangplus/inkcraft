@@ -7,7 +7,7 @@ import threading
 import time
 from typing import Any
 
-from inkcraft.gcode.compiler import pen_up_commands
+from inkcraft.gcode.compiler import manual_pen_up_commands
 from inkcraft.grbl.controller_types import (
     RESET_ANSWER_S,
     JobState,
@@ -344,7 +344,7 @@ class _ControllerConnectMixin:
 
             if self.machine_state == MachineState.IDLE:
                 try:
-                    self._send_sync_lines(pen_up_commands(profile), timeout=2.0)
+                    self._send_sync_lines(manual_pen_up_commands(profile), timeout=2.0)
                     with self._state_lock:
                         self._pen_state = "up"
                 except Exception as exc:

@@ -5,6 +5,7 @@ import {
   type DocBlock,
   type DocBlockPatch,
   type TableBorderStyle,
+  type TableCell,
 } from '../../api/types';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
 import { useViewportStore } from '../../stores/useViewportStore';
@@ -14,6 +15,8 @@ import {
   inlinesToEditableText,
 } from './unifiedDocUtils';
 
+type DocTable = NonNullable<DocBlock['table']>;
+
 export interface InlineTableBlockProps {
   block: DocBlock;
   selected: boolean;
@@ -21,7 +24,7 @@ export interface InlineTableBlockProps {
   globalTableStyle: TableBorderStyle;
   globalTableWidthRatio: number;
   globalTableAlign: 'left' | 'center' | 'right';
-  onPatch: (blockId: string, patch: DocBlockPatch) => Promise<boolean>;
+  onPatch: (blockId: string, patch: DocBlockPatch | ((block: DocBlock) => DocBlockPatch)) => Promise<boolean>;
   onDelete: () => void;
 }
 
@@ -76,25 +79,23 @@ export const InlineTableBlock: React.FC<InlineTableBlockProps> = ({
     closeTimerRef.current = window.setTimeout(() => setHovered(false), 160);
   };
 
-  const handleAddRow = () => {
-    const nextCells = [...table.cells];
-    for (let c = 0; c < table.cols; c++) {
-      nextCells.push(createCell(table.rows, c));
-    }
-    void onPatch(block.block_id, {
-      table: { ...table, rows: table.rows + 1, cells: nextCells },
-    });
-  };
+  // Going from cell to cell saves each one, and the one before may still be under way
+  const changeTable = (change: (latest: DocTable) => DocTable) =>
+    void onPatch(block.block_id, (latest) => ({ table: change(latest.table ?? table) }));
 
-  const handleAddCol = () => {
-    const nextCells = [...table.cells];
-    for (let r = 0; r < table.rows; r++) {
-      nextCells.push(createCell(r, table.cols));
-    }
-    void onPatch(block.block_id, {
-      table: { ...table, cols: table.cols + 1, cells: nextCells },
-    });
-  };
+  const handleAddRow = () =>
+    changeTable((t) => ({
+      ...t,
+      rows: t.rows + 1,
+      cells: [...t.cells, ...Array.from({ length: t.cols }, (_, c) => createCell(t.rows, c))],
+    }));
+
+  const handleAddCol = () =>
+    changeTable((t) => ({
+      ...t,
+      cols: t.cols + 1,
+      cells: [...t.cells, ...Array.from({ length: t.rows }, (_, r) => createCell(r, t.cols))],
+    }));
 
   const showPopover = hovered || pinned;
 
@@ -134,22 +135,14 @@ export const InlineTableBlock: React.FC<InlineTableBlockProps> = ({
                         onBlur={(e) => {
                           const nextVal = e.target.value;
                           if (nextVal === cellTxt) return;
-                          const nextCells = [...table.cells];
-                          const existingIdx = nextCells.findIndex(
-                            (c) => c.r === rIdx && c.c === cIdx,
-                          );
-                          const nextInlines = editableTextToInlines(nextVal);
-                          if (existingIdx >= 0) {
-                            nextCells[existingIdx] = {
-                              ...nextCells[existingIdx],
-                              inlines: nextInlines,
-                            };
-                          } else {
-                            nextCells.push(createCell(rIdx, cIdx, nextInlines));
-                          }
-                          void onPatch(block.block_id, {
-                            table: { ...table, cells: nextCells },
-                          });
+                          const inlines = editableTextToInlines(nextVal);
+                          const isThis = (c: TableCell) => c.r === rIdx && c.c === cIdx;
+                          changeTable((t) => ({
+                            ...t,
+                            cells: t.cells.some(isThis)
+                              ? t.cells.map((c) => (isThis(c) ? { ...c, inlines } : c))
+                              : [...t.cells, createCell(rIdx, cIdx, inlines)],
+                          }));
                         }}
                       />
                     </td>

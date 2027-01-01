@@ -3,6 +3,7 @@ import { PenLine, Settings, Square, Undo2, X } from 'lucide-react';
 import type { AiAction } from '../../api/types';
 import { lastUndoOf, recipientOf, useAiWritingStore, type AiRun } from '../../stores/useAiWritingStore';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { useMarkdownDraftStore } from '../../stores/useMarkdownDraftStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import {
   CONTINUE_CONTEXT_CHARS,
@@ -124,8 +125,10 @@ export const AiWritingPanel: React.FC<AiWritingPanelProps> = ({ draft, onDraftCh
 
   const applyText = async (next: string, done: string) => {
     onDraftChange(next);
-    if (await apply(next, draft)) pushToast(`${done}，可在 AI 写作面板撤销`, 'success');
-    else onDraftChange(draft);
+    if (await apply(next, draft)) {
+      if (docId) useMarkdownDraftStore.getState().applied(docId, next);
+      pushToast(`${done}，可在 AI 写作面板撤销`, 'success');
+    } else onDraftChange(draft);
   };
   const insert = () => {
     if (!run) return;
