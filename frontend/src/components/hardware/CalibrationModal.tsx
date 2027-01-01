@@ -275,10 +275,8 @@ const SizeSteps: React.FC<SizeStepsProps> = ({ state, canDraw, canWrite, onDraw,
 
   // Readings belong to the lines they were taken from
   useEffect(() => {
-    if (drawnKey === null) {
-      setMeasuredH('');
-      setMeasuredV('');
-    }
+    setMeasuredH('');
+    setMeasuredV('');
   }, [drawnKey]);
 
   useEffect(() => {

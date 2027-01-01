@@ -17,7 +17,9 @@ from statistics import median
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
+
+from inkcraft.docparse.images import upright_rgb
 
 logger = logging.getLogger(__name__)
 
@@ -86,12 +88,7 @@ def _open_photo(data: bytes) -> Image.Image:
             if image.width * image.height > MAX_PIXELS:
                 raise InvalidPhoto("照片尺寸过大，请缩小到 1 亿像素以内再导入")
             image.draft("RGB", (_MAX_SIDE, _MAX_SIDE))
-            upright = ImageOps.exif_transpose(image)
-            if upright.mode in ("RGBA", "LA", "PA") or "transparency" in upright.info:
-                rgba = upright.convert("RGBA")
-                upright = Image.new("RGB", rgba.size, "white")
-                upright.paste(rgba, mask=rgba.getchannel("A"))
-            upright = upright.convert("RGB")
+            upright = upright_rgb(image)
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError) as exc:
         raise InvalidPhoto("无法读取这张照片，请转换为 JPG 或 PNG 后再导入") from exc
     upright.thumbnail((_MAX_SIDE, _MAX_SIDE))

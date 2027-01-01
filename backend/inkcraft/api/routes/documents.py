@@ -512,8 +512,10 @@ async def upload_document_asset(
     try:
         from PIL import Image
 
+        from inkcraft.docparse.images import upright_size
+
         with Image.open(out_path) as im:
-            px_w, px_h = im.size
+            px_w, px_h = upright_size(im)
             if px_w > 0 and px_h > 0:
                 w_mm = round(min(150.0, max(25.0, px_w * 25.4 / 150.0)), 1)
                 h_mm = round(max(12.0, w_mm * (px_h / px_w)), 1)

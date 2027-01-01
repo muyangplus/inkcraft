@@ -295,6 +295,8 @@ class UpdateService:
                 if source_changed:
                     self._releases, self._package, self._checked_at = [], None, None
                 self._error = None
+            if old.proxy_url != settings.proxy_url:
+                self._resting, self._ranking = {}, None  # both tell about the network that was used before
             write_json(self._settings_path, settings.model_dump())
             if source_changed:
                 self._discard_pending()

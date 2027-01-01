@@ -842,6 +842,9 @@ def parse_pdf(
         mat = fitz.Matrix(zoom, zoom)
         for pidx in range(page_count):
             page = pdf_doc[pidx]
+            if page.rotation:
+                # Text and drawings are reported as if the page were not turned; from here on it is not
+                page.remove_rotation()
             w_mm = round(float(page.rect.width) * PT_TO_MM, 2)
             h_mm = round(float(page.rect.height) * PT_TO_MM, 2)
             img_rel: str | None = None

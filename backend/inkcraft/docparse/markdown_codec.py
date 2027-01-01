@@ -20,6 +20,7 @@ from inkcraft.docparse.docir import (
     TableCell,
     TableData,
 )
+from inkcraft.docparse.images import upright_size
 from inkcraft.docparse.inline_format import format_inlines, parse_inline_formatting
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -526,7 +527,7 @@ def markdown_to_docir(
             elif img_w is None and resolved_img is not None:
                 try:
                     with Image.open(resolved_img) as pil_im:
-                        iw, ih = pil_im.size
+                        iw, ih = upright_size(pil_im)
                         img_w = round(min(135.0, max(24.0, iw * 0.17)), 1)
                         img_h = round(img_w * (ih / max(1, iw)), 1)
                 except Exception:

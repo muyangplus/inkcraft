@@ -20,6 +20,7 @@ import {
 } from '../../api/types';
 import { useAiWritingStore } from '../../stores/useAiWritingStore';
 import { useDocumentLayoutStore } from '../../stores/useDocumentLayoutStore';
+import { useMarkdownDraftStore } from '../../stores/useMarkdownDraftStore';
 import { useVersionStore } from '../../stores/useVersionStore';
 import { useViewportStore } from '../../stores/useViewportStore';
 import type { TextRange } from '../../utils/aiEdit';
@@ -98,7 +99,11 @@ export const DocumentEditorPane: React.FC = () => {
   const clearEditorScrollTarget = useViewportStore((s) => s.clearEditorScrollTarget);
   const pushToast = useViewportStore((s) => s.pushToast);
 
-  const [mdDraft, setMdDraft] = useState(markdown);
+  const docDraft = useMarkdownDraftStore((s) => (currentDoc ? s.drafts[currentDoc.doc_id] : undefined));
+  const writeDraft = (text: string) => {
+    if (currentDoc) useMarkdownDraftStore.getState().write(currentDoc.doc_id, text);
+  };
+  const mdDraft = docDraft?.text ?? markdown;
   const [mdSelection, setMdSelection] = useState<TextRange | null>(null);
   const aiPanelOpen = useAiWritingStore((s) => s.panelOpen);
   const aiApplying = useAiWritingStore((s) => s.applying);
@@ -106,18 +111,9 @@ export const DocumentEditorPane: React.FC = () => {
   const [showHiddenMeta, setShowHiddenMeta] = useState(false);
   const [flashLocateId, setFlashLocateId] = useState<string | null>(null);
 
-  const draftRef = useRef(mdDraft);
-  draftRef.current = mdDraft;
-  /** The text being saved. What is typed until the answer arrives must survive it. */
-  const sentRef = useRef<{ docId: string; text: string } | null>(null);
-  useEffect(() => {
-    const sent = sentRef.current;
-    sentRef.current = null;
-    if (sent && sent.docId === currentDoc?.doc_id && draftRef.current !== sent.text) return;
-    setMdDraft(markdown);
-  }, [markdown, currentDoc?.doc_id]);
-
   const draftChanged = currentDoc !== null && mdDraft !== markdown;
+  /** The manuscript was changed elsewhere after the draft was begun. */
+  const draftOutdated = draftChanged && docDraft?.base !== markdown;
   useEffect(() => {
     const { setUnsavedDraft } = useVersionStore.getState();
     setUnsavedDraft(draftChanged);
@@ -209,7 +205,7 @@ export const DocumentEditorPane: React.FC = () => {
   const aiPanel = aiPanelOpen && (
     <AiWritingPanel
       draft={currentDoc ? mdDraft : ''}
-      onDraftChange={setMdDraft}
+      onDraftChange={writeDraft}
       // The visual editor has no selection in the Markdown text
       selection={editorSubMode === 'markdown' ? mdSelection : null}
     />
@@ -325,14 +321,9 @@ export const DocumentEditorPane: React.FC = () => {
   };
 
   const handleSaveMarkdown = async () => {
-    const sent = { docId: currentDoc.doc_id, text: mdDraft };
-    sentRef.current = sent;
     const ok = await saveDocumentMarkdown(mdDraft);
-    window.setTimeout(() => {
-      // Only after the stored text has been shown
-      if (sentRef.current === sent) sentRef.current = null;
-    });
     if (ok) {
+      useMarkdownDraftStore.getState().applied(currentDoc.doc_id, mdDraft);
       pushToast('Markdown 修改已同步并重新排版', 'success');
     }
   };
@@ -497,13 +488,18 @@ export const DocumentEditorPane: React.FC = () => {
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               支持 `# 标题`、`(1)(2)(3)` 合并列表、`$$公式$$`、`![图](asset){'{mode=outline}'}`、`&lt;!-- hw:table style=compact --&gt;`
             </span>
+            {draftOutdated && (
+              <span role="status" style={{ fontSize: 12, color: 'var(--state-warn)' }}>
+                开始修改 Markdown 之后，文稿在别处又改过；应用会用这里的内容盖掉那些修改。
+              </span>
+            )}
             {draftChanged && (
               <ConfirmButton
                 className="btn btn-xs"
                 style={{ marginLeft: 'auto' }}
                 confirmLabel="确认放弃"
                 disabled={savingDoc || aiApplying}
-                onConfirm={() => setMdDraft(markdown)}
+                onConfirm={() => writeDraft(markdown)}
               >
                 放弃修改
               </ConfirmButton>
@@ -606,7 +602,7 @@ export const DocumentEditorPane: React.FC = () => {
             className="editor-md-textarea mono"
             value={mdDraft}
             readOnly={aiApplying}
-            onChange={(e) => setMdDraft(e.target.value)}
+            onChange={(e) => writeDraft(e.target.value)}
             onKeyDown={(e) => {
               if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                 e.preventDefault();

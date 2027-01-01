@@ -15,6 +15,7 @@ from shapely.geometry import LineString, Polygon
 
 from inkcraft.api.schemas import ChartConfig
 from inkcraft.docparse.docir import ChartData
+from inkcraft.docparse.images import upright_rgb
 
 PT_TO_MM = 25.4 / 72.0
 
@@ -599,7 +600,7 @@ def vectorize_raster_image(
             return [a.copy() for a in cached]
 
     with Image.open(path) as im:
-        gray = im.convert("L")
+        gray = upright_rgb(im).convert("L")
         max_dim = 150 if mode == "major_outline" else (240 if mode == "outline" else 170)
         scale = min(1.0, max_dim / max(1, max(gray.size)))
         new_w = max(16, int(round(gray.width * scale)))

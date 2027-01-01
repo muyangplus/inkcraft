@@ -892,6 +892,7 @@ class Database:
                 (reason, reason, _utc_now()),
             )
             self._conn.execute("DELETE FROM tasks WHERE updated_at < ?", (oldest,))
+            self._conn.execute("UPDATE documents SET status = 'failed' WHERE status = 'parsing'")
             self._conn.commit()
 
     def get_task(self, task_id: str) -> dict[str, Any] | None:

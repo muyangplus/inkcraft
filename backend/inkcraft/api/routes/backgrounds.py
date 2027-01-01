@@ -23,6 +23,7 @@ from inkcraft.api.responses import (
 from inkcraft.api.schemas import BackgroundTemplate, MarginsMM
 from inkcraft.api.state import ApiError, AppContext
 from inkcraft.docparse.form_fields import pdf_page_chars
+from inkcraft.docparse.images import upright_rgb
 
 router = APIRouter()
 
@@ -315,7 +316,7 @@ def _store_background(
             raise ApiError(400, "PDF_RENDER_FAILED", f"PDF 背景底稿解析失败: {exc}") from exc
     else:
         try:
-            im = Image.open(io.BytesIO(raw)).convert("RGB")
+            im = upright_rgb(Image.open(io.BytesIO(raw)))
             w_px, h_px = im.size
             # Preserve exact raster aspect ratio automatically when user kept default 210x297 dimensions
             if (

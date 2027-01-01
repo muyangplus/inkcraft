@@ -278,6 +278,19 @@ def test_speeds_are_remembered_until_a_line_fails(
     assert SITE not in measured[4:]  # left alone for a while
 
 
+def test_a_line_that_failed_gets_another_chance_with_another_proxy(
+    client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    measured = _speeds(monkeypatch, www_muyangplus_top=9e6, github_com=1e6)  # the website does not serve it
+    client.post("/api/v1/updates/check")
+    for proxy in ("", "http://127.0.0.1:7890"):
+        _put(client, proxy_url=proxy)
+        measured.clear()
+        client.post("/api/v1/updates/download").raise_for_status()
+        client.app.state.ctx.updates._discard_pending()  # type: ignore[attr-defined]
+        assert SITE in measured
+
+
 def test_another_network_is_measured_again(
     client: TestClient, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
 ) -> None:

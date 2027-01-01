@@ -120,7 +120,7 @@ export function renderRulers(params: RulerRenderParams): void {
         }
         ctx.stroke();
 
-        for (let mm = startMm; mm <= endMm; mm += major) {
+        for (let mm = Math.floor(startMm / major) * major; mm <= endMm; mm += major) {
           const y = mm * scalePxPerMm + offsetY;
           if (y < -12 || y > h + 12) continue;
           ctx.save();

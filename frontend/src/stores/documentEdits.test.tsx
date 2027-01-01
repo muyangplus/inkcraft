@@ -5,8 +5,9 @@ import type { DocBlock } from '../api/types';
 import { DocumentEditorPane } from '../components/editor/DocumentEditorPane';
 import { textInline } from '../components/editor/inlineFormat';
 import { createBlock, createCell, serializeTextRun } from '../components/editor/unifiedDocUtils';
-import { button, click, render } from '../test/render';
+import { button, click, render, unmountAll } from '../test/render';
 import { useDocumentLayoutStore } from './useDocumentLayoutStore';
+import { useMarkdownDraftStore } from './useMarkdownDraftStore';
 import { useViewportStore } from './useViewportStore';
 
 const para = (id: string, text: string) =>
@@ -54,6 +55,7 @@ const focus = (field: HTMLElement) => act(async () => field.focus());
 const leave = (field: HTMLElement) => act(async () => field.blur());
 
 beforeEach(() => {
+  useMarkdownDraftStore.setState({ drafts: {} });
   useViewportStore.setState({ editorSubMode: 'visual', toasts: [], editorScrollTarget: null });
   useDocumentLayoutStore.setState({
     currentDoc: doc('a'),
@@ -135,5 +137,55 @@ describe('another manuscript opened meanwhile', () => {
     loading.slow();
     await opened[0];
     expect(store().currentDoc?.doc_id).toBe('fast');
+  });
+});
+
+describe('Markdown that was typed but not applied', () => {
+  const openB = () =>
+    act(async () => useDocumentLayoutStore.setState({ currentDoc: doc('b'), blocks: [para('q', '另一份')], markdown: '另一份' }));
+  const openA = (markdown: string) =>
+    act(async () => useDocumentLayoutStore.setState({ currentDoc: doc('a'), blocks: [para('p', markdown)], markdown }));
+  beforeEach(() => useViewportStore.setState({ editorSubMode: 'markdown' }));
+
+  it('is still there after another manuscript was opened', async () => {
+    const box = await render(<DocumentEditorPane />);
+    const text = () => box.querySelector('textarea')!.value;
+    await type(box.querySelector('textarea')!, '还没应用');
+    await openB();
+    expect(text()).toBe('另一份');
+    await openA('旧文字');
+    expect(text()).toBe('还没应用');
+    expect(box.textContent).not.toContain('在别处又改过');
+  });
+
+  it('is still there after the editor was closed', async () => {
+    const first = await render(<DocumentEditorPane />);
+    await type(first.querySelector('textarea')!, '还没应用');
+    unmountAll();
+    const again = await render(<DocumentEditorPane />);
+    expect(again.querySelector('textarea')!.value).toBe('还没应用');
+  });
+
+  it('stays when the manuscript is changed elsewhere, which is pointed out', async () => {
+    const box = await render(<DocumentEditorPane />);
+    await type(box.querySelector('textarea')!, '还没应用');
+    await openA('别处改的');
+    expect(box.querySelector('textarea')!.value).toBe('还没应用');
+    expect(box.textContent).toContain('在别处又改过');
+    await click(button(box, '放弃修改'));
+    await click(button(box, '确认放弃'));
+    expect(box.querySelector('textarea')!.value).toBe('别处改的');
+  });
+
+  it('is gone once applied, even if another manuscript was opened meanwhile', async () => {
+    const server = slowServer();
+    const box = await render(<DocumentEditorPane />);
+    const field = box.querySelector('textarea')!;
+    await type(field, '应用了');
+    await act(async () => void field.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true })));
+    await openB();
+    await server.answerAll();
+    expect(useMarkdownDraftStore.getState().drafts).toEqual({});
+    expect(field.value).toBe('另一份');
   });
 });
