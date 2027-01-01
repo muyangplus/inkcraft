@@ -87,6 +87,8 @@ Photos are recognized by `docparse/photo_text.py`. The result is plain text, not
 MinerU parses in chunks of 10 pages by default, one after another. If a chunk fails, it is split in half and retried with a lower video memory budget, then on the CPU. If MinerU fails altogether, PyMuPDF is used.
 vLLM-type backends are not used, because they reserve a proportion of video memory in advance.
 
+Always read pictures with `upright_rgb` in `docparse/images.py`, which turns them as they were taken and puts transparent areas on white; use `upright_size` if only the size is needed. If a PDF page is rotated, `remove_rotation` is called before parsing, so that coordinates match the page as it is seen.
+
 Emphasis is stored in `bold`, `italic`, `underline` and `dots` (emphasis dots) of `TextInline`, and specified readings in `pinyin`.
 
 - **Source**: for DOCX, the formatting of the text itself and of character styles (including parent styles) is read; the underline of hyperlinks does not count. TXT / MD and the editor use the notation below. Bold in PDFs is not kept.
@@ -344,6 +346,7 @@ The navigation on the left has two groups. Document, paper and handwriting are t
 - Collapsing the machine panel turns off keyboard movement. The panel opens automatically if there is a job to resume.
 - The first-use guide is a line below the top bar, not a dialog. It handles no keys and is hidden while a real machine is writing. Steps are completed only by the real state (see `stores/useGuideStore`). The guide does not connect, disconnect or move the machine, and does not switch away from a connected real machine.
   Whether the user is new is determined first thing at startup: the browser has nothing stored by this program, and `GET /usage` shows that the server has no user data.
+- Changes in Markdown mode that have not been applied are kept per document in `stores/useMarkdownDraftStore.ts`, in memory only. `base` records the content when the changes were begun, to tell whether the document was changed elsewhere.
 - All changes to a document go through `saveEdit` in `stores/slices/documentSlice.ts`. They are saved one at a time, each based on what the previous one saved. If another document has been opened by the time a save finishes, the interface is not updated.
 - The smallest text size is 12px.
 - While waiting for a pen change, 「等待换笔」 (Waiting for pen change) is shown in place of 「暂停」 (Pause) and cannot be clicked. The change can be confirmed only in the pen-change dialog, so that an accidental click does not write with the wrong pen.

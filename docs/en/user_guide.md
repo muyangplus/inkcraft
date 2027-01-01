@@ -51,6 +51,8 @@ Then click 「开始解析导入」 (Parse and import).
 Switch to the split view or the document view to edit. There is a 「渲染模式」 (Rendered mode) and a 「Markdown 模式」 (Markdown mode). In rendered mode you can edit text directly and insert formulas, pictures and tables.
 While editing text, add bold and underline with the buttons or `Ctrl+B` and `Ctrl+U`. Add emphasis dots with the button.
 
+Changes in Markdown mode are written to the document only when you click 「应用 Markdown 并刷新画布」 (Apply Markdown and refresh the canvas) or press `Ctrl+S`. Until then they are kept when you switch to another document or close the editor, but lost when you refresh the page. If the document has been changed elsewhere in the meantime, a notice appears; applying then overwrites those changes.
+
 Click 「导出 .md」 (Export .md) to save the current document as a Markdown file.
 
 You can also draft and rewrite with your own model service; see [AI writing](ai_writing.md).
