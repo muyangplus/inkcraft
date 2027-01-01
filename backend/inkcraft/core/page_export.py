@@ -22,8 +22,8 @@ from inkcraft.layout.export import export_page_f32, export_page_json
 logger = logging.getLogger(__name__)
 
 # Strokes the server is spared by handing pages out, all but the largest page. Optimizing 1000 of them
-# takes about half a second; starting the workers takes about one, so running ones pay off sooner.
-MIN_SPARED_TO_START = 3000
+# takes about an eighth of a second; starting the workers takes most of one, so running ones pay off sooner.
+MIN_SPARED_TO_START = 6000
 MIN_SPARED_WHEN_RUNNING = 500
 MAX_WORKERS = 4
 
@@ -83,7 +83,7 @@ def _init_worker() -> None:
 class PageExporter:
     """Exports the pages of a layout, several at a time when that pays off.
 
-    Path optimization is pure Python and NumPy on small arrays, so threads would only take turns.
+    Path optimization is mostly pure Python, so threads would only take turns.
     Separate processes use the other CPU cores and leave this one free to stream to the machine.
     """
 

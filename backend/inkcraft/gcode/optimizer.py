@@ -17,10 +17,7 @@ from inkcraft.gcode.kinematics import (
     stroke_draw_time_s,
     trapezoidal_time_s,
 )
-from inkcraft.gcode.min_time_scheduler import (
-    greedy_nn_tour,
-    schedule_min_time_strokes,
-)
+from inkcraft.gcode.min_time_scheduler import schedule_min_time_strokes
 
 if TYPE_CHECKING:
     from inkcraft.api.schemas import MachineProfile
@@ -28,40 +25,6 @@ if TYPE_CHECKING:
 
 def _dist(a: tuple[float, float], b: tuple[float, float]) -> float:
     return math.hypot(a[0] - b[0], a[1] - b[1])
-
-
-def _optimize_reversible_group(
-    items: list[tuple[StrokeItem, np.ndarray]],
-    start_xy: tuple[float, float],
-    *,
-    do_2opt: bool = True,
-    timing: StrokeTimingModel | None = None,
-) -> list[tuple[StrokeItem, np.ndarray]]:
-    """Greedy nearest-neighbor + 2-opt travel minimization for reversible strokes."""
-    if timing is not None and do_2opt:
-        return schedule_min_time_strokes(items, start_xy, timing, park_xy=None)
-
-    n = len(items)
-    if n <= 1:
-        if n == 1:
-            item, arr = items[0]
-            d_fwd = _dist(start_xy, (float(arr[0, 0]), float(arr[0, 1])))
-            d_rev = _dist(start_xy, (float(arr[-1, 0]), float(arr[-1, 1])))
-            if d_rev + 1e-6 < d_fwd:
-                return [(item, arr[::-1].copy())]
-        return items
-
-    starts = [(float(arr[0, 0]), float(arr[0, 1])) for _, arr in items]
-    ends = [(float(arr[-1, 0]), float(arr[-1, 1])) for _, arr in items]
-    tour = greedy_nn_tour(
-        np.asarray(starts, dtype=np.float64),
-        np.asarray(ends, dtype=np.float64),
-        start_xy,
-    )
-    return [
-        (items[idx][0], items[idx][1][::-1].copy() if rev else items[idx][1])
-        for idx, rev in tour
-    ]
 
 
 def _join_strokes(
@@ -129,7 +92,7 @@ def _schedule_preserving_non_reversible(
                 break
 
         if cfg.travel == "greedy_2opt":
-            group = _optimize_reversible_group(group, cur_xy, do_2opt=True, timing=timing)
+            group = schedule_min_time_strokes(group, cur_xy, timing)
         if cfg.join_tol_mm > 0.0:
             group = _join_strokes(group, cfg.join_tol_mm, same_block_only=True)
 

@@ -175,53 +175,47 @@ def finalize_page(
     missing_glyphs: list[MissingGlyphBox] | None = None,
 ) -> ComposedPage:
     """Convert internal `EmittedStroke`s into a Contract v1 `ComposedPage` with bbox & stats."""
-    items: list[StrokeItem] = []
-    min_x = math.inf
-    min_y = math.inf
-    max_x = -math.inf
-    max_y = -math.inf
-
-    draw_mm = 0.0
-    travel_mm = 0.0
-    last_pt: tuple[float, float] = (0.0, 0.0)
-
+    kept: list[tuple[EmittedStroke, np.ndarray]] = []
     for st in raw_strokes:
         arr = np.asarray(st.pts, dtype=np.float64)
-        if arr.ndim != 2 or len(arr) < 2:
-            continue
-        if not np.isfinite(arr).all():
-            continue
+        if arr.ndim == 2 and len(arr) >= 2:
+            kept.append((st, arr))
 
-        x_lo, y_lo = arr.min(axis=0).tolist()
-        x_hi, y_hi = arr.max(axis=0).tolist()
-        min_x = min(min_x, x_lo)
-        min_y = min(min_y, y_lo)
-        max_x = max(max_x, x_hi)
-        max_y = max(max_y, y_hi)
+    # One pass over all points of the page: NumPy calls per stroke cost more than the arithmetic.
+    items: list[StrokeItem] = []
+    bbox = [0.0, 0.0, 0.0, 0.0]
+    draw_mm = 0.0
+    travel_mm = 0.0
+    if kept:
+        points = np.concatenate([arr for _, arr in kept])
+        counts = np.array([len(arr) for _, arr in kept])
+        if not (finite := np.isfinite(points).all(axis=1)).all():
+            usable = np.logical_and.reduceat(finite, np.cumsum(counts) - counts)
+            points = points[np.repeat(usable, counts)]
+            kept = [pair for pair, ok in zip(kept, usable) if ok]
+            counts = counts[usable]
+    if kept:
+        ends = np.cumsum(counts)
+        starts = ends - counts
+        bbox = [round(v, 2) for v in (*points.min(axis=0).tolist(), *points.max(axis=0).tolist())]
 
-        sx, sy = float(arr[0, 0]), float(arr[0, 1])
-        travel_mm += math.hypot(sx - last_pt[0], sy - last_pt[1])
+        steps = np.diff(points, axis=0, prepend=0.0)  # the pen starts at the origin
+        lengths = np.hypot(steps[:, 0], steps[:, 1])
+        travel_mm = float(lengths[starts].sum())
+        lengths[starts] = 0.0
+        draw_mm = float(lengths.sum())
 
-        diffs = arr[1:] - arr[:-1]
-        draw_mm += float(np.hypot(diffs[:, 0], diffs[:, 1]).sum())
-        last_pt = (float(arr[-1, 0]), float(arr[-1, 1]))
-
-        flat_pts = [round(v, 2) for v in arr.reshape(-1).tolist()]
-        items.append(
-            StrokeItem(
-                id=len(items),
-                block_id=st.block_id,
-                kind=st.kind,
-                reversible=st.reversible,
-                pts=flat_pts,
+        flat = [round(v, 2) for v in points.reshape(-1).tolist()]
+        for (st, _), first, last in zip(kept, (2 * starts).tolist(), (2 * ends).tolist()):
+            items.append(
+                StrokeItem(
+                    id=len(items),
+                    block_id=st.block_id,
+                    kind=st.kind,
+                    reversible=st.reversible,
+                    pts=flat[first:last],
+                )
             )
-        )
-
-    bbox = (
-        [round(min_x, 2), round(min_y, 2), round(max_x, 2), round(max_y, 2)]
-        if items
-        else [0.0, 0.0, 0.0, 0.0]
-    )
 
     est_s = (draw_mm / 40.0) + (travel_mm / 83.3333) + (len(items) * 0.24)
     stats = PageStats(
