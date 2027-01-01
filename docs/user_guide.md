@@ -82,6 +82,11 @@ Markdown 模式中的修改要点击「应用 Markdown 并刷新画布」或按 
 - **分页规则**：可让首页与续页、奇数页与偶数页使用不同的底稿、边距、行数和笔迹，也可逐页指定。
 - **底稿**：可上传图片或 PDF 作为纸张背景，默认只用于预览对位，不会写到纸上。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/vertical-letter-dark.png">
+  <img alt="竖排信笺：一篇短文从右到左竖着排，左侧选中「竖排信笺」预设" src="images/vertical-letter-light.png">
+</picture>
+
 ### 重点标记
 
 导入 Word 和 Markdown 时，保留下划线、着重号和加粗。加粗是把每一笔错开一点重复写，遍数和宽度可调，会增加书写时间；三种标记可分别关闭。
@@ -116,6 +121,11 @@ Markdown 模式中的修改要点击「应用 Markdown 并刷新画布」或按 
 3. 点击「生成 N 个书写区域」。
 
 PDF 会按表格上的文字给区域命名，图片按顺序编号。表格图片歪斜时，建议摆正后重新扫描。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/form-detect-dark.png">
+  <img alt="识别表格空位：空白的读书记录卡上标出找到的 6 处空位，左侧列出名称" src="images/form-detect-light.png">
+</picture>
 
 ### 按名单批量填写
 
@@ -169,6 +179,11 @@ SVG 只写线条：填充图形写轮廓，文字须先转成路径。
 
 点击控制条上的「加入队列」，把几份文稿排好顺序。每份写完后停下，换好纸并确认后才写下一份，写字机不会自己接着写。队列最多 50 份。
 队列按加入时的版面书写，之后修改文稿不影响它；关闭程序后仍保留。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/queue-dark.png">
+  <img alt="书写队列：3 份文稿排好顺序，上方是第一份的换纸步骤" src="images/queue-light.png">
+</picture>
 
 ### 书写历史
 

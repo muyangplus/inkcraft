@@ -82,6 +82,11 @@ In 「纸张」 (Paper) you can set the size, margins, text size, line spacing a
 - **Page rules**: the first page and later pages, or odd and even pages, can use different backgrounds, margins, line counts and handwriting. You can also set individual pages.
 - **Background**: you can upload an image or a PDF as the page background. By default it is only for lining things up in the preview and is not written on paper.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/vertical-letter-dark.png">
+  <img alt="Vertical letter paper: a short text set in columns from right to left, with the vertical letter preset selected on the left" src="../images/vertical-letter-light.png">
+</picture>
+
 ### Emphasis
 
 Underline, emphasis dots and bold are kept when you import Word and Markdown files. Bold writes each stroke several times with a small offset. The number of passes and the width are adjustable, and bold makes writing take longer. Each of the three can be turned off separately.
@@ -116,6 +121,11 @@ Add a field in 「填表」 (Forms), or press `R` and drag a box on the canvas, 
 3. Click 「生成 N 个书写区域」 (Create N writing regions).
 
 For a PDF, regions are named after the text in the form. For an image, they are numbered in order. If the image of the form is crooked, straighten the sheet and scan it again.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/form-detect-dark.png">
+  <img alt="Detecting the blanks in a form: the 6 blanks found are marked on an empty reading card and listed by name on the left" src="../images/form-detect-light.png">
+</picture>
 
 ### Filling in forms from a roster
 
@@ -169,6 +179,11 @@ When writing several pages, the machine stops after each page and waits for you 
 
 Click 「加入队列」 (Add to queue) on the control bar to line up several documents. The machine stops after each one, and writes the next only after you have changed the paper and confirmed. It never goes on by itself. The queue holds up to 50 documents.
 The queue writes each layout as it was when you added it, so later changes to the document do not affect it. The queue is kept when you close InkCraft.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/queue-dark.png">
+  <img alt="Writing queue: 3 documents lined up, with the steps for placing the paper for the first one at the top" src="../images/queue-light.png">
+</picture>
 
 ### Writing history
 
