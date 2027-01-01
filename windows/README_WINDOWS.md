@@ -43,6 +43,8 @@
 ## 5. 常见问题
 
 - **PowerShell 提示无法加载脚本**：直接双击 `.bat` 文件即可，`.bat` 已带 `-ExecutionPolicy Bypass`，无需修改系统策略。
+- **安装中途停止并提示某一步失败**：按窗口中的提示检查网络，再双击同一个安装文件重新运行，它会重建环境；`data\` 和字库不受影响。
+- **已经装了 MinerU 4.x**：程序只支持 2.x，请重新运行 `安装MinerU_GPU解析.bat`。
 - **无法访问清华镜像**：在 PowerShell 中运行 `.\windows\install_windows.ps1`（不带镜像参数时使用官方源）。
 - **手机打不开进度页面**：检查 Windows 防火墙，见[手机查看](../docs/phone.md#3-手机打不开页面)。
 - **怎样制作自己的字库**：不需要显卡或额外安装，见[构建笔迹字库](../docs/font_building.md)。

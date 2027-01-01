@@ -94,6 +94,9 @@ Emphasis is stored in `bold`, `italic`, `underline` and `dots` (emphasis dots) o
   A `*` directly next to a letter or digit is treated as a multiplication sign, so `5*3*2` is not affected. Use `<b>` for bold in such places.
 - **Two implementations**: `docparse/inline_format.py` and `components/editor/inlineFormat.ts` in the frontend must follow the same rules, and share the test cases in `tests/golden/inline_format.json`. This notation is not parsed in the text of writing regions.
 
+Tables are written in Markdown as pipe tables: a pipe inside a cell is written as `\|` and a line break as `<br>`. Merged cells and column widths cannot be shown this way, so the `hw:table` comment before the table records the block identifier `id`,
+and they are taken back from the original table when saving. This no longer happens once the number of rows or columns has changed.
+
 ## 4. Layout
 
 `compose_document(doc, reader, config)` is a pure function: the same input gives the same output, point by point. Random variation is derived from the seed and the scope (page, line, character), without a global random number generator.
@@ -207,6 +210,7 @@ for the rules, see [Feature map: Coordinate conventions](FEATURES.md#3-coordinat
 
 - Character-counting flow control is used by default: characters in flight are counted against a 128-byte receive buffer with 8 bytes reserved. With `stream_mode = line`, each line waits for `ok`.
 - Real-time commands (pause, emergency stop, cancel jogging, status query) use a separate priority queue and do not wait behind ordinary commands.
+- Console commands, macros and custom start and end code may leave relative coordinates or inches on. Always send `G21` and `G90` before any coordinates. To raise the pen outside a page being written, use `manual_pen_up_commands`, which includes both.
 - All values of the job state and machine state are in `JobState` and `MachineState` in `backend/inkcraft/api/schemas.py`.
 
 ### Pause, emergency stop and checkpoints
@@ -306,6 +310,9 @@ Everything is in `data/` (which can be changed with `--data-dir`) and is not und
 | `cache/mineru/` | MinerU parsing cache |
 | `logs/` | Logs, one file per day; the latest 14 are kept |
 
+**Writing files**: files that are rewritten are written with `write_atomic` in `core/files.py`, which first writes a temporary file and then replaces the old one, so the old content stays complete if the power fails. After parsing in the background, save with `ctx.finish_import`,
+so that a document deleted in the meantime does not come back.
+
 **Document history** is in `versions/` in the directory of each document, and `core/document_history.py` reads and writes it:
 
 - Each version is a complete, compressed `DocIR`. `index.json` records the order, the current version and which version each one was made from (where undo goes back to). Routes that change a document always save with `ctx.save_edit` and never directly with `save_docir`, or that change could not be undone separately.
@@ -337,6 +344,7 @@ The navigation on the left has two groups. Document, paper and handwriting are t
 - Collapsing the machine panel turns off keyboard movement. The panel opens automatically if there is a job to resume.
 - The first-use guide is a line below the top bar, not a dialog. It handles no keys and is hidden while a real machine is writing. Steps are completed only by the real state (see `stores/useGuideStore`). The guide does not connect, disconnect or move the machine, and does not switch away from a connected real machine.
   Whether the user is new is determined first thing at startup: the browser has nothing stored by this program, and `GET /usage` shows that the server has no user data.
+- All changes to a document go through `saveEdit` in `stores/slices/documentSlice.ts`. They are saved one at a time, each based on what the previous one saved. If another document has been opened by the time a save finishes, the interface is not updated.
 - The smallest text size is 12px.
 - While waiting for a pen change, 「等待换笔」 (Waiting for pen change) is shown in place of 「暂停」 (Pause) and cannot be clicked. The change can be confirmed only in the pen-change dialog, so that an accidental click does not write with the wrong pen.
 - Transitions and animations are all in `frontend/src/styles/motion.css`. They use only movement and opacity, and must not delay clicks, let alone affect the emergency stop. Canvas animations first check with `utils/motion.ts` whether the system asks for reduced motion.
