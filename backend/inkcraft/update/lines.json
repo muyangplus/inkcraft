@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "version": 2,
- "updated": "2026-12-25T17:30:00Z",
+ "version": 3,
+ "updated": "2026-12-25T17:40:00Z",
  "sources": [
   {
    "id": "site",
@@ -176,14 +176,16 @@
    "id": "playwright",
    "name": "Playwright",
    "bases": {
-    "file": "https://cdn.playwright.dev/dbazure/download/playwright/"
+    "file": "https://cdn.playwright.dev/dbazure/download/playwright/",
+    "builds": "https://cdn.playwright.dev/builds/"
    },
    "mirrors": [
     {
      "id": "registry.npmmirror.com",
      "name": "npmmirror",
      "urls": {
-      "file": "https://registry.npmmirror.com/-/binary/playwright/{path}"
+      "file": "https://registry.npmmirror.com/-/binary/playwright/{path}",
+      "builds": "https://registry.npmmirror.com/-/binary/playwright/builds/{path}"
      }
     }
    ]
