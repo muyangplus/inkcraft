@@ -27,6 +27,17 @@ You can also click 「输入文字」 (Type text) and write directly.
 
 Body text, LaTeX formulas, tables, and bar, line, pie and scatter charts are converted to single-line strokes. Unsupported formula commands are written out as they are, so check the canvas before writing.
 
+### Splitting and cropping on import
+
+After you choose a file, a preview window opens first. You can import the whole file at once or split it into several documents:
+
+- **「直接导入全文」 (Import everything)**: imports the file right away without splitting it.
+- **Splitting**: when several chapters or experiments are found, they are listed as separate documents. You can rename, merge or delete them, or divide one in two with 「从当前页拆分」 (Split at this page). Tick page thumbnails to change which pages belong to each document; hold `Shift` to select a range.
+- **Cropping (PDF only)**: drag a box on the preview so that only the content inside it is parsed. The box can be applied to the pages of this document or to all pages.
+- **Headers and footers**: tick 「自动排除页眉页脚」 (Exclude headers and footers) to leave out headers and footers. In a PDF these are taken to be the top and bottom 8% of each page.
+
+Then click 「开始解析导入」 (Parse and import).
+
 ### Importing photos
 
 「拍照导入」 (Import from photos) recognizes the text in photos or scans (JPG, PNG, WebP, BMP or PDF, up to 40 at a time). You check the text against the photos, and then it becomes a document. Recognition runs on your own computer, and photos are neither uploaded nor saved.
@@ -39,6 +50,8 @@ Body text, LaTeX formulas, tables, and bar, line, pie and scatter charts are con
 
 Switch to the split view or the document view to edit. There is a 「渲染模式」 (Rendered mode) and a 「Markdown 模式」 (Markdown mode). In rendered mode you can edit text directly and insert formulas, pictures and tables.
 While editing text, add bold and underline with the buttons or `Ctrl+B` and `Ctrl+U`. Add emphasis dots with the button.
+
+Click 「导出 .md」 (Export .md) to save the current document as a Markdown file.
 
 You can also draft and rewrite with your own model service; see [AI writing](ai_writing.md).
 
@@ -152,7 +165,7 @@ When writing several pages, the machine stops after each page and waits for you 
 
 ### Writing queue
 
-Click 「加入队列」 (Add to queue) on the control bar to line up several documents. The machine stops after each one, and writes the next only after you have changed the paper and confirmed. It never goes on by itself.
+Click 「加入队列」 (Add to queue) on the control bar to line up several documents. The machine stops after each one, and writes the next only after you have changed the paper and confirmed. It never goes on by itself. The queue holds up to 50 documents.
 The queue writes each layout as it was when you added it, so later changes to the document do not affect it. The queue is kept when you close InkCraft.
 
 ### Writing history

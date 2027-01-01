@@ -102,6 +102,7 @@ Emphasis is stored in `bold`, `italic`, `underline` and `dots` (emphasis dots) o
 - **Vertical writing (`text.writing_direction = "vertical"`, `horizontal` by default)**: reflow only; see “Vertical writing and letter paper” below.
 - **Overlay (`overlay`, 「原稿套打」 on screen)**: strokes are placed where they are in the original document. The whole page can be shifted, rotated and scaled, and each block adjusted separately.
 - **Formulas**: a subset of LaTeX → syntax tree → box model → single-line strokes. Characters use the current writer's glyphs where possible. Unsupported commands are written out as they are, without a warning.
+  In horizontal writing, a display formula is followed by the same space as a paragraph. On ruled and squared paper it takes up whole lines (`ruled_formula_slot`), and is centered between the text above and below when the next paragraph is plain text and pinyin is off.
 - **Tables and charts**: lines are made to look hand-drawn; bars and sectors are filled with hatching. These strokes are marked `reversible` and may be written backwards.
 - **Neatness (`neatness`)**: controls both the amount of jitter and how much strokes are joined. Lower values are messier.
 - **Detecting blanks in a form (`docparse/form_fields.py`, route `POST /form-fields`)**: horizontal and vertical lines are found in the background image by comparing them with the paper color on both sides, so colored backgrounds and uneven light do not matter. Rectangles enclosed by lines become cells, and a cell is blank if nothing is printed in it.
@@ -290,13 +291,17 @@ Everything is in `data/` (which can be changed with `--data-dir`) and is not und
 | `app.db` | Machine profiles, documents, layouts, jobs, checkpoints, background tasks |
 | `documents/`, `layouts/` | Imported files, parsing results and document history; layouts |
 | `presets/` | The user's page style presets |
+| `backgrounds/` | Uploaded background images, and the text positions taken from PDF backgrounds |
 | `font_builder/priors/` | Downloaded standard stroke-order data |
+| `font_builder/builds/` | Scans and intermediate results of fonts built in the workbench |
 | `font_builder/sheets/` | Collection sheets; supplement sheets also store `supplement.json` and the scans uploaded last |
 | `font_builder/supplements/` | Records of written-in and generated characters, and backups of the font before them; the latest 5 backups are kept per writer |
 | `font_builder/autofill/` | Previews of generated characters; the latest 3 are kept |
 | `font_builder/handwriting/` | Progress of pen tablet entry, with one directory per session and one file per character; kept after the font has been created, so that you can continue |
 | `drawings/` | Signatures and drawings, one file each; not included in settings backups |
 | `storage_settings.json` | Whether old layouts are cleaned up automatically |
+| `update_settings.json`, `update_lines.json` | Update settings, and the list of mirrors fetched from the website |
+| `updates/` | The downloaded update waiting to be installed and the result of the last installation; always in `data/` in the program directory, regardless of `--data-dir` |
 | `ai_settings.json`, `ai_key.json` | Provider settings and key for AI writing; the key is tied to the protocol and API address, and deleted as soon as the address changes |
 | `cache/mineru/` | MinerU parsing cache |
 | `logs/` | Logs, one file per day; the latest 14 are kept |

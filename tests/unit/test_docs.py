@@ -160,3 +160,13 @@ def test_machine_endpoint_table_matches_openapi(folder: str) -> None:
     paths = json.loads((ROOT / "docs/openapi.json").read_text(encoding="utf-8"))["paths"]
     actual = {re.sub(r"\{\w+\}", "{}", p[len(prefix) :]) for p in paths if p.startswith(prefix)}
     assert documented == actual
+
+
+@pytest.mark.parametrize("folder", ["docs", "docs/en"])
+def test_other_routes_are_documented(folder: str) -> None:
+    text = (ROOT / folder / "FEATURES.md").read_text(encoding="utf-8")
+    section = text.split("## 2.")[1].split("## 3.")[0].split("\n### ")[1]
+    rows = re.findall(r"^\| (`/[^|]+)\|", section, flags=re.M)
+    documented = {group for row in rows for group in re.findall(r"`/([a-z-]+)`", row)}
+    paths = json.loads((ROOT / "docs/openapi.json").read_text(encoding="utf-8"))["paths"]
+    assert documented == {p.removeprefix("/api/v1/").split("/")[0] for p in paths} - {"machine"}
