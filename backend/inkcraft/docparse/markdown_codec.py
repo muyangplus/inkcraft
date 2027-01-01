@@ -98,13 +98,49 @@ def _inlines_to_markdown(inlines: list[DocInline]) -> str:
     return "  \n".join(format_inlines(row) for row in rows).strip()
 
 
-def _split_md_table_row(line: str) -> list[str]:
-    s = line.strip()
-    if s.startswith("|"):
-        s = s[1:]
-    if s.endswith("|"):
+def split_md_table_row(line: str) -> list[str]:
+    """Cells of a pipe-table row; `\\|` is a pipe inside a cell, e.g. of the formula `$\\|x\\|$`."""
+    s = line.strip().removeprefix("|")
+    if s.endswith("|") and not s.endswith("\\|"):
         s = s[:-1]
-    return [cell.strip() for cell in s.split("|")]
+    return [cell.strip().replace("\\|", "|") for cell in re.split(r"(?<!\\)\|", s)]
+
+
+def parse_table_cell(text: str) -> list[DocInline]:
+    inlines: list[DocInline] = []
+    for idx, row in enumerate(re.split(r"\s*<br\s*/?>\s*", text)):
+        if idx > 0:
+            inlines.append(BreakInline())
+        inlines.extend(parse_inline_formatting(row))
+    return inlines
+
+
+def _has_hidden_layout(table: TableData) -> bool:
+    """Whether the table has merged cells or column widths, which a pipe table cannot show."""
+    widths = table.col_widths_mm
+    return any(c.rs > 1 or c.cs > 1 for c in table.cells) or bool(widths and max(widths) - min(widths) > 0.5)
+
+
+def _restore_hidden_layout(table: TableData, orig: TableData) -> None:
+    """Give an edited table of unchanged size its merged cells and column widths back."""
+    if (table.rows, table.cols) != (orig.rows, orig.cols):
+        return
+    table.col_widths_mm = list(orig.col_widths_mm)
+    table.row_heights_mm = list(orig.row_heights_mm)
+    at = {(c.r, c.c): c for c in table.cells}
+    for merged in orig.cells:
+        covered = [
+            (r, c)
+            for r in range(merged.r, merged.r + merged.rs)
+            for c in range(merged.c, merged.c + merged.cs)
+            if (r, c) != (merged.r, merged.c)
+        ]
+        # Text typed into a covered cell would disappear
+        if covered and (merged.r, merged.c) in at and not any(at[p].inlines for p in covered if p in at):
+            at[(merged.r, merged.c)].rs, at[(merged.r, merged.c)].cs = merged.rs, merged.cs
+            for p in covered:
+                at.pop(p, None)
+    table.cells = list(at.values())
 
 
 def _format_image_attr(block: DocBlock) -> str:
@@ -206,6 +242,8 @@ def docir_to_markdown(doc: DocIR, *, include_headers_footers: bool = False) -> s
                 t_attrs.append(f"width={blk.table.width_ratio:.2f}")
             if blk.table.align:
                 t_attrs.append(f"align={blk.table.align}")
+            if _has_hidden_layout(blk.table):
+                t_attrs.append(f"id={blk.block_id}")
             if t_attrs:
                 lines_out.append(f"<!-- hw:table {' '.join(t_attrs)} -->")
             rows_cnt = max(1, blk.table.rows)
@@ -213,7 +251,7 @@ def docir_to_markdown(doc: DocIR, *, include_headers_footers: bool = False) -> s
             grid = [["" for _ in range(cols_cnt)] for _ in range(rows_cnt)]
             for cell in blk.table.cells:
                 if 0 <= cell.r < rows_cnt and 0 <= cell.c < cols_cnt:
-                    txt = _inlines_to_markdown(cell.inlines).replace("\n", "<br>").replace("|", "\\|")
+                    txt = _inlines_to_markdown(cell.inlines).replace("  \n", "<br>").replace("\n", "<br>").replace("|", "\\|")
                     grid[cell.r][cell.c] = txt
             lines_out.append("| " + " | ".join(grid[0]) + " |")
             lines_out.append("| " + " | ".join(["---"] * cols_cnt) + " |")
@@ -322,8 +360,11 @@ def markdown_to_docir(
         est_lines = max(len(segments), (sum(len(s) for s in segments) // 26) + 1)
         bid = _next_id()
         bbox = _alloc_bbox(est_lines * 8.5)
-        for dl in doc_lines:
-            dl.bbox_mm = list(bbox)
+        # One below the other: overlay mode writes every line into its own box
+        step = (bbox[3] - bbox[1]) / len(doc_lines)
+        for dl_idx, dl in enumerate(doc_lines):
+            top = bbox[1] + dl_idx * step
+            dl.bbox_mm = [bbox[0], round(top, 2), bbox[2], round(top + step, 2)]
         blocks.append(
             DocBlock(
                 block_id=bid,
@@ -543,11 +584,11 @@ def markdown_to_docir(
             prev_was_list = False
             t_meta = pending_table_meta
             pending_table_meta = {}
-            header_cells = _split_md_table_row(stripped)
+            header_cells = split_md_table_row(stripped)
             table_rows: list[list[str]] = [header_cells]
             i += 2
             while i < n and "|" in raw_lines[i].strip() and raw_lines[i].strip():
-                table_rows.append(_split_md_table_row(raw_lines[i]))
+                table_rows.append(split_md_table_row(raw_lines[i]))
                 i += 1
             ncols = max(len(r) for r in table_rows)
             if ncols > 0:
@@ -555,14 +596,13 @@ def markdown_to_docir(
                 for r_i, row in enumerate(table_rows):
                     for c_i in range(ncols):
                         val = row[c_i] if c_i < len(row) else ""
-                        val = val.replace("<br>", "\n").replace("\\|", "|")
                         cells.append(
                             TableCell(
                                 r=r_i,
                                 c=c_i,
                                 rs=1,
                                 cs=1,
-                                inlines=parse_inline_formatting(val) if val else [],
+                                inlines=parse_table_cell(val) if val else [],
                             )
                         )
                 col_w = round(170.0 / ncols, 2)
@@ -585,9 +625,12 @@ def markdown_to_docir(
                     width_ratio=t_width_val,
                     align=t_align_val,  # type: ignore[arg-type]
                 )
+                orig = by_id.get(t_meta.get("id", ""))
+                if orig is not None and orig.table is not None:
+                    _restore_hidden_layout(tdata, orig.table)
                 blocks.append(
                     DocBlock(
-                        block_id=_next_id(),
+                        block_id=_next_id(t_meta.get("id")),
                         page_index=0,
                         type="table",
                         reading_order=len(blocks),

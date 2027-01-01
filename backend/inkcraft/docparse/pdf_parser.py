@@ -6,6 +6,7 @@ import hashlib
 import logging
 from pathlib import Path
 import re
+import shutil
 from typing import Callable
 
 import pymupdf as fitz
@@ -108,13 +109,59 @@ def _parse_html_table(table_html: str) -> TableData | None:
     return TableData(rows=len(rows_el), cols=max_cols, cells=cells)
 
 
+def _separate_captions(raw_blocks: list[dict]) -> list[dict]:
+    """MinerU keeps captions and footnotes inside their image or table: put them before or after it."""
+    out: list[dict] = []
+    for block in raw_blocks:
+        notes, bodies = [], []
+        for part in block.get("blocks") or []:
+            is_note = str(part.get("type", "")).endswith(("_caption", "_footnote"))
+            (notes if is_note else bodies).append(part)
+        if not notes or not bodies:
+            out.append(block)
+            continue
+        box = bodies[0].get("bbox") or block.get("bbox")
+
+        def is_above(note: dict) -> bool:
+            return bool(box and note.get("bbox") and note["bbox"][1] < box[1])
+
+        captions = [{**note, "type": "caption"} for note in notes]
+        out.extend(c for c in captions if is_above(c))
+        out.append({**block, "bbox": box, "blocks": bodies})
+        out.extend(c for c in captions if not is_above(c))
+    return out
+
+
+def _append_line(inlines: list[DocInline], line: list[DocInline]) -> None:
+    """Continue a paragraph with its next line; Latin words are separated only by the line break."""
+    if inlines and isinstance(inlines[-1], TextInline) and isinstance(line[0], TextInline):
+        end, start = inlines[-1].text[-1:], line[0].text[:1]
+        if end.isascii() and (end.isalnum() or end in ",.;:!?)") and start.isascii() and (start.isalnum() or start == "("):
+            line = [line[0].model_copy(update={"text": f" {line[0].text}"}), *line[1:]]
+    inlines.extend(line)
+
+
 def _adapt_mineru_result(
     mineru_res: MinerUResult,
     pdf_doc: fitz.Document,
     pages_info: list[DocPageInfo],
+    assets_dir: Path | None = None,
 ) -> list[DocBlock]:
     """Convert MinerU `middle.json` / `content_list.json` into `DocBlock`s with mm coordinates."""
     blocks: list[DocBlock] = []
+    # MinerU gives only the name of an image, which it puts some folders below the one of its chunk
+    images: dict[str, Path] = {}
+    if mineru_res.images_dir is not None:
+        images = {p.name: p for p in mineru_res.images_dir.rglob("images/*") if p.is_file()}
+
+    def _image(span: dict) -> str | None:
+        found = images.get(Path(str(span.get("image_path") or "")).name)
+        if found is None or assets_dir is None:
+            return str(found) if found else None
+        # Later edits only accept images among the assets of the document
+        kept = assets_dir / found.name
+        shutil.copyfile(found, kept)
+        return str(kept)
     per_page_counter: dict[int, int] = {}
 
     def _bid(pidx: int) -> str:
@@ -148,7 +195,7 @@ def _adapt_mineru_result(
                 ]
 
             raw_blocks = page_entry.get("para_blocks") or page_entry.get("preproc_blocks") or []
-            for rb in raw_blocks:
+            for rb in _separate_captions(raw_blocks):
                 btype_raw = str(rb.get("type", "text")).lower()
                 bbox_mm = _to_mm(rb.get("bbox"))
 
@@ -199,10 +246,7 @@ def _adapt_mineru_result(
                     for sub in rb.get("blocks", []):
                         for line in sub.get("lines", []):
                             for span in line.get("spans", []):
-                                if span.get("image_path") and mineru_res.images_dir:
-                                    cand = mineru_res.images_dir / str(span["image_path"])
-                                    if cand.is_file():
-                                        img_path = str(cand)
+                                img_path = _image(span) or img_path
                     polylines, polygons = (
                         extract_pdf_vector_drawings(fitz_page, clip_mm=bbox_mm, normalize=True)
                         if bbox_mm
@@ -302,7 +346,7 @@ def _adapt_mineru_result(
                         doc_lines.append(
                             DocLine(bbox_mm=_to_mm(line.get("bbox")), inlines=line_inlines)
                         )
-                        all_inlines.extend(line_inlines)
+                        _append_line(all_inlines, line_inlines)
 
                 if not all_inlines:
                     continue
@@ -312,7 +356,7 @@ def _adapt_mineru_result(
                     mapped_type = "heading"
                 elif btype_raw == "list":
                     mapped_type = "list_item"
-                elif btype_raw in {"header", "footer", "page_number", "discarded"}:
+                elif btype_raw in {"caption", "header", "footer", "page_number", "discarded"}:
                     mapped_type = btype_raw  # type: ignore[assignment]
 
                 blocks.append(
@@ -832,7 +876,7 @@ def parse_pdf(
                     method=method,
                     progress_cb=progress_cb,
                 )
-                adapted = _adapt_mineru_result(mineru_res, pdf_doc, pages_info)
+                adapted = _adapt_mineru_result(mineru_res, pdf_doc, pages_info, assets_dir)
                 if adapted:
                     if crop_rects_mm:
                         adapted = [

@@ -24,6 +24,7 @@ from inkcraft.docparse.docir import (
 from inkcraft.docparse.docx_parser import parse_docx
 from inkcraft.docparse.inline_format import parse_inline_formatting
 from inkcraft.docparse.inline_math import split_inline_math
+from inkcraft.docparse.markdown_codec import parse_table_cell, split_md_table_row
 from inkcraft.docparse.pdf_parser import parse_pdf
 
 ProgressHook = Callable[[str, float, int, int, str], None]
@@ -31,15 +32,6 @@ ProgressHook = Callable[[str, float, int, int, str], None]
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 _LIST_RE = re.compile(r"^(?:[-*•]|\d+[.)、])\s+(.*)$")
 _TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$")
-
-
-def _split_md_table_row(line: str) -> list[str]:
-    s = line.strip()
-    if s.startswith("|"):
-        s = s[1:]
-    if s.endswith("|"):
-        s = s[:-1]
-    return [cell.strip() for cell in s.split("|")]
 
 
 def decode_text_bytes(raw: bytes) -> str:
@@ -167,11 +159,11 @@ def parse_plain_text(title: str, text: str, doc_id: str) -> DocIR:
         # 3. Markdown pipe table
         if "|" in stripped and (i + 1) < n and _TABLE_SEP_RE.match(lines[i + 1]):
             _flush_para()
-            header_cells = _split_md_table_row(stripped)
+            header_cells = split_md_table_row(stripped)
             table_rows: list[list[str]] = [header_cells]
             i += 2  # skip separator row
             while i < n and "|" in lines[i].strip() and lines[i].strip():
-                table_rows.append(_split_md_table_row(lines[i]))
+                table_rows.append(split_md_table_row(lines[i]))
                 i += 1
             ncols = max(len(r) for r in table_rows)
             if ncols > 0:
@@ -185,7 +177,7 @@ def parse_plain_text(title: str, text: str, doc_id: str) -> DocIR:
                                 c=c_i,
                                 rs=1,
                                 cs=1,
-                                inlines=parse_inline_formatting(val) if val else [],
+                                inlines=parse_table_cell(val) if val else [],
                             )
                         )
                 col_w = round(170.0 / ncols, 2)
