@@ -10,7 +10,9 @@ from typing import Any, Literal
 
 from inkcraft.api.schemas import ComposedPage
 from inkcraft.gcode.compiler import (
+    ABSOLUTE_MM,
     compile_frame_gcode,
+    manual_pen_up_commands,
     map_page_to_machine,
     pen_down_commands,
     pen_up_commands,
@@ -55,7 +57,9 @@ class _ControllerMotionMixin:
             prof = self._require_idle_connected("执行宏")
             try:
                 captured = self._send_sync_lines(
-                    pen_up_commands(prof, include_dwell=False) + lines, timeout=10.0, capture=True
+                    [*manual_pen_up_commands(prof, include_dwell=False), *lines, *ABSOLUTE_MM],
+                    timeout=10.0,
+                    capture=True,
                 )
             except Exception:
                 for line in lines:  # Unknown how far it got: assume the worst.
@@ -126,7 +130,7 @@ class _ControllerMotionMixin:
                     jog_feed = min(jog_feed, int(round(max(60.0, prof.pen.z_feed))))
                 if self._is_legacy_grbl():
                     # GRBL 0.9 has no `$J=`: plain relative move, then back to absolute.
-                    cmds = [f"G91 G1 {axes} F{jog_feed}", "G90"]
+                    cmds = [f"G91 G21 G1 {axes} F{jog_feed}", "G90"]
                 else:
                     cmds = [f"$J=G91 G21 {axes} F{jog_feed}"]
 
@@ -163,7 +167,7 @@ class _ControllerMotionMixin:
                 prof = self._profile
 
             if not z_only:  # The height to be called zero is the one the pen is at now.
-                self._send_sync_lines(pen_up_commands(prof, include_dwell=False), timeout=2.0)
+                self._send_sync_lines(manual_pen_up_commands(prof, include_dwell=False), timeout=2.0)
             try:
                 self._send_sync_lines([command], timeout=2.0)
             except TimeoutError:
@@ -224,7 +228,7 @@ class _ControllerMotionMixin:
             else:
                 cmds = pen_up_commands(prof) if state == "up" else pen_down_commands(prof)
 
-            self._send_sync_lines(cmds, timeout=2.0)
+            self._send_sync_lines([*ABSOLUTE_MM, *cmds], timeout=2.0)
             self._wait_grbl_idle(timeout=2.0)
             with self._state_lock:
                 self._pen_state = state
@@ -270,11 +274,9 @@ class _ControllerMotionMixin:
                     )
                     raise ValueError(msg)
 
-            cmds: list[str] = []
-            if pen_up:
-                cmds.extend(pen_up_commands(prof))
+            cmds = manual_pen_up_commands(prof) if pen_up else list(ABSOLUTE_MM)
             move_feed = int(round(max(60.0, float(feed or prof.feed_travel))))
-            cmds.extend(["G21", "G90", f"G0 X{tx:.3f} Y{ty:.3f} F{move_feed}"])
+            cmds.append(f"G0 X{tx:.3f} Y{ty:.3f} F{move_feed}")
             self._send_sync_lines(cmds, timeout=6.0)
             self._wait_grbl_idle(timeout=12.0)
             self._query_status_sync(timeout=0.5)
@@ -357,8 +359,8 @@ class _ControllerMotionMixin:
                     raise ValueError(msg)
 
             move_feed = int(round(max(60.0, float(prof.feed_travel))))
-            cmds = list(pen_up_commands(prof))
-            cmds.extend(["G21", "G90", f"G0 X{tx:.3f} Y{ty:.3f} F{move_feed}"])
+            cmds = manual_pen_up_commands(prof)
+            cmds.append(f"G0 X{tx:.3f} Y{ty:.3f} F{move_feed}")
             self._send_sync_lines(cmds, timeout=6.0)
             self._wait_grbl_idle(timeout=12.0)
             self._query_status_sync(timeout=0.5)
@@ -407,11 +409,11 @@ class _ControllerMotionMixin:
 
             self._reset_after_limit_alarm()
             if was_idle:
-                self._send_sync_lines(pen_up_commands(prof), timeout=2.0)
+                self._send_sync_lines(manual_pen_up_commands(prof), timeout=2.0)
             self._set_work_zero("unknown", "回零会改变 0 点")
             self._send_sync_lines(["$H"], timeout=20.0)
             self._wait_grbl_idle(timeout=20.0)
-            self._send_sync_lines(pen_up_commands(prof), timeout=2.0)
+            self._send_sync_lines(manual_pen_up_commands(prof), timeout=2.0)
             self._query_status_sync(timeout=0.5)
             with self._state_lock:
                 if not self._estop_event.is_set() and self._machine_state != MachineState.ERROR:

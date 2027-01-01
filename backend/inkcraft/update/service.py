@@ -143,9 +143,9 @@ class UpdateService:
     def _load_settings(self) -> UpdateSettings:
         raw = read_json(self._settings_path)
         if raw is not None:
-            if "proxy_mode" in raw:
-                raw = self._convert_settings(raw)
             try:
+                if "proxy_mode" in raw:
+                    raw = self._convert_settings(raw)
                 return UpdateSettings.model_validate(raw)
             except ValueError:
                 logger.warning("Ignoring invalid update settings in %s", self._settings_path)

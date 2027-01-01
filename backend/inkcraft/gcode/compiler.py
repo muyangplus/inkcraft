@@ -106,6 +106,10 @@ def pen_down_command(profile: MachineProfile, z_mm: float | None = None) -> str:
     return pen.servo_down.strip() or "M3 S90"
 
 
+# What every coordinate sent from here is meant in
+ABSOLUTE_MM = ("G21", "G90")
+
+
 def pen_up_commands(profile: MachineProfile, *, include_dwell: bool = True) -> list[str]:
     """Lift: [pause before lifting] -> lift -> [settle]."""
     cmds: list[str] = []
@@ -119,6 +123,11 @@ def pen_up_commands(profile: MachineProfile, *, include_dwell: bool = True) -> l
         if dwell:
             cmds.append(dwell)
     return cmds
+
+
+def manual_pen_up_commands(profile: MachineProfile, *, include_dwell: bool = True) -> list[str]:
+    """Lift outside a compiled page, where a console command or macro may have left relative or inch mode."""
+    return [*ABSOLUTE_MM, *pen_up_commands(profile, include_dwell=include_dwell)]
 
 
 def pen_down_commands(
@@ -266,7 +275,8 @@ def compile_page_gcode(
         emit(cmd, -1)
     for cmd in pen_up_commands(profile, include_dwell=False):
         emit(cmd, -1)
-    for cmd in split_custom_gcode(profile.start_gcode):
+    start_cmds = split_custom_gcode(profile.start_gcode)
+    for cmd in [*start_cmds, *ABSOLUTE_MM] if start_cmds else []:  # it may have changed these modes
         emit(cmd, -1)
 
     drawing = alignment.applied_to(profile) if alignment is not None else profile
@@ -401,7 +411,7 @@ def compile_page_gcode(
     # Epilogue: run end_gcode (re-lift if custom end_gcode or empty page) & park
     end_cmds = split_custom_gcode(profile.end_gcode)
     if end_cmds:
-        for cmd in end_cmds:
+        for cmd in [*end_cmds, *ABSOLUTE_MM]:
             emit(cmd, -1)
         for cmd in pen_up_commands(profile, include_dwell=False):
             emit(cmd, -1)

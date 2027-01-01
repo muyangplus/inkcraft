@@ -92,6 +92,24 @@ def test_another_writers_font_of_the_same_name_is_kept(registry: WriterRegistry,
     assert registry.get("b").meta.version == "2.0.0"  # type: ignore[union-attr]
 
 
+def test_an_import_that_fails_halfway_keeps_the_font_in_use(
+    registry: WriterRegistry, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    registry.import_file(_font(tmp_path / "v1", "a"), "a.hwfont")
+
+    def full_disk(_src: Path, dst: Path) -> None:
+        Path(dst).write_bytes(b"SQLite")
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr("inkcraft.writers.registry.shutil.copy2", full_disk)
+    with pytest.raises(OSError, match="No space"):
+        registry.import_file(_font(tmp_path / "v2", "a", chars="永和"), "a.hwfont")
+    registry.rescan()
+    reader = registry.get("a")
+    assert reader is not None and reader.charset() == {"永"}
+    assert [p.name for p in registry.fonts_dir.iterdir()] == ["a.hwfont"]
+
+
 def _overwrite(source: Path, target: Path, *, by_rename: bool) -> None:
     if by_rename:
         os.replace(source, target)

@@ -168,24 +168,17 @@ async def upload_document(
                 progress_cb=_cb,
                 title=Path(orig_name).stem,
             )
-            # Preserve user-facing original filename in DocSource
-            doc.source.filename = orig_name
-            ctx.save_docir(doc, status="ready")
-            return {
-                "doc_id": doc.doc_id,
-                "page_count": len(doc.pages),
-                "status": "ready",
-            }
+            kept = ctx.finish_import(doc)
         except Exception:
-            ctx.db.upsert_document(
-                doc_id=doc_id,
-                filename=orig_name,
-                file_type=file_type,
-                sha256=sha256,
-                page_count=0,
-                status="failed",
-            )
+            ctx.fail_import(doc_id)
             raise
+        if not kept:
+            raise RuntimeError("文稿在解析时已被删除")
+        return {
+            "doc_id": doc.doc_id,
+            "page_count": len(doc.pages),
+            "status": "ready",
+        }
 
     task_id = ctx.tasks.submit(
         "parse",
@@ -362,10 +355,11 @@ def delete_document(doc_id: str, request: Request) -> dict[str, Any]:
     if doc_id == "doc_demo":
         raise ApiError(400, "BUILTIN_PROTECTED", "内置示例文稿不可删除")
     ctx: AppContext = request.app.state.ctx
-    deleted = ctx.db.delete_document(doc_id)
     ddir = ctx.doc_dir(doc_id)
-    if ddir.is_dir():
-        shutil.rmtree(ddir, ignore_errors=True)
+    with ctx.import_lock:
+        deleted = ctx.db.delete_document(doc_id)
+        if ddir.is_dir():
+            shutil.rmtree(ddir, ignore_errors=True)
     if not deleted and not ddir.exists():
         raise ApiError(404, "DOCUMENT_NOT_FOUND", f"文档不存在: {doc_id}")
     return {"deleted": True, "doc_id": doc_id}
@@ -494,8 +488,7 @@ async def upload_document_asset(
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
     ctx: AppContext = request.app.state.ctx
-    doc = ctx.load_docir(doc_id)
-    if doc is None:
+    if not (ctx.doc_dir(doc_id) / "docir.json").is_file():
         raise ApiError(404, "DOCUMENT_NOT_FOUND", f"文档不存在或尚未解析完成: {doc_id}")
 
     orig = Path(file.filename or "image.png").name

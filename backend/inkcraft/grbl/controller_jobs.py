@@ -8,7 +8,7 @@ import time
 from typing import Any
 
 from inkcraft.core.db import Database
-from inkcraft.gcode.compiler import CompiledGcode, pen_up_commands
+from inkcraft.gcode.compiler import CompiledGcode, manual_pen_up_commands, pen_up_commands
 from inkcraft.gcode.pens import PenRun, pen_info
 from inkcraft.grbl.controller_types import (
     LIVE_JOB_STATES,
@@ -156,7 +156,7 @@ class _ControllerJobsMixin:
                     selection=selection,
                     **(history or {}),
                 )
-                if start_stroke:
+                if recover_from_stroke is not None:
                     # A second interruption before any progress must not lose the breakpoint.
                     self._db.save_checkpoint(
                         job_id=job_id,
@@ -490,7 +490,7 @@ class _ControllerJobsMixin:
             prof = self._profile
 
         pcx, pcy = self._parking_to_machine(prof.pen_change_pos_mm.x, prof.pen_change_pos_mm.y)
-        cmds = list(pen_up_commands(prof))
+        cmds = manual_pen_up_commands(prof)
         cmds.append(f"G0 X{pcx:.3f} Y{pcy:.3f} F{int(round(prof.feed_travel))}")
         self._send_sync_lines(cmds, timeout=5.0)
         self._wait_grbl_idle(timeout=8.0)
@@ -671,7 +671,7 @@ class _ControllerJobsMixin:
                     ppx, ppy = self._parking_to_machine(
                         prof.paper_change_pos_mm.x, prof.paper_change_pos_mm.y
                     )
-                    cmds = list(pen_up_commands(prof))
+                    cmds = manual_pen_up_commands(prof)
                     cmds.append(f"G0 X{ppx:.3f} Y{ppy:.3f} F{int(round(prof.feed_travel))}")
                     self._send_sync_lines(cmds, timeout=4.0)
                     self._wait_grbl_idle(timeout=6.0)
